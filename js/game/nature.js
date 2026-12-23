@@ -23,7 +23,7 @@ export function installNature(G) {
   G.wildDef = (id) => wildById[id];
   /** Shy creatures show themselves only to a captain with the eye for it, or after a search. */
   const hidden = (w, key) => { if (!w.shy || S().wild[w.id] != null || S().day - (G.rt.noticed?.[key] ?? -9) < 1.5) return false; const k = G.skill('eyes').total > G.skill('craft').total ? 'eyes' : 'craft', env = G.conditions(k, { glow: !!w.hours }).reduce((n, p) => n + p.n, 0); if (G.passive(k, env) < w.shy) return true; (G.rt.noticed ||= {})[key] = S().day; return false; };
-  G.wildNow = () => { const day = S().day, hr = hourOf(day), out = [];
+  G.wildNow = () => { if (G.abroad()) return []; const day = S().day, hr = hourOf(day), out = [];
     for (const w of WILDLIFE) for (const h of haunt(w, day)) out.push({ id: w.id, key: `${w.id}${h.i}`, name: G.nameOf(w.id), model: w.model, ...place(w, h, day), seen: S().wild[w.id] != null, awake: !w.hours || between(hr, w.hours), hidden: hidden(w, `${w.id}${h.i}`) });
     return out; };
   G.spotWild = (id) => {

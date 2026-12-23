@@ -11,7 +11,7 @@ import { groundHeight } from './land.js';
 import { waveHeight } from './water.js';
 import { rng } from './noise.js';
 
-export const SHORE = { pharos: -15, mound: -20, seadragon: -3, stumps: 3, auks: 30, walls: 60 };
+export const SHORE = { pharos: -15, mound: -20, boatstones: -14, seadragon: -3, stumps: 3, auks: 30, walls: 60 };
 export const FREE = { dredge: true };
 const RED = '#a5533c', FLINT = '#b9b29c';
 /** Turns a group so that its front looks out to sea. */
@@ -42,6 +42,15 @@ function mound(spot, material) {
   hump(0, 0, 8.2, 4.1, 3, true); hump(-13, -2.5, 4.4, 2.7, 1.7); hump(12.6, -2.5, 4.8, 2.7, 1.8); hump(21, -4, 3.2, 2.2, 1.2); hump(-20.5, -4, 3.1, 2.1, 1.1);
   k.at(2.6, g(2.6, 1.9) + 2.3, 1.9, 0.5); k.box(0, 0, 0, 0.12, 2, 0.12, '#6b4a2f'); k.box(0, -0.5, 0, 0.5, 0.7, 0.08, '#4e5458'); k.box(0, 1.9, 0, 0.55, 0.12, 0.12, '#6b4a2f'); k.at(0, 0, 0); // the uncle's spade
   return { object: done(k, spot, ry, material) };
+}
+
+/** A low hill with a ring of white stones in the shape of a boat, and a small roofless chapel behind it. */
+function boatstones(spot, material) {
+  const k = new Kit(), ry = facing(spot), g = under(spot, ry), r = rng(23), N = 26;
+  for (let i = 0; i < N; i++) { const t = i / N * 6.2832, x = Math.cos(t) * 7.2, z = Math.sin(t) * 2.7 * (1 - Math.abs(Math.cos(t)) ** 3 * 0.55); k.rock(x, g(x, z) + 0.2, z, 0.5 + r() * 0.22, i % 3 ? '#e4dfd0' : '#cfc9ba', i, 1.1, 0); }
+  for (const s of [-1, 1]) { k.at(s * 8, g(s * 8, 0), 0); k.rock(0, 0.5, 0, 0.75, '#ece7d8', 40 + s, 1.9, 0); }
+  const y = g(1, -8); k.at(1, y, -8, 0.15); k.box(0, -2, 0, 6.4, 4, 0.7, '#a9a191'); k.box(-2.9, -2, 1.9, 0.7, 4.8, 4.4, '#a9a191'); k.box(2.9, -2, 1.9, 0.7, 3.4, 4.4, '#9c9484'); k.window(0, 0.6, 0.4, 0.5, 1.1);
+  k.at(0, 0, 0); return { object: done(k, spot, ry, material) };
 }
 
 /** A ledge of blue stone with something long lying in it. */
@@ -112,4 +121,4 @@ function dredge(spot, material) {
 }
 /** Where finds stand on land, so that no village grows on top of them. */
 export const relicGround = () => RELICS.filter((r) => SHORE[r.model] < 0).map((r) => { const p = snapToShore(toWorld(r.lon, r.lat).x, toWorld(r.lon, r.lat).z, SHORE[r.model]); return { x: p.x, z: p.z, r: 20 }; });
-export const RELIC_MODELS = { pharos, mound, seadragon, stumps, walls, auks, dredge };
+export const RELIC_MODELS = { pharos, mound, boatstones, seadragon, stumps, walls, auks, dredge };

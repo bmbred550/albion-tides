@@ -1,0 +1,51 @@
+/**
+ * The New World in the journal: a map of the ocean that is drawn as the captain sails it, what a crossing needs, and the pages
+ * written on the way. What lies in the west is blank paper until somebody has been there.
+ */
+import { h, svg, icon, dateText } from './dom.js';
+import { LAND } from './ocean-land.js';
+import { ROUTES, GATE } from '../game/data/west.js';
+
+const X = (lon) => (lon + 90) * 3, Y = (lat) => (70 - lat) * 4, INK = '#27333a', RED = '#b0321a';
+const START = [GATE.out.lon, GATE.out.lat], END = { south: [GATE.land.lon, GATE.land.lat], north: [-72.5, 21.6], home: [GATE.back.lon, GATE.back.lat] }, BEGIN = { south: START, north: START, home: [GATE.home.lon, GATE.home.lat] };
+/** Bends of the course between two legs, where a straight line would run over land: before leg -> points. */
+const BENDS = { 'south:biscay': [[-10.5, 47]], 'south:canaries': [[-14.5, 33]], 'north:faroe': [[-12, 53], [-10.5, 59]], 'north:vinland': [[-50, 56]], 'north:coast': [[-53, 51.8], [-51, 46.5], [-62, 42.5], [-70, 39]], 'home:approach': [[-20, 46]] };
+/** Known shores at the start: circles of paper that are already drawn, [lon, lat, radius in map units]. */
+const KNOWN = [[2, 50, 78], [-4, 37, 60], [6, 62, 60], [-8, 30, 34]];
+const line = (route, upTo) => { const pts = [BEGIN[route]]; ROUTES[route].legs.slice(0, upTo + 1).forEach((l) => pts.push(...(BENDS[`${route}:${l.id}`] || []), l.at)); return pts; };
+/** A smooth line through the points. */
+const curve = (pts) => pts.map(([a, b], i) => { const x = X(a), y = Y(b); if (!i) return `M${x} ${y}`; const p = pts[i - 1], px = X(p[0]), py = Y(p[1]), q = pts[i + 1] || pts[i], o = pts[i - 2] || p, k = 0.17; return `C${px + (x - X(o[0])) * k} ${py + (y - Y(o[1])) * k} ${x - (X(q[0]) - px) * k} ${y - (Y(q[1]) - py) * k} ${x} ${y}`; }).join('');
+let serial = 0;
+
+/** seen: ids of legs that have been sailed, 'south:trades'. voyage: { route, leg } while the ship is out. strip: only a band of the map, with the ship in it. */
+export function oceanMap({ seen = [], voyage = null, strip = false } = {}) {
+  const id = `sea${++serial}`, been = [], all = Object.entries(ROUTES).flatMap(([r, R]) => R.legs.map((l, i) => ({ r, l, i }))).filter((x) => seen.includes(`${x.r}:${x.l.id}`));
+  for (const x of all) { been.push([...x.l.at, 38]); if (x.l.land && !(voyage?.route === x.r)) been.push(x.r === 'home' ? [...END.home, 30] : [...END[x.r], 46], ...(x.r === 'home' ? [] : [[-74, 20, 54]])); }
+  const west = all.some((x) => x.r !== 'home' && x.l.land) && !(voyage && voyage.route !== 'home');
+  const mask = svg('mask', { id: `${id}m`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 300, height: 260 }, svg('g', { filter: `url(#${id}b)` }, [...KNOWN, ...been].map(([a, b, r]) => svg('circle', { cx: X(a), cy: Y(b), r, fill: '#fff' }))));
+  const done = (r) => all.filter((x) => x.r === r).reduce((n, x) => Math.max(n, x.i), -1), tracks = [];
+  for (const r of Object.keys(ROUTES)) { const now = voyage?.route === r, n = now ? voyage.leg : done(r); if (n < 0) continue; const pts = line(r, n); if (!now && ROUTES[r].legs[n].land) pts.push(END[r]); tracks.push(svg('path', { d: curve(pts), fill: 'none', stroke: now ? RED : INK, 'stroke-width': now ? 2 : 1.3, 'stroke-dasharray': '5 3.4', 'stroke-linecap': 'round', opacity: now || !voyage ? 1 : 0.4 })); }
+  const dots = all.filter((x) => !voyage || x.r === voyage.route).map((x) => svg('circle', { cx: X(x.l.at[0]), cy: Y(x.l.at[1]), r: 1.9, fill: '#f8f0da', stroke: INK, 'stroke-width': 1 }));
+  const at = voyage && ROUTES[voyage.route]?.legs[voyage.leg]?.at, text = (t, lon, lat, size = 9, more = {}) => svg('text', { x: X(lon), y: Y(lat), 'font-size': size, fill: '#4d4a3a', 'font-style': 'italic', 'text-anchor': 'middle', ...more }, document.createTextNode(t));
+  const label = [text('England', 7.8, 56.3, 8, { 'text-anchor': 'end' }), text('Spain', -4, 39.4, 8), west ? text('The Caribbean', -71, 13.4, 9) : been.length ? null : text('nothing drawn here', -58, 40, 10, { opacity: 0.55 }), seen.includes('north:iceland') ? text('Iceland', -19, 66.9, 8) : null, seen.includes('north:vinland') ? text('Vinland', -63, 52.5, 9) : null, seen.includes('home:azores') ? text('Azores', -27, 36.4, 8) : null, seen.includes('south:canaries') ? text('Canaries', -22, 25.4, 8) : null];
+  return h('div.oceanmap', { role: 'img', 'aria-label': voyage ? `A map of the ocean. The ship is on the way: ${ROUTES[voyage.route].legs[voyage.leg].title}` : 'A map of the ocean, as far as you have drawn it' }, svg('svg', { viewBox: strip && at ? `18 ${Math.max(4, Math.min(112, Y(at[1]) - 62))} 278 124` : '18 4 278 232', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' },
+    svg('defs', {}, svg('filter', { id: `${id}b`, x: '-30%', y: '-30%', width: '160%', height: '160%' }, svg('feGaussianBlur', { stdDeviation: 9 })), mask),
+    svg('rect', { x: 0, y: 0, width: 300, height: 260, fill: '#ecdfba' }),
+    svg('g', { mask: `url(#${id}m)` }, svg('rect', { x: 0, y: 0, width: 300, height: 260, fill: '#c3d4c8' }), svg('path', { d: LAND, fill: 'none', stroke: '#9dbbb4', 'stroke-width': 5, 'stroke-linejoin': 'round' }), svg('path', { d: LAND, fill: '#f1e5c3', stroke: INK, 'stroke-width': 1, 'stroke-linejoin': 'round' })),
+    [-60, -30, 0].map((l) => svg('path', { d: `M${X(l)} 0V260`, stroke: INK, 'stroke-width': 0.4, opacity: 0.25 })), [60, 40, 20].map((l) => svg('path', { d: `M0 ${Y(l)}H300`, stroke: INK, 'stroke-width': 0.4, opacity: 0.25 })),
+    tracks, dots, label,
+    at ? svg('g', { transform: `translate(${X(at[0])} ${Y(at[1])})` }, svg('circle', { r: 10, fill: '#f8f0da', opacity: 0.75 }), svg('path', { d: 'M-7 3h14l-3 4.500h-8.500zM0 2v-10M1-7q6 3 6 8H1zM-1-6q-5 3-5 7h5z', fill: RED, stroke: INK, 'stroke-width': 0.8, 'stroke-linejoin': 'round' })) : null));
+}
+
+/** The page "West" of the journal. */
+export function westPage(ui, st, refresh) {
+  const { game } = ui, w = game.westInfo(), pages = [...w.pages].reverse(), some = st.allWest ? pages : pages.slice(0, 5), H = w.horn;
+  const state = w.abroad ? 'You are on the other side of the ocean' : w.returns ? `${w.returns === 1 ? 'You have been there, and come home' : `You have been there and come home ${w.returns} times`}` : w.crossings ? 'You have been there' : 'Nobody in London has drawn this page';
+  return [oceanMap({ seen: w.seen, voyage: w.voyage }),
+    h('article.storycard', null, h('p.kicker', null, state), h('h3.plain', null, w.abroad ? 'The way home' : 'The New World'), h('p', null, w.abroad ? 'Sail east past the islands, to the edge of the chart. The wind blows the wrong way there: go north until it changes. Take food and water for 40 days.' : `${w.goal}.`),
+      w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-west' }, onClick: () => { game.track(w.tracked ? null : 'west'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
+    w.abroad ? null : [h('h3', null, 'What it takes', h('span.h-note', null, w.ok ? 'All ready' : `${w.list.filter((x) => x.ok).length} of ${w.list.length}`)), h('ul.ready', null, w.list.map((x) => h('li', { class: x.ok ? 'ok' : '' }, icon(x.ok ? 'check' : 'close'), h('span', null, x.text))))],
+    h('p.callout.hornline', null, icon('moonstar'), h('span', null, H.found ? `${H.name}. ${H.full ? 'You can read every mark on it. It is worth +2 on each roll of the way out' : 'You can read some of the marks. It is worth +1 on each roll of the way out, and more if you understood it better'}. It knows a way by the north, open from April to August, and the crew are calmer when they hear it.`
+      : H.heard ? 'People on the Isle of Man tell of a ship in a hill, and of a horn that knew the way west. You can go without it. It would be easier with it.' : 'The old Norse went west before anybody, and left no chart. If they left anything else, you have not heard of it. You can go without.')),
+    pages.length ? [h('h3', null, 'Pages from the ocean'), h('ol.seapages', null, some.map((p) => { const d = dateText(p.day); return h('li', null, h('small', null, `${d.date} ${d.year}`), h('b', null, p.title), h('p', null, p.text)); })), pages.length > some.length ? h('button.linky', { data: { k: 'all-west' }, onClick: () => { st.allWest = true; refresh(); } }, `Show ${pages.length - some.length} more`) : null] : null];
+}

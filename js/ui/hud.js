@@ -2,7 +2,7 @@
 import { h, svg, icon, fmt, dateText, press } from './dom.js';
 import { drawMini, loadChart } from './chart.js';
 import { dial } from './almanac.js';
-import { formatGeo, toWorld } from '../core/geo.js';
+import { chartAt, formatGeo, toWorld } from '../core/geo.js';
 
 const SAILS = ['Sails furled', 'Quarter sail', 'Half sail', 'Three-quarter sail', 'Full sail'];
 /** The sea scene reports sail as 0-4. */
@@ -100,7 +100,7 @@ export function createHud(ui) {
   return {
     el, flash, info: null,
     setHidden() {},
-    setMode(m) { mode = m; el.hidden = m === 'title'; el.dataset.mode = m; acc = 1; promptBtn.hidden = true; if (m === 'sea') loadChart(); end({ pointerId: id }); },
+    setMode(m) { mode = m; el.hidden = m === 'title'; el.dataset.mode = m; acc = 1; promptBtn.hidden = true; if (m === 'sea') loadChart(chartAt(game.state.pos.x).id); end({ pointerId: id }); },
     setPrompt(p) {
       prompt = p; promptBtn.hidden = !p; hand.classList.toggle('ready', !!p); document.body.classList.toggle('has-prompt', !!p);
       if (p) { promptBtn.textContent = ''; promptBtn.append(h('span.key', null, 'E'), h('span', null, p.label)); }
@@ -143,7 +143,7 @@ export function createHud(ui) {
         while (foes.children.length > bars.length) foes.lastChild.remove(); bars.forEach(([c, t, v], i) => { let n = foes.children[i]; if (!n) foes.append(n = h('div.foe', null, h('span'), h('em', null, h('i')))); n.classList.toggle('esc', !!c); set(n.firstChild, t); n.lastChild.firstChild.style.width = `${Math.max(0, Math.min(1, v)) * 100}%`; });
         seaActs.firstChild.classList.toggle('strain', info.strain > 0.05);
         spy.classList.toggle('ready', !!info.targets?.some((t) => t.kind === 'sight' && (t.inRange ?? Math.hypot(t.x - info.x, t.z - info.z) < (t.radius || 60))));
-      } else chip(place, 'pin', 'London');
+      } else chip(place, 'pin', info.town || 'London');
       drawMini(mini, { mode, info, target, building: info.way || o.building, game });
       if (ui.paused) return;
       sea ? seaHints(info) : cityHints(info);

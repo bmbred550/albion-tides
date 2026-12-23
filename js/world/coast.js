@@ -1,43 +1,44 @@
 /**
  * Coastline data and the signed shore-distance field used by everything at sea:
  * collision, foam, shallows, terrain, steering. No three.js, imports in Node.
- *   await loadCoast()        fetches data/coast.json once (pass the parsed JSON to skip the fetch)
- *   getCoastPolygons()       [[[x, z], ...], ...] in world units, land outer rings
+ *   await loadCoast()        fetches the coast of England once (pass the parsed JSON to skip the fetch)
+ *   await loadCoast(null, 'indies')   the same for the other chart (CHARTS in ../core/geo.js)
+ *   getCoastPolygons(id)     [[[x, z], ...], ...] in world units, land outer rings
  *   shoreDist(x, z)          distance to the shore: > 0 on water, < 0 on land (world units)
  */
-import { BOUNDS, toWorld } from '../core/geo.js';
+import { CHARTS, chartAt, toWorld } from '../core/geo.js';
 
 const CELL = 6;
 const LIMIT = 900;                 // distances are only meaningful up to this far from a shore
-/** River bends eased for ships at full sail: shore points inside a disc move out to its rim. [x, z, radius] */
-const EASE = [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]];
-let polygons = null, field = null, loading = null;
+/** Water widened for ships at full sail (bends of the Thames, the bay of Santiago): shore points inside a disc move out to its rim. [x, z, radius] */
+const EASE = { home: [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]], indies: [] };
+const polygons = {}, fields = {}, loading = {};
 
-export async function loadCoast(json) {
-  if (field) return polygons;
-  loading ||= (async () => {
-    json ||= await (await fetch(new URL('../../data/coast.json', import.meta.url))).json();
-    polygons = json.polys.map((flat) => {
+export async function loadCoast(json, id = 'home') {
+  if (fields[id]) return polygons[id];
+  loading[id] ||= (async () => {
+    json ||= await (await fetch(new URL(`../../data/${CHARTS[id].coast}`, import.meta.url))).json();
+    polygons[id] = json.polys.map((flat) => {
       const ring = []; let a = 0, b = 0;
       for (let i = 0; i < flat.length; i += 2) {
         a += flat[i]; b += flat[i + 1];
         const p = toWorld(a * json.q, b * json.q);
-        for (const [x, z, r] of EASE) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
+        for (const [x, z, r] of EASE[id]) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
         ring.push([p.x, p.z]);
       }
       return ring;
     });
-    field = buildField(polygons);
-    return polygons;
+    fields[id] = buildField(polygons[id], CHARTS[id].bounds);
+    return polygons[id];
   })();
-  return loading;
+  return loading[id];
 }
-export const getCoastPolygons = () => polygons || [];
+export const getCoastPolygons = (id = 'home') => polygons[id] || [];
 /** { data: Float32Array, w, h, x0, z0, cell } */
-export const getField = () => field;
+export const getField = (id = 'home') => fields[id] || null;
 
-function buildField(polys) {
-  const a = toWorld(BOUNDS.west - 0.68, BOUNDS.north + 0.48), b = toWorld(BOUNDS.east + 0.68, BOUNDS.south - 0.48);
+function buildField(polys, B) {
+  const a = toWorld(B.west - 0.68, B.north + 0.48), b = toWorld(B.east + 0.68, B.south - 0.48);
   const w = Math.ceil((b.x - a.x) / CELL), h = Math.ceil((b.z - a.z) / CELL);
   const x0 = a.x, z0 = a.z, n = w * h;
   // 1. inside mask by scanline
@@ -110,7 +111,7 @@ function buildField(polys) {
 }
 
 export function shoreDist(x, z) {
-  const f = field; if (!f) return LIMIT;
+  const f = fields[chartAt(x).id]; if (!f) return LIMIT;
   let u = (x - f.x0) / CELL, v = (z - f.z0) / CELL;
   u = u < 0 ? 0 : u > f.w - 1.001 ? f.w - 1.001 : u; v = v < 0 ? 0 : v > f.h - 1.001 ? f.h - 1.001 : v;
   const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * f.w + i, d = f.data;

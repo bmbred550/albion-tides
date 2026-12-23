@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 /**
- * Builds data/coast.json from Natural Earth 10m land (public domain) in the
+ * Builds data/coast.json (England) and data/coast-indies.json (the Caribbean) from Natural Earth 10m land (public domain) in the
  * world-atlas TopoJSON packaging.
  *   node tools/build-coast.mjs path/to/land-10m.json
  * Output: { q, polys: [[x0,y0,dx,dy,...], ...] }, integers in units of q degrees (lon, lat).
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { BOUNDS, toWorld, toGeo } from '../js/core/geo.js';
+import { CHARTS, toWorld, toGeo } from '../js/core/geo.js';
 
 const src = process.argv[2] || '/tmp/three/x-world-atlas-2.0.2.tgz/package/land-10m.json';
-const out = fileURLToPath(new URL('../data/coast.json', import.meta.url));
 const topo = JSON.parse(fs.readFileSync(src, 'utf8'));
 const { scale, translate } = topo.transform;
 const arcs = topo.arcs.map((arc) => {
@@ -32,8 +31,8 @@ for (const g of topo.objects.land.geometries || [topo.objects.land]) {
 }
 
 // --- clip to the game bounds plus a margin (Sutherland-Hodgman)
-const box = { w: BOUNDS.west - 0.7, e: BOUNDS.east + 0.7, s: BOUNDS.south - 0.5, n: BOUNDS.north + 0.5 };
-function clip(ring) {
+const boxOf = (B) => ({ w: B.west - 0.7, e: B.east + 0.7, s: B.south - 0.5, n: B.north + 0.5 });
+function clip(ring, box) {
   const edges = [[0, box.w, 1], [0, box.e, -1], [1, box.s, 1], [1, box.n, -1]];
   for (const [ax, v, sg] of edges) {
     const res = [];
@@ -95,6 +94,19 @@ function carveThames(ring) {
   return res;
 }
 
+// --- the bay of Santiago de Cuba: a narrow mouth and a wide harbour, drawn larger than life. Steps east and south of the mouth, in world units
+const BAY = { lon: -75.865, lat: 19.97, shape: [[-15, 3], [-13, -9], [-25, -21], [-32, -38], [-27, -56], [-9, -67], [11, -66], [27, -55], [31, -37], [22, -21], [13, -9], [15, 3]] };
+function carveBay(ring) {
+  const m = toWorld(BAY.lon, BAY.lat), P = ring.map(([lon, lat]) => { const p = toWorld(lon, lat); return [p.x - m.x, p.z - m.z]; }), near = P.map((p) => Math.abs(p[1]) < 25 && Math.abs(p[0]) < 160);
+  let a = -1, b = -1;                                            // the last shore point west of the mouth, and the first one east of it
+  for (let i = 0; i < P.length; i++) if (near[i]) { if (P[i][0] < -17 && (a < 0 || P[i][0] > P[a][0])) a = i; if (P[i][0] > 17 && (b < 0 || P[i][0] < P[b][0])) b = i; }
+  if (a < 0 || b < 0) return ring;
+  const bay = BAY.shape.map(([x, z]) => { const g = toGeo(m.x + x, m.z + z); return [g.lon, g.lat]; }), res = [], n = ring.length, east = (b - a + n) % n < n / 2;
+  const [from, to, path] = east ? [a, b, bay] : [b, a, bay.reverse()];
+  for (let i = to; ; i = (i + 1) % n) { res.push(ring[i]); if (i === from) break; }
+  console.log(`Bay of Santiago carved, removed ${n - res.length} points`); return [...res, ...path];
+}
+
 // --- Douglas-Peucker in world units
 function simplify(ring, tol) {
   const P = ring.map(([lon, lat]) => { const p = toWorld(lon, lat); return [p.x, p.z]; });
@@ -123,18 +135,21 @@ const area = (ring) => {
   return Math.abs(s / 2);
 };
 
-const q = 0.0005, polys = [];
-let pts = 0;
-for (const r of rings) {
-  if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
-  let c = clip(r); if (c.length < 3) continue;
-  c = carveThames(c);
-  c = simplify(c, 1.8);
-  if (c.length < 3 || area(c) < 25) continue;
-  const flat = []; let px = 0, py = 0;
-  for (const [lon, lat] of c) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; }
-  polys.push({ flat, a: area(c) }); pts += c.length;
+const q = 0.0005;
+function build(chart, { shape = (ring) => ring, tol, least, note }) {
+  const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
+  for (const r of rings) {
+    if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
+    let c = clip(r, box); if (c.length < 3) continue;
+    c = simplify(shape(c), tol);
+    if (c.length < 3 || area(c) < least) continue;
+    const flat = []; let px = 0, py = 0;
+    for (const [lon, lat] of c) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; }
+    polys.push({ flat, a: area(c) }); pts += c.length;
+  }
+  polys.sort((a, b) => b.a - a.a);
+  fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
+  console.log(`${chart.coast}: ${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
 }
-polys.sort((a, b) => b.a - a.a);
-fs.writeFileSync(out, JSON.stringify({ source: 'Natural Earth 10m land, public domain; Thames widened for play', q, polys: polys.map((p) => p.flat) }));
-console.log(`${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
+build(CHARTS.home, { shape: carveThames, tol: 1.8, least: 25, note: 'Thames widened for play' });
+build(CHARTS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });

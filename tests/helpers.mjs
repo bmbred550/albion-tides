@@ -15,7 +15,7 @@ export function rig(seed = 1, opts = {}) {
   const game = createGame({ bus, rng, storage });
   bus.on('panel', (p) => panels.push(p));
   for (const n of ['toast', 'discovery', 'levelup', 'gameover', 'dock', 'shipchange', 'outfit', 'objective']) bus.on(n, (d) => events.push([n, d]));
-  bus.on('dock', () => game.arriveLondon());
+  bus.on('dock', () => game.arrivePort());
   game.newGame({ name: 'Test Captain', avatar: {} });
   if (!opts.raw) { game.startStory(); game.state.captain.rolls = 1; /* past beginner's luck */ }
   const t = { game, bus, panels, events, rng, storage,

@@ -6,8 +6,11 @@
 import { LONDON, toWorld } from '../core/geo.js';
 import { makeRng, clamp, num } from './util.js';
 import { SHIPS, UPGRADES } from './data/ships.js';
+import { installSantiago } from './santiago.js';
+import { installWest, freshWest, repairWest } from './west.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
+import { FAR_SIGHTS, FAR_LANDINGS } from './data/indies.js';
 import { PEOPLE, DEFAULT_LOOK } from './data/people.js';
 import { REGIONS, VILLAINS } from './data/seas.js';
 import { PERKS, CAREERS, MAX_LEVEL, xpForLevel, TITLES } from './data/careers.js';
@@ -71,6 +74,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
+    west: freshWest(),
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -99,8 +103,8 @@ export function repairState(raw) {
   s.mode = s.mode === 'sea' ? 'sea' : 'city';
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
-  for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life);
+  for (const id of Object.keys(s.discoveries)) if (entryById[id]?.kind !== 'sight') delete s.discoveries[id];
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -108,7 +112,7 @@ export function repairState(raw) {
   oldPages(s, raw);
   s.log = s.log.filter((l) => l && typeof l.text === 'string' && Number.isFinite(l.day));
   s.pending = s.pending.filter((p) => p && typeof p.type === 'string' && (p.type !== 'prize' || Number.isFinite(p.gold)));
-  for (const [id, a] of Object.entries(s.areas)) if (!SIGHTS.some((x) => x.id === id) || !Number.isFinite(a?.lon) || !Number.isFinite(a?.lat) || !(a.radius > 0)) delete s.areas[id];
+  for (const [id, a] of Object.entries(s.areas)) if (![...SIGHTS, ...FAR_SIGHTS].some((x) => x.id === id) || !Number.isFinite(a?.lon) || !Number.isFinite(a?.lat) || !(a.radius > 0)) delete s.areas[id];
   for (const id of Object.keys(s.sets)) if (!SETS.some((x) => x.id === id)) delete s.sets[id];
   s.ship.upgrades = Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, clamp(Math.round(num(s.ship.upgrades[k])), 0, 3)]));
   if (!Number.isFinite(s.course?.x) || !Number.isFinite(s.course?.z)) s.course = null; else s.course.name = String(s.course.name || 'the open sea').slice(0, 60);
@@ -225,8 +229,10 @@ export function createGame({ bus, rng, storage } = {}) {
   installExpeditions(G);
   installSite(G);
   installVoyage(G);
+  installWest(G);
   installBattle(G);
   installCity(G);
+  installSantiago(G);   // after installCity and installVoyage: it answers for them abroad
 
   let trouble = null; // 'old' | 'unreadable'
   const readSave = () => {
@@ -241,6 +247,8 @@ export function createGame({ bus, rng, storage } = {}) {
   const api = {
     get state() { return G.state; },
     sights: SIGHTS.map((s) => ({ ...s })), landings: LANDINGS.map((s) => ({ ...s })), fishing: FISHING.map((s) => ({ ...s })), cityFolk: PEOPLE,
+    /** Everything that stands on one chart, for the sea scene. */
+    placesOn: (chart) => (chart === 'home' ? { sights: api.sights, landings: api.landings, fishing: api.fishing } : { sights: FAR_SIGHTS.filter((s) => !s.crossing).map((s) => ({ ...s })), landings: FAR_LANDINGS.map((s) => ({ ...s })), fishing: [] }),
     /** What the title screen should own up to: null | 'blocked' | 'old' | 'unreadable'. */
     get saveTrouble() { return !store.works ? 'blocked' : trouble; },
     hasSave() { try { return !!readSave(); } catch { return false; } },

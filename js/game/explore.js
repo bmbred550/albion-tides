@@ -3,20 +3,21 @@
  * diversions, and "Where next?". Search areas live in state.areas[sightId] = { lon, lat, radius, src }.
  * state.quests.tracked is the followed goal: a commission id, 'area:<sight>', 'trade:<region>:<good>', or null for the story.
  */
-import { BOUNDS, LONDON, toWorld, toGeo } from '../core/geo.js';
+import { LONDON, SANTIAGO, chartAt, toWorld, toGeo } from '../core/geo.js';
+import { FAR_SIGHTS } from './data/indies.js';
 import { shoreDist } from '../world/coast.js';
 import { SIGHTS } from './data/sights.js';
 import { LEADS, SETS, SET_BONUS, setOf } from './data/lore.js';
 import { DIVERSIONS } from './data/diversions.js';
 import { STORY } from './data/story.js';
 import { GOODS } from './data/goods.js';
-import { REGIONS, VILLAINS, PIRATE_TIERS, regionAt } from './data/seas.js';
+import { REGIONS, VILLAINS, PIRATE_TIERS, regionAt, isHome } from './data/seas.js';
 import { SHIPS } from './data/ships.js';
 import { TUNE } from './data/tuning.js';
 import { pick, rand } from './util.js';
 
 const CRUISE = TUNE.sea.cruise, REAL_DAY = TUNE.day.sea;
-const byId = Object.fromEntries(SIGHTS.map((s) => [s.id, s]));
+const byId = Object.fromEntries([...SIGHTS, ...FAR_SIGHTS].map((s) => [s.id, s]));
 const low = (t) => t.replace(/^The /, 'the ');
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 export const bearingWord = (dx, dz) => POINTS[Math.round(((Math.atan2(dx, -dz) + 6.2832) % 6.2832) / 0.7854) % 8];
@@ -27,8 +28,9 @@ const LINE = {
   north: [[0.05, 51.5], [1.5, 51.55], [1.95, 52.4], [1.4, 53.2], [0.2, 54.1], [-0.6, 54.65], [-1.3, 55.5], [-2.4, 56.12]],
 };
 const ROUTE = Object.values(LINE).flatMap((l) => { let sum = 0, last = null; return l.map(([lon, lat]) => { const p = toWorld(lon, lat); if (last) sum += Math.hypot(p.x - last.x, p.z - last.z); last = p; return { ...p, sum }; }); });
-/** Sea miles by water between London and a point, in world units. */
-export const routeLength = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
+const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat);
+/** Sea miles by water between the port of a chart (London, or Santiago in the Caribbean) and a point, in world units. */
+export const routeLength = (x, z) => (chartAt(x).id !== 'home' ? Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2 : Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1)));
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -41,9 +43,9 @@ export function installExplore(G) {
     const s = S(), x = byId[id];
     if (!x || s.discoveries[id] || s.known[id] || s.areas[id]) return null;
     const p = toWorld(x.lon, x.lat), radius = TUNE.search.radius[x.rank];
-    const lo = toWorld(BOUNDS.west, BOUNDS.north), hi = toWorld(BOUNDS.east, BOUNDS.south);
+    const B = chartAt(p.x).bounds, lo = toWorld(B.west, B.north), hi = toWorld(B.east, B.south);
     let best = null, score = -1e9;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 24; i++) {
       const a = rand(G.rng, 0, 6.2832), d = radius * rand(G.rng, 0.38, 0.72), cx = p.x + Math.cos(a) * d, cz = p.z + Math.sin(a) * d;
       const v = Math.min(70, shoreDist(cx, cz)) + (cx > lo.x + 80 && cx < hi.x - 80 && cz > lo.z + 80 && cz < hi.z - 80 ? 0 : -500) + G.rng() * 25;
       if (v > score) { score = v; best = { cx, cz }; }
@@ -53,7 +55,7 @@ export function installExplore(G) {
   };
   /** The clue in words: a landmark, never the spot. */
   G.clue = (id) => byId[id]?.hint || '';
-  G.searchAreas = () => Object.entries(S().areas).filter(([id]) => byId[id] && !S().discoveries[id])
+  G.searchAreas = () => Object.entries(S().areas).filter(([id, a]) => byId[id] && !S().discoveries[id] && chartAt(toWorld(a.lon, a.lat).x).id === chartAt(S().pos.x).id)
     .map(([id, a]) => ({ id, sight: id, name: byId[id].name, lon: a.lon, lat: a.lat, radius: a.radius, hint: byId[id].hint, src: a.src, rank: byId[id].rank }));
 
   G.spyHint = ({ x, z } = {}) => {
@@ -74,6 +76,7 @@ export function installExplore(G) {
 
   /** Opens a fresh lead and says so. Used by rumours, bottles and odd strangers. */
   G.lead = (intro = '') => {
+    if (G.abroad()) return `${intro} ${G.rumour()}`.trim();
     const s = S(), sea = G.seaRank(), free = SIGHTS.filter((x) => x.id !== 'halcyon' && !s.discoveries[x.id] && !s.known[x.id] && !s.areas[x.id]);
     const p = (x) => toWorld(x.lon, x.lat), fit = free.filter((x) => { const q = p(x); return REGIONS[regionAt(q.x, q.z)].rough <= sea + 1 && x.rank <= 2 + Math.floor(s.player.lvl.adventure / 3); });
     const x = pick(G.rng, fit.length ? fit : free.length ? free : [null]);
@@ -110,6 +113,7 @@ export function installExplore(G) {
 
   // ---- diversions ------------------------------------------------------------
   G.nextDiversion = ({ x, z, homeward } = {}) => {
+    if (G.abroad()) return null;
     const s = S(), seen = (s.flags.divs ||= []);
     if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < TUNE.sea.diversionGap || !Number.isFinite(x) || routeLength(x, z) < 230) return null;
     const tales = routeLength(x, z) > 520 && s.story.step >= 3 ? G.seaScenes() : []; // a longer adventure now and then
@@ -169,7 +173,7 @@ export function installExplore(G) {
   const run = () => {
     const lvl = S().player.lvl.trade, sea = G.seaRank(), room = G.shipStats().cargo * 0.55; let best = null;
     for (const m of G.marketList()) { const g = GOODS[m.id]; if (g.english || m.id === 'oysters' || (g.lvl && lvl < g.lvl)) continue;
-      for (const r of g.from) { if (REGIONS[r].rough > sea) continue; const n = Math.min(Math.round(g.depth * 0.3), room, Math.max(3, (S().player.gold + G.advanceFor() - 25) / (g.base * 0.59))), gain = Math.round(G.marketQuote(m.id, Math.floor(n), 'sell').total - Math.floor(n) * g.base * 0.59); const c = card({ id: `trade:${r}:${m.id}`, career: 'trade', title: `A run for ${g.name}`, hook: `Buy at about ${Math.round(g.base * 0.59)}, sell at ${m.sell}. Every merchant in ${low(REGIONS[r].name)} has some.`, pay: gain, target: { lon: REGIONS[r].at[0], lat: REGIONS[r].at[1] }, track: `trade:${r}:${m.id}`, tag: m.trend > 0 ? 'Dear in London' : 'Trade run' }); if (!best || value(c) > value(best)) best = c; } }
+      for (const r of g.from) { if (REGIONS[r].rough > sea || !isHome(r)) continue; const n = Math.min(Math.round(g.depth * 0.3), room, Math.max(3, (S().player.gold + G.advanceFor() - 25) / (g.base * 0.59))), gain = Math.round(G.marketQuote(m.id, Math.floor(n), 'sell').total - Math.floor(n) * g.base * 0.59); const c = card({ id: `trade:${r}:${m.id}`, career: 'trade', title: `A run for ${g.name}`, hook: `Buy at about ${Math.round(g.base * 0.59)}, sell at ${m.sell}. Every merchant in ${low(REGIONS[r].name)} has some.`, pay: gain, target: { lon: REGIONS[r].at[0], lat: REGIONS[r].at[1] }, track: `trade:${r}:${m.id}`, tag: m.trend > 0 ? 'Dear in London' : 'Trade run' }); if (!best || value(c) > value(best)) best = c; } }
     return best;
   };
   /** What is written on a sealed letter, as a card. No figures for the way: finding it is the point. */
@@ -205,8 +209,8 @@ export function installExplore(G) {
   /** Resolves the followed goal when it is not a commission. */
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
-    if (kind === 'secret') return G.secretGoal(a, sea);
-    if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : 'harbour' };
+    if (kind === 'west') return G.westGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
+    if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : G.abroad() ? 'muelle' : 'harbour' };
     if (kind === 'trade' && REGIONS[a] && GOODS[b]) {
       const n = G.have(b);
       if (sea) return n >= Math.max(4, G.shipStats().cargo * 0.2) ? { title: `A run for ${GOODS[b].name}`, text: `${n} aboard. Take them home, or buy more`, target: { lon: LONDON.lon, lat: LONDON.lat }, building: null } : { title: `A run for ${GOODS[b].name}`, text: `Hail merchants in ${low(REGIONS[a].name)}${n ? `. ${n} aboard` : ''}`, target: { lon: REGIONS[a].at[0], lat: REGIONS[a].at[1] }, building: null };

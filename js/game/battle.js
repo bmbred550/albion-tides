@@ -1,6 +1,7 @@
 /** Ships met at sea, gunfire, boarding and prizes. */
 import { toWorld } from '../core/geo.js';
 import { regionAt, REGIONS, MERCHANT_FLAGS, SHIP_NAMES, FISHER_NAMES, NAVY_NAMES, PIRATE_NAMES, PIRATE_TIERS, VILLAINS } from './data/seas.js';
+import { PATROL_NAMES, TURTLER_NAMES } from './data/indies.js';
 import { STORY } from './data/story.js';
 import { GOODS } from './data/goods.js';
 import { TUNE } from './data/tuning.js';
@@ -56,9 +57,9 @@ export function installBattle(G) {
       return { id: `n${serial++}`, kind: 'merchant', cls: pick(rng, ['hoy', 'flyboat', 'barque']), name: pick(rng, SHIP_NAMES[flag]), flag, hull, maxHull: hull, guns: 4, gunDamage: 5, gunRange: 28, speed: rand(rng, 6, 8), turn: 0.35,
         crew: randInt(rng, 8, 16), maxCrew: 16, gold: randInt(rng, 60, 180), goods: G.stockFor(rng, region, 1, true), wants: G.wantsFor(rng, region), stubborn: rand(rng, -0.05, 0.15), hostile: false, mood: 'calm', region };
     }
-    if (rest < (G.soughtGood(region) ? 0.95 : 0.86)) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, FISHER_NAMES), flag: 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
+    if (rest < (G.soughtGood(region) ? 0.95 : 0.86)) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, G.abroad() ? TURTLER_NAMES : FISHER_NAMES), flag: G.abroad() ? 'spain' : 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
       goods: [{ id: rng() < 0.6 ? 'herring' : 'stockfish', qty: randInt(rng, 5, 10), price: 8 }].map((g) => ({ ...g, price: Math.round(GOODS[g.id].base * 0.55) })), wants: [], hostile: false, mood: 'calm', region };
-    return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, NAVY_NAMES), flag: 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
+    return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, G.abroad() ? PATROL_NAMES : NAVY_NAMES), flag: G.abroad() ? 'spain' : 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
   };
 
   /** The enemy lose interest. */
@@ -95,6 +96,7 @@ export function installBattle(G) {
   G.hailShip = (npc) => {
     if (!npc || npc.done) return;
     if (npc.kind === 'pirate') { if (npc.mood === 'paid') return G.toast('He is counting your money, and waves.', 'info'); return parley(npc); }
+    if (npc.kind === 'navy' && npc.flag === 'spain') return G.meetPatrol(npc);
     if (npc.kind === 'navy') {
       const s = S(), need = Math.max(0, Math.ceil(G.dailyUse() * 5)), given = npc.helped, low = G.supplyDays().water < 4 || G.supplyDays().food < 4;
       return G.panel({ type: 'event', icon: 'flag', title: `The Queen's ship ${npc.name}`, text: given ? '"Still here, Captain? So are we. That is the job."' : '"All well, Captain? Keep your eyes open and your guns dry."', choices: [

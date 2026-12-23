@@ -60,6 +60,22 @@ export const TUNE = {
     nurse: { price: 3, most: 60 },              // crowns a day at St Bartholomew's
     testEnd: true,                              // the button in Settings that ends a life at once, for testing. Set to false to take it away
   },
+  /** The crossing (west.js, data/west.js). */
+  west: {
+    gloom: 1.3,                                 // morale lost in a day out of sight of land, on top of the usual
+    harder: { south: 4, north: 8, home: 7 }, harsh: 1.7,    // added to what every roll needs; what a loss of hull or morale is multiplied by
+    mutiny: 14, sinking: 0.17,                  // morale, and part of the hull, at which the crew want to go home
+    winter: 2,                                  // taken off every roll from October to February
+    vinland: 24,                                // days of water, fish and grapes to be had there
+    back: 0.7, lesson: 4,                       // how long the way back takes, next to the way out; what a failed try teaches
+    reward: { out: { fame: 160, xp: ['adventure', 900], fortune: 2 }, home: { gold: 1500, fame: 240, xp: ['adventure', 1200], fortune: 2 } },
+  },
+  santiago: {
+    most: 12, close: 7, forget: 4,              // how many people can notice an English ship, when it becomes official, and days for one of them to forget
+    paper: 40, gift: 60, fine: 40,              // days that the lieutenant's paper holds; crowns
+    dc: { story: 13, licence: 14, guard: 13, run: 12, register: 14 },
+    restock: 12, limes: 8, fame: 18,            // days until the market has new goods; days that limes keep; for bringing Antón away
+  },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

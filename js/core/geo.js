@@ -1,17 +1,33 @@
 /**
- * Geography <-> world units. One unit is about 100 metres.
+ * Geography <-> world units. On the chart of England one unit is about 100 metres, on the chart of the Caribbean about 265.
  * +x is east, +z is SOUTH, y is up, sea level is y = 0.
  */
 export const BOUNDS = { west: -7.2, east: 3.4, south: 49.2, north: 56.2 };
-const LAT0 = 52.5, LON0 = -1.5;
-const UNITS_PER_DEG_LAT = 1112;
-const UNITS_PER_DEG_LON = UNITS_PER_DEG_LAT * Math.cos(LAT0 * Math.PI / 180);
+/** Where a ship appears when it leaves London, and the radius in which it can dock there. */
+export const LONDON = { lon: 0.05, lat: 51.5, name: 'London', dockRadius: 26 };
+/** The bay of Santiago de Cuba, the one harbour on the second chart. */
+export const SANTIAGO = { lon: -75.855, lat: 20.055, name: 'Santiago de Cuba', short: 'Santiago', dockRadius: 30 };
+/**
+ * There are two charts in one world. England lies round x = 0. The Caribbean is drawn smaller and lies round x = -20000,
+ * so that a position alone says which sea it is in. Everything west of 30 W is on the second chart, and the ocean between is
+ * not drawn: it is told, page by page (js/game/west.js).
+ */
+export const CHARTS = {
+  home: { id: 'home', name: 'The Seas of England', bounds: BOUNDS, port: LONDON, lat0: 52.5, lon0: -1.5, unit: 1112, x0: 0, coast: 'coast.json' },
+  indies: { id: 'indies', name: 'The Caribbean', bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, port: SANTIAGO, lat0: 17, lon0: -72.5, unit: 420, x0: -20000, coast: 'coast-indies.json' },
+};
+for (const c of Object.values(CHARTS)) c.unitLon = c.unit * Math.cos(c.lat0 * Math.PI / 180);
+const SPLIT_LON = -30, SPLIT_X = -10000;
+/** The chart that a world position lies on. */
+export const chartAt = (x) => (x < SPLIT_X ? CHARTS.indies : CHARTS.home);
 
 export function toWorld(lon, lat) {
-  return { x: (lon - LON0) * UNITS_PER_DEG_LON, z: -(lat - LAT0) * UNITS_PER_DEG_LAT };
+  const c = lon < SPLIT_LON ? CHARTS.indies : CHARTS.home;
+  return { x: c.x0 + (lon - c.lon0) * c.unitLon, z: -(lat - c.lat0) * c.unit };
 }
 export function toGeo(x, z) {
-  return { lon: x / UNITS_PER_DEG_LON + LON0, lat: -z / UNITS_PER_DEG_LAT + LAT0 };
+  const c = chartAt(x);
+  return { lon: (x - c.x0) / c.unitLon + c.lon0, lat: -z / c.unit + c.lat0 };
 }
 export function formatGeo(x, z) {
   const { lon, lat } = toGeo(x, z);
@@ -23,5 +39,3 @@ export function formatGeo(x, z) {
 }
 /** Compass heading in radians, 0 = north, clockwise. Direction vector is (sin h, -cos h) in (x, z). */
 export const headingVec = (h) => ({ x: Math.sin(h), z: -Math.cos(h) });
-/** Where a ship appears when it leaves London, and the radius in which it can dock there. */
-export const LONDON = { lon: 0.05, lat: 51.5, name: 'London', dockRadius: 26 };

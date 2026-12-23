@@ -1,11 +1,12 @@
 /** Story progress and guild commissions. */
-import { toWorld } from '../core/geo.js';
+import { SANTIAGO, toWorld } from '../core/geo.js';
 import { STORY, LETTER, FREE_PLAY } from './data/story.js';
 import { SPECIALS, SURVEYS, RESCUES } from './data/commissions.js';
 import { SIGHTS } from './data/sights.js';
 import { GOODS } from './data/goods.js';
 import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
 import { routeLength } from './explore.js';
+import { FAR_SIGHTS } from './data/indies.js';
 import { FISHING } from './data/sights.js';
 import { personById } from './data/people.js';
 import { TUNE } from './data/tuning.js';
@@ -212,6 +213,8 @@ export function installQuests(G) {
   // ---- what to do next ---------------------------------------------------
   G.objective = () => {
     const s = S(); if (!s) return { text: '', target: null, building: null };
+    // On the other side of the ocean, work in England waits.
+    if (G.abroad()) { const [k, id] = String(s.quests.tracked).split(':'), own = (k === 'west' || (k === 'area' && s.areas[id] && FAR_SIGHTS.some((x) => x.id === id))) && G.goalObjective(s.quests.tracked, s.mode === 'sea'); if (own) return own; const sea = s.mode === 'sea', lead = G.searchAreas()[0]; return lead ? { title: 'The New World', ...G.areaGoal(lead.id, sea), building: sea ? null : 'muelle' } : sea ? { title: 'The New World', text: 'Sail among the islands, and put in at Santiago for stores and stories', target: { lon: SANTIAGO.lon, lat: SANTIAGO.lat }, building: null } : { title: 'Santiago de Cuba', text: 'Walk about the town. Catalina\'s tavern is the place for limes and stories', target: null, building: 'taberna' }; }
     const q = s.quests.active.find((x) => x.id === s.quests.tracked);
     const sea = s.mode === 'sea';
     if (q?.type === 'seek') return G.seekGoal(q, sea);
@@ -234,7 +237,7 @@ export function installQuests(G) {
   /** Everything the player knows about, for the chart. */
   G.chartMarks = () => {
     const s = S(), out = [];
-    for (const x of SIGHTS) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
+    for (const x of [...SIGHTS, ...FAR_SIGHTS.filter((o) => !o.crossing)]) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
     for (const q of s.quests.active) {
       if (q.ready || q.type === 'seek') continue;
       if (q.type === 'survey') { for (const p of q.points) if (!p.done) out.push({ kind: 'quest', id: q.id, name: p.name, lon: p.lon, lat: p.lat }); } else if (q.target && !q.sight && q.type !== 'deliver') out.push({ kind: q.type === 'hunt' ? 'pirate' : 'quest', id: q.id, name: q.title, lon: q.target.lon, lat: q.target.lat });

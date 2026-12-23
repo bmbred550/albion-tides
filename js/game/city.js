@@ -3,7 +3,7 @@ import { SHIPS, UPGRADES } from './data/ships.js';
 import { TITLES } from './data/careers.js';
 import { PEOPLE, personById } from './data/people.js';
 import { SIGHTS } from './data/sights.js';
-import { REGIONS } from './data/seas.js';
+import { REGIONS, isHome } from './data/seas.js';
 import { GOODS } from './data/goods.js';
 import { pick } from './util.js';
 import { MATES, SKILLS } from './data/skills.js';
@@ -64,7 +64,7 @@ export function installCity(G) {
     if (list.length && G.rng() < 0.6) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
     const said = G.rng() < 0.6 && G.hearsay(); if (said) return `"${said}" It is written in your Rutter, on a blank page.`;
     if (s.story.step >= 3 && G.rng() < 0.6) { const c = G.secretClue(); if (c) return c.replace(/^Clue: /, ''); }
-    const g = pick(G.rng, Object.keys(GOODS).filter((k) => GOODS[k].from)), r = pick(G.rng, GOODS[g].from);
+    const g = pick(G.rng, Object.keys(GOODS).filter((k) => GOODS[k].from?.some(isHome))), r = pick(G.rng, GOODS[g].from);
     return `"If you want ${GOODS[g].name.toLowerCase()}, look for merchants in ${REGIONS[r].name.replace(/^The /, 'the ')}. They sell it for a song and London pays about ${GOODS[g].base}."`;
   };
 

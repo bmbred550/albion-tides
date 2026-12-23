@@ -3,10 +3,11 @@
  * market square in the middle, St Paul's to the west, the Tower to the east.
  */
 import { Batch, mul } from '../gfx/batch.js';
-import { rng, canvas, toTexture } from '../gfx/textures.js';
+import { rng, canvas, toTexture, SIGNS } from '../gfx/textures.js';
 import { createWorks, house, gableRoof, lampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
 import { BUILDINGS, sign, stPauls, palace, towerOfLondon, playhouse } from './landmarks.js';
 import * as K from './props.js';
+import { LONDON_FOLK } from './londoners.js';
 
 export const WATER_Y = -3.2, QUAY = 60;
 export const AREA = { minX: -140, maxX: 140, minZ: -110, maxZ: 66 };
@@ -290,3 +291,11 @@ export function townMap(W) {
   return { image: c, bounds: B };
 }
 export const newMill = (b) => { for (let i = 0; i < 4; i++) b.at(0, 0, 0, 0, () => { b.box('timber', 0, 0, 0, 0.2, 7, 0.14, '#7a5535', { skip: '' }); b.quad('cloth', [0.1, 1.2, 0.08], [1.5, 1.2, 0.2], [1.5, 6.8, 0.2], [0.1, 6.8, 0.08], '#f3e6c6'); for (let k = 0; k < 7; k++) b.box('timber', 0.8, 1.2 + k * 0.9, 0.05, 1.5, 0.07, 0.06, '#8a6238', { skip: '' }); }, 0, i * Math.PI / 2); b.at(0, 0, -0.9, 0, () => b.cyl('timber', 0, 0, 0, 0.3, 0.26, 1.2, 8, '#936a45'), Math.PI / 2); };
+
+/** Everything that js/city/city.js needs to know about a town. js/city/santiago.js is another. */
+export const LONDON_PLAN = {
+  id: 'london', name: 'London', SIGNS, prompts: { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" },
+  build: buildTown, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill,
+  boats: [(b) => { K.rowBoat(b, 10, 62, 1.4, '#a5563c', 0); K.rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }, (b) => { K.rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); K.rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); K.rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); K.rowBoat(b, 6, 92, 2.2, '#a87245', 0); }],
+  folk: LONDON_FOLK, // ground, water and scenery: only for towns that differ from the Thames
+};

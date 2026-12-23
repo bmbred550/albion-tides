@@ -1,10 +1,10 @@
-/** London on foot: builds the town and runs the walker, camera, townsfolk and clock. */
+/** A town on foot (London, or another plan with the same fields): builds it and runs the walker, camera, townsfolk and clock. */
 import * as THREE from 'three';
 import { Batch } from '../gfx/batch.js';
-import { signAtlas, SIGNS, SIGN_IDS, toTexture, rng } from '../gfx/textures.js';
+import { signAtlas, toTexture, rng } from '../gfx/textures.js';
 import { createCharacter } from '../gfx/character.js';
-import { buildTown, groundMask, townMap, newMill, WALK, SPAWN, STREETS, SHIP_BERTH, WATER_Y } from './town.js';
-import { TREES, ship as drawShip, rowBoat } from './props.js';
+import { LONDON_PLAN, WATER_Y } from './town.js';
+import { ship as drawShip } from './props.js';
 import { createWorks } from './kit.js';
 import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps, makeGulls } from './env.js';
 import { createCollider } from './collide.js';
@@ -12,7 +12,6 @@ import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
-const PROMPT = { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" };
 const SHIP_LOOK = { // L, half breadth, freeboard, masts, colours by class
   balinger: { L: 19, B: 2.9, D: 2.9, aft: 1.3, fore: 0.6, masts: [[0.6, 13], [0.2, 9]], guns: 2, paint: ['#7d2f22', '#d8b25a'] }, hoy: { L: 20, B: 3.5, D: 2.9, aft: 1.1, fore: 0.5, masts: [[0.62, 14], [0.2, 8]], guns: 2, paint: ['#6b4a2c', '#c9a869'] },
   pinnace: { L: 23, B: 3, D: 3, aft: 1.7, fore: 0.9, masts: [[0.76, 13], [0.48, 16], [0.17, 10]], guns: 4, paint: ['#24506e', '#e0bd62'] }, flyboat: { L: 27, B: 4.4, D: 3.5, aft: 2, fore: 0.9, masts: [[0.76, 15], [0.48, 18], [0.17, 11]], guns: 4, paint: ['#8a6a2c', '#efe0b0'] },
@@ -22,32 +21,35 @@ const SHIP_LOOK = { // L, half breadth, freeboard, masts, colours by class
 };
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export async function createCity(ctx) {
+/** plan: see LONDON_PLAN in town.js for every field. */
+export async function createCity(ctx, plan = LONDON_PLAN) {
+  const { WALK, SPAWN, STREETS, SHIP_BERTH, SIGNS } = plan, SIGN_IDS = Object.keys(SIGNS);
   const t00 = performance.now(), high = ctx.quality.level === 'high';
-  ctx.signs = signAtlas();
+  ctx.signs = signAtlas(SIGNS);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.25, 1600);
   const M = makeMaterials(ctx, high), T = M._tex;
-  const { W, swapped } = buildTown(ctx, high);
+  const { W, swapped } = plan.build(ctx, high);
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
-  const ground = makeGround(ctx, T, groundMask(W, high), high); scene.add(ground);
-  const sky = makeSky(scene, high); makeRiver(scene, sky, high);
+  const ground = makeGround(ctx, T, plan.groundMask(W, high), high, plan.ground); scene.add(ground);
+  const sky = makeSky(scene, high); makeRiver(scene, sky, high, plan.water); plan.scenery?.(scene, high);
   const smoke = makeSmoke(scene, high ? W.smokes : W.smokes.filter((_, i) => i % 2 === 0), T.puff, high), lamps = makeLamps(scene, W.lamps, T.glow, high); makeGulls(scene, high ? 16 : 8, sky);
-  const map = townMap(W);
+  const map = plan.townMap(W);
 
   /* trees */
-  TREES.forEach((paint, kind) => {
+  plan.TREES.forEach((paint, kind) => {
     const list = W.trees.filter((q) => q[0] === kind); if (!list.length) return;
     const tb = new Batch(0), g = new THREE.Group(); paint(tb, rng(100 + kind), high); tb.build(M, g);
-    const src = g.children[0], im = new THREE.InstancedMesh(src.geometry, M.flat, list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), r = rng(7 + kind);
-    list.forEach(([, x, z, s, a], i) => { im.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s * (0.92 + r() * 0.2), s))); im.setColorAt(i, c.setHSL(0.13 + r() * 0.08, 0.25, 0.82 + r() * 0.16)); });
-    im.castShadow = im.receiveShadow = ctx.quality.shadows; im.computeBoundingSphere(); scene.add(im);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), r = rng(7 + kind);
+    const parts = [...g.children].map((src) => new THREE.InstancedMesh(src.geometry, src.material, list.length)); // solid wood, and leaves seen from both sides
+    list.forEach(([, x, z, s, a], i) => { m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s * (0.92 + r() * 0.2), s)); c.setHSL(0.13 + r() * 0.08, 0.25, 0.82 + r() * 0.16); for (const im of parts) { im.setMatrixAt(i, m); im.setColorAt(i, c); } });
+    for (const im of parts) { im.castShadow = im.receiveShadow = ctx.quality.shadows; im.computeBoundingSphere(); scene.add(im); }
   });
 
   /* windmill sails and bobbing boats */
   const loose = (fn) => { const lb = new Batch(0), g = new THREE.Group(); fn(lb); lb.build(M, g, buildOpts); scene.add(g); return g; };
-  const mill = loose(newMill); mill.position.set(W.mill.x, W.mill.y, W.mill.z); mill.rotation.y = W.mill.yaw;
-  const boats = [loose((b) => { rowBoat(b, 10, 62, 1.4, '#a5563c', 0); rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }), loose((b) => { rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); rowBoat(b, 6, 92, 2.2, '#a87245', 0); })];
+  const mill = plan.mill && loose(plan.mill); if (mill) { mill.position.set(W.mill.x, W.mill.y, W.mill.z); mill.rotation.y = W.mill.yaw; }
+  const boats = plan.boats.map(loose);
 
   /* the player's own ship */
   let berth = null, berthKey = '';
@@ -76,7 +78,7 @@ export async function createCity(ctx) {
     player.actor = createCharacter(ctx.state?.player?.avatar || undefined, { detail: 1, shadow: ctx.quality.shadows }); holder.add(player.actor.object);
   }
   dress();
-  const folk = createFolk({ ctx, scene, W, hit, high, shadows: ctx.quality.shadows, player });
+  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.shadows, player });
   const trail = createTrail(scene, hit), blobTex = T.glow;
 
   /* soft contact shadows, one draw call */
@@ -136,7 +138,7 @@ export async function createCity(ctx) {
   }
   let pxScale = 500;
   function common(dt, t) {
-    U.time.value = t % 3600; mill.rotation.z = -t * 0.45;
+    U.time.value = t % 3600; if (mill) mill.rotation.z = -t * 0.45;
     boats.forEach((g, i) => { g.position.y = WATER_Y + Math.sin(t * 1.1 + i * 2) * 0.05; }); if (berth) { berth.position.y = WATER_Y + Math.sin(t * 0.8) * 0.06; berth.userData.quay.position.y = -berth.position.y; }
   }
   function drawBlobs() {
@@ -146,7 +148,7 @@ export async function createCity(ctx) {
 
   function refreshPrompt() {
     let best = null, bd = 1e9;
-    for (const d of Object.values(W.doors)) { const q = Math.hypot(d.x - player.x, d.z - player.z); if (q < 2.3 && q < bd) { bd = q; best = { kind: 'door', id: d.id, label: PROMPT[d.id] || `Enter ${SIGNS[d.id][0]}` }; } }
+    for (const d of Object.values(W.doors)) { const q = Math.hypot(d.x - player.x, d.z - player.z); if (q < 2.3 && q < bd) { bd = q; best = { kind: 'door', id: d.id, label: plan.prompts[d.id] || `Enter ${SIGNS[d.id][0]}` }; } }
     const f = folk.nearest(player.x, player.z, 2.3); if (f && f.dist < bd - 0.1) best = { kind: 'talk', id: f.id, label: `Talk to ${f.name}` };
     const key = best ? best.kind + best.id : ''; if (key !== promptKey) { promptKey = key; prompt = best; ctx.ui?.setPrompt(best ? { label: best.label, kind: best.kind, id: best.id } : null); }
   }
@@ -212,7 +214,7 @@ export async function createCity(ctx) {
       sky.follow({ x: look.x, z: look.z }, camera); folk.update(dt, t, camera, sky.cur.n, look); lamps.update(dt, look, sky.cur.n, t); drawBlobs();
     },
     resize(w, h) { portrait = h > w; camera.aspect = w / h; camera.fov = portrait ? 68 : 55; camera.updateProjectionMatrix(); pxScale = h * ctx.renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale; },
-    hudInfo() { return { x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers(), way }; },
+    hudInfo() { return { town: plan.name, x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers(), way }; },
     debug: {
       W, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
       teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { ctx.state.day = Math.floor(ctx.state.day) + f; clock = f; light(f); }, get prompt() { return prompt; }, get clock() { return clock; },

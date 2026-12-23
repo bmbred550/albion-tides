@@ -6,6 +6,7 @@ import { personById } from '../game/data/people.js';
 import { departFoot } from './buildings.js';
 import { checkEl, tags, rollSheet, traitSheet } from './dice.js';
 import { vignette } from './vignette.js';
+import { oceanMap } from './west.js';
 import { discoverySheet, linkSheet } from './discovery.js';
 import { dyingSheet, lifeSheet, seasonSheet } from './life.js';
 
@@ -41,21 +42,21 @@ export function goodRow(state, id, { name, ic, meta, price, badge, disabled, bod
 
 function barter(ui, p) {
   const { game } = ui, npc = p.npc, st = { open: npc.goods.find((g) => g.qty > 0)?.id || null, said: null };
-  const flagName = { england: 'English', flanders: 'Flemish', france: 'French', denmark: 'Danish', hansa: 'Hanseatic', ireland: 'Irish', scotland: 'Scottish', portugal: 'Portuguese' }[npc.flag] || 'Foreign';
-  const greet = { flanders: '"Goedendag, Captain. Everything is for sale except the cat."', france: '"Bonjour! Look with the eyes first, then with the purse."', denmark: '"Good day. Cold day. You buy?"', hansa: '"Honest weights, Captain. We are very boring about it."', ireland: '"You\'re welcome alongside. Mind the goat."', scotland: '"Aye. Prices are on the barrel. So is the dog."', portugal: '"Bom dia! From very far, for you, very cheap."', england: '"Ahoy there! Trading, or only lost?"' }[npc.flag] || '"Good day, Captain."';
-  const look = { build: 'broad', skin: 0xd9a27a, hair: 0x5b3a22, hairStyle: 'short', beard: 'full', coat: { flanders: 0x2f6a74, france: 0x54407a, denmark: 0x7d231c, hansa: 0x2c3846, ireland: 0x3f6b3f, scotland: 0x4a5a6b, portugal: 0xb5862c }[npc.flag] || 0x6b4a2f, trim: 0xd9c08a, hat: 0x2b2622, hatStyle: npc.kind === 'fisher' ? 'hood' : 'flat', ruff: npc.kind !== 'fisher' };
-  return { kind: 'barter', cls: 'barter', purse: true, icon: npc.kind === 'fisher' ? 'fish' : 'merchants', kicker: npc.kind === 'fisher' ? 'Fishing boat' : `${flagName} merchant`, title: npc.name, cancel: () => ui.choose(),
+  const flagName = { england: 'English', flanders: 'Flemish', france: 'French', denmark: 'Danish', hansa: 'Hanseatic', ireland: 'Irish', scotland: 'Scottish', portugal: 'Portuguese', spain: 'Spanish' }[npc.flag] || 'Foreign';
+  const greet = { flanders: '"Goedendag, Captain. Everything is for sale except the cat."', france: '"Bonjour! Look with the eyes first, then with the purse."', denmark: '"Good day. Cold day. You buy?"', hansa: '"Honest weights, Captain. We are very boring about it."', ireland: '"You\'re welcome alongside. Mind the goat."', scotland: '"Aye. Prices are on the barrel. So is the dog."', portugal: '"Bom dia! From very far, for you, very cheap."', england: '"Ahoy there! Trading, or only lost?"', spain: npc.shore ? '"Good morning! I have not seen you. What would you like?"' : npc.kind === 'fisher' ? '"Turtle? Fresh? Very fresh, he is still angry."' : '"Buenos días. We are not here. You are not here. Shall we begin?"' }[npc.flag] || '"Good day, Captain."';
+  const look = { build: 'broad', skin: 0xd9a27a, hair: 0x5b3a22, hairStyle: 'short', beard: 'full', coat: { flanders: 0x2f6a74, france: 0x54407a, denmark: 0x7d231c, hansa: 0x2c3846, ireland: 0x3f6b3f, scotland: 0x4a5a6b, portugal: 0xb5862c, spain: 0x8a4a2a }[npc.flag] || 0x6b4a2f, trim: 0xd9c08a, hat: 0x2b2622, hatStyle: npc.kind === 'fisher' ? 'hood' : 'flat', ruff: npc.kind !== 'fisher' };
+  return { kind: 'barter', cls: 'barter', purse: true, icon: npc.kind === 'fisher' ? 'fish' : 'merchants', kicker: npc.shore ? 'Santiago de Cuba' : npc.kind === 'fisher' ? (npc.flag === 'spain' ? 'Turtle boat' : 'Fishing boat') : `${flagName} merchant`, title: npc.name, cancel: () => ui.choose(),
     build({ refresh }) {
       const say = (r, t) => { if (r.ok) { st.said = t; } else if (r.msg) ui.toast(r.msg, 'bad'); refresh(); };
       const sells = npc.goods.filter((g) => g.qty > 0), wants = (npc.wants || []).filter((w) => w.qty > 0), london = Object.fromEntries(game.marketList().map((m) => [m.id, m]));
       const free = game.cargoFree();
-      const body = [h('h3', null, 'She sells', h('span.h-note', null, `Room for ${free} more`)),
+      const body = [h('h3', null, npc.shore ? 'For sale' : 'She sells', h('span.h-note', null, `Room for ${free} more`)),
         sells.length ? h('ul.goods', null, sells.map((g) => {
           const price = game.npcPrice(npc, g), sellAt = london[g.id].sell, gain = Math.round((sellAt / price - 1) * 100), max = Math.min(g.qty, free, Math.floor(game.state.player.gold / price));
-          return goodRow(st, g.id, { name: GOODS[g.id].name, ic: GOODS[g.id].icon, meta: `${g.qty} aboard. London pays ${sellAt}`, price: money(price), badge: h('span.badge', { class: gain > 8 ? 'up' : gain < 0 ? 'down' : '' }, `${gain >= 0 ? '+' : ''}${gain}%`),
+          return goodRow(st, g.id, { name: GOODS[g.id].name, ic: GOODS[g.id].icon, meta: `${g.qty} ${npc.shore ? 'in the shed' : 'aboard'}. London pays ${sellAt}`, price: money(price), badge: h('span.badge', { class: gain > 8 ? 'up' : gain < 0 ? 'down' : '' }, `${gain >= 0 ? '+' : ''}${gain}%`),
             body: () => (max > 0 ? trader({ max, start: max, key: `b-${g.id}`, action: 'Buy', quote: (n) => { const back = game.marketQuote(g.id, n, 'sell').total - n * price; return { total: n * price, note: n ? `About ${fmt(Math.abs(back))} ${back >= 0 ? 'profit' : 'loss'} in London` : '', cls: back >= 0 ? 'up' : 'down' }; }, onGo: (n) => say(game.npcBuy(npc, g.id, n), '"A pleasure. Mind your fingers."') }) : h('p.note', null, free < 1 ? 'Your hold is full.' : 'You cannot afford even one.')) }, refresh);
         })) : h('p.note', null, 'The hold is empty and the master is pleased.'),
-        wants.length ? h('h3', null, 'She wants', h('span.h-note', null, 'London goods, at a good price')) : null,
+        wants.length ? h('h3', null, npc.shore ? 'Wanted' : 'She wants', h('span.h-note', null, 'London goods, at a good price')) : null,
         wants.length ? h('ul.goods', null, wants.map((w) => {
           const price = game.npcOffer(npc, w), have = game.G.have(w.id), max = Math.min(w.qty, have), cost = game.state.ship.cargo.find((c) => c.id === w.id)?.cost || 0;
           return goodRow(st, `w-${w.id}`, { name: GOODS[w.id].name, ic: GOODS[w.id].icon, meta: have ? `You have ${have}. She takes ${w.qty}` : `She takes ${w.qty}. Sold in the London market`, price: money(price), disabled: !have,
@@ -65,7 +66,7 @@ function barter(ui, p) {
       const side = [h('div.host', null, portrait({ id: `merchant-${npc.flag}`, name: 'The master', look }, ui.art), h('p.say', null, st.said || (npc.haggled ? '"Prices are prices, Captain."' : greet))),
         lang ? h('div.speaks', null, h('p', null, icon('speech'), h('span', null, h('b', null, lang.name), `: ${lang.helper ? `${lang.helper} interprets` : lang.word.toLowerCase()}`)), talk?.ok ? h('button.btn', { data: { k: 'chat' }, onClick: () => { const r = game.chat(npc); if (r.ok) { st.said = r.text; ui.audio.play('page'); } refresh(); } }, 'Ask for news') : talk ? h('small', null, 'With a little more of it, you could ask for news') : null) : null,
         npc.kind === 'merchant' && !npc.haggled ? h('div.haggle', null, h('h3', null, 'Haggle', h('span.h-note', null, 'One try')), opts.map((o) => h('button.btn.wide', { disabled: !o.ok, data: { k: `h-${o.id}` }, onClick: () => { const r = game.haggle(npc, o.id); st.said = [h('b.rolled', { class: r.won ? 'ok' : 'no' }, `You roll ${r.roll.die}: ${r.roll.total} against ${r.roll.dc}`), h('br'), r.text]; ui.audio.play(r.won ? 'coin' : 'creak'); refresh(); } }, h('b', null, o.label), h('small', null, `${o.check.skillName} ${o.check.mod >= 0 ? '+' : '\u2212'}${Math.abs(o.check.mod)}, needs ${o.check.dc}. ${pct(o.odds)} for ${pct(o.cut)} off`)))) : null];
-      return { side, body, foot: h('button.btn.wide', { data: { k: 'leave' }, onClick: () => ui.choose() }, 'Cast off') };
+      return { side, body, foot: h('button.btn.wide', { data: { k: 'leave' }, onClick: () => ui.choose() }, npc.shore ? 'Back to the street' : 'Cast off') };
     } };
 }
 
@@ -140,7 +141,7 @@ export function panelSheet(ui, p) {
     build() {
       const s = game.state.ship, d = game.supplyDays(), st = game.shipStats();
       const mate = p.say && personById[p.say.who];
-      return { body: [vignette(ui, p), h('p.story', null, p.text), mate ? h('div.matesay', null, portrait(mate, ui.art), h('p', null, h('b', null, p.say.name), `"${p.say.text}"`)) : null, rewardList(p.rewards), p.meter ? bar(p.meter.label, p.meter.value, p.meter.max) : null,
+      return { body: [p.ocean ? oceanMap({ ...p.ocean, strip: true }) : vignette(ui, p), h('p.story', null, p.text), mate ? h('div.matesay', null, portrait(mate, ui.art), h('p', null, h('b', null, p.say.name), `"${p.say.text}"`)) : null, rewardList(p.rewards), p.meter ? bar(p.meter.label, p.meter.value, p.meter.max) : null,
         p.stats ? h('div.ministats', null, [['water', `${Math.floor(d.water)} days`], ['food', `${Math.floor(d.food)} days`], ['hull', `${Math.ceil(s.hull)}/${st.maxHull}`], ['fatigue', `${Math.round(s.fatigue)}% tired`], ['crew', `${s.crew} hands`]].map(([ic, t]) => h('span', null, icon(ic), t))) : null,
         choices(ui, p.choices)] };
     } };

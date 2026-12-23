@@ -1,0 +1,22 @@
+/* The New World: the map of the ocean, and its page in the journal. */
+.oceanmap { border: 1.5px solid var(--ink); background: var(--paper-2); line-height: 0; margin-bottom: 14px; overflow: hidden; }
+.oceanmap svg { width: 100%; aspect-ratio: 278 / 232; max-height: 420px; display: block; background: #ecdfba; }
+.oceanmap text { font-family: var(--head); }
+.event .oceanmap { margin: -16px -22px 14px; border-width: 0 0 2px; }
+.event .oceanmap svg { aspect-ratio: auto; height: 210px; }
+.ready { display: grid; gap: 6px; margin-bottom: 14px; }
+.ready li { display: grid; grid-template-columns: 22px 1fr; gap: 9px; align-items: start; line-height: 1.35; color: var(--ink-2); }
+.ready li .ic { width: 18px; height: 18px; margin-top: 3px; color: var(--verm); }
+.ready li.ok { color: var(--ink); }
+.ready li.ok .ic { color: var(--green); }
+.seapages { display: grid; gap: 14px; }
+.seapages li { border-left: 3px solid var(--line); padding-left: 13px; }
+.seapages small { display: block; color: var(--ink-2); }
+.seapages p { line-height: 1.45; }
+@media (max-width: 640px) {
+  .event .oceanmap { margin: -14px -16px 12px; }
+  .event .oceanmap svg { height: 170px; }
+}
+@media (max-width: 420px) { .journal .tabs { gap: 1px; } .journal .tabs.many button { padding: 6px 1px 8px; font-size: 15px; } }
+.hornline { align-items: flex-start; gap: 10px; line-height: 1.4; }
+.hornline .ic { flex: none; color: var(--ochre); }

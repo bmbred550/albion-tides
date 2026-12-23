@@ -65,7 +65,7 @@ export function installLife(G) {
   // ---- the days ------------------------------------------------------------------------
   const world = (day, o) => {
     const s = S(), d = dateOf(day), sea = o.sea ?? s.mode === 'sea', w = G.rt.wx?.weather || 'clear';
-    return { sea, month: d.month, year: d.year, fresh: Math.max(0, day - (s.flags.freshDay ?? day)), out: Math.max(0, day - (s.flags.departDay ?? day)), tired: s.ship.fatigue, hungry: sea && (s.ship.food <= 0 || s.ship.water <= 0), crowded: s.ship.crew > G.shipStats().crewMax * 0.8,
+    return { sea, abroad: G.abroad(), month: d.month, year: d.year, fresh: Math.max(0, day - (s.flags.freshDay ?? day)), out: Math.max(0, day - (s.flags.departDay ?? day)), tired: s.ship.fatigue, hungry: sea && (s.ship.food <= 0 || s.ship.water <= 0), crowded: s.ship.crew > G.shipStats().crewMax * 0.8,
       storm: sea && w === 'storm', wet: sea && (w === 'storm' || w === 'rain'), marsh: sea && regionAt(s.pos.x, s.pos.z) === 'estuary', ...o };
   };
   /** Lives through every day that has passed since it was last called. o: { sea, nursed, quiet } */
@@ -131,7 +131,7 @@ export function installLife(G) {
   G.pain = (c, r) => { const die = G.riskOf(c); if (r.ok || !die || !(c.hurt || r.crit === 'low' || r.total <= r.dc - T.badly)) return ''; return G.wound(die, c.cause || 'mishap'); };
 
   // ---- the edge ------------------------------------------------------------------------------
-  const where = () => (S().mode === 'sea' ? `in ${REGIONS[regionAt(S().pos.x, S().pos.z)].name.replace(/^The /, 'the ')}` : 'in London');
+  const where = () => (S().west.voyage ? 'far out on the ocean' : S().mode === 'sea' ? `in ${REGIONS[regionAt(S().pos.x, S().pos.z)].name.replace(/^The /, 'the ')}` : G.abroad() ? 'in Santiago de Cuba' : 'in London');
   function toEdge(l, cause, ill) { l.hp = 0; l.dying = { cause: cause || null, ill: ill || null, good: 0, bad: 0, place: where() }; G.rt.due = true; }
   // The panel that tells how it happened comes first, then this one.
   const show = G.panel; G.panel = (p) => { show(p); if (G.rt.due && p.type !== 'dying') G.flushEdge(); };
@@ -157,7 +157,7 @@ export function installLife(G) {
     if (scar) l.scars.push({ id: scar.id, day: S().day }); l.story.push({ day: l.day, text: `Nearly died ${W.of}${scar ? `, and kept ${scar.name.replace(/^A /, 'a ').replace(/^The /, 'the ').replace(/^(One|Three|White)/, (m) => m.toLowerCase())}` : ''}.`, icon: 'health' });
     if (G.rt.battle) { G.breakOff(G.rt.battle); G.rt.battle = null; } G.sfx('bell'); G.autosave();
     const gives = scar ? Object.entries(scar.skill).map(([k, n]) => `${SKILLS[k].name} ${n > 0 ? '+' : ''}${n}`) : [];
-    G.panel({ type: 'event', icon: 'health', title: 'You live', good: true, outcome: true, text: `The crew are standing round the bunk, pretending to need something from the shelf behind it. You are as weak as water, and you are here.${scar ? ` You keep something to remember it by. ${scar.name}: ${scar.text}` : ''}`, rewards: [`Health ${l.hp} of ${G.maxHealth()}`, ...(scar ? ['Most health -1', ...gives] : [])], choices: [{ label: 'Ask what day it is', cancel: true, run() { G.live({ quiet: true }); } }] });
+    G.panel({ type: 'event', icon: 'health', title: 'You live', good: true, outcome: true, text: `The crew are standing round the bunk, pretending to need something from the shelf behind it. You are as weak as water, and you are here.${scar ? ` You keep something to remember it by. ${scar.name}: ${scar.text}` : ''}`, rewards: [`Health ${l.hp} of ${G.maxHealth()}`, ...(scar ? ['Most health -1', ...gives] : [])], choices: [{ label: 'Ask what day it is', cancel: true, run() { G.live({ quiet: true }); G.resumeWest(); } }] });
   }
 
   // ---- the last page ---------------------------------------------------------------------------
@@ -180,7 +180,7 @@ export function installLife(G) {
     const words = [`${p.name}${PASTS[c.past] ? `, ${PASTS[c.past].name.toLowerCase()}` : ''}, was born on ${born}, and died ${W.of}, ${place}, on ${long(day)}, at the age of ${age}.`,
       known.length ? `People said that this was a ${known.join(' and ')} captain.` : 'People could not agree what kind of captain this was, and had enjoyed trying.',
       best.rank > 0 ? `Nobody aboard knew more about ${FIELDS[best.id].name.toLowerCase()}, and everybody aboard had been told.` : '', hard ? `The hardest page has ${hard.stars} stars: ${G.nameOf(hard.id)}.` : '', tongues.length ? `The captain could be rude in ${tongues.map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '', friend.length ? `${friend.join(' and ')} kept the captain's hat.` : ''].filter(Boolean).join(' ');
-    const undone = [s.flags.ending ? null : 'The Albion Rutter, which Barnaby had wanted finished.', pages.length < total ? `${plural(total - pages.length, 'blank page')} in the Rutter.` : null, loose ? `${loose[1].name}, who is still at large.` : null, FAR[hash(p.name + s.flags.voyages) % FAR.length]].filter(Boolean);
+    const undone = [s.flags.ending ? null : 'The Albion Rutter, which Barnaby had wanted finished.', pages.length < total ? `${plural(total - pages.length, 'blank page')} in the Rutter.` : null, loose ? `${loose[1].name}, who is still at large.` : null, (s.west.crossings ? FAR.slice(1) : FAR)[hash(p.name + s.flags.voyages) % (s.west.crossings ? FAR.length - 1 : FAR.length)]].filter(Boolean);
     return { id: `${hash(p.name)}-${Math.round(day * 100)}`, name: p.name, avatar: { ...p.avatar }, title: p.title, ship: s.ship.name, born, died: long(day), age, cause: W.of, place, words, last, fame, found: pages.length, total,
       stats: [['Voyages', s.flags.voyages + (sea ? 1 : 0)], ['Days at sea', l.sea], ['Pages in the Rutter', `${pages.length} of ${total}`], ['Stars', pages.reduce((n, e) => n + e.stars, 0)], ['Fame', fame], ['Fights won', s.flags.wins], ['Best study', best.rank ? `${best.name} ${best.rank}` : 'None'], ['Crowns left behind', Math.round(p.gold + s.bank.deposit)]],
       scars: l.scars.map((x) => SCARS.find((q) => q.id === x.id).name), undone, years: [...years].map(([year, items]) => ({ year, age: year - b.y, items: items.map(({ day: d, text, icon }) => ({ date: `${dateOf(d).d} ${MONTHS[dateOf(d).month].slice(0, 3)}`, text, icon })) })) };

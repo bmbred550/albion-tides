@@ -25,6 +25,10 @@ export const STARS = {
   ring: [4, { found: ['dunwich', 'orford'], study: { folk: 2 } }],
   // linked finds
   pharos: [3], seadragon: [3], boatgrave: [4, { found: ['reculver'], study: { folk: 2 } }], sunkwood: [4], lyonesse: [4, { study: { globe: 3 } }], garefowl: [4, { study: { folk: 2 } }], dogger: [4, { study: { nature: 3 } }],
+  horn: [4],
+  // the New World
+  yunque: [1], pitons: [1], manatee: [2], pitch: [2], navidad: [3, { found: ['yunque'] }], vieques: [3, { found: ['seafire'] }],
+  suncave: [4, { found: ['navidad', 'pitch'], study: { relics: 4 } }], vinland: [4, { found: ['lindisfarne', 'horn'], study: { folk: 3 } }],
   seaclock: [5],
 };
 /** The ladder in words, for the help and the letters. */

@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx)`, `js/city/city.js` exports `createCity(ctx)`.
+`js/world/sea.js` exports `createSea(ctx, chart)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`LONDON_PLAN`, `SANTIAGO_PLAN`), a sea is a chart (`CHARTS`).
 Both may be async and return:
 
 ```js
@@ -278,3 +278,19 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
   `G.hurt(n, cause)` takes health; `G.panel` shows the rolls at the edge after the panel that tells how it happened.
 - `G.log(text, icon)`: with an icon the line is kept for the life story as well. `G.chronicle()` is the diary: finds and events in order of day.
 - `localStorage['albion-tides-lives']` keeps the past captains. The saved voyage of a dead captain stays until the next one begins.
+
+## Version 0.7 additions
+
+| File | What |
+|---|---|
+| `js/core/geo.js` | `CHARTS`: two charts side by side in one world. `chartAt(x)` says which one a place is on, and `G.abroad()` whether the ship is over there |
+| `js/game/west.js`, `data/west.js` | The chapter, the crossing, the way home. `state.west` is described at the top |
+| `js/game/santiago.js`, `data/santiago.js` | The rules, houses and people of Santiago. They wrap the London ones and act only abroad |
+| `data/indies.js` | Finds, landings, regions and ships of the Caribbean |
+| `js/city/santiago.js`, `js/city/londoners.js` | The town of Santiago; London's walkers, taken out of the common code |
+| `js/world/santiago.js`, `js/world/farsights.js` | The town seen from the sea; the shapes of the far finds |
+| `js/ui/west.js`, `js/ui/ocean-land.js`, `css/west.css` | The map of the ocean and the page "West" |
+
+- Scenes: `main.js` looks for `city:indies` and `sea:indies` when the ship is abroad. `G.arrivePort` and `G.departPort` stand for London or Santiago.
+- Bus: `castoff` leaves the town, `west` opens the journal at that page, `ocean` ({ text }) changes the sea.
+- Categories with `far: true` are neither shown nor counted before the chapter opens.

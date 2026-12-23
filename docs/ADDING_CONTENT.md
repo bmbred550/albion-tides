@@ -74,6 +74,13 @@ Add an entry to `POINTS` in `data/rowen.js`. The comment at its top lists every 
 `set(G, s)` runs last and may change the state freely. `npm test` starts every point, saves it, loads it again, and checks that a ship at sea is on water.
 It can then be opened with `?rowen=<id>`.
 
+## The New World: a find, a scene of the crossing, another town
+
+- **A find in the Caribbean:** a line in `FAR_SIGHTS` (`data/indies.js`), with its name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
+  a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
+- **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
+- **Another town:** a plan with the fields of `SANTIAGO_PLAN` (`js/city/santiago.js`), and a factory in `js/main.js`.
+
 ## Looks
 
 - Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.

@@ -95,13 +95,15 @@ export function createUI({ bus, game, input, art, ctx }) {
   const later = (p) => mode === 'site' && p.type === 'link'; // two pages that belong together can wait until one is out of the ground
   const pump = () => { // the find itself first, then what it leads to
     const top = stack[stack.length - 1], n = queue.findIndex((p) => p.type !== 'link'), i = n >= 0 ? n : mode === 'site' ? -1 : queue.length - 1; if (!away && i >= 0 && (!top || (top.spec.kind === 'place' && queue[i].type !== 'building'))) ui.show(queue.splice(i, 1)[0]); };
-  /** Leaves London. Sheets close first; panels raised by the departure wait for the open sea. */
+  /** Leaves the port. Sheets close first; panels raised by the departure wait for the open sea. */
   ui.castOff = () => {
     const why = game.whyNot(); if (why.length) return { ok: false, reasons: why };
-    ui.closeAll(); away = true; const r = game.departLondon();
+    ui.closeAll(); away = true; const r = game.departPort();
     if (!r.ok) { away = false; pump(); return r; }
     bus.emit('sail'); return r;
   };
+  bus.on('west', () => ui.openJournal('west'));
+  bus.on('castoff', () => { const r = ui.castOff(); if (!r.ok) r.reasons?.forEach((t) => ui.toast(t, 'bad')); });
   // Into a place to solve and out of it: what there is to say waits until the ship, or the place, can be seen.
   for (const e of ['site:enter', 'site:leave']) bus.on(e, () => { ui.closeAll(); away = true; for (const t of [...live]) drop(t, true); });
   /** Esc, back and the close button. */
@@ -218,7 +220,7 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (info?.site) site.update(dt, info.site); else if (info && mode !== 'title') hud.update(dt, info);
     audio.update(dt, info, mode, stack.length > 0);
   };
-  ui.openMap = () => ui.open(chartSheet(ui));
+  ui.openMap = (o) => ui.open(chartSheet(ui, o));
   /** The corner map, opened: the streets in London, the waters round the ship at sea. */
   ui.openTown = () => ui.open(townSheet(ui));
   ui.openHere = () => (mode === 'city' && ui.info?.mapImage ? ui.openTown() : ui.open(chartSheet(ui, { local: mode === 'sea' })));

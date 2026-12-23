@@ -1,7 +1,8 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { adventureById } from './data/adventures.js';
-import { LONDON, toWorld } from '../core/geo.js';
+import { LONDON, SANTIAGO, toWorld } from '../core/geo.js';
 import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
+import { FAR_SIGHTS, FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
 import { regionAt, REGIONS } from './data/seas.js';
@@ -61,7 +62,7 @@ export function installVoyage(G) {
     warnOnce('water', d.water < 3, 'Water for less than 3 days. Land at a cove or turn for home.');
     warnOnce('food', d.food < 3, 'Food for less than 3 days. Fish, forage or turn for home.');
     warnOnce('tired', sh.fatigue > 75, 'The crew are worn out. Rest at a landing place, or sail for home.');
-    warnOnce('hull', sh.hull < max * 0.35, 'The hull is badly hurt. Mend at a landing place or in London.');
+    warnOnce('hull', sh.hull < max * 0.35, `The hull is badly hurt. Mend at a landing place or in ${G.abroad() ? 'Santiago' : 'London'}.`);
     G.questEvent('at', s.pos);
     if (G.rt.battle) return;
     const region = regionAt(s.pos.x, s.pos.z);
@@ -70,7 +71,7 @@ export function installVoyage(G) {
       G.rt.region = region; }
     const lack = G.roughFor(region);
     if (lack > 0) { const floor = max * 0.25; if (sh.hull > floor) sh.hull = Math.max(floor, sh.hull - max * 0.022 * lack * dt); G.tired(3 * lack * dt); }
-    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome('The crew can do no more. A passing hoy finds you drifting and takes you in tow.');
+    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);
     // Random events: none on the first leg, then about one in 60-80 seconds, never two within 45 s.
     if (s.day - G.rt.lastEvent > EVENT_GAP && Object.keys(s.discoveries).length && !info.nearLand && G.rng() < dt * TUNE.sea.eventRate) {
       G.rt.lastEvent = s.day;
@@ -91,11 +92,13 @@ export function installVoyage(G) {
       if (p.type === 'event') { const e = SEA_EVENTS.find((x) => x.id === p.id); if (e?.panel && S().mode === 'sea') G.savedPanel('event', e.id, { ...e.panel, pic: `event-${e.id}`, theme: 'sea' }); }
       if (p.type === 'div' && S().mode === 'sea') G.openDiversion({ id: p.id });
       if (p.type === 'scene' && S().mode === 'sea') { const at = adventureById[p.id]?.place; G.openScene(p.id, at ? () => G.openLanding(at) : null, p); }
+      if (p.type === 'west') { S().pending.push(p); G.resumeWest(); }
+      if (p.type === 'chapter') { S().pending.push(p); G.chapterPanel(() => { S().pending = S().pending.filter((x) => x !== p); }); }
       if (p.type === 'secret') { S().pending.push(p); G.findSecret(p.id); }
       if (p.type === 'link' && S().secrets[p.id]?.found == null) G.openLink(p.id);
       if (p.type === 'prize') G.openPrize(p);
       if (p.type === 'net') G.landNet(p);
-      if (p.type === 'towed') { G.arriveLondon(); return; }
+      if (p.type === 'towed') { G.arrivePort(); return; }
       if (p.type === 'arrival' && S().mode === 'city') { S().pending.push(p); G.panel(G.arrivalPanel(p)); }
       if (p.type === 'next' && S().mode === 'city') G.openNext();
     }
@@ -105,13 +108,13 @@ export function installVoyage(G) {
     const sh = S().ship, a = clamp(num(amount), 0, 1) * (1 - Math.min(0.5, G.fx('storm'))); if (!(a > 0)) return;
     sh.sails = Math.max(0.25, sh.sails - a);
     warnOnce('strain', true, 'The canvas groans. Shorten to half sail in this wind, or it will tear.');
-    warnOnce('torn', sh.sails < 0.5, 'The sails are half gone and she is slow. Have them mended in London.');
+    warnOnce('torn', sh.sails < 0.5, 'The sails are half gone and she is slow. Have them mended in port.');
   };
   /** Running aground hurts the ship and never the crew. */
   G.groundHull = (damage) => {
     const sh = S().ship; if (S().flags.towed || !(damage > 0)) return;
     sh.hull -= damage; G.emit('shake', Math.min(1, damage / 12));
-    if (sh.hull <= 0) { sh.hull = 0; G.towHome('She strikes once more, opens a seam and settles gently on the sand. At low tide a fishing fleet floats her off and tows you home.'); }
+    if (sh.hull <= 0) { sh.hull = 0; G.towHome(`She strikes once more, opens a seam and settles gently on the sand. At low tide ${G.abroad() ? 'nine canoes float her off and tow you in' : 'a fishing fleet floats her off and tows you home'}.`); }
   };
   /** Turns event data into a panel with run() choices. */
   G.eventPanel = (p, onDone, answered) => {
@@ -127,7 +130,7 @@ export function installVoyage(G) {
 
   // ---- discoveries -------------------------------------------------------
   G.discoverAt = (id) => {
-    const s = S(), x = SIGHTS.find((o) => o.id === id);
+    const s = S(), x = SIGHTS.find((o) => o.id === id) || FAR_SIGHTS.find((o) => o.id === id);
     if (!x || s.discoveries[id]) return false;
     const r = RANK[x.rank], first = !Object.keys(s.discoveries).length, quick = s.day - (G.rt.lastFind ?? -9) < 1.4; G.rt.lastFind = s.day;
     s.discoveries[id] = s.day; s.known[id] = true;
@@ -145,7 +148,7 @@ export function installVoyage(G) {
 
   // ---- landings ----------------------------------------------------------
   G.openLanding = (id) => {
-    const l = LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l);
+    const far = FAR_LANDINGS.find((o) => o.id === id), l = far || LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l); const A = far && FAR_ASHORE;
     const s = S(), used = ((s.flags.landings ||= {})[id] ||= {});
     const fresh = (k) => !(s.day - (used[k] ?? -99) < 3);
     const again = () => G.openLanding(id);
@@ -161,29 +164,29 @@ export function installVoyage(G) {
       forage() {
         used.forage = s.day; s.flags.freshDay = s.day;
         tryIt('forage', 'Foraging', (r) => {
-          if (!r.ok) { G.addMorale(-3); return 'One turnip, and a farmer who says that it is his turnip. Morale -3'; }
-          const n = Math.min(G.cargoFree(), Math.max(3, Math.round(G.dailyUse() * randInt(G.rng, 3, 6) * (r.crit ? 1.6 : 1)))); s.ship.food += n; G.addMorale(5); return `Sea beet, samphire, eggs and a goose that took it personally. Food +${n}`; });
+          if (!r.ok) { G.addMorale(-3); return A ? `${A.forage.lose} Morale -3` : 'One turnip, and a farmer who says that it is his turnip. Morale -3'; }
+          const n = Math.min(G.cargoFree(), Math.max(3, Math.round(G.dailyUse() * randInt(G.rng, 3, 6) * (r.crit ? 1.6 : 1)))); s.ship.food += n; G.addMorale(5); return A ? `${A.forage.win} Food +${n}` : `Sea beet, samphire, eggs and a goose that took it personally. Food +${n}`; });
       },
       rest() { used.rest = s.day; G.passDays(0.5); s.ship.fatigue = Math.max(0, s.ship.fatigue - 45); G.addMorale(8); const st = G.shipStats(), h = Math.min(Math.round(st.maxHull * 0.15), Math.max(0, Math.floor(st.maxHull * 0.75 - s.ship.hull))); s.ship.hull += h; done('crew', 'Boots off', `The crew sleep on something that does not move. Fatigue -45, morale +8${h ? `, and the carpenter mends the hull by ${h}` : ''}`); },
       dig() {
         used.dig = s.day; G.tired(6);
         tryIt('dig', 'Digging', (r) => {
-          if (!r.ok) return pick(G.rng, ['You find clay, then more clay. The crew name the hole after you.', 'You find an old boot and, further down, a second old boot. They do not match.']);
+          if (!r.ok) return pick(G.rng, A ? A.dig.none : ['You find clay, then more clay. The crew name the hole after you.', 'You find an old boot and, further down, a second old boot. They do not match.']);
           const g = (r.crit ? 2 : 1) * randInt(G.rng, 25, 60) * REGIONS[regionAt(toWorld(l.lon, l.lat).x, toWorld(l.lon, l.lat).z)].danger;
-          G.addGold(g); G.addXp('adventure', 10); return pick(G.rng, [`A small chest with ${g} crowns and a note: "Do not spend it all at once, Agnes."`, `Roman silver, green with age. A dealer would give ${g} crowns, and you decide that you have.`, `A smuggler's rainy-day purse. It is raining. ${g} crowns.`]); });
+          G.addGold(g); G.addXp('adventure', 10); return A ? pick(G.rng, A.dig.find).replace('{g}', g) : pick(G.rng, [`A small chest with ${g} crowns and a note: "Do not spend it all at once, Agnes."`, `Roman silver, green with age. A dealer would give ${g} crowns, and you decide that you have.`, `A smuggler's rainy-day purse. It is raining. ${g} crowns.`]); });
       },
       locals() {
         used.locals = s.day;
-        const good = pick(G.rng, ['wine', 'aqua', 'salt', 'tin']), n = Math.min(randInt(G.rng, 4, 8), Math.max(1, G.cargoFree())), price = Math.max(3, Math.round(GOODS[good].base * 0.42));
+        const good = pick(G.rng, A ? A.locals.goods : ['wine', 'aqua', 'salt', 'tin']), n = Math.min(randInt(G.rng, 4, 8), Math.max(1, G.cargoFree())), price = Math.max(3, Math.round(GOODS[good].base * 0.42)), say = (t) => t.replace('{good}', GOODS[good].name.toLowerCase()).replace('{n}', n).replace('{price}', price);
         const caught = () => {
           const loss = Math.min(s.player.gold, Math.round(20 + s.player.gold * 0.06));
-          G.panel({ type: 'event', icon: 'lantern', title: 'The wrong lantern', text: 'It is not the smugglers. It is the customs men, and they are bored.', choices: [
-            { label: `Pay a "beach fee" of ${loss} crowns`, disabled: !loss, run() { G.addGold(-loss); done('lantern', 'All in order', 'They write you a receipt for one beach.'); } },
+          G.panel({ type: 'event', icon: 'lantern', title: 'The wrong lantern', text: A ? A.locals.caught : 'It is not the smugglers. It is the customs men, and they are bored.', choices: [
+            { label: `Pay a "beach fee" of ${loss} crowns`, disabled: !loss, run() { G.addGold(-loss); done('lantern', 'All in order', A ? A.locals.fee : 'They write you a receipt for one beach.'); } },
             { label: 'Talk them into a better mood', check: G.odds({ skill: 'tongue', dc: 13, ashore: true }), run: () => G.attempt({ title: 'The customs men', icon: 'lantern', check: { skill: 'tongue', dc: 13, ashore: true }, settle: (r) => { if (r.ok) { G.addMorale(4); return { text: 'You ask about their feet. Nobody has ever asked about their feet. You leave with a map of the best puddles.', then: again }; } G.addGold(-loss); return { text: `They have heard that one before, and it costs more the second time. ${loss} crowns.`, then: again }; } }) },
             { label: 'Run for the boat', check: G.odds({ skill: 'hand', dc: 10, ashore: true }), lean: 'bold', run: () => { G.lean('bold'); G.attempt({ title: 'Run for it', icon: 'boat', check: { skill: 'hand', dc: 10, ashore: true }, settle: (r) => { if (r.ok) return { text: 'They shout after you, mostly about posture.', then: again }; const c = G.loseCrew(1); G.addMorale(-5); return { text: c ? 'One of your hands trips over a bucket and is arrested. Crew -1' : 'You get away with a wet coat.', then: again }; } }); } }] });
         };
-        const met = () => G.panel({ type: 'event', icon: 'lantern', title: 'Gentlemen of the night', text: `Six men, one donkey and no names. They have ${GOODS[good].name.toLowerCase()} that has never met a customs officer: ${n} at ${price} crowns each.`, choices: [
-          { label: `Buy all ${n} for ${n * price} crowns`, hint: `London pays about ${GOODS[good].base} each`, disabled: n * price > s.player.gold || G.cargoFree() < n, run() { G.addGold(-n * price); G.addCargo(good, n, price); G.addXp('trade', 8); G.questEvent('bought', {}); done('barrel', 'A quiet bargain', `The donkey gives you a look that says you will not be remembered. ${n} of ${GOODS[good].name}.`); } },
+        const met = () => G.panel({ type: 'event', icon: 'lantern', title: A ? A.locals.title : 'Gentlemen of the night', text: A ? say(A.locals.text) : `Six men, one donkey and no names. They have ${GOODS[good].name.toLowerCase()} that has never met a customs officer: ${n} at ${price} crowns each.`, choices: [
+          { label: `Buy all ${n} for ${n * price} crowns`, hint: `London pays about ${GOODS[good].base} each`, disabled: n * price > s.player.gold || G.cargoFree() < n, run() { G.addGold(-n * price); G.addCargo(good, n, price); G.addXp('trade', 8); G.questEvent('bought', {}); done('barrel', 'A quiet bargain', A ? say(A.locals.deal) : `The donkey gives you a look that says you will not be remembered. ${n} of ${GOODS[good].name}.`); } },
           { label: 'Ask what they have heard', run() { const t = G.rumour(); done('lantern', 'Talk is cheap', t); } },
           { label: 'Wish them good night', cancel: true, run: again }] });
         const ck = checkOf('locals'); G.attempt({ title: 'The cart tracks', icon: 'lantern', check: ck, settle: (r) => ({ text: r.ok ? 'You see the lantern before it sees you, and give the right sort of cough.' : 'You see a lantern, and walk straight up to it. So few people do.', then: r.ok ? met : caught }) });
@@ -192,7 +195,7 @@ export function installVoyage(G) {
     const story = G.sceneAt(id), way = G.taleLanding(id), left = Object.entries(LANDING_ACTIONS);
     G.panel({ type: 'event', icon: 'anchor', pic: `landing-${id}`, theme: 'shore', place: true, title: l.name, text: l.flavour, stats: true, choices: [
       ...(way ? [way] : []), ...(story ? [{ label: story.hook, icon: story.icon, hint: story.tease || 'An adventure ashore', star: true, run: () => G.openScene(story.id, again) }] : []),
-      ...left.map(([k, a]) => ({ label: a.label, icon: a.icon, hint: fresh(k) ? a.hint : 'Nothing more here for a few days', check: a.skill && fresh(k) ? G.odds(checkOf(k)) : null, disabled: k !== 'water' && !fresh(k), run: act[k] })),
+      ...left.map(([k, a]) => ({ label: a.label, icon: a.icon, hint: fresh(k) ? (A && k === 'locals' ? A.locals.hint : a.hint) : 'Nothing more here for a few days', check: a.skill && fresh(k) ? G.odds(checkOf(k)) : null, disabled: k !== 'water' && !fresh(k), run: act[k] })),
       { label: 'Return to the ship', cancel: true, quiet: true, run() {} }] });
   };
 
@@ -326,7 +329,7 @@ export function installVoyage(G) {
   G.openNext = () => { const done = G.pend({ type: 'next' }); G.panel({ type: 'next', done }); };
   /** Losing never ends the game: the ship is towed home at a price. */
   G.towHome = (text, hurt = 0, cause = 'shot') => {
-    const s = S(); if (s.flags.towed) return; const wound = hurt ? G.wound(hurt, cause) : '';
+    const s = S(), far = G.abroad(), port = far ? SANTIAGO : LONDON; if (s.flags.towed) return; const wound = hurt ? G.wound(hurt, cause) : '';
     const safe = s.bank.insured ? 0.5 : 1;
     const gold = Math.round(s.player.gold * 0.25 * safe);
     s.player.gold -= gold;
@@ -337,11 +340,11 @@ export function installVoyage(G) {
     s.ship.morale = Math.max(s.ship.morale, 35);
     const insured = !!s.bank.insured; s.bank.insured = 0;
     s.flags.towed = { gold, lost, insured }; s.mode = 'city'; s.pending = [{ type: 'towed' }];
-    const p = toWorld(LONDON.lon, LONDON.lat); s.pos = { x: p.x, z: p.z, heading: Math.PI / 2 };
-    G.log('Towed home to London, poorer and wiser.');
+    const p = toWorld(port.lon, port.lat); s.pos = { x: p.x, z: p.z, heading: far ? Math.PI : Math.PI / 2 };
+    G.log(far ? 'Towed into Santiago, poorer and wiser.' : 'Towed home to London, poorer and wiser.');
     G.rt.battle = null; G.autosave();
     G.emit('gameover', { text });
-    G.panel({ type: 'event', icon: 'wreck', title: 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.${wound}`, choices: [{ label: 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
+    G.panel({ type: 'event', icon: 'wreck', title: far ? 'Towed into Santiago' : 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.${wound}`, choices: [{ label: far ? 'To Santiago' : 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
   };
   /** A pilot takes the ship home while you sleep: costs a fee, supplies and the chance to trade on the way. */
   G.pilotQuote = () => {

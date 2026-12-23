@@ -329,7 +329,7 @@ The game goes on until the captain dies. Rules: `js/game/life.js`. Everything th
 
 **How long is a life?** 120 simulated captains of each kind of play (`N` = 40 each): careful 57 voyages (about 9 hours), usual 72 (12 hours), bold 33 (5 hours) in the middle
 of the field; one in ten lives twice as long. Fights kill about a third, ship's fever a third, old age 3 to 23%.
-**And the far places?** They are not in the game. With the same rules a captain of middling skill would come home from the New World 6 times in 10, and from the
+**And the far places?** The New World is in the game since version 0.7 (see below). The rest is not. With the same rules a captain of middling skill would come home from the
 Antarctic ice or from a voyage round the world about once in 25 to 100: hard to do in one lifetime, and not impossible for one who prepares.
 
 ## Tap and sail (version 0.6)
@@ -337,6 +337,39 @@ Antarctic ice or from a voyage round the world about once in 25 to 100: hard to 
 A tap on the chart sets a flag and draws the way there round the land. *Sail here* gives the wheel to the helmsman, who keeps to deep water, and stops at
 the flag. Touching the stick takes the wheel back, and "Sail on to ..." gives it away again. In London the course is set before casting off.
 The way is found on the grid of depths that the ship uses (`js/world/helm.js`), so there is a way to every piece of water. A point on land means the nearest water.
+
+## The New World (version 0.7)
+
+**Getting ready.** The chapter opens when Land's End and the Isles of Scilly are drawn and understood. It asks for St Michael's Mount as well, 12 pages,
+Geography 4, the cross-staff, a ship that stands rough seas (a pinnace or better) and 40 days of food and water. The journal's "West" page keeps the list.
+
+**The Horn of the Vinland Ship** (4 stars) is a relic on the Isle of Man. It is linked to Lindisfarne and Peel, and takes the digger's bundle and Peoples and customs 3.
+Nobody needs it. With it: +1 on every roll of the way out (+2 when its page is fully understood), +1 on the way home, 15% less morale lost,
+the best of two dice when the crew want to turn back, and a second way across, by Iceland, Greenland and Vinland, from April to August.
+
+**The crossing** is told, one page of the journal for each leg (`data/west.js`): days pass, stores go down, things happen, and there is a roll to find the land at the end.
+Until the open ocean the ship can turn back. Below that the crew decide. Every page is saved, so a reload goes on from it.
+
+| 400 crossings each, played by machine, always taking the best odds | Arrives | Dies | The rest |
+|---|---|---|---|
+| South, no horn | 60% | 14% | turn back |
+| South, no horn, weak skills | 32% | 24% | turn back |
+| South, with the horn | 92% | 4% | turn back |
+| South, with the horn, weak skills | 81% | 10% | turn back |
+| North, with the horn | 96% | few | turn back |
+| Home | 97% | few | towed in |
+
+**The Caribbean** is a second chart in the same world (x = -20000). Seven finds lie on it; the eighth, Vinland, is only on the northern way.
+Spanish patrols ask questions, turtle boats trade.
+
+**Santiago de Cuba** has six houses and eight people. "Everybody knows you are English. Nobody has noticed officially." Trading, bragging and staying raise `west.watch`;
+at 7 a guard stops the captain, who pays, talks, or goes over the wall. A gift to the Lieutenant buys a paper for 40 days. Limes, sleep and stores for the way home are here.
+
+**Real:** the town (founded 1515, arms in 1522, sacked by the French in the 1550s); the hides sold to anybody who came, against the law; the house of Diego Velázquez with its gold furnace;
+the ship burial at Balladoole; the Norse houses at L'Anse aux Meadows, from 1021; all eight finds, though nobody has proved where La Navidad stood.
+Slavery was part of this town and the game says so: three of its people speak about it, and nobody can be bought or sold.
+**Invented:** the horn (no horn was found at Balladoole), every person in Santiago, the forge and the tavern, the street plan, and the days of each leg, which are only roughly right.
+The game year is about 1588, so the later fort, El Morro, is not there.
 
 ## Life at sea
 

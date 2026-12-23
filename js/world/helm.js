@@ -1,15 +1,15 @@
 /**
  * The helmsman: knows the way by water to any place on the chart. No three.js, imports in Node.
- *   const helm = createHelm(rocks)      rocks: [{ x, z, r }] standing in the water
+ *   const helm = createHelm(rocks, chart)   rocks: [{ x, z, r }] standing in the water; chart: one of CHARTS, England if left out
  *   const way = helm.to(x, z, ship)     a way to the sailable water nearest to that point (a tenth of a second the first time)
  *   way.x, way.z                        that water
  *   way.left(x, z)                      distance still to sail, weighed by how narrow the water is; Infinity when there is no way
  *   way.aim(x, z, out)                  a point ahead that can be steered for in a straight line
  *   way.path(x, z)                      { points: [[x, z], ...], length } for the chart
- *   helm.home                           the way to London; helm.ready() works it out before it is asked for
+ *   helm.home                           the way to the harbour of that chart; helm.ready() works it out before it is asked for
  */
 import { getField, shoreDist } from './coast.js';
-import { LONDON, toWorld } from '../core/geo.js';
+import { CHARTS, toWorld } from '../core/geo.js';
 
 const STEP = 2;                       // field cells in one step of the chart
 const NEED = 5, ROOM = 34;            // least water, and the water a helmsman likes to have
@@ -17,8 +17,8 @@ const LIE = 11;                       // the water she likes to lie in when she 
 const BRIDGE = { x0: 890, x1: 1016, r: 45 };   // London Bridge: nothing with a mast goes above it
 const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
 
-export function createHelm(rocks = []) {
-  const L = toWorld(LONDON.lon, LONDON.lat);
+export function createHelm(rocks = [], sea = CHARTS.home) {
+  const L = toWorld(sea.port.lon, sea.port.lat);
   let cost = null, w = 0, h = 0, x0 = 0, z0 = 0, cell = 1, home = null, last = null;
   const rockDist = (x, z) => { let d = 1e9; for (const r of rocks) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return d; };
   const depth = (x, z) => Math.min(shoreDist(x, z), rockDist(x, z));
@@ -28,7 +28,7 @@ export function createHelm(rocks = []) {
   /** What a step through each square costs: 1 in open water, more near a shore, 0 where she cannot go. */
   function chart() {
     if (cost) return;
-    const f = getField(); cell = f.cell * STEP; x0 = f.x0; z0 = f.z0; w = Math.floor(f.w / STEP); h = Math.floor(f.h / STEP); cost = new Float32Array(w * h);
+    const f = getField(sea.id); cell = f.cell * STEP; x0 = f.x0; z0 = f.z0; w = Math.floor(f.w / STEP); h = Math.floor(f.h / STEP); cost = new Float32Array(w * h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = f.data[j * STEP * f.w + i * STEP], k = j * w + i, x = px(k); cost[k] = d < NEED || (x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(pz(k) - L.z) < BRIDGE.r) ? 0 : 1 + 2.2 * Math.max(0, 1 - d / ROOM); }
     for (const r of rocks) { const R = Math.ceil((r.r + ROOM) / cell), ci = Math.round((r.x - x0) / cell), cj = Math.round((r.z - z0) / cell); for (let j = Math.max(0, cj - R); j <= Math.min(h - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(w - 1, ci + R); i++) { const d = Math.hypot(x0 + i * cell - r.x, z0 + j * cell - r.z) - r.r, k = j * w + i; if (d < NEED) cost[k] = 0; else if (cost[k] && d < ROOM) cost[k] = Math.max(cost[k], 1 + 2.2 * (1 - d / ROOM)); } }
     cost[at(L.x, L.z)] ||= 1;

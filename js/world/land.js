@@ -1,17 +1,16 @@
 /** Shape of the land: regional character, height function. No three.js. */
-import { toWorld, toGeo, BOUNDS } from '../core/geo.js';
+import { toWorld, toGeo, CHARTS, chartAt } from '../core/geo.js';
 import { shoreDist, getField } from './coast.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
 // [lon, lat, radius in degrees of latitude, value]
-const HILLS = [
+const HOME_LAND = { hill: 16, squeeze: 0.61, hills: [
   [-3.8, 52.9, 0.55, 150], [-3.6, 52.1, 0.55, 95], [-3.2, 51.85, 0.35, 90], [-3.1, 54.5, 0.32, 140], [-2.25, 54.6, 0.6, 95], [-1.95, 53.4, 0.4, 80],
   [-2.6, 55.4, 0.5, 95], [-4.4, 55.2, 0.55, 100], [-5.2, 55.7, 0.5, 120], [-3.9, 50.6, 0.35, 70], [-5.0, 50.3, 0.4, 42], [-3.6, 51.15, 0.3, 78], [-1.05, 54.38, 0.35, 70],
   [-2.2, 51.8, 0.45, 48], [-0.6, 50.95, 0.35, 34], [0.35, 51.15, 0.3, 30], [0.2, 50.85, 0.25, 36], [-1.3, 50.6, 0.12, 34], [-2.3, 50.7, 0.35, 40], [-0.3, 54.0, 0.3, 30],
   [-4.55, 54.2, 0.2, 100], [-6.2, 53.0, 0.4, 110], [-6.0, 54.2, 0.35, 110], [-6.6, 55.0, 0.5, 70], [-7.0, 52.2, 0.6, 60], [-4.9, 51.9, 0.35, 34], [-1.8, 49.4, 0.5, 30], [1.8, 50.6, 0.4, 28], [0.4, 49.5, 0.6, 30], [-3.5, 48.8, 0.5, 40],
   [1.0, 52.6, 0.5, 9], [-3.0, 55.9, 0.4, 70], [-2.0, 55.4, 0.4, 60],
-];
-const CLIFFS = [                                               // height, chalk 0..1, red 0..1
+], cliffs: [                                               // height, chalk 0..1, red 0..1
   [1.27, 51.13, 0.075, 36, 1, 0], [1.4, 51.17, 0.03, 26, 1, 0], [1.43, 51.36, 0.06, 13, 1, 0], [0.2, 50.75, 0.075, 42, 1, 0], [0.09, 50.77, 0.05, 28, 1, 0], [-0.1, 50.8, 0.05, 14, 1, 0],
   [-1.56, 50.665, 0.045, 32, 1, 0], [-1.3, 50.58, 0.09, 20, 0.35, 0.3], [-1.15, 50.66, 0.05, 20, 1, 0], [-1.94, 50.635, 0.04, 24, 1, 0], [-2.2, 50.6, 0.12, 24, 0.6, 0], [-2.45, 50.54, 0.05, 20, 0.45, 0], [-2.9, 50.71, 0.12, 24, 0, 0.45], [-3.25, 50.66, 0.16, 20, 0, 1],
   [-0.1, 54.12, 0.09, 30, 1, 0], [-0.25, 54.2, 0.06, 18, 0.7, 0], [0.35, 49.75, 0.35, 30, 1, 0], [1.65, 50.9, 0.12, 26, 1, 0], [-3.55, 50.35, 0.2, 18, 0, 0.6], [-4.2, 50.3, 0.35, 18, 0, 0.1],
@@ -19,38 +18,52 @@ const CLIFFS = [                                               // height, chalk 
   [-4.6, 52.85, 0.3, 18, 0, 0], [-4.5, 53.3, 0.25, 18, 0, 0], [-3.8, 53.32, 0.1, 20, 0.35, 0], [-4.6, 54.2, 0.25, 22, 0, 0], [-3.6, 54.52, 0.06, 20, 0, 0.9], [-0.65, 54.5, 0.2, 28, 0, 0.35], [-0.4, 54.3, 0.12, 20, 0, 0.3], [-1.35, 54.95, 0.15, 9, 0.2, 0.1],
   [-1.6, 55.5, 0.35, 10, 0, 0], [-2.15, 55.92, 0.2, 28, 0, 0.35], [-4.9, 54.8, 0.4, 18, 0, 0], [-5.5, 55.5, 0.5, 20, 0, 0], [-6.4, 55.2, 0.25, 30, 0, 0], [-5.8, 54.6, 0.5, 9, 0, 0], [-6.1, 53.2, 0.3, 14, 0, 0], [-7.0, 52.0, 0.7, 16, 0, 0.2], [-1.9, 49.65, 0.2, 18, 0, 0], [-2.4, 49.4, 0.35, 16, 0, 0.1], [-3.4, 48.85, 0.4, 14, 0, 0.35],
   [1.3, 52.94, 0.12, 9, 0, 0.35], [-3.2, 51.4, 0.15, 12, 0.2, 0.2], [1.0, 51.37, 0.08, 6, 0, 0.2],
-];
-const MOORS = [[-3.9, 50.6, 0.3, 1], [-4.6, 50.55, 0.12, 0.8], [-3.7, 51.12, 0.2, 0.9], [-1.0, 54.4, 0.3, 1], [-2.2, 54.7, 0.5, 0.9], [-3.1, 54.5, 0.25, 0.7], [-3.8, 52.8, 0.5, 0.7], [-2.6, 55.4, 0.6, 0.8], [-4.8, 55.6, 0.9, 0.9], [-5.6, 50.15, 0.14, 0.5], [-6.2, 53.0, 0.3, 0.6], [-6.5, 55.0, 0.4, 0.5]];
+], moors: [[-3.9, 50.6, 0.3, 1], [-4.6, 50.55, 0.12, 0.8], [-3.7, 51.12, 0.2, 0.9], [-1.0, 54.4, 0.3, 1], [-2.2, 54.7, 0.5, 0.9], [-3.1, 54.5, 0.25, 0.7], [-3.8, 52.8, 0.5, 0.7], [-2.6, 55.4, 0.6, 0.8], [-4.8, 55.6, 0.9, 0.9], [-5.6, 50.15, 0.14, 0.5], [-6.2, 53.0, 0.3, 0.6], [-6.5, 55.0, 0.4, 0.5]] };
+
+/** The Caribbean. Its `moor` is the dry side of an island (savanna and thorn), and everything else is forest. */
+const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
+  [-76.6, 19.98, 0.42, 190], [-75.9, 20.12, 0.3, 120], [-75.4, 20.1, 0.3, 90], [-74.75, 20.3, 0.35, 120], [-79.9, 21.95, 0.25, 110], [-83.4, 22.65, 0.4, 90],   // Sierra Maestra, Baracoa, Escambray, Pinar del Rio
+  [-81.3, 22.7, 0.7, 14], [-78.2, 21.4, 0.8, 16], [-82.6, 21.65, 0.35, 34], [-79.0, 24.5, 1.6, 8], [-76.5, 24.3, 1.6, 8], [-74.0, 23.0, 1.5, 8], [-72.0, 21.8, 0.9, 8], // plains, the Isle of Pines, the Bahamas
+  [-76.6, 18.08, 0.25, 180], [-77.6, 18.25, 0.45, 80], [-71.0, 19.05, 0.5, 210], [-72.2, 18.35, 0.35, 150], [-73.9, 18.4, 0.35, 130], [-72.6, 19.6, 0.4, 100], [-70.6, 19.6, 0.35, 90], [-66.4, 18.17, 0.35, 110],
+  [-64.7, 18.35, 0.25, 60], [-62.72, 17.35, 0.18, 120], [-62.2, 16.72, 0.15, 110], [-61.67, 16.04, 0.2, 150], [-61.35, 15.42, 0.22, 150], [-61.15, 14.78, 0.2, 150], [-60.98, 13.85, 0.2, 130], [-61.18, 13.27, 0.2, 140], [-61.68, 12.12, 0.17, 100], [-59.55, 13.18, 0.2, 30], [-61.8, 17.1, 0.16, 20], [-61.3, 16.35, 0.14, 14],
+  [-61.3, 10.72, 0.3, 90], [-62.3, 10.65, 0.5, 95], [-66.5, 10.45, 0.9, 170], [-73.7, 10.85, 0.5, 220], [-72.5, 9.5, 0.7, 120], [-75.5, 9.6, 0.8, 30], [-79.0, 9.2, 0.6, 60], [-82.3, 9.1, 0.8, 150], [-84.0, 10.0, 0.9, 150], [-84.5, 14.5, 1.4, 60], [-80.8, 25.6, 1.2, 6],
+], cliffs: [
+  [-75.6, 19.9, 0.35, 20, 0.1, 0.1], [-74.2, 20.1, 0.35, 24, 0.55, 0], [-77.0, 19.88, 0.5, 18, 0, 0.1], [-61.07, 13.82, 0.1, 30, 0, 0.1], [-61.3, 15.5, 0.25, 26, 0, 0.1], [-61.2, 14.85, 0.2, 22, 0, 0.1], [-61.75, 16.1, 0.2, 18, 0, 0.2], [-69.2, 19.3, 0.25, 20, 0.7, 0], [-67.9, 18.1, 0.12, 22, 0.8, 0],
+  [-76.3, 17.95, 0.2, 12, 0, 0.2], [-61.6, 10.8, 0.4, 24, 0, 0.1], [-62.6, 10.75, 0.6, 22, 0, 0.1], [-71.7, 12.1, 0.5, 14, 0.2, 0.7], [-68.6, 12.2, 0.7, 10, 0.4, 0.2], [-74.1, 11.32, 0.3, 24, 0, 0.1],
+], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
+const LANDS = { home: HOME_LAND, indies: INDIES_LAND };
 
 const STEP = 48;
-let G = null;
-/** Precomputes the regional fields on a coarse grid. */
-export function initLand() {
-  if (G) return;
-  const a = toWorld(BOUNDS.west - 1.2, BOUNDS.north + 0.9), b = toWorld(BOUNDS.east + 1.2, BOUNDS.south - 0.9);
+const grids = {};
+/** Precomputes the regional fields of one chart on a coarse grid. */
+export function initLand(id = 'home') {
+  if (grids[id]) return;
+  const B = CHARTS[id].bounds, { hill: flat, squeeze, hills: HILLS, cliffs: CLIFFS, moors: MOORS } = LANDS[id];
+  const a = toWorld(B.west - 1.2, B.north + 0.9), b = toWorld(B.east + 1.2, B.south - 0.9);
   const w = Math.ceil((b.x - a.x) / STEP) + 1, h = Math.ceil((b.z - a.z) / STEP) + 1, f = new Float32Array(w * h * 5);
-  const blob = (g, lon, lat) => { const dx = (lon - g[0]) * 0.61, dy = lat - g[1]; return Math.exp(-(dx * dx + dy * dy) / (g[2] * g[2])); };
+  const blob = (g, lon, lat) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1]; return Math.exp(-(dx * dx + dy * dy) / (g[2] * g[2])); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const { lon, lat } = toGeo(a.x + i * STEP, a.z + j * STEP), k = (j * w + i) * 5;
-    let hill = 16, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
-    for (const g of HILLS) { const v = blob(g, lon, lat); hill = Math.max(hill, g[3] * v + (g[3] < 16 ? 0 : 0)); if (g[3] < 12 && v > 0.4) hill = Math.min(hill, lerp(16, g[3], v)); }
+    let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
+    for (const g of HILLS) { const v = blob(g, lon, lat); hill = Math.max(hill, g[3] * v); if (g[3] < flat * 0.75 && v > 0.4) hill = Math.min(hill, lerp(flat, g[3], v)); }
     for (const g of CLIFFS) { const v = blob(g, lon, lat); cl = Math.max(cl, g[3] * Math.min(1, v * 1.35)); const q = v * v + 1e-9; ch += g[4] * q; red += g[5] * q; ws += q; }
     for (const g of MOORS) moor = Math.max(moor, g[3] * Math.min(1, blob(g, lon, lat) * 1.3));
     f[k] = hill; f[k + 1] = cl; f[k + 2] = ch / ws; f[k + 3] = red / ws; f[k + 4] = moor;
   }
-  G = { f, w, h, x0: a.x, z0: a.z };
-  erodeCliffs();
+  grids[id] = { f, w, h, x0: a.x, z0: a.z };
+  erodeCliffs(id);
 }
 const R = { hill: 0, cliff: 0, chalk: 0, red: 0, moor: 0 };
 /** Regional character at a point. Returns a shared object: copy what you need. */
 export function region(x, z) {
+  const G = grids[chartAt(x).id];
   const u = clamp((x - G.x0) / STEP, 0, G.w - 1.001), v = clamp((z - G.z0) / STEP, 0, G.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j;
   const k = (j * G.w + i) * 5, m = k + 5, n = k + G.w * 5, o = n + 5, f = G.f, s = (c) => (f[k + c] * (1 - a) + f[m + c] * a) * (1 - b) + (f[n + c] * (1 - a) + f[o + c] * a) * b;
   R.hill = s(0); R.cliff = s(1); R.chalk = s(2); R.red = s(3); R.moor = s(4); return R;
 }
 /** Bites gullies and buttresses into cliffed shores, in the distance field itself so that everything agrees. */
-function erodeCliffs() {
-  const F = getField(), { data, w, h, cell } = F;
+function erodeCliffs(id) {
+  const F = getField(id), { data, w, h, cell } = F;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const k = j * w + i, d = data[k]; if (d > 26 || d < -26) continue;
     const x = F.x0 + i * cell, z = F.z0 + j * cell, c = region(x, z).cliff; if (c < 7) continue;

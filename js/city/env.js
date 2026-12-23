@@ -8,7 +8,7 @@ export const U = { time: { value: 0 }, night: { value: 0 } };
 export function makeMaterials(ctx, high) {
   const T = makeTextures(high ? 8 : 2), M = {};
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-  for (const k of ['plaster', 'timber', 'brick', 'stone', 'roof', 'thatch', 'cobble', 'planks', 'lead', 'dirt']) M[k] = lam({ map: T[k] });
+  for (const k of ['plaster', 'lime', 'timber', 'brick', 'stone', 'roof', 'thatch', 'cobble', 'planks', 'lead', 'dirt']) M[k] = lam({ map: T[k] });
   M.beam = M.timber; M.grassland = lam({ map: T.grass }); M.flat = lam({}); M.cloth = lam({ side: THREE.DoubleSide });
   M.flag = lam({ side: THREE.DoubleSide });
   M.flag.onBeforeCompile = (s) => {
@@ -28,7 +28,8 @@ export function makeMaterials(ctx, high) {
   M._tex = T; return M;
 }
 
-export function makeGround(ctx, T, mask, high) {
+/** tint: colour of the bare earth. */
+export function makeGround(ctx, T, mask, high, { tint = [1.02, 0.98, 0.9] } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: T.cobble });
   ctx.art.applyTexture(m, 'tex-cobble');
   m.onBeforeCompile = (s) => {
@@ -42,7 +43,7 @@ export function makeGround(ctx, T, mask, high) {
       float n = dot(di, vec3(.6)) - .35;
       float wc = smoothstep(.3, .62, mk.r + (dot(cob, vec3(.33)) - .3) * .55);
       float wg = smoothstep(.25, .7, mk.g + n * .8) * (1. - wc);
-      vec3 g = mix(mix(di * vec3(1.02, .98, .9), gr, wg), cob * vec3(.88, .83, .76), wc);
+      vec3 g = mix(mix(di * vec3(${tint.map((v) => v.toFixed(3)).join(', ')}), gr, wg), cob * vec3(.88, .83, .76), wc);
       g *= .74 + big.r * .8;
       g *= 1. - min(.62, mk.b * 1.05) * vec3(.88, .95, 1.);
       diffuseColor.rgb *= g;`);
@@ -118,9 +119,11 @@ export function makeSky(scene, high) {
 }
 
 /* ------------------------------------------------------------------ river */
-export function makeRiver(scene, sky, high) {
+/** far: z of the other bank. deep, shallow: colours of the water. */
+export function makeRiver(scene, sky, high, { far = 150, deep = [0.03, 0.10, 0.10], shallow = [0.085, 0.20, 0.17], lamps = 1 } = {}) {
+  const v3 = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
   const f = scene.fog, un = { uTime: U.time, uNight: U.night, uFog: { value: f.color }, uZen: { value: sky.cur.zen }, uSun: { value: sky.cur.sun }, uDir: { value: sky.cur.dir }, uNear: { value: f.near }, uFar: { value: f.far } };
-  const g = new THREE.PlaneGeometry(1400, 100); g.rotateX(-Math.PI / 2); g.translate(0, WATER_Y, 108);
+  const g = new THREE.PlaneGeometry(1400, far - 50); g.rotateX(-Math.PI / 2); g.translate(0, WATER_Y, 58 + (far - 50) / 2);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: un, vertexShader: 'varying vec3 vP; varying float vZ; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }',
     fragmentShader: `varying vec3 vP; varying float vZ; uniform float uTime, uNight, uNear, uFar; uniform vec3 uFog, uZen, uSun, uDir;
@@ -132,15 +135,15 @@ export function makeRiver(scene, sky, high) {
         vec3 v = normalize(cameraPosition - vP); float fr = pow(1. - max(dot(n, v), 0.), 3.5);
         vec3 r = reflect(-v, n); vec3 sky = mix(uFog, mix(uZen, uFog, .45), smoothstep(0., .7, r.y)); sky = mix(sky, vec3(dot(sky, vec3(.33))), .25);
         float day = 1. - uNight * .8;
-        vec3 deep = mix(vec3(.03, .10, .10), vec3(.085, .20, .17), smoothstep(.2, .95, h)) * (.2 + day * .75) * (uFog * 1.1 + .12);
+        vec3 deep = mix(${v3(deep)}, ${v3(shallow)}, smoothstep(.2, .95, h)) * (.2 + day * .75) * (uFog * 1.1 + .12);
         vec3 c = mix(deep, sky * .8, clamp(.10 + fr * .75, 0., 1.));
         c += uSun * pow(max(dot(r, uDir), 0.), 90.) * 1.5 * (.4 + day);
         c = mix(c, uFog, smoothstep(.80, .92, h) * .12 * day);
-        float ed = min(p.y - 60., 150. - p.y); // foam and the dark of the walls
+        float ed = min(p.y - 60., ${far.toFixed(1)} - p.y); // foam and the dark of the walls
         c *= .62 + .38 * smoothstep(-1., 7., ed); c += smoothstep(.9, .1, ed + (h - .5) * 1.4) * .16 * day * uFog;
         // lamplight running down the water at night
         float str = ns(vec2(p.x * .55, 3.)) * ns(vec2(p.x * .16 + 9., 1.)); float rip = smoothstep(.42, .75, ns(vec2(p.x * 1.2, p.y * 2.6 - uTime * .9)));
-        c += vec3(1., .56, .2) * uNight * uNight * str * rip * (exp(-(p.y - 60.) * .09) + exp(-(150. - p.y) * .07)) * 1.9;
+        c += vec3(1., .56, .2) * uNight * uNight * str * rip * (exp(-(p.y - 60.) * .09) + exp(-(${far.toFixed(1)} - p.y) * .07)) * ${(1.9 * lamps).toFixed(2)};
         c = mix(c, uFog, smoothstep(uNear, uFar, vZ));
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>

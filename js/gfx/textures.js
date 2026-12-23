@@ -79,6 +79,14 @@ const paint = {
     strokes(g, S, r, 26, 60, 3, Math.PI / 2, 0.1, () => '#a8916a', 0.1);
     return c;
   },
+  /** Fresh limewash: brighter and calmer than London's plaster. */
+  lime(S = 256) {
+    const [c, g] = canvas(S), r = rng(15);
+    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, S, S);
+    mottle(g, S, r, 16, ['#ffffff', '#efe6d2', '#fffdf6'], 24, 70, 0.22);
+    strokes(g, S, r, 220, 30, 5, 0.3, 2.2, (q) => (q() < 0.5 ? '#ffffff' : '#e2d6bd'), 0.14);
+    return c;
+  },
   timber(S = 256) {
     const [c, g] = canvas(S), r = rng(12);
     g.fillStyle = '#d6bd9c'; g.fillRect(0, 0, S, S);
@@ -280,7 +288,7 @@ function puffTex() {
 }
 
 /** Metres covered by one repeat of each tiling texture. Also quoted in docs/ART_BRIEF.md. */
-export const TILE = { plaster: 3, timber: 1.6, beam: 1.6, brick: 2.4, stone: 4, roof: 3.6, thatch: 2.4, cobble: 3.1, planks: 2.4, lead: 3, grass: 7, dirt: 8, grassland: 37 };
+export const TILE = { plaster: 3, lime: 3, timber: 1.6, beam: 1.6, brick: 2.4, stone: 4, roof: 3.6, thatch: 2.4, cobble: 3.1, planks: 2.4, lead: 3, grass: 7, dirt: 8, grassland: 37 };
 
 export function makeTextures(aniso) {
   const o = {};
@@ -318,17 +326,19 @@ export const icons = {
   tailor(g) { g.lineWidth = 7; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 18, 26, 12, 0, 7); g.stroke(); g.beginPath(); g.moveTo(s * 11, 16); g.lineTo(-s * 16, -40); g.stroke(); } },
 };
 /** 4x3 atlas, one cell per building id. Returns { texture, uv(id) -> [u0,v0,u1,v1] }. */
-export function signAtlas() {
+/** signs: { id: [name, colour, icon if it is not the id] } */
+export function signAtlas(signs = SIGNS) {
   const W = 1024, H = 512, cw = W / 4, ch = H / 3, [c, g] = canvas(W, H), r = rng(50);
-  SIGN_IDS.forEach((id, i) => {
-    const [name, col] = SIGNS[id], x = (i % 4) * cw, y = ((i / 4) | 0) * ch;
+  const ids = Object.keys(signs);
+  ids.forEach((id, i) => {
+    const [name, col, icon = id] = signs[id], x = (i % 4) * cw, y = ((i / 4) | 0) * ch;
     g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); g.translate(x, y);
     g.fillStyle = col; g.fillRect(0, 0, cw, ch);
     for (let k = 0; k < 60; k++) { g.globalAlpha = 0.07; g.fillStyle = r() < 0.5 ? '#fff' : '#000'; g.fillRect(r() * cw - 40, r() * ch, 40 + r() * 80, 2 + r() * 5); }
     g.globalAlpha = 1; g.strokeStyle = '#2c1c0f'; g.lineWidth = 10; g.strokeRect(0, 0, cw, ch);
     g.strokeStyle = G; g.lineWidth = 3.5; rr(g, 11, 11, cw - 22, ch - 22, 9); g.stroke();
     const [ic, ig] = canvas(116); // own layer: some icons cut holes
-    ig.translate(58, 58); ig.fillStyle = ig.strokeStyle = G; ig.lineCap = ig.lineJoin = 'round'; icons[id](ig);
+    ig.translate(58, 58); ig.fillStyle = ig.strokeStyle = G; ig.lineCap = ig.lineJoin = 'round'; icons[icon](ig);
     g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowOffsetY = 2; g.shadowBlur = 3;
     g.drawImage(ic, cw / 2 - 54, 9, 108, 108);
     g.fillStyle = '#fff3cf'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -336,5 +346,5 @@ export function signAtlas() {
     g.fillText(name, cw / 2, ch - 35); g.restore();
   });
   const texture = toTexture(c, { repeat: false, aniso: 8 });
-  return { texture, uv(id) { const i = SIGN_IDS.indexOf(id), x = i % 4, y = (i / 4) | 0; return [x / 4, 1 - (y + 1) / 3, (x + 1) / 4, 1 - y / 3]; } };
+  return { texture, uv(id) { const i = ids.indexOf(id), x = i % 4, y = (i / 4) | 0; return [x / 4, 1 - (y + 1) / 3, (x + 1) / 4, 1 - y / 3]; } };
 }

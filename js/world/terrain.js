@@ -9,11 +9,11 @@ import { Kit, WALLS, ROOFS } from './kit.js';
 const SIZE = 400;
 const g2 = { x: 0, z: 0 };
 
-const terrainMaterial = () => seaMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
-  key: 'terrain',
+const terrainMaterial = (tropic) => seaMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
+  key: tropic ? 'terrain-indies' : 'terrain',
   vHead: 'attribute vec4 reg; attribute vec2 inl; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp;',
   vBegin: 'vReg = reg; vInl = inl; vWp = (modelMatrix * vec4(position, 1.0)).xyz;',
-  fHead: /* glsl */`varying vec4 vReg; varying vec2 vInl; varying vec3 vWp;
+  fHead: /* glsl */`const float TROPIC = ${tropic ? '1.0' : '0.0'}; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp;
     vec3 gN;
     vec4 nz(vec2 p) { return texture2D(uNoise, p); }`,
   // reg: chalk, red, moor, wood. inl: distance inland, cliff height
@@ -23,6 +23,7 @@ const terrainMaterial = () => seaMaterial(new THREE.MeshLambertMaterial({ color:
     vec4 a = nz(vWp.xz * 0.0031), b = nz(vWp.xz * 0.021), c = nz(vWp.xz * 0.13);
     float fine = mix(c.g, 0.5, smoothstep(150.0, 700.0, dist));
     vec3 grass = mix(vec3(0.155, 0.235, 0.050), vec3(0.275, 0.335, 0.085), a.r * 0.75 + b.r * 0.4 - 0.1);
+    grass = mix(grass, mix(vec3(0.075, 0.215, 0.045), vec3(0.20, 0.345, 0.065), a.r * 0.75 + b.r * 0.4 - 0.1), TROPIC);
     // patchwork of fields between hedges, in low and gentle country
     vec2 fp = mat2(0.94, 0.34, -0.34, 0.94) * vWp.xz * 0.030 + (a.rg - 0.5) * 0.55; vec2 fi = floor(fp), ff = fract(fp);
     float fh = fract(sin(dot(fi, vec2(127.1, 311.7))) * 43758.5453); 
@@ -32,11 +33,12 @@ const terrainMaterial = () => seaMaterial(new THREE.MeshLambertMaterial({ color:
     crop *= 0.94 + 0.12 * sin((split > 0.5 ? f2.x * 16.0 : f2.y * 16.0) * 5.0) * smoothstep(260.0, 60.0, dist);
     float hedge = smoothstep(1.7, 0.7, min(ed.x, ed.y) + (c.r - 0.5) * 1.2);
     float farm = smoothstep(16.0, 30.0, vInl.x) * (1.0 - vReg.z) * smoothstep(0.90, 0.965, gn.y) * smoothstep(0.62, 0.5, a.g + vReg.w * 0.5) ;
-    grass = mix(grass, mix(crop, vec3(0.07, 0.125, 0.03), hedge), farm * 0.92);
+    grass = mix(grass, mix(crop, vec3(0.07, 0.125, 0.03), hedge), farm * 0.92 * (1.0 - TROPIC));   // no hedges in the Indies
     // moor: heather, bracken, rough grass
     vec3 heath = mix(vec3(0.24, 0.20, 0.085), vec3(0.245, 0.135, 0.17), smoothstep(0.42, 0.62, b.r)); heath = mix(heath, vec3(0.17, 0.215, 0.07), smoothstep(0.52, 0.75, a.g));
+    heath = mix(heath, mix(vec3(0.36, 0.32, 0.12), vec3(0.24, 0.27, 0.08), a.g), TROPIC);          // dry savanna
     grass = mix(grass, heath, vReg.z * smoothstep(8.0, 40.0, vWp.y) * 0.9);
-    grass = mix(grass, vec3(0.075, 0.125, 0.035), smoothstep(0.35, 0.7, vReg.w) * 0.75);
+    grass = mix(grass, mix(vec3(0.075, 0.125, 0.035), vec3(0.035, 0.125, 0.030), TROPIC), smoothstep(0.35, 0.7, vReg.w) * 0.75);
     grass *= 0.72 + fine * 0.56;
     // rock faces
     float along = vWp.x * 0.7 + vWp.z * 0.7; float strata = sin(vWp.y * 2.6 + b.r * 5.0 + along * 0.05) * 0.5 + 0.5;
@@ -51,7 +53,8 @@ const terrainMaterial = () => seaMaterial(new THREE.MeshLambertMaterial({ color:
     float face = smoothstep(0.80, 0.66, gn.y + (c.r - 0.5) * 0.16) * smoothstep(3.0, 7.0, vInl.y + vWp.y * 0.12);
     float crag = smoothstep(0.84, 0.72, gn.y + (b.g - 0.5) * 0.2) * smoothstep(30.0, 80.0, vWp.y);
     // beach
-    vec3 sand = mix(vec3(0.60, 0.49, 0.31), vec3(0.74, 0.64, 0.44), b.g); sand = mix(sand, vec3(0.42, 0.40, 0.36), smoothstep(0.55, 0.75, a.b + vReg.x * 0.1) * 0.6);
+    vec3 sand = mix(vec3(0.60, 0.49, 0.31), vec3(0.74, 0.64, 0.44), b.g); sand = mix(sand, vec3(0.42, 0.40, 0.36), smoothstep(0.55, 0.75, a.b + vReg.x * 0.1) * 0.6 * (1.0 - TROPIC));
+    sand = mix(sand, mix(vec3(0.84, 0.76, 0.58), vec3(0.95, 0.90, 0.76), b.g), TROPIC);            // coral sand
     float bch = smoothstep(2.35, 1.55, vWp.y + (b.r - 0.5) * 1.3) * smoothstep(26.0, 12.0, vInl.x);
     vec3 col = mix(grass, rock, max(face, crag * 0.8)); col = mix(col, sand * (0.86 + fine * 0.28), bch * (1.0 - face));
     col *= mix(0.55, 1.0, smoothstep(0.0, 0.55, vWp.y + (b.r - 0.5) * 0.3));                 // wet line
@@ -100,9 +103,30 @@ function groundGeometry(cx, cz, cell) {
   g.setAttribute('reg', new THREE.BufferAttribute(reg, 4, true)); g.setAttribute('inl', new THREE.BufferAttribute(inl, 2)); g.setIndex(ix); g.computeBoundingSphere();
   return g;
 }
+/** One thatched house, square or round. */
+export function bohio(k, round, s = 1) {
+  if (round) { k.cyl(0, -1, 0, 1.6 * s, 1.6 * s, 2.5 * s, '#a98d5e', 9, false); k.spire(0, 1.4 * s, 0, 2.3 * s, 2.6 * s, '#8f7b4c', 9); k.box(0, 0, 1.55 * s, 0.8 * s, 1.3 * s, 0.2, '#3d2c1c'); return; }
+  k.box(0, -1, 0, 3.6 * s, 2.6 * s, 2.5 * s, '#b59a6b'); k.roof(0, 1.55 * s, 0, 4.2 * s, 2 * s, 3 * s, '#94804f', '#a98d5e', 0.3); k.box(0, 0, 1.24 * s, 0.8 * s, 1.3 * s, 0.1, '#3d2c1c');
+}
 export function woodAt(x, z, moor) { return clamp(smooth(0.52, 0.74, noise2(x * 0.0105 + 40, z * 0.0105 + 90) * 0.72 + noise2(x * 0.04, z * 0.04) * 0.28) - moor * 0.6, 0, 1); }
 
-function treeGeometries() {
+/** A palm: a bent stem and a crown of falling leaves. */
+export function palm(k, h, lean, leaf, n = 9) {
+  let x = 0; for (let i = 0; i < 4; i++) { k.cyl(x, i * h / 4, 0, 0.085 - i * 0.012, 0.075 - i * 0.012, h / 4 + 0.03, i % 2 ? '#8f8068' : '#a39478', 5, false); x += lean * (i + 1) / 10; }
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 + (i % 2) * 0.2, L = 0.85 + (i % 3) * 0.1, up = i % 2 ? 0.28 : 0.1, c = Math.cos(a), s = Math.sin(a), at = (t, w, y) => [x + c * L * t - s * w, h + y, s * L * t + c * w];
+    const A = at(0, 0, 0), B = at(0.5, 0.13, up), B2 = at(0.5, -0.13, up), M = at(0.55, 0, up + 0.05), D = at(1, 0, up - 0.5);
+    k.tri(A, M, B, leaf, 0.06); k.tri(A, B, M, leaf, -0.2); k.tri(B, M, D, leaf, 0.02); k.tri(B, D, M, leaf, -0.2); k.tri(A, B2, M, leaf, -0.04); k.tri(A, M, B2, leaf, -0.2); k.tri(B2, D, M, leaf, -0.08); k.tri(B2, M, D, leaf, -0.2);
+  }
+}
+/** The same three names as at home, so that planting does not care: oak is the tree of the woods, pine the one of the shore. */
+function tropicTrees() {
+  const k = new Kit(); k.cyl(0, 0, 0, 0.14, 0.09, 1.1, '#7d6c56', 5, false); k.rock(0, 1.35, 0, 0.66, '#3d7a2c', 3, 0.6, 0); k.rock(0.42, 1.2, 0.2, 0.46, '#4f9134', 5, 0.6, 0); k.rock(-0.4, 1.25, -0.22, 0.48, '#2f6a28', 8, 0.65, 0);
+  const oak = k.geometry(), q = new Kit(); palm(q, 2.1, 0.9, '#5a9a38');
+  const r = new Kit(); r.rock(0, 0.1, 0, 1, '#77726a', 4, 0.75, 0); return { oak, pine: q.geometry(), rock: r.geometry() };
+}
+function treeGeometries(tropic) {
+  if (tropic) return tropicTrees();
   const k = new Kit();
   k.cyl(0, 0, 0, 0.16, 0.12, 0.5, '#4a3524', 4, false); k.rock(0, 0.95, 0, 0.62, '#5d8a33', 3, 0.95, 0); k.rock(0.25, 1.45, 0.1, 0.48, '#6f9c3f', 5, 0.9, 0); k.rock(-0.3, 1.2, -0.12, 0.42, '#4f7a2c', 8, 0.9, 0);
   const oak = k.geometry(), q = new Kit();
@@ -114,9 +138,9 @@ function treeGeometries() {
 /**
  * keepClear: [{ x, z, r }] where no trees or villages may stand.
  */
-export function createTerrain(scene, { quality, keepClear = [] }) {
-  initLand();
-  const low = quality.level === 'low', mat = terrainMaterial(), scenery = sceneryMaterial(), trees = treeGeometries();
+export function createTerrain(scene, { quality, keepClear = [], chart = 'home' }) {
+  initLand(chart); const tropic = chart !== 'home';
+  const low = quality.level === 'low', mat = terrainMaterial(tropic), scenery = sceneryMaterial(), trees = treeGeometries(tropic);
   // `vInRock` lets the lighting use flat facets on rock and smooth normals on grass
   const base = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 gN;', 'vec3 gN; float vInRock = 0.0;').replace('#include <normal_fragment_maps>', 'normal = normalize(mix(normal, (viewMatrix * vec4(gN, 0.0)).xyz, vInRock * 0.75));'); };
@@ -133,14 +157,14 @@ export function createTerrain(scene, { quality, keepClear = [] }) {
     for (let t = 0; t < 14 && vill.length < 2; t++) {
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 13 || d > 95 || !clear(x, z, 60)) continue;
       const h = groundHeight(x, z, d); if (h > 26 || Math.abs(groundHeight(x + 12, z) - h) > 3.2 || Math.abs(groundHeight(x, z + 12) - h) > 3.2) continue;
-      vill.push({ x, z, r: 24 }); village(kit, x, z, r);
+      if (tropic && r() < 0.45) continue; vill.push({ x, z, r: 24 }); (tropic ? hamlet : village)(kit, x, z, r);
     }
     for (let t = 0; t < tries && lists.oak.length + lists.pine.length < cap; t++) {
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 9 || d > 300) continue;
-      const rg = region(x, z), moor = rg.moor, wood = woodAt(x, z, moor), north = z < -1200; if (r() > 0.05 + wood * 1.1 - moor * 0.03) continue;
+      const rg = region(x, z), moor = rg.moor, wood = woodAt(x, z, moor), north = z < -1200; if (r() > (tropic ? 0.22 : 0.05) + wood * 1.1 - moor * (tropic ? 0.17 : 0.03)) continue;
       const cl = cliffAt(x, z, rg); if (cl > 4 && d < 11) continue;
       const y = groundHeight(x, z, d); if (y < 1.6 || y > 120 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) continue;
-      (r() < (north ? 0.6 : 0.12) ? lists.pine : lists.oak).push([x, y - 0.3, z, 2 + r() * 1.5, r()]);
+      (r() < (tropic ? (d < 34 ? 0.85 : 0.22) : north ? 0.6 : 0.12) ? lists.pine : lists.oak).push([x, y - 0.3, z, 2 + r() * 1.5, r()]);
     }
     for (let t = 0; t < 700 && lists.rock.length < (low ? 24 : 70); t++) {                  // fallen rocks under cliffs
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = shoreDist(x, z); if (d < -4 || d > 4.5) continue;
@@ -155,6 +179,14 @@ export function createTerrain(scene, { quality, keepClear = [] }) {
     }
     if (kit.p.length) { const v = new THREE.Mesh(kit.geometry(), scenery); v.position.set(-X0, 0, -Z0); group.add(v); }
     group.position.set(X0, 0, Z0); return group;
+  }
+  /** Palm-thatched houses round a yard: bohios, as the Taino built them and everybody after. */
+  function hamlet(kit, x, z, r) {
+    const n = 4 + (r() * 4 | 0), a0 = r() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i / n * 6.28 + r() * 0.4, q = 7 + r() * 7, hx = x + Math.cos(a) * q, hz = z + Math.sin(a) * q; if (-shoreDist(hx, hz) < 7) continue;
+      kit.at(hx, groundHeight(hx, hz), hz, a + 1.57); bohio(kit, r() < 0.35, 1);
+    }
   }
   function village(kit, x, z, r) {
     const rg = region(x, z), roofs = rg.moor > 0.4 || rg.hill > 70 ? ROOFS.slate : r() < 0.5 ? ROOFS.thatch : ROOFS.tile, n = 6 + (r() * 7 | 0), a0 = r() * 6.28;

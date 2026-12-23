@@ -17,7 +17,7 @@ export function rutter(ui, st, refresh) {
   const { game } = ui, cat = CATEGORIES[st.cat] ? st.cat : null, go = (x) => () => { Object.assign(st, x); ui.audio.play('page'); refresh(); };
   if (st.page && game.entry(st.page).status === 'found') return page(ui, st, refresh, go);
   const chip = (id, name, ic, n) => h('button.cat', { role: 'tab', 'aria-selected': String((st.cat || null) === id), data: { k: `cat-${id}` }, onClick: go({ cat: id, all: false }) }, icon(ic), h('span', null, name), h('small', null, n));
-  const chips = h('div.cats', { role: 'tablist', 'aria-label': 'Kinds of discovery' }, chip(null, 'All', 'journal', `${game.countFound()}/${game.total()}`), CATEGORY_IDS.map((id) => chip(id, CATEGORIES[id].name, CATEGORIES[id].icon, `${game.countFound(id)}/${game.total(id)}`)), chip('chapters', 'Chapters', 'flag', `${game.sets().filter((x) => x.done).length}/${game.sets().length}`));
+  const chips = h('div.cats', { role: 'tablist', 'aria-label': 'Kinds of discovery' }, chip(null, 'All', 'journal', `${game.countFound()}/${game.total()}`), CATEGORY_IDS.filter((id) => game.total(id)).map((id) => chip(id, CATEGORIES[id].name, CATEGORIES[id].icon, `${game.countFound(id)}/${game.total(id)}`)), chip('chapters', 'Chapters', 'flag', `${game.sets().filter((x) => x.done).length}/${game.sets().length}`));
   if (st.cat === 'chapters') return [chips, chapters(game, go)];
   const list = game.rutter(cat), of = (...s) => list.filter((e) => s.includes(e.status)), found = of('found'), hints = of('clue', 'lead', 'rumour'), blank = of('blank').length, some = st.all ? found : found.slice(0, SHOW);
   return [chips, cat ? h('p.note', null, CATEGORIES[cat].text) : null,

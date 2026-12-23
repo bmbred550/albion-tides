@@ -9,6 +9,7 @@
  */
 import { toWorld } from '../core/geo.js';
 import { SIGHTS } from './data/sights.js';
+import { FAR_SIGHTS } from './data/indies.js';
 import { WILDLIFE } from './data/wildlife.js';
 import { SECRETS } from './data/secrets.js';
 import { RELICS } from './data/relics.js';
@@ -25,7 +26,7 @@ import { TUNE } from './data/tuning.js';
 import { clamp, pick } from './util.js';
 
 const KINDS = {
-  sight: { list: SIGHTS, cat: sightCat, day: (s, id) => s.discoveries[id] },
+  sight: { list: [...SIGHTS, ...FAR_SIGHTS], cat: sightCat, day: (s, id) => s.discoveries[id] },
   wild: { list: WILDLIFE, cat: () => 'living', day: (s, id) => s.wild[id] },
   secret: { list: SECRETS, cat: () => 'wonders', day: (s, id) => s.secrets[id]?.found },
   relic: { list: RELICS, cat: (x) => x.cat, day: (s, id) => s.secrets[id]?.found },
@@ -41,14 +42,16 @@ export function installDiscoveries(G) {
   G.foundOn = (id) => { const e = entryById[id]; return e ? KINDS[e.kind].day(S(), id) ?? null : null; };
   G.isFound = (id) => G.foundOn(id) != null;
   G.countFound = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && G.isFound(e.id) ? 1 : 0), 0);
-  G.total = (cat) => ENTRIES.reduce((n, e) => n + (!cat || e.cat === cat ? 1 : 0), 0);
+  /** Pages that nobody has heard of yet are not counted and not shown: the New World, until its chapter opens. */
+  const listed = (e) => !CATEGORIES[e.cat]?.far || S().west.open != null || G.isFound(e.id);
+  G.total = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && listed(e) ? 1 : 0), 0);
 
   // ---- needs --------------------------------------------------------------------------
   /** Has the player heard of it by name? */
   const named = (e) => G.isFound(e.id) || (e.kind === 'sight' && (S().known[e.id] || S().areas[e.id]));
   const NEED = {
     /** ids, or [id, tier]: a page counts only when it is understood well enough, half known (1) unless it says otherwise. */
-    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].name.toLowerCase()}` }; }),
+    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].far ? 'the New World' : CATEGORIES[e.cat].name.toLowerCase()}` }; }),
     any: (ids) => [{ ok: ids.some(G.isFound), icon: 'book', text: 'One of several pages' }],
     count: (n) => [{ ok: G.countFound() >= n, icon: 'journal', text: `${n} discoveries` }],
     study: (o) => Object.entries(o).map(([f, n]) => ({ ok: G.study(f).rank >= n, icon: FIELDS[f].icon, text: `${FIELDS[f].name} ${n}` })),
@@ -153,7 +156,7 @@ export function installDiscoveries(G) {
     return n ? { ...base, status: 'clue', clues: e.def.clues.slice(0, n), left: TUNE.hidden.clues - n, track: n >= 2 ? `secret:${id}` : null } : { ...base, status: 'blank' };
   };
   const ORDER = { found: 0, clue: 1, lead: 2, rumour: 3, blank: 4 };
-  G.rutter = (cat = null) => ENTRIES.filter((e) => !cat || e.cat === cat).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
+  G.rutter = (cat = null) => ENTRIES.filter((e) => (!cat || e.cat === cat) && listed(e)).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
   /** What people say about a creature that you have not seen. Those that are about now are talked of first. */
   G.hearsay = () => {
     const s = S(), now = new Set(G.wildNow().map((w) => w.id)), list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null); if (!list.length) return null;

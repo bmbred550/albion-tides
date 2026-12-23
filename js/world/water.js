@@ -36,9 +36,9 @@ vec3 waveOffset(vec2 p, float A, float dist) {
 }
 `;
 
-export function createWater(scene, { quality }) {
+export function createWater(scene, { quality, chart = 'home' }) {
   const low = quality.level === 'low';
-  const fld = getField();
+  const fld = getField(chart);
   // Shore distance as an 8-bit texture: value*0.75-48 units
   const bytes = new Uint8Array(fld.w * fld.h);
   for (let i = 0; i < bytes.length; i++) bytes[i] = Math.max(0, Math.min(255, fld.data[i] / 0.75 + 64));
@@ -64,7 +64,7 @@ export function createWater(scene, { quality }) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(ix);
 
   const mat = new THREE.ShaderMaterial({
-    uniforms: wu, transparent: true, defines: low ? { LOW: 1 } : {},
+    uniforms: wu, transparent: true, defines: { ...(low ? { LOW: 1 } : {}), ...(chart === 'home' ? {} : { TROPIC: 1 }) },
     vertexShader: /* glsl */`
       uniform float uTime; varying vec2 vP; varying vec3 vW; varying float vSd; uniform float uGeoFade; ${WAVE_GLSL}
       void main() {
@@ -116,6 +116,12 @@ export function createWater(scene, { quality }) {
         float silt = max(river, smoothstep(300.0, 900.0, vP.x) * smoothstep(1500.0, 1250.0, vP.y) * 0.75);
         deep = mix(deep, vec3(0.022, 0.085, 0.085), river * 0.8);
         vec3 body = mix(deep, mix(vec3(0.045, 0.27, 0.27), vec3(0.085, 0.165, 0.125), silt), clamp(shallow * 0.9 + (mottled - 0.5) * shallow, 0.0, 1.0));
+        #ifdef TROPIC
+        // clear blue water that turns to turquoise and then to glass over white sand
+        float reef = exp(-max(sd, 0.0) * 0.024);
+        body = mix(mix(vec3(0.004, 0.055, 0.135), vec3(0.008, 0.085, 0.17), mottled), vec3(0.015, 0.36, 0.40), clamp(reef * 0.85 + (mottled - 0.5) * reef * 0.8, 0.0, 1.0));
+        body = mix(body, vec3(0.19, 0.52, 0.46), shallow * shallow * 0.75);
+        #endif
         body *= light;
         float back = pow(max(dot(-V, normalize(uKey + vec3(0.0, 0.25, 0.0))), 0.0), 3.0);
         body += vec3(0.02, 0.2, 0.17) * (uKeyCol * (0.10 + 0.5 * back) + uAmb * 0.12) * smoothstep(-0.02, 0.24, crest);
