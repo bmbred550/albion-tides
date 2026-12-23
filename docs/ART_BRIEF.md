@@ -143,6 +143,26 @@ Status: portraits are used by the talk and shop panels as soon as they are insta
 `harbour-concept` are reserved: the title screen shows the live 3D city, so ask the interface developer to
 switch the picture on if you want it instead.
 
+### Pictures for events, letters and places (version 0.5)
+
+Every pop-up now has a picture at its head. Until a file is there, the game draws an engraving with the right hour and weather. **Size 1200 x 480**, WebP, under
+200 KB, main interest in the middle (phones cut the sides), no text.
+
+| Slot | Shown | Ids are in `js/game/data/` |
+|---|---|---|
+| `event-<id>` | Random events at sea | `events.js` |
+| `tale-<id>` | Adventures ashore and at sea; the opening of a long quest (`tale-seaclock`) | `adventures.js`, `tales.js` |
+| `landing-<id>` | Coming ashore at a cove | `sights.js`, `LANDINGS` |
+| `find-<id>` | The scene in which a hidden wonder or linked find is met | `secrets.js`, `relics.js` |
+| `sail-<id>`, `villain-<id>`, `pirate` | Meetings with a named ship, a named pirate, any pirate | `diversions.js`, `seas.js` |
+| `link-<id>` | Two pages that belong together | `relics.js` |
+
+| Slot | Size | Content |
+|---|---|---|
+| `plate-<id>` | 880 x 768 | The page in the Rutter and on the discovery card, for a find that is rightly known. Ids of all sights, creatures (without `wild-`), wonders and linked finds (`pharos`, `boatgrave`, `seadragon`, `sunkwood`, `lyonesse`, `garefowl`, `dogger`, `seaclock`). The game makes the half-known and unknown versions itself |
+| `page-<id>` | 1040 x 728 | Pages of the long quest, also shown on the wall under Binham: `page-slab`, `page-painting`, `page-prints`, `page-table`, `page-key`. **These carry clues.** Keep: five holes at heights low, high, middle, high, low; five strokes beside a young moon; the numbers in the table |
+| `site-wall`, `site-floor`, `site-rock` | 1024 square, seamless | Squared blocks, paving and bare chalk under Binham |
+
 ### Portrait list
 
 | Slot | Person | Look |

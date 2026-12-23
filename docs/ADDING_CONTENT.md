@@ -1,0 +1,61 @@
+# Adding things to Albion Tides
+
+Most new content is one entry in a data file. No rule, screen or model has to change. Everything a player can find goes into
+one register (`js/game/discoveries.js`), so a new entry shows up in the Rutter, the Library, rewards and prerequisites by itself.
+Run `npm test` after every change: it reads all data files and says what is missing or cannot be reached.
+
+| I want to add | File in `js/game/data/` | Also needed |
+|---|---|---|
+| A place on the coast | `sights.js` + its story in `lore.js` | A name for each level of knowledge in `names.js` |
+| An animal or plant | `wildlife.js` | `names.js`; a model in `js/world/wildlife.js`, or a `.glb` in the art slot `wild-<id>` |
+| A linked find | `relics.js` (`needs` says what comes first) | `names.js`; a builder in `js/world/relics.js` |
+| A hidden wonder | `secrets.js` | `names.js`; a builder in `js/world/secrets.js` |
+| A sealed letter (a quest for one find) | `seeks.js` | Nothing |
+| A long quest with riddles | `tales.js` + one line in `seeks.js` | A place to solve in `sites.js`, if it has one |
+| A place to solve | `sites.js` | A builder in `js/site/<name>.js`, named in `PLACES` in `js/site/site.js` |
+| A tool or a branch of the tech tree | `workshop.js` | Nothing |
+| A field of study | `fields.js` | Lines in `names.js` that use it |
+| An adventure | `adventures.js` | Nothing. A picture may go in the slot `tale-<id>` |
+| A random event at sea | `events.js` | Nothing. A picture may go in the slot `event-<id>` |
+| A ship | `ships.js` | A shape in `js/world/ship.js` and `js/city/city.js` |
+| A category of the Rutter | `catalog.js` | Nothing |
+| A number to balance | `tuning.js` | Nothing |
+
+## Names: what the captain makes of a thing
+
+`names.js` holds the three levels of every find:
+
+```js
+minke: { field: 'nature',        // the study that recognises it
+  at: [2, 7],                    // rank for "half known", rank for "rightly known" (0 to 10)
+  folk: { less: 1, say: '...' }, // another way in: knowing peoples and customs lowers both ranks
+  seen: ['A Breath and a Black Back', 'what the page says when nothing is understood'],
+  kind: ['A Whale', 'what it says when half is understood'] }
+```
+
+The third level is the true name and lore in the data file of the find itself. **Common things get low ranks, rare things high ones.**
+`null` as a name means that everybody knows the name and only the description changes.
+
+## Prerequisites: `needs`
+
+The same words work for relics, letters, tools and options:
+
+| Key | Meaning |
+|---|---|
+| `found: ['lyme', ['mount', 2]]` | These pages, understood by half at least; `2` asks for rightly known; `0` is content with any drawing |
+| `study: { nature: 3 }` | Rank in a field |
+| `tool: ['spades']`, `scene: ['mound']`, `count: 14`, `lvl: { adventure: 5 }` | A tool, an adventure lived through, a number of finds, a career level |
+| `skill`, `mate`, `past`, `fame`, `quest`, `any` | See `NEED` in `discoveries.js` |
+
+So a page with "a penguin" opens the next page, and a page with "a black and white bird" does not.
+
+## Options that open with knowledge
+
+An option in `adventures.js` or `events.js` may carry `needs: { study: { nature: 2 } }`. Only a captain who has what it takes sees it,
+and it wears a tag ("Natural history 2") that says why. Skills, tools, shipmates, pasts and earlier finds work in the same way.
+
+## Looks
+
+- Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.
+- Icons are in `js/ui/icons.js`, engraved pictures in `js/ui/plates.js` (finds) and `js/ui/vignette.js` (events).
+- Any of them can be replaced by a file, without code: see `docs/ART_BRIEF.md`.

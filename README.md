@@ -21,7 +21,7 @@ It works on phones and computers, needs no installation, and keeps your voyage i
 | Sails up, down | Sail buttons | R, Q |
 | Spyglass | Glass button | F |
 | Fire a broadside | Cannon button | Space |
-| Chart, journal, menu | Buttons at the top | M, J, Esc |
+| Chart, journal, Rutter, menu | Buttons at the top | M, J, B, Esc |
 
 ## For developers
 
@@ -29,6 +29,7 @@ Plain JavaScript modules and three.js (in `vendor/`), with no build step.
 
 - `docs/ARCHITECTURE.md`: how the parts fit together
 - `docs/GAME_DESIGN.md`: rules and balance numbers
+- `docs/ADDING_CONTENT.md`: how to add a discovery, a quest, a tool or a place, mostly without code
 - `docs/ART_BRIEF.md`: how to replace the built-in art with models and pictures
 - `npm test`: rules and balance tests
 - `tests/e2e/`: a robot that plays the game in a browser at phone size (needs Playwright)

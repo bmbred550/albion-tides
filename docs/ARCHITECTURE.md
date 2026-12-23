@@ -227,3 +227,34 @@ game.searchHidden({ key, id, wild })  game.canSearch(key)
   `slots`: `{ holder, own, size, axis, foot, clip }`.
 - `js/ui/dice.js` holds every screen about dice and the captain. `.after` elements stay hidden until the die has landed (`.landed`).
 - `node tests/e2e/checks.mjs --part=1/3` runs a third of the browser checks, so that three can run side by side.
+
+## Version 0.5 additions
+
+**Data first.** `docs/ADDING_CONTENT.md` says which file to edit for each kind of content. All numbers for balance are in `data/tuning.js`.
+
+| File | What it holds |
+|---|---|
+| `js/game/discoveries.js` | The register of everything that can be found (`entryById`), prerequisites (`G.meets`), and what the captain makes of it (`G.tierOf`, `nameOf`, `describe`) |
+| `js/game/studies.js` | Fields of study, lessons, tools, the tech tree |
+| `js/game/expeditions.js` | Sealed letters and long quests |
+| `js/game/site.js` | The rules of places to solve. No picture |
+| `js/site/site.js` | Walks through a place: camera, spots, close looks. Knows nothing about any one place |
+| `js/site/binham.js` | What one place is made of. Others are added to `PLACES` |
+| `js/site/carve.js` | Hollows rooms, tunnels and domes out of stone, and draws the stone |
+| `js/site/drawings.js` | Drawings that are both a page in the notebook and a picture on a wall |
+| `js/ui/rutter.js`, `discovery.js`, `plates.js`, `vignette.js`, `learning.js`, `quest.js`, `site.js` | One screen or picture maker each |
+| `css/theme.css` | Colours and fonts as variables. `css/adventure.css` has the new screens |
+
+```js
+game.rutter(cat?) -> [{ id, kind, cat, status: 'found'|'clue'|'blank', name, tier, ... }]   game.entry(id)  game.describe(id, tier?)
+game.seekOffers()  game.takeSeek(id)  game.seekView(questId)  game.think(questId)  game.answerRiddle(questId, findId)  game.answerName(questId, i)
+game.toolTree()  game.buyTool(id)  game.hasTool(id)  game.study(field)  game.canLesson(field)  game.lessonCost(field)  game.takeLesson(field)
+game.canAskSeek(questId)  game.askSeekHint(questId)  game.taleStep(questId)  game.taleReport(building)  game.namePrice(id)  game.askName(id)  game.pageDef(id)
+game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, by)  game.siteThink()  game.leaveSite()  game.siteOver()
+```
+
+- Scene `site`: `main.js` builds it on bus `site:enter` ({ id, quest }) and goes back to sea on `site:leave`. `state.mode` stays `'sea'`, so a save made
+  below ground resumes at the ship, and the place remembers what was solved (`quest.site`). A scene may have `prepare(params)`, awaited behind the veil.
+- Bus `site` ({ what: 'ring'|'open'|'wrong'|'take'|'turn'|'wind'|'clunk'|'run', ... }) moves the picture and makes the sound. `site:pick` (key) is a touch.
+- New panel types: `link` (two pages that belong together) and `letter` with `told: true` (narration, printed without quotation marks).
+- State: `state.ident[id]` = level 0-2, `state.captain.study[field]` = notes, `state.tools[id]`; linked finds share `state.secrets[id]` with the sealed pages. Older saves are repaired on load: what was found before counts as known.

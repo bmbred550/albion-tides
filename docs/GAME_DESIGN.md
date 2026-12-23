@@ -18,7 +18,7 @@ old ship, an uncle who is probably not drowned, and a debt of 500 crowns.
 
 1. **Come home.** The quay sheet sells cargo, hands in drawings, claims commissions, hires, restocks and mends with one
    button ("Do it all") or line by line. Goods promised to a commission are kept.
-2. **Where next?** Three cards: explore, trade, fight. Each shows a hook, pay, days, minutes and risk. The chosen card is
+2. **Where next?** Up to three ways to explore, and a line each for trade and battle. Each shows a hook, pay, days, minutes and risk. The chosen card is
    the followed goal: HUD, chart, minimap and beacon point to it. The journal and the chart can change it.
 3. **Cast off** from the same sheet, provisioned for the trip, or **walk in London** for story, rumours, favours and upgrades.
 4. **At sea**: search, hail, fight, land, fish, and a diversion after a quiet half minute.
@@ -45,8 +45,8 @@ Data: `js/game/data/lore.js`, `diversions.js`, `seas.js`; rules in `js/game/expl
 One clock (`state.day`, day 0 = 1 April 1588) drives the sea and the city: a day is 50 seconds at sea and 6 minutes on foot. The
 tavern sells lodgings by the week or until a chosen month, so that every season can be reached. Rules: `js/game/calendar.js`, `nature.js`.
 
-Ten living things are kept apart from the 31 sights, few on purpose. Each exists only in its real months and waters
-(`js/game/data/wildlife.js`); it moves a little every five days and is ringed only when followed. Pay is 45-130 crowns at the Library.
+Eleven living things (the herring gull came in version 0.5, as the easiest page of all) are kept apart from the 31 sights, few on purpose. Each exists only in its real months and waters
+(`js/game/data/wildlife.js`); it moves a little every five days and is never ringed on the chart. Pay is 45-130 crowns at the Library.
 
 | Creature | Where | Months | Source |
 |---|---|---|---|
@@ -119,6 +119,76 @@ Noticing is not enough: a choice of three approaches decides whether you see it 
 
 Five of the ten wild creatures are **shy** (puffin 11, shearwater 12, dolphin 13, minke whale 13, basking shark 14): a poor
 lookout sails past them, a good one sees them, and anybody may search. The other five show themselves to everyone.
+
+## Knowledge (version 0.5)
+
+**Seeing a thing is not the same as knowing it.** Every find has three levels, and what the captain has studied decides which one goes
+on the page: the name, the description, the picture (a dotted outline, a half-drawn plate, the full plate), the pay and what it leads to.
+
+| Level | Example, minke whale | Pay | Opens the next find |
+|---|---|---|---|
+| Seen | "A Breath and a Black Back" | 40% | No |
+| Half known | "A Whale" | 70% | Usually |
+| Rightly known | "Minke Whale" | 100% | Yes |
+
+- Five fields: Natural history, Antiquities, Geography, Peoples and customs, Languages. Each has ranks 0 to 10. Half the rank, rounded up, is added to
+  dice that use the field. Notes come from finds, from trying, and from lessons with Dr Bewick in the Library.
+- **How much it takes depends on how rare the thing is.** A gull needs rank 0 and 1; a minke whale 2 and 7. Where a creature or place lives in
+  people's stories, *Peoples and customs* lowers the ranks: a sailor's name for a bird is a way in.
+- At the find itself, two or three choices are one try each at knowing more: look for the marks that matter (the field), ask the oldest hand (people).
+- Study later corrects the old page. The Library then pays the difference.
+- A half-known page counts for most prerequisites. A few ask for the right name.
+
+**Nature keeps its secrets.** The game no longer says where or when anything lives. The calendar shows only what the captain has seen, the
+Rutter has blank pages, and people talk: gossip in the tavern, a shipmate's remark, a turn of the month.
+
+## Linked finds
+
+Eight finds stay shut until others are drawn. When the last page needed comes in, a card lays the drawings side by side and lets the player
+draw the conclusion.
+
+| Find | Comes from | Behind it |
+|---|---|---|
+| The Roman Light of Dover | Reculver, Dover, Antiquities 2 | The Roman lighthouse inside Dover Castle |
+| The King's Ship under the Grass | Orford, the adventure of the mounds, Antiquities 4 | Sutton Hoo, a ship burial of about 625. Tudor licences to dig for treasure in Suffolk are recorded |
+| The Sea-Dragon in the Cliff | Lyme, a digger's bundle, Natural history 3 | Ichthyosaur; Mary Anning's find of 1811-12 |
+| The Wood under the Waves | Dunwich, St Michael's Mount rightly known, Peoples 2 | The drowned forest at Borth |
+| The Walls of Lyonesse | Tintagel, Land's End, Scilly, Peoples 4 | Field walls under the shallows between the Isles of Scilly |
+| The Garefowl | Peel, a puffin, Natural history 4 | The great auk. A drawing of one on the Isle of Man was made by Daniel King in the 1650s |
+| The Land under the German Ocean | The wood, the ring of trees, a long dredge | Doggerland |
+| The Abbot's Sea-Clock | A long quest | Richard of Wallingford's clock at St Albans, from 1327, which showed the tide at London Bridge. That a second one stands under Binham is invented |
+
+## Sealed letters
+
+Eight letters each seek one find, and one long quest seeks the clock (`js/game/data/seeks.js`). A letter gives its first hint at once. Another line comes with every voyage, or
+from Dr Bewick, or by thinking (a roll). The chart shows nothing: the player reads, and decides where to look.
+
+## The sample quest: The Abbot's Sea-Clock
+
+Five steps: a riddle answered with a page of the player's own Rutter; a search at that place; the name of a tower that fits a verse; a place
+to walk through and solve; and the choice of whom to tell. The place is played like the classic slow puzzle games: walk from spot to spot, look closely, touch, listen.
+Nothing is timed and nothing can be lost.
+
+Under Binham Priory (closed in 1539) there are three locks, each with its answer somewhere else in the same place:
+
+1. A gate opens to a tune. The tune is five holes in a gravestone, at three heights. The bells hang above their ropes, and size gives the pitch.
+2. The clock needs its key. Prints in the dust tell which way the fiddler went, and that he did not come back. (A fiddler who vanished in a tunnel from Binham is a
+   Norfolk legend; Fiddler's Hill near the village is named after him.)
+3. The clock starts only from the night on which it stopped. The painted wall gives the moon's age, and the tide table from Reculver gives the hour:
+   high water at 3 on the day of the new moon, and 48 minutes later each day. This is the old rule in the St Albans table for London Bridge ("flod at london brigge").
+
+*Think it over* in the notebook rolls for one of three hints for each lock, from a nudge to the answer, and gets easier after each failure. So nobody is stuck for good.
+
+Solving it gives a tide table that is a tool in the workshop, and the ending chosen changes Fame, gold or study.
+
+## Workshop
+
+Three branches of four tools (finding the way, hull and rig, field kit) and one of ships. Tools are bought once and stay whatever ship is sailed. They add to dice, to the ship, or
+open finds: nobody gets the sea-dragon without a spade. The Surveyor is a ship for explorers.
+
+## Trade and battle
+
+Kept, but moved aside: "Where next?" shows up to three ways to explore, with one trade and one battle job on one line each under *On the side*.
 
 ## Story: The Albion Rutter (12 chapters)
 
@@ -228,4 +298,4 @@ perk (`js/game/data/careers.js`). Eight titles come with fame, from the palace.
 `npm test`: contract, places reachable by water, saves, story completion, economy, battle, dead ends, events,
 every commission type, search areas, leads and sets, "Where next?", reload with pending choices, diversions, the quay,
 rough water, pacing and career parity, length of the opening texts, the trade card's promise. `tests/e2e/play.mjs` plays through the real interface.
-`tests/e2e/checks.mjs --port=N` runs 21 regression checks in the browser (reloads, touch, keyboard, storage, small screens).
+`tests/e2e/checks.mjs --port=N` runs 40 regression checks in the browser (reloads, touch, keyboard, storage, small screens).

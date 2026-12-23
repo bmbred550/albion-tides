@@ -28,9 +28,13 @@ async function board(n) { for (let i = 0; i < n && b.s.quests.length < 3; i++) {
 async function claim() { for (let i = 0; i < 4; i++) { const c = await has(/^cl-/); if (!c) break; await b.press(c.k); } }
 
 /** The quay: settle everything, pick the card that suits the style, then sail at once or walk first. */
-const HOME_CARD = { trade: 'w-trade', battle: 'w-battle', lose: 'w-battle' }[style];
+const HOME = { trade: 'trade', battle: 'battle', lose: 'battle' }[style];
 /** The story player takes the story card unless it says "Dangerous"; then the card that pays best for the time. */
-const cardFor = () => HOME_CARD || b.page.evaluate(() => { const { cards } = window.__game.game.whereNext(), ok = cards.filter((c) => c.risk < 3), c = ok.find((x) => x.story) || ok.sort((p, q) => q.pay / (q.minutes + 6) - p.pay / (p.minutes + 6))[0] || cards[0]; return `w-${c.career}`; });
+const cardFor = () => b.page.evaluate((home) => {
+  const { cards, side } = window.__game.game.whereNext(), key = (c) => (cards.includes(c) ? `w-${cards.indexOf(c)}` : `s-${side.indexOf(c)}`), all = [...cards, ...side];
+  if (home) { const c = all.find((x) => x.career === home); if (c) return key(c); }
+  const ok = cards.filter((c) => c.risk < 3 && !c.seek && c.target); return key(ok.find((x) => x.story) || ok.sort((p, q) => q.pay / (q.minutes + 6) - p.pay / (p.minutes + 6))[0] || cards[0]); // a sealed letter names no place, so the robot leaves it to people
+}, HOME);
 let spent = 0; const worth = () => b.s.gold - (b.s.advance || 0) + spent + b.s.cargo.reduce((n, c) => n + c.qty * c.cost, 0); // crowns earned so far, whatever they were spent on
 const quay = (walk) => async (sh) => {
   if (/arrival/.test(sh.cls)) { await first('quay', () => pic('quay')); return 'go'; }
@@ -77,6 +81,7 @@ async function barter() {
 }
 const able = () => ({ balinger: 1, hoy: 1, pinnace: 2, barque: 3 }[b.s.cls] || 4);
 const sheetsAtSea = () => b.sheets(async (sh) => {
+  if (/discovery/.test(sh.cls) && sh.buttons.some((x) => x.k === 'c0') && !flags.skip.has(`look${sh.title}`)) { flags.skip.add(`look${sh.title}`); await first('looks', () => pic('looks')); b.think(3); return 'c0'; } // something half understood: look closer
   await first(`s${sh.cls.split(' ')[1]}${sh.title.slice(0, 9)}`, () => (once.size < 40 ? pic(`sheet-${sh.title.replace(/\W+/g, '').slice(0, 14)}`) : 0));
   if (/barter/.test(sh.cls)) { await barter(); return false; }
   if (/place|event/.test(sh.cls) && /Return to the ship/.test(sh.text)) { const k = sh.buttons.find((x) => /Forage|Dig|cart tracks/.test(x.t) && !flags.skip.has(sh.title + x.k)); if (k) { flags.skip.add(sh.title + k.k); b.think(1); return k.k; } return sh.buttons.at(-1).k; }
