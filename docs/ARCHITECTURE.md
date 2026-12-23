@@ -1,0 +1,162 @@
+# Albion Tides: architecture and contracts
+
+A single-player 3D age-of-sail exploration game, in the spirit of the classic
+"sail, trade, discover, fight" genre. All names, art, text and code are original.
+The year is 1588-ish (Elizabethan). Version 0.1 covers **England and its seas**, with
+**London as the only port that can be entered**.
+
+Static site, no build step: plain ES modules, three.js r188 vendored in `vendor/`.
+Imports use the import map in `index.html` (`three`, `three/addons/`). It must run
+from any sub-path (GitHub Pages), so every URL is relative. Google Fonts is the only
+outside resource. No `alert/confirm/prompt`, pointer lock, or downloads.
+Phones come first: touch controls, 360px-wide portrait and landscape, 60 fps on a
+desktop and 30+ fps on a mid-range phone.
+
+## Game loop (what the player does)
+
+1. **London (walkable 3D city).** Talk to people, enter buildings (menus), take
+   commissions, buy goods, hire crew, stock food and water, refit the ship.
+2. **Sail.** Down the Thames and around England. Manage wind, sails, food, water,
+   fatigue, hull. Weather, currents, day and night.
+3. **Find things.** Discoveries (landmarks, wrecks, wildlife) by sailing near and
+   using the spyglass; landing spots (coves and beaches, not ports) to go ashore for
+   water, foraging and digs, through event menus.
+4. **Trade at sea.** Other ports are closed to the player, so goods are bought from
+   merchant ships that are hailed at sea, from fishing grounds and from landing
+   spots, then sold in London, whose prices move.
+5. **Fight or flee.** Pirates and privateers: real-time broadsides, or boarding.
+6. Three career tracks with levels, **Adventure, Trade, Battle**, unlock ships,
+   commissions, titles. A short main story gives direction.
+
+## Files and owners
+
+| Owner | Files |
+|---|---|
+| Lead | `index.html`, `js/main.js`, `js/core/*`, `js/gfx/art.js`, `docs/ARCHITECTURE.md`, `tools/serve.mjs` |
+| Engineer (sea) | `js/world/*`, `data/coast.json`, `tools/build-coast.mjs` |
+| Graphics (city) | `js/city/*`, `js/gfx/*` (except `art.js`), `art/*`, `docs/ART_BRIEF.md` |
+| Gameplay | `js/game/*`, `js/ui/*`, `css/*`, `tests/*`, `docs/GAME_DESIGN.md` |
+
+Edit only the files you own. Ask the lead for contract changes.
+
+## ctx
+
+`main.js` builds one object passed to every factory:
+
+```js
+ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state === game.state (live getter)
+// quality: { level: 'low'|'high', shadows: bool, pixelRatio: number }
+```
+
+## Scene contract
+
+`js/world/sea.js` exports `createSea(ctx)`, `js/city/city.js` exports `createCity(ctx)`.
+Both may be async and return:
+
+```js
+{ scene, camera,
+  enter(params),   // sea: { from: 'london' } | { resume: true };  city: { from: 'sea' | 'load' }
+  exit(),
+  update(dt, t),   // dt seconds, max 0.1. Not called while paused (a panel is open)
+  resize(w, h),
+  debug }          // handy handles for tests: teleport(...), etc.
+```
+
+Before `enter` and while paused the scene is still rendered. Each scene owns its lights,
+fog, sky and camera. The scene reads `ctx.input` and `ctx.state`, and changes game
+state only through `ctx.game` methods.
+
+## Prompts
+
+When the player can act on something nearby the scene calls
+`ctx.ui.setPrompt({ label: 'Enter the Market' })` each time the target changes, and
+`ctx.ui.setPrompt(null)` when there is none. It acts when `ctx.input.pressed('interact')`.
+The UI draws the prompt as a button which presses `interact`.
+
+## Shared geography
+
+`js/core/geo.js`: 1 unit = about 100 m, +x east, +z south, sea level y = 0, bounds, `LONDON`.
+
+## Game API (`js/game/game.js`, `createGame({ bus })`)
+
+Pure logic: no DOM, no three.js, must import in Node.
+
+```js
+game.state                          // see below; plain JSON
+game.hasSave() / game.newGame({ name, avatar }) / game.load() / game.save()
+game.shipStats() -> { classId, name, maxHull, speed, turn, cargo, crewMax, crewMin, cannons,
+                      gunDamage, gunRange, reload }  // speed: units/s with full sail and fair wind
+game.seaTick(dtDays, { x, z, heading, speed, sail, windSpeed, weather, nearLand })
+                                    // food, water, fatigue, morale, random events; may emit 'panel'
+game.discoverAt(id)                 // spyglass used on a sight in range -> bool newly found
+game.sights                         // [{ id, name, kind, lon, lat, radius, model }] every discovery at sea
+game.landings                       // [{ id, name, lon, lat, radius }]
+game.fishing                        // [{ id, name, lon, lat, radius }]
+game.openLanding(id) / game.fish(id)
+game.hailShip(npc)                  // opens barter panel. npc = the object below
+game.battleStart(npc)               // npc turned hostile, or player fired on it
+game.playerHit({ damage }) / game.npcHit(npc, { damage }) // game applies numbers, npc.hull mutates
+game.battleEnd({ npc, result })     // 'won' | 'fled' | 'captured' | 'lost': rewards, panel
+game.boardable(npc) -> bool / game.board(npc)            // resolves boarding, panel
+game.spawnNpc(rng, { x, z }) -> npc // picks type, flag, name, goods, hull, guns for a region
+game.arriveLondon() / game.departLondon() -> { ok, reasons: [] }  // departure check
+game.openBuilding(id) / game.talkTo(npcId)
+game.cityFolk                       // [{ id, name, role, look, building|null }] story/named people to place in the city
+game.objective() -> { text, target: { lon, lat } | null, building: id | null }  // for HUD and markers
+```
+
+npc (sea): `{ id, kind: 'merchant'|'pirate'|'fisher'|'navy', name, flag, hull, maxHull, guns,
+gunDamage, gunRange, speed, turn, goods, hostile, mood }`. The sea module adds its own
+runtime fields under `npc.rt`.
+
+### State
+
+```js
+{ v: 1, day: 0 /* float */, mode: 'city'|'sea', player: { name, avatar, gold, fame, xp:{adventure,trade,battle}, lvl:{...}, title },
+  ship: { classId, name, hull, sails /*0..1 condition*/, crew, food, water, fatigue, morale, cargo: [{ id, qty, cost }], upgrades: {} },
+  pos: { x, z, heading } /* sea position, kept up to date by the sea scene */,
+  discoveries: { id: day }, quests: { active: [...], done: [...] }, story: { step }, market: {...}, log: [...], flags: {}, settings: { sound, quality } }
+```
+
+Real time to game time: 1 real second at sea = 0.02 days (one day is 50 s). In the city
+the clock runs at the same rate for light only; no supplies are used.
+
+## Building ids (city places one of each, with a sign and a doorway)
+
+`harbour` (harbourmaster: set sail, supplies), `market`, `shipyard`, `tavern` (crew, rumours),
+`adventurers` (guild), `merchants` (guild), `admiralty` (battle commissions), `bank`, `church`,
+`library` (discoveries journal, lore), `palace` (story, titles), `tailor` (outfit/avatar colour).
+
+## UI API (`js/ui/ui.js`, `createUI({ bus, game, input, art, ctx })`)
+
+```js
+ui.setMode('title'|'city'|'sea') / ui.setPrompt(p|null) / ui.toast(text, kind)
+ui.updateHud(dt, info)   // each frame. sea info: { x, z, heading, speed, sail, windDir, windSpeed, weather,
+                         //   targets:[{ kind, name, x, z, hull01? }], coast }  city info: { x, z, heading, markers:[{id,name,x,z}], bounds }
+ui.paused                // true while a modal panel is open
+ui.openMap() / ui.openJournal() / ui.openMenu()
+```
+
+The UI draws the title screen, HUD, minimap/chart, touch joystick and buttons
+(fire, sail up/down, spyglass, interact), panels for every building, barter, events.
+City scene exposes `hudInfo()`, sea scene exposes `hudInfo()`; main passes them through.
+
+## Bus events
+
+`game:start` ({ resume }), `sail` (leave London), `dock` (enter London), `panel` (panel descriptor,
+UI renders it), `toast` ({ text, kind }), `discovery` (sight), `levelup`, `shake` (amount),
+`sfx` (name: cannon, splash, hit, coin, door, bell, creak, gull, step, click, storm, discover),
+`shipchange` (class or upgrades changed), `outfit` (avatar changed), `gameover`.
+
+`js/ui/audio.js` synthesises every `sfx` and light ambience with WebAudio. No audio files.
+
+## Art swapping
+
+`ctx.art` (see `js/gfx/art.js`). Every texture, portrait and hero model has a slot name.
+Built-in procedural art is used until a file is listed in `art/manifest.json`.
+
+## Testing in a browser
+
+`PORT=<own port> node tools/serve.mjs`, then Playwright from `/opt/node-tools/node_modules/playwright`
+(or any install). `?manual` stops the frame loop; drive it with `__game.step(dt)`. `?q=low|high` forces quality.
+The city scene also has `titleUpdate(dt, t)`: a slow camera move behind the title screen.

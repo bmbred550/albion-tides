@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Albion Tides</title>
+<meta name="claude:search" content="A single-player 3D age-of-sail exploration game. The player walks around Elizabethan London, takes commissions, trades, then sails the seas around England to find landmarks, barter with ships and fight pirates. Similar in genre to classic Age of Discovery sailing games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="description" content="Walk Elizabethan London, then sail the seas around England. A single-player 3D exploration game in your browser.">
+<meta name="theme-color" content="#0e2a3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="ui"></div>
+<div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0e2a3a;color:#f3e6c4;font:18px/1.5 Georgia,serif;padding:24px;z-index:99"><div style="font-size:34px">Albion Tides</div><div id="boot-msg">Rigging the ship…</div></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

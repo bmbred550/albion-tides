@@ -1,0 +1,11 @@
+{
+  "name": "albion-tides",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A single-player age-of-sail exploration game set in London and the seas around England",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/"
+  }
+}
