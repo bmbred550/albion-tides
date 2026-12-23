@@ -17,7 +17,7 @@ export function createTitle(ui) {
       build({ refresh }) {
         const go = () => { ui.closeAll(); game.newGame({ name: form.name.trim() || sug, avatar: a, shipName: form.ship.trim() || undefined }); ui.audio.unlock(); bus.emit('game:start', {}); };
         return { side: h('div.host', null, h('div.portrait.large', null, drawPortrait(a))),
-          body: [h('label.field', null, h('span', null, 'Captain\'s name'), h('input', { type: 'text', maxLength: 24, value: form.name, placeholder: sug, autocomplete: 'off', data: { k: 'name' }, onInput: (e) => { form.name = e.target.value; }, onKeydown: (e) => { if (e.key === 'Enter') go(); } })),
+          body: [h('label.field', null, h('span', null, 'Captain\'s name'), h('input', { type: 'text', maxLength: 24, value: form.name, placeholder: sug, autocomplete: 'off', data: { k: 'name' }, onInput: (e) => { form.name = e.target.value; }, onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } } })),
             h('label.field', null, h('span', null, 'Ship\'s name'), h('input', { type: 'text', maxLength: 24, value: form.ship, autocomplete: 'off', data: { k: 'ship' }, onInput: (e) => { form.ship = e.target.value; } })), avatarForm(a, refresh)],
           foot: form.sure ? h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, 'Begin') : h('div.sure', null, h('p', null, 'You have a voyage under way. A new one replaces it.'), h('div.row', null, h('button.btn.primary', { data: { k: 'rep' }, onClick: go }, 'Replace it and begin'), h('button.btn', { data: { k: 'keep' }, onClick: () => ui.cancel() }, 'Keep the old one'))) };
       } });

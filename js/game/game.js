@@ -53,7 +53,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     pos: { x: p.x, z: p.z, heading: Math.PI / 2 },
     discoveries: {}, reported: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
-    story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: 500 },
+    story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: 500, advance: 0 },
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }

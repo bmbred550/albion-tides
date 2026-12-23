@@ -176,7 +176,7 @@ game.challenged(npc) -> bool  // a hostile pirate first closes to ~130 units. tr
                               // Afterwards npc.mood is 'fight' | 'paid' | 'run'. 'paid': it leaves for good. 'run': player gets +10% speed until clear.
 game.nextDiversion({ x, z, heading, homeward }) -> { id, kind: 'flotsam'|'signal'|'race'|'castaway'|'chase', label } | null
                               // asked after ~35 s with nothing to react to; the scene puts a marker/model ~250-350 ahead
-game.openDiversion(d)         // player reached it (prompt). 'race': scene runs it, then game.raceEnd({ won })
+game.openDiversion(d)         // player reached it (prompt). 'race': scene runs it, then game.raceEnd({ won }) once, or ({ cancelled: true }) without room
 game.strainSails(amount 0..1) // canvas wear from full sail in strong wind
 game.groundHull(damage)       // running aground: hull only, never crew, own text at 0 hull
 ```

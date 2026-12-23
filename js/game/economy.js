@@ -1,5 +1,6 @@
 /** London market, merchants at sea, bank. Prices are in crowns. */
 import { GOODS, MARKET_EVENTS } from './data/goods.js';
+import { STORY } from './data/story.js';
 import { clamp, pick, rand, randInt } from './util.js';
 
 export const SAT_MAX = 0.6;
@@ -47,7 +48,7 @@ export function installEconomy(G) {
       trend: f > 1.12 ? 1 : f < 0.88 ? -1 : 0, glut: slot(id).sat > 0.15, wants: g.wants };
   });
   G.marketNews = () => eventDef()?.text || 'No great news. Prices are behaving, which makes the traders uneasy.';
-  G.public.push('marketNews');
+  G.public.push('marketNews', 'advanceFor');
   G.marketSell = (id, n) => {
     n = Math.min(G.have(id), Math.floor(n));
     if (!(n > 0)) return { ok: false };
@@ -57,7 +58,7 @@ export function installEconomy(G) {
     const profit = q.total - cost;
     if (!GOODS[id].english) {
       G.state.flags.seaSales += q.total;
-      G.addXp('trade', Math.max(q.total / 60, profit / 10));
+      G.addXp('trade', Math.max(q.total / 50, profit / 6));
     }
     G.state.flags.profit = (G.state.flags.profit || 0) + profit;
     G.storyEvent('sold', { id, n, gold: q.total });
@@ -81,14 +82,33 @@ export function installEconomy(G) {
     const pool = Object.keys(GOODS).filter((id) => GOODS[id].from?.includes(region) && (!GOODS[id].lvl || lvl >= GOODS[id].lvl) && id !== 'oysters');
     const n = Math.min(pool.length, scale < 0.2 ? 2 : randInt(rng, 2, 3) + (lvl >= 6 ? 1 : 0));
     // Merchants tend to have what the player is looking for.
-    const want = asked ? pool.filter((id) => S().quests.active.some((q) => q.type === 'deliver' && q.good === id && G.have(id) < q.qty) || S().quests.tracked === `trade:${region}:${id}`) : [], start = Math.max(0, 5 - lvl) * 0.012;
+    const sought = asked ? G.soughtGood(region) : null, want = !asked ? [] : pool.includes(sought) ? [sought] : pool.filter((id) => S().quests.active.some((q) => q.type === 'deliver' && q.good === id && G.have(id) < q.qty)), start = Math.max(0, 5 - lvl) * 0.012;
     while (out.length < n) {
-      const id = pool.splice(want.length && !out.length && rng() < 0.65 ? pool.indexOf(want[0]) : Math.floor(rng() * pool.length), 1)[0], g = GOODS[id];
+      const id = pool.splice(want.length && !out.length && (sought || rng() < 0.65) ? pool.indexOf(want[0]) : Math.floor(rng() * pool.length), 1)[0], g = GOODS[id];
       const qty = Math.max(scale < 0.3 ? 1 : 3, Math.round(rand(rng, 0.17, 0.34) * g.depth * (1 + 0.09 * (lvl - 1)) * (1 + G.fx('stock')) * scale));
-      out.push({ id, qty, price: Math.max(2, Math.round(g.base * rand(rng, 0.6 - start, 0.76 - start))) });
+      // The good on the trade card is always there, in fair quantity and at a fair price.
+      out.push(id === sought ? { id, qty: Math.max(qty, Math.round(g.depth * 0.25 * scale)), price: Math.max(2, Math.round(g.base * rand(rng, 0.54, 0.64))) } : { id, qty, price: Math.max(2, Math.round(g.base * rand(rng, 0.6 - start, 0.76 - start))) });
     }
     return out;
   };
+  /** The good that the followed trade goal is about, for merchants of a region. */
+  G.soughtGood = (region) => {
+    const s = S(), id = s.quests.tracked, [kind, , good] = String(id).split(':'), q = s.quests.active.find((x) => x.id === id);
+    if (kind === 'trade' && GOODS[good]?.from?.includes(region)) return G.have(good) < G.shipStats().cargo * 0.45 ? good : null;
+    if (q?.type === 'deliver' && GOODS[q.good].from?.includes(region) && q.good !== 'oysters') return G.have(q.good) < q.qty ? q.good : null;
+    if (!q && !kind.startsWith('area') && STORY[s.story.step]?.id === 'trade' && GOODS.flemish.from.includes(region)) return G.have('flemish') < 8 ? 'flemish' : null;
+    return null;
+  };
+  /**
+   * The Merchants' Guild lends the money for goods to a captain who sails on a trade goal: no fee, paid back from the sale.
+   * One advance at a time, and only for a purse that is small for the captain's trade level.
+   */
+  G.advanceFor = () => {
+    const s = S(), cap = 170 + 70 * s.player.lvl.trade, n = Math.round(Math.min(cap, cap * 1.5 - s.player.gold) / 10) * 10;
+    return s.bank.advance > 0 || s.flags.voyages < 1 || n < 40 ? 0 : n;
+  };
+  const tradeGoal = () => { const s = S(), id = s.quests.tracked, q = s.quests.active.find((x) => x.id === id); return q ? q.type === 'deliver' && !q.ready : id ? id.startsWith('trade:') : STORY[s.story.step]?.id === 'trade'; };
+  G.takeAdvance = () => { const n = tradeGoal() ? G.advanceFor() : 0; if (n) { S().bank.advance = n; G.addGold(n); G.toast(`The Merchants' Guild advances you ${n} crowns for goods. You pay it back from the sale.`, 'good'); } return n; };
   G.wantsFor = (rng, region) => {
     const lvl = G.state.player.lvl.trade;
     const pool = Object.keys(GOODS).filter((id) => GOODS[id].wants?.includes(region) && (!GOODS[id].lvl || lvl >= GOODS[id].lvl));

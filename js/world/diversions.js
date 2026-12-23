@@ -12,7 +12,7 @@ import { float, polar } from './fleet.js';
 import { clamp, lerp, wrapAngle, rng } from './noise.js';
 
 const REACH = 55, RACE = 900;
-const HAIL = { chair: 'An armchair, afloat', coffin: 'A long black box', onions: 'Onions. Hundreds of onions', chart: 'Wreckage, and a map case', light: 'A mirror flashing from a rock', pilot: 'A skiff, and an old man shouting', pig: 'A pig, swimming', smuggler: 'A skiff in a great hurry', letter: 'The mail boat, going in circles', preacher: 'A man in a barrel',  flotsam: 'Crates in the water', signal: 'Smoke, and somebody waving', castaway: 'A raft', race: 'A smart sloop, and she is showing off', chase: 'A sail in a great hurry', whale: 'She blows! A spout' };
+const HAIL = { pies: 'A pie boat, and it smells of pie', swans: 'A great many swans, in good order', hay: 'A haystack, sailing', boys: 'Small boys on a raft', eels: 'An eel man, standing up', chair: 'An armchair, afloat', coffin: 'A long black box', onions: 'Onions. Hundreds of onions', chart: 'Wreckage, and a map case', light: 'A mirror flashing from a rock', pilot: 'A skiff, and an old man shouting', pig: 'A pig, swimming', smuggler: 'A skiff in a great hurry', letter: 'The mail boat, going in circles', preacher: 'A man in a barrel',  flotsam: 'Crates in the water', signal: 'Smoke, and somebody waving', castaway: 'A raft', race: 'A smart sloop, and she is showing off', chase: 'A sail in a great hurry', whale: 'She blows! A spout' };
 const flagOn = (k, x, y, z, w, h, c) => { for (const e of [0, 1]) { const q = [[x, y, z], [x + w, y - 0.15, z + 0.3], [x + w, y - 0.15 + h, z + 0.3], [x, y + h, z]]; if (e) q.reverse(); k.quad(...q, c); } };
 const man = (k, x, y, z, coat) => { k.box(x, y, z, 0.5, 0.75, 0.32, '#4a3a2c', 0.95); k.box(x, y + 0.75, z, 0.62, 0.8, 0.36, coat, 0.9); k.rock(x, y + 1.82, z, 0.27, '#d9a77e', 2, 1, 1); k.box(x, y + 2.02, z, 0.6, 0.1, 0.6, '#3b2a1e'); };
 const BUILD = {
@@ -28,6 +28,8 @@ const BUILD = {
   },
   // special ones, by the game's id
   chair(k) { BUILD.flotsam(k, true); k.at(1.2, 0.1, 0, 0.6, 2.1); const c = '#7a4a26'; k.box(0, 0, 0, 1.3, 0.75, 1.2, c); k.box(0, 0.75, -0.52, 1.3, 1.5, 0.2, c); for (const e of [-1, 1]) k.box(e * 0.58, 0.75, 0.05, 0.16, 0.5, 1.1, '#93602f'); k.box(0, 0.75, 0.05, 1, 0.14, 0.95, '#a8432f'); k.rock(0, 1.2, 0, 0.33, '#e08a34', 3, 1.1); k.rock(0, 1.68, 0.16, 0.22, '#e08a34', 4, 1); for (const e of [-1, 1]) k.cyl(e * 0.12, 1.8, 0.16, 0.08, 0, 0.18, '#c9742a', 4); },
+  swans(k) { for (let i = 0; i < 14; i++) { const a = i * 2.4, q = 3 + (i % 5) * 1.9; k.at(Math.cos(a) * q, 0, Math.sin(a) * q, 0.3 + (i % 3) * 0.4, 1.7); k.rock(0, 0.25, 0, 0.62, '#fbfaf4', i, 0.62, 1); k.cyl(0, 0.4, -0.55, 0.11, 0.09, 1.2, '#fbfaf4', 6); k.rock(0, 1.66, -0.62, 0.17, '#fbfaf4', i, 0.9, 1); k.box(0, 1.56, -0.86, 0.09, 0.08, 0.26, '#e2722a'); } k.at(0, 0, 0); boat(k, 0, 0.35, 0, 0, 1.7, false); man(k, 0, 0.8, 0.5, '#a8232c'); },
+  hay(k) { boat(k, 0, 0.35, 0, 0, 3.1, false); k.at(0, 0, 0); k.box(0, 1.1, 0.4, 3, 2.5, 5.4, '#d9b85a', 0.86); k.box(0, 3.5, 0.4, 2.2, 0.9, 4.4, '#e3c670', 0.7); man(k, 0, 1, -3.6, '#5b6b3a'); flagOn(k, 0, 4.4, 1, 1.8, 1.1, '#c9382c'); },
   coffin(k) { BUILD.flotsam(k, true); k.at(1.4, -0.3, 0, 0.5, 1.7); k.box(0, 0, 0, 1.5, 0.95, 3.8, '#2e2620', 0.94); k.box(0, 0.95, 0, 1.3, 0.12, 3.6, '#40352b'); k.box(0, 1.07, 0, 0.16, 0.05, 2.2, '#c9a13a'); k.box(0, 1.07, -0.5, 0.8, 0.05, 0.16, '#c9a13a'); },
   onions(k) { BUILD.flotsam(k, true); const r = rng(8); for (let i = 0; i < 46; i++) { const a = r() * 6.28, q = 2 + r() * 9; k.at(0, 0, 0); k.rock(Math.cos(a) * q, 0.12, Math.sin(a) * q, 0.42 + r() * 0.3, ['#d99a3c', '#c9803a', '#e8c078', '#a8476a'][i % 4], i, 1, 1); } },
   pig(k) { k.at(0, 0, 0, 0, 2.6); const c = '#eba79a'; k.rock(0, 0.2, 0.2, 0.75, c, 11, 0.8, 1); k.rock(0, 0.2, -0.6, 0.68, c, 12, 0.8, 1); k.rock(0, 0.75, -1.25, 0.5, c, 13, 0.95, 1); k.cyl(0, 0.62, -1.8, 0.2, 0.2, 0.3, '#d97f72', 7); for (const e of [-1, 1]) { k.cyl(e * 0.28, 1.05, -1.15, 0.17, 0, 0.4, '#d97f72', 4); k.box(e * 0.2, 0.85, -1.62, 0.09, 0.09, 0.09, '#1c1512'); } k.box(0, 0.7, 0.95, 0.08, 0.4, 0.08, '#d97f72'); },
@@ -55,20 +57,23 @@ export function createDiversions({ scene, game, bus, fx, material, quality, wate
     clear() { if (race) { cur = race.cur; scene.remove(race.buoys); race.buoys.geometry.dispose(); race = null; } drop(); },
     /** Puts d on the water ahead. Returns false when there is no room. */
     place(d) {
-      if (cur || race) return false; const p = ahead(pl, pl.heading, 230, 330, 0.9) || ahead(pl, pl.heading, 150, 230, 1.6, 24); if (!p) return false;
+      if (race || cur && api.coming()) return false; drop();
+      const p = (d.river ? null : ahead(pl, pl.heading, 230, 330, 0.9) || ahead(pl, pl.heading, 150, 230, 1.6, 24)) || (d.kind !== 'race' ? ahead(pl, pl.heading, 110, 210, 0.8, 9) : null); if (!p) return false;
       cur = { d, kind: d.kind, x: p.x, z: p.z, heading: Math.random() * 6.28, t: 0, puff: 0, best: 1e9, speed: 0, done: false, leaving: 0 };
       if (d.kind === 'race') { cur.ship = buildShip({ classId: d.id === 'apprentice' ? 'pinnace' : 'balinger', flag: d.flag || 'dutch', colors: ['#d9a92c', '#f6f1e2'], detail: quality.level === 'low' ? 0 : 1 }); cur.wake = water.createWake(); cur.heading = pl.heading; scene.add(cur.ship.object); }
       else { cur.mesh = mesh(BUILD[d.id] || BUILD[d.kind] || BUILD.flotsam); cur.runs = d.kind === 'chase' ? { pig: 0.34, letter: 0.22 }[d.id] || 0.55 : 0; scene.add(cur.mesh); }
       const rel = wrapAngle(Math.atan2(p.x - pl.x, -(p.z - pl.z)) - pl.heading), side = Math.abs(rel) < 0.2 ? 'dead ahead' : rel > 0 ? 'on the starboard bow' : 'on the port bow';
       toast(d.hail || `${HAIL[d.id] || HAIL[d.kind] || 'Something in the water'} ${side}!`, 'info'); bus.emit('sfx', d.kind === 'race' || d.kind === 'signal' ? 'bell' : 'gull'); return true;
     },
+    /** Still ahead or close by, so worth waiting for. */
+    coming() { return !!cur && !cur.done && (cur.asked || api.dist() < 90 || (cur.t < 45 && api.dist() < cur.best + 50)); },
     dist() { return cur ? Math.hypot(cur.x - pl.x, cur.z - pl.z) : 1e9; },
     ready() { return !!cur && !cur.done && !race && api.dist() < REACH; },
     open() { const c = cur; if (!c) return; c.done = true; const r = game.openDiversion?.(c.d); if (c.kind === 'race' && r !== false) c.asked = true; else c.leaving = 6; },
     /** Lays the finish line and starts the rival. */
     startRace() {
       const c = cur; if (!c || race) return false; let p = null; for (const L of [RACE, 760, 620, 480]) { p = ahead(pl, pl.heading, L * 0.92, L, 1.3, 46) || null; if (p) break; }
-      if (!p) { c.leaving = 6; game.raceEnd?.({ won: true, id: c.d.id, cancelled: true }); toast('No room for a race here. He salutes you as the winner.', 'info'); return false; }
+      if (!p) { c.asked = false; c.leaving = 6; game.raceEnd?.({ won: false, id: c.d.id, cancelled: true }); toast('No room for a race here. She waves, and all stakes are off.', 'info'); return false; }
       const a = Math.atan2(p.x - pl.x, -(p.z - pl.z)), L = Math.hypot(p.x - pl.x, p.z - pl.z), b = mesh(BUILD.buoys); b.position.set(p.x, 0, p.z); b.rotation.y = -a; scene.add(b);
       const side = wrapAngle(Math.atan2(c.x - pl.x, -(c.z - pl.z)) - a) >= 0 ? 1 : -1; c.x = pl.x + Math.cos(a) * 26 * side; c.z = pl.z + Math.sin(a) * 26 * side; if (shoreDist(c.x, c.z) < 14) { c.x = pl.x - Math.cos(a) * 26 * side; c.z = pl.z - Math.sin(a) * 26 * side; }
       c.heading = a; c.speed = Math.max(4, pl.speed); c.wake.reset?.(); race = { x: p.x, z: p.z, a, L, t: 0, buoys: b, cur: c, skill: 0.9 + Math.random() * 0.08, you: 0, rival: 0, left: L }; c.asked = false; cur = c;

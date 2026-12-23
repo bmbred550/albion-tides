@@ -1,0 +1,99 @@
+/**
+ * Checks of single situations in a real browser: reloads, double taps, blocked storage, two fingers, keyboard and mouse.
+ *   node tests/e2e/checks.mjs [--port=8111] [--only=name] [--shots=/tmp/checks]
+ * Each check gets a fresh page. Prints PASS or FAIL and ends with code 1 when something failed.
+ */
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import { rig } from '../helpers.mjs';
+import { toWorld } from '../../js/core/geo.js';
+const A = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v = '1']) => [k, v]));
+const require = createRequire(import.meta.url); let pw; for (const p of [process.env.PLAYWRIGHT, '/opt/node-tools/node_modules/playwright', 'playwright']) { try { if (p) { pw = require(p); break; } } catch { /* next */ } }
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= '/opt/pw-browsers';
+const URL0 = `http://127.0.0.1:${A.port || 8111}/`, SHOTS = A.shots || '/tmp/checks'; fs.mkdirSync(SHOTS, { recursive: true });
+const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const SAVE = 'albion-tides-save', out = [];
+
+/** A saved game made with the real rules, changed by fn. */
+const save = (fn, mode = 'city') => { const t = rig(5), s = t.game.state; t.game.openBuilding('harbour'); t.drain(); fn?.(t, s); t.drain(); t.panels.length = 0; s.pending = s.keep || []; delete s.keep; s.mode = mode; s.flags.hints = Object.fromEntries(['walk', 'goal', 'enter', 'town', 'upgrades', 'steer', 'windy', 'ring', 'halfsail', 'spyglass', 'hail', 'pirate', 'homeward'].map((k) => [k, 1])); return s; };
+const atSea = (lon, lat, fn) => save((t, s) => { s.story.step = 3; s.discoveries = { dover: 1, tilbury: 1 }; s.reported = { dover: true, tilbury: true }; Object.assign(s.pos, toWorld(lon, lat)); s.ship.food = s.ship.water = 9; s.player.gold = 200; fn?.(s, t); }, 'sea');
+async function open({ w = 390, h = 844, touch = true, state, raw, q = 'low', init, start = true } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errors.push(m.text()); });
+  await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); if (init) await page.addInitScript(init);
+  if (state || raw) await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, v); } }, [SAVE, raw || JSON.stringify(state)]);
+  const p = { page, ctx, errors, cdp: await ctx.newCDPSession(page),
+    async load() { await page.goto(`${URL0}?manual&q=${q}`); await page.waitForFunction(() => window.__game, null, { timeout: 90000 }); await page.evaluate(() => { window.__pirate = (x, z) => Object.assign(window.__game.game.spawnNpc(Math.random, { x, z }), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null }); }); if (start && (state || raw)) { await page.click('.t-item.main'); await p.settle(); await p.step(0.5); } },
+    settle: () => page.waitForFunction(() => window.__game.mode !== 'title' && !window.__game.switching, null, { timeout: 60000 }),
+    step: (sec, stop = true) => page.evaluate(([n, s]) => { const G = window.__game, R = G.ctx.renderer, r = R.render; R.render = () => {}; for (let i = 0; i < n; i++) { if (s && G.ui.paused) break; G.step(1 / 30); } R.render = r; G.step(1 / 30); }, [Math.round(sec * 30), stop]),
+    sheet: () => page.evaluate(() => { const e = [...document.querySelectorAll('.sheet')].pop(); return e ? { title: e.querySelector('h2')?.textContent || '', text: e.innerText, cls: e.className, n: document.querySelectorAll('.sheet').length } : null; }),
+    st: (fn, arg) => page.evaluate(fn, arg), wait: (ms) => page.waitForTimeout(ms), shot: (n) => page.screenshot({ path: `${SHOTS}/${n}.png` }),
+    key: async (k) => { await page.keyboard.press(k); await p.wait(40); }, reload: async () => { await p.load(); } };
+  await p.load(); return p;
+}
+const ok = (v, why) => { if (!v) throw new Error(why); };
+async function check(name, fn) { if (A.only && !name.includes(A.only)) return; let p; try { await fn(async (o) => (p = await open(o))); if (p?.errors.length) throw new Error(`console: ${p.errors[0]}`); console.log(`PASS ${name}`); out.push(1); } catch (e) { console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); await p?.shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); out.push(0); } await p?.ctx.close(); }
+const press = async (p, sel) => { await p.wait(400); await p.page.click(sel); await p.wait(60); };
+
+await check('towed home, reload: can be hit again', async (go) => {
+  const p = await go({ state: atSea(1.45, 51.6) }); await p.st(() => window.__game.game.playerHit({ damage: 1e4 })); await p.step(0.2, false); ok(/Towed home/.test((await p.sheet())?.title), 'no towed panel'); await p.st(() => window.__game.game.save());
+  await p.reload(); const s = await p.sheet(); ok(/Home/.test(s?.title), `after reload: ${s?.title}`); ok(await p.st(() => window.__game.mode === 'city' && !window.__game.game.state.flags.towed), 'still towed');
+  const hull = await p.st(() => { const g = window.__game.game; g.state.mode = 'sea'; const h = g.state.ship.hull; g.playerHit({ damage: 5 }); return [h, g.state.ship.hull]; }); ok(hull[1] < hull[0], 'invulnerable');
+});
+await check('captured ship, reload: prize and credit stay', async (go) => {
+  const p = await go({ state: atSea(1.3, 50.85, (s) => { s.quests.active = [{ id: 'q9', type: 'hunt', title: 'Hunt', region: 'dover', guild: 'admiralty', text: 'x', count: 1, have: 0, tier: 1, target: { lon: 1.3, lat: 50.85 }, reward: { gold: 90, fame: 1, xp: ['battle', 1] } }]; }) });
+  await p.st(() => { const g = window.__game.game; const n = window.__pirate(3300, 1800); n.gold = 77; n.region = 'dover'; g.battleStart(n); g.battleEnd({ npc: n, result: 'captured' }); g.save(); });
+  await p.reload(); const s = await p.sheet(); ok(/is yours/.test(s?.title), `after reload: ${s?.title}`); const g0 = await p.st(() => window.__game.game.state.player.gold); ok(await p.st(() => window.__game.game.state.quests.active[0].ready), 'no credit'); await press(p, '[data-k="c0"]'); ok(await p.st(() => window.__game.game.state.player.gold) >= g0 + 77, 'no prize');
+});
+await check('E on a one-button sheet does not act twice', async (go) => {
+  const p = await go({ touch: false, w: 1280, h: 720, state: atSea(1.3, 50.85) }); await p.st(() => { window.__n = 0; const run = () => { window.__n++; }; const one = (t) => window.__game.ctx.bus.emit('panel', { type: 'event', icon: 'fish', title: t, text: 't', choices: [{ label: 'Go on', cancel: true, run }] }); one('A'); one('B'); });
+  await p.wait(400); await p.page.keyboard.down('e'); await p.wait(30); await p.page.keyboard.up('e'); await p.wait(60); ok(await p.st(() => window.__n) === 1, 'ran twice'); ok((await p.sheet())?.title === 'B', 'second sheet gone'); await p.wait(400); await p.key('e'); await p.step(0.2, false); ok(!(await p.sheet()), 'E reopened something'); ok(await p.st(() => window.__n) === 2, 'E dead');
+});
+await check('a double tap does not skip a confirmation, and giving up asks', async (go) => {
+  const p = await go({ state: save((t, s) => { s.story.step = 4; s.quests.active = [{ id: 'q9', type: 'hunt', title: 'Hunt', region: 'dover', guild: 'admiralty', text: 'x', count: 1, have: 0, tier: 1, target: { lon: 1.3, lat: 50.85 }, reward: { gold: 90, fame: 1, xp: ['battle', 1] } }]; }) });
+  await p.st(() => window.__game.ui.show({ type: 'building', id: 'admiralty' })); await p.wait(400); const b = p.page.locator('button', { hasText: /Give up/ }).first(); ok(await b.count(), 'no Give up button'); const r = await b.boundingBox(); await p.page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.wait(100);
+  ok(await p.st(() => window.__game.game.state.quests.active.length) === 1, 'dropped by a double tap'); await p.shot('give-up');
+});
+await check('sight perks lengthen the spyglass', async (go) => { const p = await go({ state: atSea(1.3, 50.85) }); const r = await p.st(() => { const g = window.__game.game, a = g.sightRange(); g.state.player.lvl.adventure = 2; return [a, g.sightRange()]; }); ok(r[1] > r[0], r.join()); });
+await check('reward toasts can be seen after a panel', async (go) => { const p = await go({ state: atSea(1.3, 50.85) }); await p.st(() => { window.__game.ctx.bus.emit('panel', { type: 'event', icon: 'fish', title: 'A', text: 't', choices: [{ label: 'Go on', cancel: true, run: () => window.__game.ctx.bus.emit('toast', { text: 'Reward of nine crowns', kind: 'good' }) }] }); }); await press(p, '[data-k="c0"]'); await p.wait(200); ok(await p.page.locator('.toasts .toast', { hasText: 'Reward of nine' }).isVisible(), 'not visible'); });
+await check('story goes on when its sights were found early', async (go) => {
+  const p = await go({ state: save((t, s) => { s.story.step = 2; for (const id of ['halcyon', 'lizard']) { t.game.discoverAt(id); t.drain(); } }) }); const seen = [];
+  await p.st(() => { const g = window.__game.game; g.discoverAt('dover'); }); for (let i = 0; i < 12; i++) { const s = await p.sheet(); if (!s) break; seen.push(s.title); await p.wait(400); await p.key('Escape'); await p.step(0.1, false); }
+  ok(await p.st(() => window.__game.game.state.story.step) === 3, `step ${await p.st(() => window.__game.game.state.story.step)} ${seen}`);
+  await p.st(() => { const g = window.__game.game, s = g.state; s.story.step = 6; s.flags.beat_pike = true; g.G.storyEvent('check', {}); }); const t2 = []; for (let i = 0; i < 12; i++) { const s = await p.sheet(); if (!s) break; t2.push(s.title); await p.wait(400); await p.key('Escape'); await p.step(0.1, false); }
+  ok(t2.some((t) => /page/i.test(t)) && t2.some((t) => /chest/i.test(t)), `panels: ${t2}`); ok(await p.st(() => window.__game.game.state.story.step) === 8, 'stuck');
+});
+for (const [w, h] of [[844, 390], [360, 640]]) await check(`refused departure explains itself at ${w}x${h}`, async (go) => {
+  const p = await go({ w, h, state: save((t, s) => { s.story.step = 4; s.ship.crew = 1; s.player.gold = 5; }) }); await p.st(() => window.__game.ui.show({ type: 'building', id: 'harbour' })); await p.wait(400); const r = await p.page.locator('.reasons').boundingBox(); ok(r && r.y >= 0 && r.y + Math.min(r.height, 60) <= h, `reasons at ${JSON.stringify(r)}`); await p.shot(`refused-${w}`);
+  ok(await p.page.locator('[data-k="sail"]').isDisabled(), 'the button still works');
+});
+await check('blocked storage warns', async (go) => { const p = await go({ init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } }); ok(/will not let the game save/.test(await p.page.locator('.title').innerText()), 'no warning'); await p.shot('blocked'); });
+await check('damaged save is announced', async (go) => { const p = await go({ start: false, raw: '{"v":2,"player":{"na' }); ok(/damaged/.test(await p.page.locator('.title').innerText()), 'no warning'); });
+for (const [w, h] of [[390, 844], [844, 390]]) await check(`prompt answers a second finger at ${w}x${h}`, async (go) => {
+  const p = await go({ w, h, state: save((t, s) => { s.story.step = 4; }) }); await p.st(() => { const c = window.__game.scenes.city, d = c.debug.doors.tavern; c.debug.teleport ? c.debug.teleport(d.x, d.z) : 0; }); await p.step(0.5); const pr = p.page.locator('.prompt'); ok(await pr.isVisible(), 'no prompt'); const r = await pr.boundingBox(), z = await p.page.locator('.stickzone').boundingBox(), a = { x: z.x + 70, y: z.y + z.height - 80, id: 1 }, b = { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 };
+  await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] }); await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a, b] }); await p.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [a] }); await p.wait(50); await p.step(0.1); ok(await p.sheet(), 'nothing opened');
+});
+await check('reload in the middle of a diversion and of a race', async (go) => {
+  const p = await go({ state: atSea(1.5, 51.6) }); await p.st(() => { const g = window.__game.game; g.openDiversion({ id: 'pig' }); g.save(); }); await p.reload(); ok(/pig/i.test((await p.sheet())?.title), 'the choice is lost'); await press(p, '[data-k="c0"]'); await press(p, '[data-k="c0"]');
+  await p.st(() => { const G = window.__game; G.scenes.sea.debug.fun.place({ id: 'widow', kind: 'race', label: 'x' }); G.scenes.sea.debug.fun.open(); }); await p.wait(100); ok(/Widow/.test((await p.sheet())?.title), 'no challenge'); await press(p, '[data-k="c1"]'); await p.step(1); ok(await p.st(() => !!window.__game.scenes.sea.debug.fun.race), 'no race'); await p.shot('race');
+  const x0 = await p.st(() => { window.__game.game.save(); return window.__game.game.state.player.xp.adventure; }); await p.reload(); await p.step(3); ok(await p.st(() => window.__game.mode === 'sea' && !window.__game.ui.paused), 'stuck after the race'); ok(await p.st(() => window.__game.game.state.player.xp.adventure) === x0, 'experience from nowhere');
+});
+await check('a race without room gives nothing', async (go) => { const p = await go({ state: atSea(0.45, 51.49) }); const r = await p.st(() => { const G = window.__game, f = G.scenes.sea.debug.fun, x = G.game.state.player.xp.adventure; f.place({ id: 'widow', kind: 'race', label: 'x' }); if (!f.cur) return 'no place'; f.open(); return x; }); if (r === 'no place') return; await press(p, '[data-k="c1"]'); await p.step(4); ok(await p.st(() => window.__game.game.state.player.xp.adventure) - r <= 14, 'paid again and again'); });
+await check('a paid pirate leaves for good', async (go) => {
+  const p = await go({ state: atSea(1.55, 51.62) }); const r = await p.st(() => { const G = window.__game, F = G.scenes.sea.debug.fleet, pl = G.scenes.sea.debug.player; const n = window.__pirate(pl.x, pl.z); window.__p = n; F.add(n, pl.x + 60, pl.z - 40, 0); return n.kind; }); ok(r === 'pirate', 'no pirate'); await p.step(4); ok(/guns/.test((await p.sheet())?.text || ''), 'no challenge'); await press(p, '[data-k="c1"]'); await p.step(20); const s = await p.st(() => [window.__p.hostile, window.__p.mood, window.__p.rt.dist]); ok(!s[0] && s[1] === 'paid' && s[2] > 60, s.join()); ok(!(await p.sheet()), 'he is back');
+});
+await check('aground: no talk of enemies', async (go) => { const p = await go({ state: atSea(1.3, 50.85) }); await p.st(() => window.__game.game.groundHull(1e4)); await p.step(0.1, false); const s = await p.sheet(); ok(/Towed/.test(s?.title) && !/enem/i.test(s.text), s?.text); });
+await check('the bridge never holds a ship', async (go) => { const p = await go({ state: atSea(0.06, 51.5) }); const r = await p.st(() => { const G = window.__game, d = G.scenes.sea.debug, pl = d.player; pl.x = 1012; pl.z = 1124; pl.heading = 3.8; pl.sail = 4; pl.speed = 1; const o = G.ctx.input; for (let i = 0; i < 300; i++) { o.setStick(-0.95, 0); if (Math.sin(pl.heading) > 0.8) o.setStick(0, 0); G.step(1 / 30); } return [pl.x, pl.heading]; }); ok(r[0] > 1030, `x ${r[0]} heading ${r[1]}`); });
+await check('keyboard and mouse', async (go) => {
+  const p = await go({ touch: false, w: 1280, h: 720, state: atSea(1.5, 51.6) }), v = () => p.st(() => { const G = window.__game, d = G.scenes.sea.debug; return { sail: d.player.sail, h: d.player.heading, yaw: d.cam.yaw, dist: d.cam.dist, r: d.player.reload.join() }; }); let a = await v();
+  await p.key('r'); await p.step(0.1); await p.key('r'); await p.step(0.1); let b = await v(); ok(b.sail === a.sail + 2 || b.sail === 4, `R: ${a.sail} ${b.sail}`); await p.key('q'); await p.step(0.1); ok((await v()).sail < b.sail, 'Q'); await p.page.keyboard.down('d'); await p.step(1.5); await p.page.keyboard.up('d'); ok(Math.abs((await v()).h - b.h) > 0.1, 'D does not steer');
+  await p.page.mouse.move(640, 300); await p.page.mouse.down(); await p.page.mouse.move(800, 320, { steps: 5 }); await p.step(0.2); await p.page.mouse.up(); ok(Math.abs((await v()).yaw - b.yaw) > 0.1, 'drag does not orbit'); a = await v(); await p.page.mouse.wheel(0, 600); await p.wait(80); await p.step(0.4); ok((await v()).dist > a.dist, 'wheel does not zoom'); await p.key('Space'); await p.step(0.1); ok((await v()).r !== a.r, 'Space does not fire');
+  for (const [k, t] of [['m', /Seas of England/], ['j', /Journal/], ['i', /Griselda/]]) { await p.key(k); await p.step(0.1, false); ok(t.test((await p.sheet())?.title || ''), `${k}: ${(await p.sheet())?.title}`); await p.wait(300); await p.key('Escape'); await p.step(0.1, false); ok(!(await p.sheet()), `Esc after ${k}`); }
+  await p.key('f'); await p.step(1); await p.key('Escape'); await p.step(0.1, false); ok(await p.sheet(), 'Esc opens no menu'); await p.shot('desktop-menu');
+});
+await check('keyboard alone: from the title to the sea', async (go) => {
+  const p = await go({ touch: false, w: 1280, h: 720 }); await p.key('Tab'); await p.key('Enter'); await p.wait(400); const f = await p.sheet(); ok(/new voyage/i.test(f?.title), `title ${f?.title}`); await p.page.focus('[data-k="name"]'); await p.page.keyboard.type('Emma'); await p.key('Enter'); await p.settle(); await p.step(0.5); await p.wait(500); await p.step(0.3); ok(/Letter/.test((await p.sheet())?.title), `no letter: ${JSON.stringify(await p.sheet())}`); await p.key('Enter'); await p.wait(100);
+  await p.st(() => { const c = window.__game.scenes.city, d = c.debug.doors.harbour; c.debug.teleport(d.x, d.z); }); await p.step(0.5); await p.key('e'); await p.step(0.1); for (let i = 0; i < 12 && await p.st(() => window.__game.mode) === 'city'; i++) { await p.wait(420); const s = await p.sheet(); if (/b-harbour/.test(s?.cls)) { await p.page.focus('[data-k="sail"]'); await p.key('Enter'); } else await p.key('Enter'); await p.step(0.1); await p.wait(300); } await p.settle(); ok(await p.st(() => window.__game.mode) === 'sea', 'never left');
+});
+await check('high quality renders city and sea', async (go) => { const p = await go({ touch: false, w: 1280, h: 720, q: 'high', state: atSea(1.42, 51.18) }); await p.step(2); await p.shot('high-sea'); await p.st(() => { window.__game.ctx.bus.emit('dock'); }); await p.settle(); await p.st(() => window.__game.ui.closeAll()); await p.step(1, false); await p.shot('high-city'); });
+await browser.close(); const bad = out.filter((x) => !x).length; console.log(`${out.length - bad} of ${out.length} passed`); process.exit(bad ? 1 : 0);

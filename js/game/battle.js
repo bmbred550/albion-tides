@@ -25,8 +25,8 @@ export function installBattle(G) {
   /** Villains and hunted pirates whose mark is near, one at a time until battle level 3. */
   G.wantedNear = ({ x, z } = {}) => {
     const out = [], s = S(); if (!Number.isFinite(x)) return out;
-    const add = (key, lon, lat, make) => {
-      const p = toWorld(lon, lat), old = G.rt.spawned[key]; if (Math.hypot(p.x - x, p.z - z) > 600 || abroad(old)) return;
+    const add = (key, lon, lat, make, reach = 600) => {
+      const p = toWorld(lon, lat), old = G.rt.spawned[key]; if (Math.hypot(p.x - x, p.z - z) > reach || abroad(old)) return;
       out.push({ key, lon, lat, npc: () => { const npc = make(); G.rt.spawned[key] = { npc, day: s.day }; return track(npc); } });
     };
     if (s.player.lvl.battle < 3 && G.rt.battle && !G.rt.battle.done) return out;
@@ -35,7 +35,8 @@ export function installBattle(G) {
       if (q.type !== 'hunt' || q.ready) continue;
       if (q.villain) names.add(q.villain); else if (q.target) add(`hunt:${q.id}:${q.have}`, q.target.lon, q.target.lat, () => ({ ...makePirate(G.rng, q.tier, q.region), quest: q.id }));
     }
-    for (const v of names) add(v, ...VILLAINS[v].at, () => villain(G.rng, v));
+    // The villain of the story does not ambush a captain who is out on other business: only on the very mark.
+    for (const v of names) add(v, ...VILLAINS[v].at, () => villain(G.rng, v), st?.villain === v && s.quests.tracked && !s.quests.active.some((q) => q.villain === v) ? 150 : 600);
     return out;
   };
   G.spawnNpc = (rng = G.rng, { x, z } = {}) => {
@@ -49,12 +50,12 @@ export function installBattle(G) {
       return track(makePirate(rng, clamp(randInt(rng, R.danger - 1, R.danger), 1, cap), region));
     }
     const rest = (roll - pPirate) / (1 - pPirate);
-    if (rest < 0.64) {
+    if (rest < (G.soughtGood(region) ? 0.86 : 0.64)) { // the trade ground of the followed goal is busy
       const flag = pick(rng, MERCHANT_FLAGS[region]), hull = Math.round(rand(rng, 90, 170));
       return { id: `n${serial++}`, kind: 'merchant', cls: pick(rng, ['hoy', 'flyboat', 'barque']), name: pick(rng, SHIP_NAMES[flag]), flag, hull, maxHull: hull, guns: 4, gunDamage: 5, gunRange: 28, speed: rand(rng, 6, 8), turn: 0.35,
         crew: randInt(rng, 8, 16), maxCrew: 16, gold: randInt(rng, 60, 180), goods: G.stockFor(rng, region, 1, true), wants: G.wantsFor(rng, region), stubborn: rand(rng, -0.05, 0.15), hostile: false, mood: 'calm', region };
     }
-    if (rest < 0.86) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, FISHER_NAMES), flag: 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
+    if (rest < (G.soughtGood(region) ? 0.95 : 0.86)) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, FISHER_NAMES), flag: 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
       goods: [{ id: rng() < 0.6 ? 'herring' : 'stockfish', qty: randInt(rng, 5, 10), price: 8 }].map((g) => ({ ...g, price: Math.round(GOODS[g.id].base * 0.55) })), wants: [], hostile: false, mood: 'calm', region };
     return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, NAVY_NAMES), flag: 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
   };

@@ -22,10 +22,10 @@ export const SHIPS = {
 };
 /** Each upgrade has three grades. Cost = class price x factor (at least the minimum), and half as much again for each further grade. */
 export const UPGRADES = {
-  sails: { name: 'Canvas and rigging', factor: 0.1, min: 200, text: '+6% speed for each grade' },
-  hull: { name: 'Oak doubling', factor: 0.11, min: 200, text: '+14% hull, stands rougher seas, 1.5% slower for each grade' },
-  guns: { name: 'Gun deck', factor: 0.12, min: 210, text: '+12% shot damage, 5% faster reload for each grade' },
-  hold: { name: 'Hold and tiers', factor: 0.1, min: 200, text: '+12% cargo, 1.5% slower for each grade' },
+  sails: { name: 'Canvas and rigging', factor: 0.1, min: 340, text: '+6% speed for each grade' },
+  hull: { name: 'Oak doubling', factor: 0.11, min: 340, text: '+14% hull, stands rougher seas, 1.5% slower for each grade' },
+  guns: { name: 'Gun deck', factor: 0.12, min: 350, text: '+12% shot damage, 5% faster reload for each grade' },
+  hold: { name: 'Hold and tiers', factor: 0.1, min: 340, text: '+12% cargo, 1.5% slower for each grade' },
 };
 /** Words for `sea`. */
 export const SEA_WORD = ['', 'Home waters', 'Channel and North Sea', 'Western seas', 'Any sea', 'Any sea'];

@@ -31,7 +31,8 @@ Panels with consequences are kept in `state.pending` and come back after a reloa
   (by rank) with a clue; the sight is inside and off centre. The spyglass answers warmer, colder, and then points.
 - **Leads.** Most sights end with a hook that rings the next one; following them reaches all 32.
 - **Nine sets** of 3-4 sights: 150 crowns, 25 fame and a small lasting perk each. The Rutter shows outlines for the missing.
-- **16 diversions** with one choice each and at most about 60 crowns; a race may be for a stake or for honour.
+- **21 diversions** with one choice each and at most about 60 crowns; a race may be for a stake or for honour.
+  Five belong to the Thames, so that the way home is not empty. None comes in the last 230 units before London.
 - Rough water: regions are rated 1-5, ships stand 1-5, oak doubling adds half a grade. Too rough wears the hull (never below a
   quarter) and tires the crew; the player is told on the card, at the harbour, in the shipyard and on entering.
 - Full sail in a strong wind and storms wear the canvas. Running aground hurts the hull and never the crew.
@@ -64,15 +65,32 @@ Best-effort trading by the test bot, five-day voyages:
 
 Commissions add 70-1,650 each, library reports 45-290 each.
 
-Pacing of a perfect robot, mean gold after voyages 1-6 (a person earns roughly half to two thirds of this):
+**The trade card keeps its promise.** The good it names is in stock with every merchant of that region at 54-64% of the
+London price. A captain short of cash gets an advance from the guild with the card (up to 170 crowns + 70 a trade level,
+from the second voyage, one at a time, no interest); the quay sheet takes it back on return.
 
-| Career | 1 | 2 | 3 | 4 | 5 | 6 | Crowns a minute, voyages 1-12 |
+Pacing of a perfect robot, mean gold after voyages 1-6 (from `npm test`):
+
+| Career | 1 | 2 | 3 | 4 | 5 | 6 | Crowns a minute |
 |---|---|---|---|---|---|---|---|
-| Adventure | 318 | 495 | 972 | 1,120 | 941 | 1,258 | 105 |
-| Trade | 379 | 529 | 859 | 992 | 787 | 1,127 | 81 |
-| Battle | 438 | 570 | 1,039 | 1,564 | 2,064 | 1,965 | 104 |
+| Adventure | 312 | 664 | 812 | 1,032 | 875 | 899 | 101 |
+| Trade | 401 | 638 | 803 | 992 | 1,024 | 1,398 | 93 |
+| Battle | 438 | 629 | 844 | 1,366 | 1,790 | 1,857 | 110 |
 
-First upgrade (about 200 crowns) after voyage 1-3, first new ship after voyage 4-6. The three stay within 1.5x.
+Measured in the browser by `tests/e2e/play.mjs`, which steers, hails and fights through the interface. Three runs of six
+voyages for each style; crowns earned in voyages 2-6 (purse and cargo at cost, plus what was spent on ships and
+upgrades, less the advance):
+
+| Style | Run A | Run B | Run C | Mean a voyage | Minutes a voyage | Crowns a minute |
+|---|---|---|---|---|---|---|
+| Story and exploring | 772 | 291 | 553 | 539 | 10.7 | 50 |
+| Trade | 386 | 468 | 418 | 424 | 9.5 | 45 |
+| Battle | 297 | 344 | 484 | 375 | 5.9 | 64 |
+
+The best is 1.44 times the worst for each voyage and for each minute. Single runs differ more than careers do: one tow
+home costs about a voyage's income. Run C was played with the present upgrade prices, A and B with 290-300 crowns.
+
+First upgrade (from 340 crowns) after voyage 2, first new ship (hoy) after voyages 3-7; a fighter tends to wait longer.
 The quay offers to load English goods for a trade run (under 45% of the purse), so that the outward leg earns too.
 
 ## Ships
@@ -87,7 +105,9 @@ The quay offers to load English goods for a trade run (under 45% of the purse), 
 | Race-built galleon | 11,500 | 10 | 300 | 13.8 | 140 | 22-80 | 24 | 4 |
 | Great galleon | 17,500 | 13 | 420 | 12.0 | 300 | 32-120 | 32 | 5 |
 
-"Level" is the highest of the three careers. Four upgrades have three grades each.
+"Level" is the highest of the three careers. The Magpie (chapter 11) wants an armed barque; the card, the harbour and the
+story name the cheapest ship that is fit for a trip. The bot had her after about 130 minutes and saw the ending at about 150.
+Four upgrades have three grades each.
 
 ## Battle
 
@@ -126,4 +146,5 @@ perk (`js/game/data/careers.js`). Eight titles come with fame, from the palace.
 
 `npm test`: contract, places reachable by water, saves, story completion, economy, battle, dead ends, events,
 every commission type, search areas, leads and sets, "Where next?", reload with pending choices, diversions, the quay,
-rough water, pacing and career parity, length of the opening texts. `tests/e2e/play.mjs` plays through the real interface.
+rough water, pacing and career parity, length of the opening texts, the trade card's promise. `tests/e2e/play.mjs` plays through the real interface.
+`tests/e2e/checks.mjs --port=N` runs 21 regression checks in the browser (reloads, touch, keyboard, storage, small screens).

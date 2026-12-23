@@ -244,7 +244,9 @@ test('pirates: one at a time for beginners, and every answer to a challenge work
 
 test('diversions: varied, answered in one choice, modest', () => {
   assert.ok(DIVERSIONS.length >= 10); const t = rig(4), { game } = t, s = game.state; s.story.step = 4; const at = toWorld(1.3, 50.85), seen = new Set();
-  for (let i = 0; i < 60; i++) { s.day += 1; const d = game.nextDiversion({ ...at, heading: 0, homeward: i % 2 }); assert.ok(d?.label); seen.add(d.id); assert.equal(game.nextDiversion(at), null, 'not twice in a row'); }
+  const river = toWorld(0.5, 51.49), town = toWorld(0.15, 51.5);
+  assert.equal(game.nextDiversion({ ...town, homeward: true }), null, 'none just before the quay');
+  for (let i = 0; i < 120; i++) { s.day += 1; const d = game.nextDiversion({ ...(i % 3 ? at : river), heading: 0, homeward: i % 2 }); if (i % 3 === 0) assert.ok(DIVERSIONS.find((x) => x.id === d.id).river, d.id); assert.ok(d?.label); seen.add(d.id); assert.equal(game.nextDiversion(at), null, 'not twice in a row'); }
   assert.equal(seen.size, DIVERSIONS.length);
   for (const d of DIVERSIONS) for (let c = 0; c < 2; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 5 + c); u.game.state.player.gold = 100; u.game.openDiversion(d); const q = u.panels.shift(); assert.ok(q.choices.length >= 2); q.choices[c].run(); if (d.kind === 'race') u.game.raceEnd({ won: k % 2 }); else assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), d.id); u.drain(); const gain = u.game.state.player.gold - 100; assert.ok(gain <= 70 && gain >= -45, `${d.id} ${gain}`); assert.equal(u.game.state.pending.length, 0); }
 });
@@ -273,6 +275,21 @@ test('pacing: upgrades, the first ship, and three careers that pay alike', () =>
     const med = (a) => a.sort((x, y) => x - y)[N >> 1]; res[c] = income / minutes; console.log(`  ${c.padEnd(9)} gold after voyages 1-6: ${gold.slice(0, 6).map(Math.round).join(', ')}; first upgrade voyage ${med(up)}, first ship voyage ${med(ship)}; ${res[c].toFixed(0)} crowns a minute`);
     assert.ok(gold[0] > 150 && gold[0] < 800, `${c} ${gold[0]}`); assert.ok(med(up) <= 3); assert.ok(med(ship) >= 3 && med(ship) <= 10, `${c} ship ${med(ship)}`); }
   const v = Object.values(res); assert.ok(Math.max(...v) / Math.min(...v) < 1.5, JSON.stringify(res));
+});
+
+test('the trade card keeps its promise, and the guild lends the money for it', () => {
+  for (let seed = 0; seed < 12; seed++) {
+    const t = rig(seed), { game } = t, s = game.state, G = game.G; s.story.step = 6; s.flags.voyages = 2; s.player.gold = 90; s.discoveries = { dover: 1, tilbury: 1 };
+    const c = game.whereNext().cards.find((x) => x.career === 'trade'); assert.ok(game.takeNext(c).ok); assert.ok(c.advance >= 100, `advance ${c.advance}`); assert.ok(game.departLondon().ok); s.mode = 'sea'; assert.equal(s.bank.advance, c.advance); assert.equal(s.player.gold, 90 + c.advance);
+    const good = c.track.startsWith('trade:') ? c.track.split(':')[2] : s.quests.active[0].good, p = toWorld(c.target.lon, c.target.lat); if (good !== 'herring' && good !== 'oysters') { let n; for (let i = 0; i < 60; i++) { n = game.spawnNpc(t.rng, p); if (n.kind === 'merchant') break; } const line = n.goods.find((g) => g.id === good); assert.ok(line && line.price < game.goods[good].base * 0.66, `${good} in ${n.region}`); assert.ok(game.npcBuy(n, good, 3).ok); }
+    game.arriveLondon(); t.panels.length = 0; const owed = s.bank.advance; game.settle(game.settlePlan().map((l) => l.id)); assert.ok(s.bank.advance < owed, 'paid back'); assert.ok(s.player.gold >= 0);
+    if (s.bank.advance) { assert.equal(game.advanceFor(), 0, 'one at a time'); }
+  }
+});
+
+test('one race, one result', () => {
+  const t = rig(2), { game } = t, s = game.state; game.openDiversion({ id: 'widow' }); t.panels.shift().choices[1].run(); const xp = s.player.xp.adventure; game.raceEnd({ won: true }); for (let i = 0; i < 50; i++) game.raceEnd({ won: true }); assert.equal(s.player.xp.adventure, xp + 14);
+  game.openDiversion({ id: 'widow' }); t.panels.shift().choices[1].run(); game.raceEnd({ won: true, cancelled: true }); assert.equal(s.player.xp.adventure, xp + 14, 'a race that never ran pays nothing');
 });
 
 test('words: the opening is short, and errands reach real people', () => {

@@ -10,7 +10,7 @@ import { clamp, pick, randInt, weighted, num, plural } from './util.js';
 
 export const CRUISE = 2.45; // the sea scene multiplies ship speed by this outside battle
 export const EVENT_GAP = 0.9; // days; one day is 50 seconds, so at most one event in 45 s
-const RANK = [null, { fame: 8, xp: 30, gold: 45 }, { fame: 14, xp: 55, gold: 95 }, { fame: 22, xp: 85, gold: 170 }, { fame: 36, xp: 130, gold: 290 }];
+const RANK = [null, { fame: 8, xp: 30, gold: 40 }, { fame: 14, xp: 55, gold: 95 }, { fame: 22, xp: 85, gold: 170 }, { fame: 36, xp: 130, gold: 290 }];
 export const sightReward = (s) => RANK[s.rank];
 
 export function installVoyage(G) {
@@ -230,6 +230,7 @@ export function installVoyage(G) {
       s.flags.departDay = s.day; s.flags.departGold = s.player.gold; s.flags.departFound = Object.keys(s.discoveries).length; s.flags.freshDay = s.day; s.flags.profit = 0;
       G.rt.lastEvent = s.day; G.rt.warned = {}; G.rt.told = {}; G.rt.region = null; G.rt.battle = null;
       const p = toWorld(LONDON.lon, LONDON.lat); s.pos = { x: p.x, z: p.z, heading: Math.PI / 2 };
+      G.takeAdvance();
       G.storyEvent('depart', {});
     }
     return { ok: !reasons.length, reasons };
@@ -269,13 +270,14 @@ export function installVoyage(G) {
     return { food: 0, water: 0, cost: 0, casks: 0, days: Math.floor(Math.min(...Object.values(G.supplyDays()))), want, short };
   };
   /** Days of supplies worth carrying for the goal that is being followed. */
-  G.goalDays = () => { const t = G.objective().target; return t ? clamp(Math.ceil(G.tripTo(t.lon, t.lat).days * 1.25) + 2, 6, 24) : 10; };
+  G.goalDays = () => { const t = G.objective().target; return t ? clamp(Math.ceil(G.tripTo(t.lon, t.lat).days * 1.5) + 3, 7, 26) : 10; };
   /** Everything the quay can do for a ship that has just come in. gold > 0 is income. */
   G.settlePlan = () => {
     const s = S(), out = []; G.checkDeliver();
     for (const q of s.quests.active) if (q.ready) out.push({ id: `claim:${q.id}`, icon: q.guild || 'quest', label: q.title, note: 'Commission done', gold: q.reward.gold });
     const rep = G.unreported(); if (rep.length) out.push({ id: 'reports', icon: 'library', label: rep.length === 1 ? 'Hand in your drawing' : `Hand in ${rep.length} drawings`, note: rep.map((x) => x.name.replace(/^The /, '')).join(', '), gold: rep.reduce((n, x) => n + x.pay, 0) });
     for (const c of s.ship.cargo) { const n = G.sellAdvice(c.id); if (!n) continue; const g = G.marketQuote(c.id, n, 'sell').total; out.push({ id: `sell:${c.id}`, n, icon: GOODS[c.id].icon, label: `Sell ${n} ${GOODS[c.id].name}`, note: `${Math.round(g - c.cost * n)} profit${n < c.qty ? `. Keeps ${c.qty - n}` : ''}`, gold: g }); }
+    if (s.bank.advance > 0) { const owed = Math.min(s.bank.advance, Math.max(0, s.player.gold + out.reduce((n, l) => n + l.gold, 0) - 30)); if (owed) out.push({ id: 'advance', icon: 'merchants', label: 'Repay the guild\'s advance', note: owed < s.bank.advance ? `${s.bank.advance - owed} still owed` : 'No fee, only a handshake', gold: -owed }); }
     const st = G.shipStats(), want = Math.min(st.crewMax, Math.ceil(st.crewMin * 1.25)); if (s.ship.crew < want) out.push({ id: 'crew', icon: 'crew', label: `Hire ${want - s.ship.crew} hands`, note: `${want} make a good watch`, gold: -6 * (want - s.ship.crew) });
     const freed = out.reduce((n, l) => n + (l.n || 0), 0) + s.quests.active.reduce((n, q) => n + (q.ready && q.type === 'deliver' ? q.qty : 0), 0), purse = s.player.gold + out.reduce((n, l) => n + l.gold, 0), p = G.provision(10, Math.max(0, purse), G.cargoFree() + freed);
     if (p.casks) out.push({ id: 'stock', icon: 'water', label: 'Food and water', note: `For ${p.days} days`, gold: -p.cost });
@@ -298,6 +300,7 @@ export function installVoyage(G) {
       if (k === 'claim') r = G.claimQuest(a);
       if (k === 'reports') r = G.submitReports();
       if (k === 'sell') r = G.marketSell(a, l.n);
+      if (k === 'advance') { const n = Math.min(s.bank.advance, s.player.gold, -l.gold); G.addGold(-n); s.bank.advance -= n; r = { ok: n > 0 }; }
       if (k === 'crew') r = G.hire(-l.gold / 6);
       if (k === 'stock') { const p = G.provision(10); r = p.casks ? G.stockUp(p.days) : null; }
       if (k === 'mend') r = G.repair();

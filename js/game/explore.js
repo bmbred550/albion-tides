@@ -30,7 +30,7 @@ const ROUTE = Object.values(LINE).flatMap((l) => { let sum = 0, last = null; ret
 export const routeLength = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
 
 export function installExplore(G) {
-  G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList');
+  G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
   const S = () => G.state;
   G.sightRange = () => Math.max(1, 1 + G.fx('sight'));
 
@@ -110,9 +110,10 @@ export function installExplore(G) {
   // ---- diversions ------------------------------------------------------------
   G.nextDiversion = ({ x, z, homeward } = {}) => {
     const s = S(), seen = (s.flags.divs ||= []);
-    if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < 0.8 || !Number.isFinite(x) || routeLength(x, z) < 500) return null;
-    let pool = DIVERSIONS.filter((d) => !seen.includes(d.id) && (!d.home || homeward));
-    if (!pool.length) { s.flags.divs = seen.slice(-5); pool = DIVERSIONS.filter((d) => !s.flags.divs.includes(d.id) && (!d.home || homeward)); }
+    if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < 0.6 || !Number.isFinite(x) || routeLength(x, z) < 230) return null;
+    const river = routeLength(x, z) < 480, fits = (d) => (river ? d.river : !d.river) && (!d.home || homeward);
+    let pool = DIVERSIONS.filter((d) => !seen.includes(d.id) && fits(d));
+    if (!pool.length) { s.flags.divs = seen.filter((id) => !fits(DIVERSIONS.find((d) => d.id === id) || {})).concat(seen.filter((id) => fits(DIVERSIONS.find((d) => d.id === id) || {})).slice(-2)); pool = DIVERSIONS.filter((d) => !s.flags.divs.includes(d.id) && fits(d)); }
     const d = pick(G.rng, pool); G.rt.lastDiv = s.day; s.flags.divs.push(d.id);
     return { id: d.id, kind: d.kind, label: d.label };
   };
@@ -125,8 +126,9 @@ export function installExplore(G) {
       { label: `Race for ${def.stake} crowns`, hint: 'Winner takes the stake', disabled: S().player.gold < def.stake, run: start(def.stake) },
       { label: 'Race for honour', hint: 'Costs nothing to lose', cancel: true, run: start(0) }] });
   };
-  G.raceEnd = ({ won } = {}) => {
-    const r = G.rt.race || { stake: 0 }; G.rt.race = null; G.rt.lastEvent = S().day;
+  G.raceEnd = ({ won, cancelled } = {}) => {
+    if (!G.rt.race) return; // one race, one result
+    const r = G.rt.race; G.rt.race = null; G.rt.lastEvent = S().day; if (cancelled) return;
     if (won) { if (r.stake) G.addGold(r.stake); G.addFame(4); G.addMorale(8); G.addXp('adventure', 14); G.toast(`You win the race! ${r.stake ? `${r.stake} crowns, f` : 'F'}ame +4, morale +8`, 'good'); } else { if (r.stake) G.addGold(-Math.min(r.stake, S().player.gold)); G.addMorale(-3); G.toast(r.stake ? `Beaten. ${r.stake} crowns change hands, and so do some remarks.` : 'Beaten, but only at racing.', 'info'); }
   };
 
@@ -137,6 +139,11 @@ export function installExplore(G) {
     return { days: Math.max(1, Math.round(days + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region) };
   };
   const danger = (tier) => { const st = G.shipStats(), t = PIRATE_TIERS[tier], us = (st.maxHull * st.cannons * st.gunDamage) / st.reload, them = (t.hull * t.guns * t.gunDamage) / 5.6; return us > them * 2.4 ? 1 : us > them * 1.15 ? 2 : 3; };
+  const strong = (c, tier) => { const t = PIRATE_TIERS[tier]; return (c.hull * c.cannons * c.gunDamage) / c.reload > ((t.hull * t.guns * t.gunDamage) / 5.6) * 1.15; };
+  /** Names the cheapest ship that would do, so that the player knows what to save for. */
+  const better = (ok) => { const c = Object.values(SHIPS).filter((x) => x.price > SHIPS[S().ship.classId].price && ok(x)).sort((a, b) => a.price - b.price)[0]; return c ? `${/^[AEIOU]/.test(c.name) ? 'An' : 'A'} ${c.name} would do: ${c.price.toLocaleString('en-GB')} crowns, level ${c.lvl}` : 'Better guns and more hands would help'; };
+  /** Hands worth hiring before a fight: boarding is won by numbers. */
+  G.crewAdvice = () => { const st = G.shipStats(), n = Math.floor(st.crewMax * 0.85) - S().ship.crew, can = Math.min(n, Math.floor((S().player.gold * 0.3) / 6)); return can >= 2 ? { n: can, cost: can * 6 } : null; };
   const RISK = [null, 'Low risk', 'Some risk', 'Dangerous'];
   const sentence = (t) => t.split(/(?<=[.!?])\s/)[0];
   const card = (o) => {
@@ -145,19 +152,20 @@ export function installExplore(G) {
     if (trip.rough > 0) risk = Math.min(3, risk + (trip.rough > 1 ? 2 : 1));
     // Stops take time too: a search, hails, a fight.
     trip.minutes += o.career === 'trade' ? 2 + Math.round(trip.days / 4) : o.career === 'battle' ? 2 : 1;
-    return { ...o, ...trip, risk, riskText: RISK[risk], warn: trip.rough > 0 ? `${REGIONS[trip.region].name} is too rough for a ${SHIPS[S().ship.classId].name}` : null };
+    const advance = o.career === 'trade' && (o.story || o.track?.startsWith('trade:') || o.outlay > 0) ? G.advanceFor() : 0;
+    return { ...o, ...trip, risk, advance, riskText: RISK[risk], warn: trip.rough > 0 ? `Too rough for a ${SHIPS[S().ship.classId].name} in ${low(REGIONS[trip.region].name)}. ${better((c) => c.sea >= REGIONS[trip.region].rough)}` : o.tier && risk === 3 ? `Too strong for you now. ${better((c) => strong(c, o.tier))}` : null };
   };
   /** What it costs to buy the goods that a commission still needs. */
-  const outlay = (q) => (q.type === 'deliver' ? Math.round(Math.max(0, q.qty - G.have(q.good)) * GOODS[q.good].base * 0.68) : 0);
+  const outlay = (q) => (q.type === 'deliver' ? Math.round(Math.max(0, q.qty - G.have(q.good)) * GOODS[q.good].base * 0.6) : 0);
   const questCard = (q, career, offer) => card({ outlay: outlay(q), id: `${career}:${q.id}`, career, title: q.title, hook: sentence(q.text), pay: q.reward.gold + (q.sight && !S().discoveries[q.sight] ? G.reportPay(byId[q.sight]) : 0) + (q.type === 'hunt' ? Math.round((q.villain ? VILLAINS[q.villain].gold || PIRATE_TIERS[q.tier].gold * 1.6 : PIRATE_TIERS[q.tier].gold * q.count) * 0.7) : 0) - outlay(q), tier: q.type === 'hunt' ? q.tier : 0,
     target: q.sight && S().areas[q.sight] ? S().areas[q.sight] : q.target, offer: offer || null, track: q.id, tag: offer ? 'Commission' : 'In hand' });
   const STORY_CAREER = { cliffs: 'adventure', wreck: 'adventure', beacon: 'adventure', trade: 'trade', pike: 'battle', magpie: 'battle' };
-  const value = (c) => (c.pay / (c.minutes + 9)) * [0, 1, 0.65, 0.12][c.risk] * (c.outlay > S().player.gold ? 0.3 : 1);
+  const value = (c) => (c.pay / (c.minutes + 9)) * [0, 1, 0.65, 0.12][c.risk] * (c.outlay > S().player.gold + G.advanceFor() - 25 ? 0.3 : 1);
   /** Best trade run the market suggests today. */
   const run = () => {
     const lvl = S().player.lvl.trade, sea = G.seaRank(), room = G.shipStats().cargo * 0.55; let best = null;
     for (const m of G.marketList()) { const g = GOODS[m.id]; if (g.english || m.id === 'oysters' || (g.lvl && lvl < g.lvl)) continue;
-      for (const r of g.from) { if (REGIONS[r].rough > sea) continue; const n = Math.min(Math.round(g.depth * 0.3), room, Math.max(4, S().player.gold / (g.base * 0.68))), gain = Math.round(G.marketQuote(m.id, Math.floor(n), 'sell').total - Math.floor(n) * g.base * 0.68); const c = card({ id: `trade:${r}:${m.id}`, career: 'trade', title: `A run for ${g.name}`, hook: `Merchants in ${low(REGIONS[r].name)} sell it cheap, and London pays ${m.sell}.`, pay: gain, target: { lon: REGIONS[r].at[0], lat: REGIONS[r].at[1] }, track: `trade:${r}:${m.id}`, tag: m.trend > 0 ? 'Dear in London' : 'Trade run' }); if (!best || value(c) > value(best)) best = c; } }
+      for (const r of g.from) { if (REGIONS[r].rough > sea) continue; const n = Math.min(Math.round(g.depth * 0.3), room, Math.max(3, (S().player.gold + G.advanceFor() - 25) / (g.base * 0.59))), gain = Math.round(G.marketQuote(m.id, Math.floor(n), 'sell').total - Math.floor(n) * g.base * 0.59); const c = card({ id: `trade:${r}:${m.id}`, career: 'trade', title: `A run for ${g.name}`, hook: `Buy at about ${Math.round(g.base * 0.59)}, sell at ${m.sell}. Every merchant in ${low(REGIONS[r].name)} has some.`, pay: gain, target: { lon: REGIONS[r].at[0], lat: REGIONS[r].at[1] }, track: `trade:${r}:${m.id}`, tag: m.trend > 0 ? 'Dear in London' : 'Trade run' }); if (!best || value(c) > value(best)) best = c; } }
     return best;
   };
   G.whereNext = () => {

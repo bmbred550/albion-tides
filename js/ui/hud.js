@@ -73,10 +73,10 @@ export function createHud(ui) {
     const s = game.state; if (ui.hintOpen()) return;
     if (!s.flags.letterRead) return;
     ui.hint('walk', input.isTouch ? 'Drag anywhere in the lower left to walk. Drag elsewhere to look around.' : 'Walk with W A S D or the arrow keys, hold Shift to run, and drag the mouse to look around.')
-      || (s.story.step < 2 && ui.hint('goal', 'Follow the red marker on your map. It always shows where your story goes next.'))
+      || (s.story.step < 2 && ui.hint('goal', 'Follow the golden trail on the ground, or the red marker on your map. Both lead to your next goal.'))
       || (prompt && ui.hint('enter', input.isTouch ? 'Tap the button at the bottom to talk or go in.' : 'Press E to talk or go in.'))
       || (s.story.step >= 4 && ui.hint('town', 'The city is worth a walk. People with something to say will tell you rumours, ask favours and remember both.'))
-      || (s.story.step >= 5 && ui.hint('upgrades', 'The shipyard betters your ship from about 200 crowns. Canvas first if you like speed, guns if you do not.'));
+      || (s.story.step >= 5 && ui.hint('upgrades', 'The shipyard betters your ship from about 340 crowns. Canvas first if you like speed, guns if you do not.'));
   };
   const seaHints = (info) => {
     const s = game.state; if (ui.hintOpen()) return;

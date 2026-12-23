@@ -1,6 +1,6 @@
 /** The other ships: spawning, routes, pirates, gunnery and sinking. */
 import * as THREE from 'three';
-import { BOUNDS, toWorld } from '../core/geo.js';
+import { BOUNDS, LONDON, toWorld } from '../core/geo.js';
 import { buildShip } from './ship.js';
 import { shoreDist, seaward, clearWater, snapToShore } from './coast.js';
 import { waveHeight } from './water.js';
@@ -11,6 +11,9 @@ export const polar = (off) => lerp(0.42, 1, smooth(0.35, 1.55, off)) * lerp(1, 0
 /** Clear of a pursuer: 25 s beyond 90 units, or 8 s beyond 150. */
 export const ESCAPE = { near: 90, nearFor: 25, far: 150, farFor: 8 };
 export const CHALLENGE = 130;
+/** Within this distance of London no pirate follows: the guns of Tilbury look down the river. */
+export const SAFE = 250;
+const HOME = toWorld(LONDON.lon, LONDON.lat);
 const g = { x: 0, z: 0 };
 const EDGE = { ...toWorld(BOUNDS.west, BOUNDS.north) }, EDGE2 = toWorld(BOUNDS.east, BOUNDS.south);
 const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m;
@@ -91,6 +94,10 @@ export function createFleet({ scene, game, bus, quality, water, fx, player }) {
     const r = npc.rt, dx = player.x - r.x, dz = player.z - r.z, dist = Math.hypot(dx, dz); r.dist = dist;
     let want = r.heading, sail = 3, k = 1; const pirate = npc.kind === 'pirate';
     if (npc.mood === 'paid' || (npc.done && npc.hull > 0 && !npc.captured)) { r.leave = true; npc.hostile = false; }
+    if (pirate && active(npc) && !npc.crippled && Math.hypot(player.x - HOME.x, player.z - HOME.z) < SAFE) { // home waters
+      if (npc.fought || r.challenged) bus.emit('toast', { text: `The ${npc.name} turns back. No pirate comes under the guns of Tilbury.`, kind: 'good' });
+      if (npc.fought) { npc.fought = false; game.battleEnd({ npc, result: 'fled' }); } r.leave = true; npc.hostile = false; npc.mood = 'calm'; r.escape = 0;
+    }
     if (r.leave) { want = Math.atan2(-dx, dz); sail = 4; r.escape = 0; }                    // paid off: gone for good
     else if (npc.done || npc.hull <= 0) { sail = 0; k = 0; } else if (active(npc) && !over && dist < 460) {
       const range = npc.gunRange || 30, bear = Math.atan2(dx, -dz), run = npc.mood === 'run', engaged = npc.fought || run || r.challenged;
@@ -130,6 +137,7 @@ export function createFleet({ scene, game, bus, quality, water, fx, player }) {
     const goal = (npc.speed || 7) * pace * [0, 0.4, 0.65, 0.85, 1][sail] * lerp(1, polar(off), 0.6) * (0.74 + 0.36 * wind.speed) * k; r.speed = lerp(r.speed, goal, 1 - Math.exp(-dt / 2.4));
     let nx = r.x + Math.sin(r.heading) * r.speed * dt, nz = r.z - Math.cos(r.heading) * r.speed * dt; const d = shoreDist(nx, nz);
     if (d < 8) { seaward(nx, nz, g); nx += g.x * (8 - d); nz += g.z * (8 - d); }
+    if (nx < HOME.x + 20 && nx > HOME.x - 120 && Math.abs(nz - HOME.z) < 60) { nx = HOME.x + 20; r.goal = null; } // nothing with a mast passes the bridge
     r.x = nx; r.z = nz; r.reload[0] -= dt; r.reload[1] -= dt;
   }
 

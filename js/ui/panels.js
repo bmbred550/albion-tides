@@ -104,23 +104,26 @@ function nextSheet(ui, p) {
   const load = () => { ({ cards, talk } = game.whereNext()); const tr = game.state.quests.tracked; pick = (tr && cards.find((c) => c.track === tr)) || (!tr && cards.find((c) => c.story)) || null; }; load();
   const leave = (fn) => { ui.choose(() => { p.done?.(); fn?.(); }); };
   const load2 = () => (pick?.career === 'trade' && !st.noload ? game.loadAdvice(pick.region) : []);
-  const stow = () => { if (settle() === false) return false; for (const l of load2()) game.marketBuy(l.id, l.n); st.noload = true; };
+  const crew = () => (pick?.career === 'battle' && !st.nohands ? game.crewAdvice() : null);
+  const stow = () => { if (settle() === false) return false; const c = crew(); if (c) game.hire(c.n); st.nohands = true; for (const l of load2()) game.marketBuy(l.id, l.n); st.noload = true; };
   const settle = () => { if (!pick) return true; const r = game.takeNext(pick); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); return r.ok; };
   return { kind: 'event', cls: 'nextsheet', icon: 'chart', kicker: 'The chart is out', title: () => (st.work ? 'Work on the boards' : 'Where next?'), purse: true, cancel: () => { settle(); leave(); },
     build({ refresh }) {
       if (st.work) { const list = ['adventurers', 'merchants', 'admiralty'].flatMap((g) => game.commissions(g).map((q) => [g, q]));
         return { body: [h('h3', null, 'Commissions from the three guilds', h('span.h-note', null, `${game.state.quests.active.length} of 4 taken`)), h('ul.quests', null, list.map(([g, q]) => h('li.quest', null, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('p', null, q.text), h('div.q-foot', null, h('span.tag', null, icon(g), q.giver), h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(g, q.id); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); else ui.audio.play('page'); refresh(); } }, 'Take it')))))],
           foot: h('button.btn.primary.wide', { data: { k: 'back' }, onClick: () => { st.work = false; load(); refresh(); } }, 'Back to the chart') }; }
+      const hands = pick?.career === 'battle' ? game.crewAdvice() : null;
       const ware = pick?.career === 'trade' ? game.loadAdvice(pick.region) : [];
-      const days = pick ? Math.min(24, Math.max(6, Math.ceil(pick.days * 1.25) + 2)) : game.goalDays();
+      const days = pick ? Math.min(26, Math.max(7, Math.ceil(pick.days * 1.5) + 3)) : game.goalDays();
       return { body: [
         talk ? h('div.lead.talkline', null, icon(talk.building || 'quest'), h('p', null, talk.text, h('small', null, 'The Albion Rutter, in the city')), h('button.btn.small', { data: { k: 'talk' }, onClick: () => { game.track(null); leave(); } }, 'Walk there')) : null,
         h('div.ways', { role: 'radiogroup', 'aria-label': 'Where next' }, cards.map((c) => h('button.way', { role: 'radio', 'aria-checked': String(pick === c), class: `w-${c.career}`, data: { k: `w-${c.career}` }, onClick: () => { pick = pick === c ? null : c; refresh(); } },
           h('span.w-top', null, icon(c.career), h('b', null, NAME[c.career]), h('small', null, c.tag)), h('strong', null, c.title), h('span.w-hook', null, c.hook),
-          h('span.w-facts', null, money(c.pay), h('span', null, `${c.days} days, about ${c.minutes} min`), h('span', { class: `risk r${c.risk}` }, c.riskText)), c.warn ? h('span.w-warn', null, c.warn) : null))),
+          h('span.w-facts', null, money(c.pay), h('span', null, `${c.days} days, about ${c.minutes} min`), h('span', { class: `risk r${c.risk}` }, c.riskText)), c.advance ? h('span.w-adv', null, `The guild lends you ${c.advance} for goods, free`) : null, c.warn ? h('span.w-warn', null, c.warn) : null))),
         ware.length ? h('button.ware', { role: 'checkbox', 'aria-checked': String(!st.noload), data: { k: 'ware' }, onClick: () => { st.noload = !st.noload; refresh(); } }, h('span.tick', null, st.noload ? null : icon('check')), h('span', null, h('b', null, `Load ${ware.map((l) => `${l.n} ${l.name}`).join(' and ')}`), h('small', null, 'Foreign ships there pay well for it')), money(ware.reduce((n, l) => n + l.cost, 0))) : null,
+        hands ? h('button.ware', { role: 'checkbox', 'aria-checked': String(!st.nohands), data: { k: 'hands' }, onClick: () => { st.nohands = !st.nohands; refresh(); } }, h('span.tick', null, st.nohands ? null : icon('check')), h('span', null, h('b', null, `Hire ${hands.n} more hands`), h('small', null, 'Boarding is won by numbers')), money(hands.cost)) : null,
         h('button.linky', { data: { k: 'work' }, onClick: () => { st.work = true; refresh(); } }, icon('letter'), 'See all the work on the boards')],
-        foot: departFoot(ui, st, refresh, { days, before: stow, extra: load2().reduce((n, l) => n + l.cost, 0), room: load2().reduce((n, l) => n + l.n, 0), after: () => p.done?.(), other: h('button.btn', { data: { k: 'go' }, onClick: () => { settle(); leave(); } }, 'Walk in London') }) };
+        foot: departFoot(ui, st, refresh, { days, before: stow, extra: load2().reduce((n, l) => n + l.cost, 0) + (crew()?.cost || 0), room: load2().reduce((n, l) => n + l.n, 0), after: () => p.done?.(), other: h('button.btn', { data: { k: 'go' }, onClick: () => { settle(); leave(); } }, 'Walk in London') }) };
     } };
 }
 

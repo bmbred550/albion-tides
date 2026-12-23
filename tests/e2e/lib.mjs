@@ -63,7 +63,7 @@ export class Bot {
       window.__look = () => {
         const s = G.game.state, m = G.mode, i = m === 'title' ? null : G.scenes[m]?.hudInfo(), dbg = m === 'sea' ? G.scenes.sea.debug : null, pr = document.querySelector('.prompt');
         return { mode: m, paused: G.ui.paused, sw: G.switching, ev: V.ev.splice(0), now: V.now, i: i && { x: i.x, z: i.z, heading: i.heading, speed: i.speed, sail: i.sail, windDir: i.windDir, windSpeed: i.windSpeed, weather: i.weather, region: i.region, battle: i.battle, reload: i.reload, reloadSides: i.reloadSides, targets: i.targets && JSON.parse(JSON.stringify(i.targets)) },
-          prompt: pr && !pr.hidden ? pr.textContent : null, yaw: m === 'city' ? G.scenes.city.debug.cam.yaw : 0, gold: s.player.gold, fame: s.player.fame, xp: { ...s.player.xp }, lvl: { ...s.player.lvl }, day: s.day, hull: s.ship.hull, crew: s.ship.crew, food: s.ship.food, water: s.ship.water, fatigue: s.ship.fatigue, morale: s.ship.morale, cargo: s.ship.cargo.map((c) => ({ ...c })), found: Object.keys(s.discoveries), known: Object.keys(s.known), step: s.story.step, quests: s.quests.active.map((q) => ({ title: q.title, type: q.type, ready: q.ready, target: q.target, points: q.points, guild: q.guild, sight: q.sight, have: q.have, id: q.id })), obj: G.game.objective(), fleet: dbg ? dbg.fleet.ships.filter((n) => !n.done && n.hull > 0).map((n) => ({ id: n.id, kind: n.kind, name: n.name, x: n.rt.x, z: n.rt.z, h: n.rt.heading, speed: n.rt.speed, d: n.rt.dist, hull: n.hull, max: n.maxHull, hostile: n.hostile, fought: n.fought, tier: n.tier, goods: (n.goods || []).length, haggled: n.haggled })) : [] };
+          prompt: pr && !pr.hidden ? pr.textContent : null, yaw: m === 'city' ? G.scenes.city.debug.cam.yaw : 0, gold: s.player.gold, fame: s.player.fame, xp: { ...s.player.xp }, lvl: { ...s.player.lvl }, day: s.day, hull: s.ship.hull, crew: s.ship.crew, food: s.ship.food, water: s.ship.water, fatigue: s.ship.fatigue, morale: s.ship.morale, cargo: s.ship.cargo.map((c) => ({ ...c })), found: Object.keys(s.discoveries), cls: s.ship.classId, advance: s.bank.advance, tracked: s.quests.tracked, stock: G.game.G.cargoValue(), known: Object.keys(s.known), step: s.story.step, quests: s.quests.active.map((q) => ({ title: q.title, type: q.type, ready: q.ready, target: q.target, points: q.points, guild: q.guild, sight: q.sight, have: q.have, id: q.id })), obj: G.game.objective(), fleet: dbg ? dbg.fleet.ships.filter((n) => !n.done && n.hull > 0).map((n) => ({ id: n.id, kind: n.kind, name: n.name, x: n.rt.x, z: n.rt.z, h: n.rt.heading, speed: n.rt.speed, d: n.rt.dist, hull: n.hull, max: n.maxHull, hostile: n.hostile, fought: n.fought, tier: n.tier, goods: (n.goods || []).length, haggled: n.haggled })) : [] };
       };
     });
     this.cdp = await this.ctx.newCDPSession(p); return this;
@@ -78,7 +78,7 @@ export class Bot {
   }
   async look() {
     const s = this.s = await this.page.evaluate(() => window.__look());
-    for (const e of s.ev) { if (e.n === 'shake') continue; if (e.n === 'toast' || e.n === 'hint') { this.note(e.n, /shore/.test(e.d) && s.i ? `${e.d} (${Math.round(s.i.x)},${Math.round(s.i.z)} sail ${s.i.sail} speed ${s.i.speed.toFixed(0)})` : e.d); if (s.mode === 'sea') this.novel(e.n === 'hint' ? 0 : /Storm|crippled|guns|strikes|Water for|Food for/.test(e.d) ? 1 : 0, e.d.slice(0, 40)); } else this.note(e.n, e.d); }
+    for (const e of s.ev) { if (e.n === 'shake') continue; if (e.n === 'toast' || e.n === 'hint') { this.note(e.n, /shore/.test(e.d) && s.i ? `${e.d} (${Math.round(s.i.x)},${Math.round(s.i.z)} sail ${s.i.sail} speed ${s.i.speed.toFixed(0)})` : e.d); if (s.mode === 'sea') this.novel(e.n === 'hint' ? 0 : /Storm|crippled|guns|strikes|Water for|Food for|dead ahead!|on the (starboard|port) bow|first to the marker|between the red/i.test(e.d) ? 1 : 0, e.d.slice(0, 40)); } else this.note(e.n, e.d); }
     if (s.mode === 'sea' && s.i) {
       const once = (k, big, w) => { if (!this.seen.has(k)) { this.seen.add(k); this.novel(big, w); } };
       if (s.prompt && s.prompt !== this.lastPrompt) this.novel(1, `prompt ${s.prompt}`); this.lastPrompt = s.prompt;
@@ -135,7 +135,7 @@ export class Bot {
       const sh = await this.sheet(); if (!sh) return;
       const w = this.read(sh); let k = await pick?.(sh); if (k === false) return;
       const top = await this.sheet(); if (!top) return; if (top.title !== sh.title) { if (++n > 38) return; continue; } // the visit opened another sheet
-      if (!k) k = sh.buttons.find((b) => ['go', 'leave', 'c0'].includes(b.k))?.k || 'x';
+      if (!k) k = sh.buttons.find((b) => ['go', 'leave', 'c0'].includes(b.k))?.k || sh.buttons.find((b) => /^c\d/.test(b.k))?.k || 'x';
       this.note('sheet', `${sh.cls.replace('sheet', '').trim()} | ${sh.title} | ${w} words${sh.over > 4 ? `, scrolls ${sh.over}px` : ''} -> ${sh.buttons.find((b) => b.k === k)?.t || k}`); this.novel(1, `sheet ${sh.title}`);
       await this.press(k);
       if (!(await this.sheet())) await this.run(0.4);

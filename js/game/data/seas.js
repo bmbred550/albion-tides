@@ -18,6 +18,7 @@ export function regionAt(x, z) {
     if (lat > 51.3) return 'estuary';
     return lon > 0.1 ? 'dover' : 'channel';
   }
+  if (lon > -4 && lat > 50.1 && lat < 50.95) return 'channel'; // Lyme Bay
   if (lat < 50.5 || (lat < 50.9 && lon < -5.3)) return lon > -3.6 && lat > 50.1 ? 'channel' : 'west';
   if (lat < 52) return 'bristol';
   return 'irish';

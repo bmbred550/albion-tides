@@ -33,7 +33,7 @@ export const TUNING = {
   battle: 1.2,                                    // the same during a fight, so guns and helm matter
   sail: [0, 0.42, 0.66, 0.85, 1],
   hailRange: 45, boardRange: 26, edge: 90, view: 2300, dayPerSecond: DAY,
-  quiet: 35,                                      // seconds without an event before something turns up
+  quiet: 24,                                      // seconds without an event before something turns up
   spot: 2.5,                                      // seconds of the spyglass hold on a sight
   gust: 0.26, strainFrom: 0.75, halfTurn: 1.25, run: 1.1,
 };
@@ -148,8 +148,10 @@ export async function createSea(ctx) {
     // the bridge closes the river to anything with a mast
     if (pl.x < 1012 && pl.x > 900 && Math.abs(pl.z - home.z) < 45) { pl.x += (1012 - pl.x); touch = 1; bump(1, 0, dt, 1); }
     pl.stuck = touch && pl.speed < 3 ? pl.stuck + dt : 0;
-    // aground: the crew warp the bow round towards open water
-    if (pl.stuck > 0.7 && pl.sail > 0) { seaward(pl.x, pl.z, g, 14); pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(Math.atan2(g.x, -g.z) - pl.heading), -1, 1) * dt * 1.1); }
+    // aground: the crew warp the bow round, the way the helm says or else towards open water
+    if (pl.stuck > 0.4 && Math.abs(input.move.x) > 0.3) pl.heading = wrapAngle(pl.heading + Math.sign(input.move.x) * dt * 1.6);
+    else if (pl.stuck > 0.7 && pl.sail > 0 && pl.x < 1030) pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(Math.PI / 2 - pl.heading), -1, 1) * dt * 1.1); // under the bridge: down the river
+    else if (pl.stuck > 0.7 && pl.sail > 0) { seaward(pl.x, pl.z, g, 14); pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(Math.atan2(g.x, -g.z) - pl.heading), -1, 1) * dt * 1.1); }
   }
   function bump(nx, nz, dt, where) {
     const fx0 = Math.sin(pl.heading), fz = -Math.cos(pl.heading), into = -(fx0 * nx + fz * nz) * pl.speed;     // speed towards the shore
@@ -362,11 +364,11 @@ export async function createSea(ctx) {
 
   // ---------- the sea is never dull for long
   function lull() { // four times a second
-    const foe = fleet.nearestHostile(); if (over || spy.t || act || (foe && foe.rt.dist < 330) || fun.race || (fun.cur && !fun.cur.leaving)) { quiet = 0; return; }
-    for (const n of fleet.ships) if (!n.done && !n.rt.met && n.rt.dist < 170) { n.rt.met = true; event(); }
-    for (const l of landings) if (!met.has(l.l.id) && near(l) < 110) { met.add(l.l.id); event(); }
+    const foe = fleet.nearestHostile(); if (over || spy.t || act || (foe && foe.rt.dist < (foe.fought || foe.rt.challenged ? 330 : 190)) || fun.race || (fun.cur && !fun.cur.leaving && fun.coming())) { quiet = 0; return; }
+    for (const n of fleet.ships) if (!n.done && !n.rt.met && n.rt.dist < 170) { n.rt.met = true; quiet = Math.min(quiet, 8); } // a passing ship is only half an event
+    for (const l of landings) if (!met.has(l.l.id) && near(l) < 110) { met.add(l.l.id); quiet = Math.min(quiet, 8); }
     if (gustK > 0.5 && !pl.gusted) { pl.gusted = true; quiet = Math.max(0, quiet - 8); } else if (gustK < 0.1) pl.gusted = false;
-    if ((quiet += 0.25) < TUNING.quiet || (askIn -= 0.25) > 0 || shoreDist(pl.x, pl.z) < 24) return;
+    if ((quiet += 0.25) < TUNING.quiet || (askIn -= 0.25) > 0 || shoreDist(pl.x, pl.z) < 9) return;
     askIn = 3; const hd = Math.hypot(home.x - pl.x, home.z - pl.z), aim2 = Math.abs(wrapAngle(Math.atan2(home.x - pl.x, -(home.z - pl.z)) - pl.heading)) < 1.1, homeward = aim2 || hd < homeD - 60; homeD = hd;
     const d = game.nextDiversion?.({ x: pl.x, z: pl.z, heading: pl.heading, homeward }); if (d) { pending = d; }
     if (pending && fun.place(pending)) { pending = null; quiet = 0; }
