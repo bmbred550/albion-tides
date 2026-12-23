@@ -18,6 +18,7 @@ import { PIRATE_NAMES } from '../js/game/data/seas.js';
 import { SKILLS, SKILL_IDS, PASTS, MATES, LEANS } from '../js/game/data/skills.js';
 import { ADVENTURES } from '../js/game/data/adventures.js';
 import { SECRETS } from '../js/game/data/secrets.js';
+import { TUNE } from '../js/game/data/tuning.js';
 import { WILDLIFE, monthsOf } from '../js/game/data/wildlife.js';
 import { dayOf, dateOf, seasonOf, monthOf } from '../js/game/calendar.js';
 import { createHelm } from '../js/world/helm.js';
@@ -149,7 +150,7 @@ test('sea events come at most once in 45 seconds and every choice works', () => 
   const times = []; let day0 = s.day;
   for (let i = 0; i < 6000; i++) { s.ship.food = s.ship.water = 9; s.ship.hull = 90; s.ship.crew = 9; const last = game.G.rt.lastEvent; game.seaTick(0.004, { x: 2100, z: 1900, sail: 0.7, weather: 'clear', windSpeed: 0.6 }); if (game.G.rt.lastEvent !== last) times.push(s.day); t.drain((p) => Math.floor(t.rng() * p.choices.length)); }
   for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 0.89); const every = ((s.day - day0) / times.length) * 50; console.log(`  one event every ${Math.round(every)} s`); assert.ok(every > 50 && every < 130);
-  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); u.stand(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
+  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); u.game.state.captain.study.nature = 40; G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); u.stand(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
 });
 
 test('landings, fishing, talk and every commission type', () => {
@@ -164,7 +165,7 @@ test('landings, fishing, talk and every commission type', () => {
   for (let seed = 0; seed < 14; seed++) {
     const t = rig(seed + 50), { game } = t, s = game.state, G = game.G; for (const k of ['adventure', 'trade', 'battle']) s.player.lvl[k] = 1 + (seed % 10); s.story.step = 99; s.ship.classId = 'galleon'; s.ship.crew = 40;
     for (const guild of ['adventurers', 'merchants', 'admiralty']) for (let n = 0; n < 6; n++) {
-      const board = game.commissions(guild); assert.ok(board.length >= 4, `${guild} has ${board.length}`); const r = game.acceptQuest(guild, board[n % board.length].id); assert.ok(r.ok); const q = r.quest; seen.add(q.type); game.trackQuest(q.id); assert.ok(game.objective().text);
+      const board = game.commissions(guild); assert.ok(board.length >= TUNE.work.board[guild], `${guild} has ${board.length}`); const r = game.acceptQuest(guild, board[n % board.length].id); assert.ok(r.ok); const q = r.quest; seen.add(q.type); game.trackQuest(q.id); assert.ok(game.objective().text);
       if (q.type === 'find') game.discoverAt(q.sight);
       if (q.type === 'deliver') { for (const c of [...s.ship.cargo]) G.takeCargo(c.id, 999); assert.equal(G.addCargo(q.good, q.qty, 5), q.qty); }
       if (q.type === 'fish') G.questEvent('fish', 50);
@@ -205,7 +206,7 @@ test('search areas always hold their sight, off centre, in water that a ship can
 });
 
 test('the spyglass says warmer and colder, and points in the end', () => {
-  const { game } = rig(3); game.G.openArea('needles'); const p = toWorld(-1.594, 50.662), at = (dx, dz) => ({ x: p.x + dx, z: p.z + dz });
+  const { game } = rig(3); game.G.openArea('needles'); Object.assign(game.state.areas.needles, { lon: -1.62, lat: 50.655 }); const p = toWorld(-1.594, 50.662), at = (dx, dz) => ({ x: p.x + dx, z: p.z + dz });
   assert.equal(game.spyHint({ x: 0, z: 0 }), null); assert.ok(!/armer!|older/.test(game.spyHint(at(-120, 60)).text));
   assert.match(game.spyHint(at(-90, 40)).text, /Warmer/); assert.match(game.spyHint(at(-150, 60)).text, /Colder/); assert.match(game.spyHint(at(-80, 0)).text, /points east/);
   for (let i = 0; i < 40; i++) { const h = game.spyHint(at(i * 9 - 180, i * 5 - 100)); if (h) assert.ok(!/undefined|\. \./.test(h.text) && h.text.split(' ').length < 34, h.text); }
@@ -222,13 +223,13 @@ test('chains: every sight is reached from the opening ones, and every set can be
   assert.equal(Object.keys(s.discoveries).length, SIGHTS.length); assert.equal(sets, SETS.length); assert.ok(game.sightRange() > 1.05); assert.equal(game.searchAreas().length, 0);
 });
 
-test('where next: always two or three cards, that can be taken and followed', () => {
+test('where next: adventures first, with one trade run and one hunt beside them, and all of it can be taken and followed', () => {
   for (let seed = 0; seed < 12; seed++) for (const step of [2, 3, 6, 9, 12]) {
     const t = rig(seed), { game } = t, s = game.state; s.story.step = step; if (step > 2) { game.discoverAt('dover'); t.drain(); } for (const k of ['adventure', 'trade', 'battle']) s.player.lvl[k] = 1 + (seed % 9);
-    const { cards } = game.whereNext(); assert.ok(cards.length >= 2); assert.equal(new Set(cards.map((c) => c.career)).size, cards.length);
-    for (const c of cards) { assert.ok(c.title && c.hook && c.riskText && c.minutes >= 3 && c.days >= 1 && Number.isFinite(c.pay), JSON.stringify(c)); assert.ok(!/undefined|NaN/.test(JSON.stringify(c)), JSON.stringify(c)); assert.ok(game.takeNext(c).ok); s.mode = 'sea'; const o = game.objective(); s.mode = 'city'; assert.ok(o.text && (o.target || c.story), `${c.id} ${JSON.stringify(o)}`); assert.ok(game.objective().building); }
+    const { cards, side } = game.whereNext(); assert.ok(cards.length >= 1 && cards.length <= 3); assert.ok(side.length <= 2 && side.every((c) => c.career !== 'adventure')); assert.equal(new Set([...cards, ...side].map((c) => c.id)).size, cards.length + side.length); if (step > 3) assert.ok(cards.filter((c) => c.career === 'adventure').length >= 2);
+    for (const c of [...cards, ...side]) { if (s.quests.active.length >= TUNE.work.active) s.quests.active = []; assert.ok(c.title && c.hook && Number.isFinite(c.pay) && (c.seek || (c.riskText && c.minutes >= 3 && c.days >= 1)), JSON.stringify(c)); assert.ok(!/undefined|NaN/.test(JSON.stringify(c)), JSON.stringify(c)); assert.ok(game.takeNext(c).ok); s.mode = 'sea'; const o = game.objective(); s.mode = 'city'; assert.ok(o.text && (o.target || c.story || c.seek || /sealed page|do not know when/i.test(o.title + o.text)), `${c.id} ${JSON.stringify(o)}`); assert.ok(game.objective().building); }
   }
-  const t = rig(1), { game } = t, s = game.state; s.story.step = 99; for (const x of SIGHTS) { game.discoverAt(x.id); } t.drain(); assert.ok(game.whereNext().cards.length >= 2, 'also when every sight is found');
+  const t = rig(1), { game } = t, s = game.state; s.story.step = 99; for (const x of SIGHTS) { game.discoverAt(x.id); } t.drain(); const { cards, side } = game.whereNext(); assert.ok(cards.length >= 1 && side.length === 2, 'also when every sight is found');
 });
 
 test('pending choices survive a reload', () => {
@@ -245,7 +246,7 @@ test('pending choices survive a reload', () => {
 test('pirates: one at a time for beginners, and every answer to a challenge works', () => {
   const p = toWorld(1.3, 50.85);
   for (let seed = 0; seed < 20; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; let n = 0; for (let i = 0; i < 40; i++) if (game.spawnNpc(t.rng, p).kind === 'pirate') n++; assert.ok(n <= 1, `${n} at once`); }
-  const moods = new Set(); for (let seed = 0; seed < 40; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; game.state.player.gold = 200; const n = { ...spawn(t, 'dover', 'pirate') }; assert.ok(game.challenged(n)); assert.equal(game.challenged(n), false); const q = t.panels.shift(); q.choices[seed % 4].run(); t.drain(); moods.add(n.mood); if (n.mood === 'paid') assert.equal(n.hostile, false); } assert.deepEqual([...moods].sort(), ['fight', 'paid', 'run']);
+  const moods = new Set(); for (let seed = 0; seed < 40; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; game.state.player.gold = 200; const n = { ...spawn(t, 'dover', 'pirate') }; assert.ok(game.challenged(n)); assert.equal(game.challenged(n), false); const q = t.panels.shift(); q.choices[seed % 5].run(); t.drain(); moods.add(n.mood); if (n.mood === 'paid') assert.equal(n.hostile, false); } assert.deepEqual([...moods].sort(), ['fight', 'paid', 'run']);
   const ships = new Set(Object.values(VILLAINS).map((v) => v.ship)); for (const n of PIRATE_NAMES) assert.ok(!ships.has(n), n);
 });
 
@@ -287,7 +288,7 @@ test('pacing: upgrades, the first ship, and three careers that pay alike', () =>
 test('the trade card keeps its promise, and the guild lends the money for it', () => {
   for (let seed = 0; seed < 12; seed++) {
     const t = rig(seed), { game } = t, s = game.state, G = game.G; s.story.step = 6; s.flags.voyages = 2; s.player.gold = 90; s.discoveries = { dover: 1, tilbury: 1 };
-    const c = game.whereNext().cards.find((x) => x.career === 'trade'); assert.ok(game.takeNext(c).ok); assert.ok(c.advance >= 100, `advance ${c.advance}`); assert.ok(game.departLondon().ok); s.mode = 'sea'; assert.equal(s.bank.advance, c.advance); assert.equal(s.player.gold, 90 + c.advance);
+    const c = game.whereNext().side.find((x) => x.career === 'trade'); assert.ok(game.takeNext(c).ok); assert.ok(c.advance >= 100, `advance ${c.advance}`); assert.ok(game.departLondon().ok); s.mode = 'sea'; assert.equal(s.bank.advance, c.advance); assert.equal(s.player.gold, 90 + c.advance);
     const good = c.track.startsWith('trade:') ? c.track.split(':')[2] : s.quests.active[0].good, p = toWorld(c.target.lon, c.target.lat); if (good !== 'herring' && good !== 'oysters') { let n; for (let i = 0; i < 60; i++) { n = game.spawnNpc(t.rng, p); if (n.kind === 'merchant') break; } const line = n.goods.find((g) => g.id === good); assert.ok(line && line.price < game.goods[good].base * 0.66, `${good} in ${n.region}`); assert.ok(game.npcBuy(n, good, 3).ok); }
     game.arriveLondon(); t.panels.length = 0; const owed = s.bank.advance; game.settle(game.settlePlan().map((l) => l.id)); assert.ok(s.bank.advance < owed, 'paid back'); assert.ok(s.player.gold >= 0);
     if (s.bank.advance) { assert.equal(game.advanceFor(), 0, 'one at a time'); }
@@ -336,16 +337,16 @@ test('wildlife keeps its seasons, lives in water a ship can reach, and there is 
   assert.ok(at(7).includes('minke') && !at(11).includes('minke')); assert.ok(at(11).includes('brent') && !at(6).includes('brent')); assert.ok(at(5).includes('puffin') && !at(8).includes('puffin'));
 });
 
-test('nature notes: seen once, paid at the library, followed, and waited for in lodgings', () => {
-  const t = rig(6), { game } = t, s = game.state; assert.ok(game.spotWild('porpoise')); assert.ok(!game.spotWild('porpoise')); const p = t.panels.find((q) => q.type === 'discovery'); assert.ok(p.wild && p.reward.report > 0); t.drain();
+test('wildlife: seen once, paid at the library, and waited for in lodgings without being told for what', () => {
+  const t = rig(6), { game } = t, s = game.state; assert.ok(game.spotWild('porpoise')); assert.ok(!game.spotWild('porpoise')); const p = t.panels.find((q) => q.type === 'discovery'); assert.ok(p.kind === 'wild' && p.reward.report > 0); t.drain();
   assert.equal(game.unreported().length, 1); const g = s.player.gold; assert.ok(game.submitReports().ok); assert.ok(s.player.gold > g); assert.equal(game.unreported().length, 0);
-  game.track('wild:puffin'); assert.ok(game.objective().target.radius > 0); game.track('wild:brent'); assert.match(game.objective().text, /October/); assert.equal(game.objective().building, 'tavern');
-  s.player.gold = 5000; const plan = game.lodgePlans().find((x) => x.month === 9); assert.ok(plan); assert.ok(game.lodge(plan.id).ok); assert.equal(monthOf(s.day), 9); assert.ok(game.objective().target); s.player.gold = 0; assert.ok(!game.lodge('week').ok);
+  t.events.length = 0;
+  s.player.gold = 5000; const plan = game.lodgePlans().find((x) => x.month === 9); assert.ok(plan); assert.ok(game.lodge(plan.id).ok); assert.equal(monthOf(s.day), 9); const said = JSON.stringify([game.lodgePlans(), t.events]); for (const w of WILDLIFE) assert.ok(!said.includes(w.name.toLowerCase()) && !said.includes(w.name), `${w.id} is given away`); s.player.gold = 0; assert.ok(!game.lodge('week').ok);
 });
 
 test('an old save keeps its whales', () => {
-  const t = rig(8), st = memStore(), old = JSON.parse(JSON.stringify(t.game.state)); delete old.wild; old.discoveries = { whales: 12, dover: 3 }; old.reported = { whales: 14 }; st.setItem(SAVE_KEY, JSON.stringify(old));
-  const g = createGame({ bus: createBus(), storage: st }); assert.ok(g.load()); assert.equal(g.state.wild.minke, 12); assert.ok(!('whales' in g.state.discoveries)); assert.equal(g.unreported().filter((x) => x.id === 'wild:minke').length, 0);
+  const t = rig(8), st = memStore(), old = JSON.parse(JSON.stringify(t.game.state)); delete old.wild; delete old.captain.study; old.discoveries = { whales: 12, dover: 3 }; old.reported = { whales: 14 }; st.setItem(SAVE_KEY, JSON.stringify(old));
+  const g = createGame({ bus: createBus(), storage: st }); assert.ok(g.load()); assert.equal(g.state.wild.minke, 12); assert.ok(!('whales' in g.state.discoveries)); assert.equal(g.unreported().filter((x) => x.id === 'minke').length, 0); assert.equal(g.tierOf('minke'), 2, 'what has been read is not forgotten'); assert.ok(g.study('globe').notes >= 1);
 });
 
 // ---------------------------------------------------------------- version 0.4: dice, tempers, adventures, sealed pages
@@ -426,7 +427,7 @@ test('sealed pages: each can be met in its own season, hour and weather, by some
     if (!x.anywhere) assert.equal(now(right, x.sky[0], toWorld(-4.6, 49.9)), undefined, `${x.id} elsewhere`);
     s.secrets[x.id] = { clues: 3 }; assert.ok(now(right, x.sky[0]).noticed || x.dc > 16, `${x.id}: the clues are enough for anybody`);
     let tries = 0; while (s.secrets[x.id].found == null) { assert.ok(++tries < 30); s.day = right; s.secrets[x.id].tried = null; game.openSecret(x.id); t.drain((p) => (p.type === 'event' && p.story ? tries % 3 : -1)); }
-    assert.equal(game.unreported().filter((u) => u.id === `secret:${x.id}`).length, 1); assert.equal(now(right, x.sky[0]), undefined, 'only once');
+    assert.equal(game.unreported().filter((u) => u.id === x.id).length, 1); assert.equal(now(right, x.sky[0]), undefined, 'only once');
   }
 });
 
@@ -442,8 +443,8 @@ test('the very first roll of a captain has two dice, and only that one', () => {
 
 test('clues come a piece at a time, and lead to a goal on the chart', () => {
   const t = rig(12), { game } = t, s = game.state, G = game.G, got = []; for (let i = 0; i < 30; i++) { const c = G.secretClue(); if (c) got.push(c); } assert.equal(got.length, SECRETS.length * 3); assert.equal(new Set(got).size, got.length); assert.equal(G.secretClue(), null);
-  for (const p of game.secretPages()) { assert.equal(p.name, null, 'the name stays hidden'); assert.ok(p.track); game.track(p.track); for (const mode of ['city', 'sea']) { s.mode = mode; const o = game.objective(); assert.ok(o.text && !/undefined/.test(o.text), o.text); if (mode === 'sea' && !p.sight.anywhere) assert.ok(o.target); } }
-  game.findSecret('ring'); assert.equal(game.secretPages().find((p) => p.id === 'ring').name, 'The Ring of Trees'); t.drain();
+  for (const p of game.rutter('wonders')) { assert.equal(p.name, undefined, 'the name stays hidden'); assert.ok(p.track); game.track(p.track); for (const mode of ['city', 'sea']) { s.mode = mode; const o = game.objective(); assert.ok(o.text && !/undefined/.test(o.text), o.text); if (mode === 'sea' && !p.def.anywhere) assert.ok(o.target); } }
+  s.captain.study.relics = 40; game.findSecret('ring'); assert.equal(game.rutter('wonders').find((p) => p.id === 'ring').name, 'The Ring of Trees'); t.drain();
 });
 
 test('shy creatures hide from a poor lookout and show themselves to a good one', () => {

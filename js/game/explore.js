@@ -12,9 +12,10 @@ import { STORY } from './data/story.js';
 import { GOODS } from './data/goods.js';
 import { REGIONS, VILLAINS, PIRATE_TIERS, regionAt } from './data/seas.js';
 import { SHIPS } from './data/ships.js';
-import { clamp, pick, rand } from './util.js';
+import { TUNE } from './data/tuning.js';
+import { pick, rand } from './util.js';
 
-const CRUISE = 2.45, REAL_DAY = 50; // see voyage.js; seconds in a day at sea
+const CRUISE = TUNE.sea.cruise, REAL_DAY = TUNE.day.sea;
 const byId = Object.fromEntries(SIGHTS.map((s) => [s.id, s]));
 const low = (t) => t.replace(/^The /, 'the ');
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -39,7 +40,7 @@ export function installExplore(G) {
   G.openArea = (id, src = 'rumour') => {
     const s = S(), x = byId[id];
     if (!x || s.discoveries[id] || s.known[id] || s.areas[id]) return null;
-    const p = toWorld(x.lon, x.lat), radius = [0, 155, 185, 215, 245][x.rank];
+    const p = toWorld(x.lon, x.lat), radius = TUNE.search.radius[x.rank];
     const lo = toWorld(BOUNDS.west, BOUNDS.north), hi = toWorld(BOUNDS.east, BOUNDS.south);
     let best = null, score = -1e9;
     for (let i = 0; i < 14; i++) {
@@ -104,15 +105,15 @@ export function installExplore(G) {
 
   // ---- rough water ---------------------------------------------------------
   /** How rough a sea the ship can stand: 1 to 5. Oak doubling adds a half for each grade. */
-  G.seaRank = () => SHIPS[S().ship.classId].sea + 0.5 * (S().ship.upgrades.hull || 0);
+  G.seaRank = () => SHIPS[S().ship.classId].sea + 0.5 * (S().ship.upgrades.hull || 0) + G.fx('sea');
   G.roughFor = (region) => Math.max(0, (REGIONS[region]?.rough || 1) - G.seaRank());
 
   // ---- diversions ------------------------------------------------------------
   G.nextDiversion = ({ x, z, homeward } = {}) => {
     const s = S(), seen = (s.flags.divs ||= []);
-    if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < 0.6 || !Number.isFinite(x) || routeLength(x, z) < 230) return null;
+    if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < TUNE.sea.diversionGap || !Number.isFinite(x) || routeLength(x, z) < 230) return null;
     const tales = routeLength(x, z) > 520 && s.story.step >= 3 ? G.seaScenes() : []; // a longer adventure now and then
-    if (tales.length && G.rng() < 0.3) { const a = pick(G.rng, tales); G.rt.lastDiv = s.day; return { id: `scene:${a.id}`, kind: a.id === 'doctor' ? 'castaway' : 'signal', label: a.hook, hail: { empty: 'A silent ship', coop: 'A great noise of hens', doctor: 'A man and a cow' }[a.id] }; }
+    if (tales.length && G.rng() < TUNE.sea.taleChance) { const a = pick(G.rng, tales); G.rt.lastDiv = s.day; return { id: `scene:${a.id}`, kind: a.id === 'doctor' ? 'castaway' : 'signal', label: a.hook, hail: { empty: 'A silent ship', coop: 'A great noise of hens', doctor: 'A man and a cow' }[a.id] }; }
     const river = routeLength(x, z) < 480, fits = (d) => (river ? d.river : !d.river) && (!d.home || homeward);
     let pool = DIVERSIONS.filter((d) => !seen.includes(d.id) && fits(d));
     if (!pool.length) { s.flags.divs = seen.filter((id) => !fits(DIVERSIONS.find((d) => d.id === id) || {})).concat(seen.filter((id) => fits(DIVERSIONS.find((d) => d.id === id) || {})).slice(-2)); pool = DIVERSIONS.filter((d) => !s.flags.divs.includes(d.id) && fits(d)); }
@@ -125,7 +126,7 @@ export function installExplore(G) {
     G.rt.lastEvent = G.rt.lastDiv = S().day; S().flags.diversions = (S().flags.diversions || 0) + 1;
     if (def.kind !== 'race') return G.savedPanel('div', def.id, def);
     const start = (stake) => () => { G.rt.race = { stake }; G.toast(stake ? `${stake} crowns on it. First to the marker!` : 'For honour, then. First to the marker!', 'battle'); };
-    G.panel({ type: 'event', icon: def.icon, title: def.title, text: def.text, choices: [
+    G.panel({ type: 'event', icon: def.icon, pic: `sail-${def.id}`, theme: 'sea', title: def.title, text: def.text, choices: [
       { label: `Race for ${def.stake} crowns`, hint: 'Winner takes the stake', disabled: S().player.gold < def.stake, run: start(def.stake) },
       { label: 'Race for honour', hint: 'Costs nothing to lose', cancel: true, run: start(0) }] });
   };
@@ -144,7 +145,7 @@ export function installExplore(G) {
   const danger = (tier) => { const st = G.shipStats(), t = PIRATE_TIERS[tier], us = (st.maxHull * st.cannons * st.gunDamage) / st.reload, them = (t.hull * t.guns * t.gunDamage) / 5.6; return us > them * 2.4 ? 1 : us > them * 1.15 ? 2 : 3; };
   const strong = (c, tier) => { const t = PIRATE_TIERS[tier]; return (c.hull * c.cannons * c.gunDamage) / c.reload > ((t.hull * t.guns * t.gunDamage) / 5.6) * 1.15; };
   /** Names the cheapest ship that would do, so that the player knows what to save for. */
-  const better = (ok) => { const c = Object.values(SHIPS).filter((x) => x.price > SHIPS[S().ship.classId].price && ok(x)).sort((a, b) => a.price - b.price)[0]; return c ? `${/^[AEIOU]/.test(c.name) ? 'An' : 'A'} ${c.name} would do: ${c.price.toLocaleString('en-GB')} crowns, level ${c.lvl}` : 'Better guns and more hands would help'; };
+  const better = (ok) => { const c = Object.values(SHIPS).filter((x) => x.price > SHIPS[S().ship.classId].price && ok(x) && G.meets(x.needs).ok).sort((a, b) => a.price - b.price)[0]; return c ? `${/^[AEIOU]/.test(c.name) ? 'An' : 'A'} ${c.name} would do: ${c.price.toLocaleString('en-GB')} crowns, level ${c.lvl}` : 'Better guns and more hands would help'; };
   /** Hands worth hiring before a fight: boarding is won by numbers. */
   G.crewAdvice = () => { const st = G.shipStats(), n = Math.floor(st.crewMax * 0.85) - S().ship.crew, can = Math.min(n, Math.floor((S().player.gold * 0.3) / 6)); return can >= 2 ? { n: can, cost: can * 6 } : null; };
   const RISK = [null, 'Low risk', 'Some risk', 'Dangerous'];
@@ -163,7 +164,7 @@ export function installExplore(G) {
   const questCard = (q, career, offer) => card({ outlay: outlay(q), id: `${career}:${q.id}`, career, title: q.title, hook: sentence(q.text), pay: q.reward.gold + (q.sight && !S().discoveries[q.sight] ? G.reportPay(byId[q.sight]) : 0) + (q.type === 'hunt' ? Math.round((q.villain ? VILLAINS[q.villain].gold || PIRATE_TIERS[q.tier].gold * 1.6 : PIRATE_TIERS[q.tier].gold * q.count) * 0.7) : 0) - outlay(q), tier: q.type === 'hunt' ? q.tier : 0,
     target: q.sight && S().areas[q.sight] ? S().areas[q.sight] : q.target, offer: offer || null, track: q.id, tag: offer ? 'Commission' : 'In hand' });
   const STORY_CAREER = { cliffs: 'adventure', wreck: 'adventure', beacon: 'adventure', trade: 'trade', pike: 'battle', magpie: 'battle' };
-  const value = (c) => (c.pay / (c.minutes + 9)) * [0, 1, 0.65, 0.12][c.risk] * (c.outlay > S().player.gold + G.advanceFor() - 25 ? 0.3 : 1);
+  const value = (c) => (c.seek ? 6 : c.pay / (c.minutes + 9)) * [1, 1, 0.65, 0.12][c.risk] * (c.outlay > S().player.gold + G.advanceFor() - 25 ? 0.3 : 1);
   /** Best trade run the market suggests today. */
   const run = () => {
     const lvl = S().player.lvl.trade, sea = G.seaRank(), room = G.shipStats().cargo * 0.55; let best = null;
@@ -171,26 +172,32 @@ export function installExplore(G) {
       for (const r of g.from) { if (REGIONS[r].rough > sea) continue; const n = Math.min(Math.round(g.depth * 0.3), room, Math.max(3, (S().player.gold + G.advanceFor() - 25) / (g.base * 0.59))), gain = Math.round(G.marketQuote(m.id, Math.floor(n), 'sell').total - Math.floor(n) * g.base * 0.59); const c = card({ id: `trade:${r}:${m.id}`, career: 'trade', title: `A run for ${g.name}`, hook: `Buy at about ${Math.round(g.base * 0.59)}, sell at ${m.sell}. Every merchant in ${low(REGIONS[r].name)} has some.`, pay: gain, target: { lon: REGIONS[r].at[0], lat: REGIONS[r].at[1] }, track: `trade:${r}:${m.id}`, tag: m.trend > 0 ? 'Dear in London' : 'Trade run' }); if (!best || value(c) > value(best)) best = c; } }
     return best;
   };
+  /** What is written on a sealed letter, as a card. No figures for the way: finding it is the point. */
+  const seekCard = (q, offer) => ({ id: `seek:${q.seek || q.id}`, career: 'adventure', seek: true, title: q.title, hook: sentence(q.text.replace(/^"/, '')).replace(/"?$/, ''), pay: q.reward.gold, minutes: 0, risk: 0, riskText: null, warn: null, offer: offer ? { seek: q.id } : null, track: offer ? null : q.id, tag: offer ? 'A sealed letter' : q.ready ? 'Answered' : 'A riddle in hand' });
+  /** { cards: up to three adventures, the story first; side: one trade run and one hunt, for whoever wants them; talk } */
   G.whereNext = () => {
-    const s = S(), cards = [], st = STORY[s.story.step], sc = st && STORY_CAREER[st.id];
-    for (const [career, guild] of [['adventure', 'adventurers'], ['trade', 'merchants'], ['battle', 'admiralty']]) {
-      if (sc === career) { const o = G.storyGoal(st); cards.push(card({ id: `story:${st.id}`, career, story: true, title: st.title, hook: G.storyText(st), pay: (st.reward?.gold || 0) + (st.sight && !s.discoveries[st.sight] ? G.reportPay(byId[st.sight]) : 0) + (st.villain ? VILLAINS[st.villain].gold || 0 : 0) || 60, tier: st.villain ? VILLAINS[st.villain].tier : 0, target: o.target, track: null, tag: 'The Albion Rutter' })); continue; }
-      const mine = s.quests.active.filter((q) => q.guild === guild && !q.ready).map((q) => questCard(q, career));
-      const list = [...mine];
-      if (s.quests.active.length < 4) list.push(...G.commissions(guild).filter((q) => !q.sight || !s.discoveries[q.sight]).map((q) => questCard(q, career, { guild, id: q.id })));
-      if (career === 'adventure') list.push(...G.searchAreas().filter((a) => !s.quests.active.some((q) => q.sight === a.sight)).map((a) => card({ id: `area:${a.sight}`, career, title: `Look for ${low(a.name)}`, hook: `It lies ${a.hint}.`, pay: G.reportPay(byId[a.sight]), target: a, track: `area:${a.sight}`, tag: 'A lead' })));
-      if (career === 'trade') { const r = run(); if (r) list.push(r); }
-      // What is already followed stays on offer; then the best pay for the time and risk.
-      list.sort((a, b) => (b.track === s.quests.tracked) - (a.track === s.quests.tracked) || value(b) - value(a));
-      if (list[0]) cards.push(list[0]);
-    }
+    const s = S(), st = STORY[s.story.step], sc = st && STORY_CAREER[st.id], room = s.quests.active.length < TUNE.work.active, cards = [], side = [];
+    if (sc) { const o = G.storyGoal(st); cards.push(card({ id: `story:${st.id}`, career: sc, story: true, title: st.title, hook: G.storyText(st), pay: (st.reward?.gold || 0) + (st.sight && !s.discoveries[st.sight] ? G.reportPay(byId[st.sight]) : 0) + (st.villain ? VILLAINS[st.villain].gold || 0 : 0) || 60, tier: st.villain ? VILLAINS[st.villain].tier : 0, target: o.target, track: null, tag: 'The Albion Rutter' })); }
+    const work = (career, guild) => [...s.quests.active.filter((q) => q.guild === guild && q.type !== 'seek' && !q.ready).map((q) => questCard(q, career)),
+      ...(room ? G.commissions(guild).filter((q) => !q.sight || !s.discoveries[q.sight]).map((q) => questCard(q, career, { guild, id: q.id })) : [])];
+    // What is already followed stays on offer; then the best pay for the time and risk.
+    const best = (list) => list.sort((a, b) => (b.track === s.quests.tracked && !!b.track) - (a.track === s.quests.tracked && !!a.track) || value(b) - value(a));
+    const hidden = HIDDEN_KINDS().map((e) => card({ id: `secret:${e.id}`, career: 'adventure', title: e.kind === 'relic' ? 'Where the pages point' : 'A sealed page', hook: e.clues[e.clues.length - 1], pay: e.def.pay, target: Number.isFinite(e.def.lon) ? { lon: e.def.lon, lat: e.def.lat } : null, track: e.track, tag: e.kind === 'relic' ? 'A linked find' : 'Barnaby\'s secret' }));
+    const letters = [...s.quests.active.filter((q) => q.type === 'seek' && !q.ready).map((q) => seekCard(q)), ...(room ? G.seekOffers().filter((o) => !o.locked).map((o) => seekCard(o, true)) : [])];
+    const sights = best([...work('adventure', 'adventurers'), ...G.searchAreas().filter((a) => !s.quests.active.some((q) => q.sight === a.sight)).map((a) => card({ id: `area:${a.sight}`, career: 'adventure', title: `Look for ${low(a.name)}`, hook: `It lies ${a.hint}.`, pay: G.reportPay(byId[a.sight]), target: a, track: `area:${a.sight}`, tag: 'A lead' }))]);
+    const odd = best([...hidden, ...letters]); // one stranger thing beside the plain sights
+    for (const c of [sights[0], odd[0], sights[1], odd[1], sights[2]]) if (c && cards.length < 3) cards.push(c);
+    if (sc !== 'trade') { const list = work('trade', 'merchants'), r = run(); if (r) list.push(r); const c = best(list)[0]; if (c) side.push(c); }
+    if (sc !== 'battle') { const c = best(work('battle', 'admiralty'))[0]; if (c) side.push(c); }
     const talk = st && !sc && st.id !== 'cast' ? { title: st.title, text: G.storyText(st), building: st.building } : null;
-    return { cards, talk };
+    return { cards, side, talk };
   };
+  const HIDDEN_KINDS = () => [...G.rutter('wonders'), ...G.rutter().filter((e) => e.kind === 'relic')].filter((e) => e.status === 'clue' && e.track);
   /** The player tapped a card: takes the commission if there is one, and follows it. */
   G.takeNext = (c) => {
-    if (c.offer) { const r = G.acceptQuest(c.offer.guild, c.offer.id); if (!r.ok) return r; }
-    G.track(c.track); return { ok: true };
+    let track = c.track;
+    if (c.offer) { const r = c.offer.seek ? G.takeSeek(c.offer.seek) : G.acceptQuest(c.offer.guild, c.offer.id); if (!r.ok) return r; track = r.quest.id; }
+    G.track(track); return { ok: true };
   };
   G.track = (id) => { S().quests.tracked = id || null; G.emit('objective', G.objective()); };
   /** Everything that can be followed, for the journal. */
@@ -198,7 +205,6 @@ export function installExplore(G) {
   /** Resolves the followed goal when it is not a commission. */
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
-    if (kind === 'wild') return G.wildGoal(a, sea);
     if (kind === 'secret') return G.secretGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : 'harbour' };
     if (kind === 'trade' && REGIONS[a] && GOODS[b]) {
@@ -213,5 +219,4 @@ export function installExplore(G) {
     const a = S().areas[id], x = byId[id], c = toWorld(a.lon, a.lat), here = sea && Math.hypot(S().pos.x - c.x, S().pos.z - c.z) < a.radius;
     return { text: here ? `Search here, ${x.hint}. The spyglass says warmer or colder` : `Search the ringed water, ${x.hint}`, target: { lon: a.lon, lat: a.lat, radius: a.radius } };
   };
-  G.clampRisk = clamp;
 }

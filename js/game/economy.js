@@ -5,7 +5,7 @@ import { clamp, pick, rand, randInt } from './util.js';
 
 export const SAT_MAX = 0.6;
 export function installEconomy(G) {
-  G.public = [...(G.public || []), 'marketList', 'marketQuote', 'marketSell', 'marketBuy', 'npcBuy', 'npcSell', 'haggle', 'bankInfo', 'deposit', 'withdraw', 'borrow', 'repay', 'payDebt', 'buyInsurance', 'cargoUsed', 'cargoFree', 'cargoValue', 'dumpCargo'];
+  G.public.push('marketList', 'marketQuote', 'marketSell', 'marketBuy', 'npcBuy', 'npcSell', 'haggle', 'bankInfo', 'deposit', 'withdraw', 'borrow', 'repay', 'payDebt', 'buyInsurance', 'cargoUsed', 'cargoFree', 'cargoValue', 'dumpCargo');
   const M = () => G.state.market, S = () => G.state;
   const slot = (id) => (M().goods[id] ||= { drift: 1, sat: 0 });
 

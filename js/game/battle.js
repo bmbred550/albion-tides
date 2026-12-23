@@ -3,6 +3,7 @@ import { toWorld } from '../core/geo.js';
 import { regionAt, REGIONS, MERCHANT_FLAGS, SHIP_NAMES, FISHER_NAMES, NAVY_NAMES, PIRATE_NAMES, PIRATE_TIERS, VILLAINS } from './data/seas.js';
 import { STORY } from './data/story.js';
 import { GOODS } from './data/goods.js';
+import { TUNE } from './data/tuning.js';
 import { clamp, pick, rand, randInt } from './util.js';
 
 export const BOARD_AT = 0.45; // share of hull left at which an enemy may be boarded
@@ -43,8 +44,8 @@ export function installBattle(G) {
     const region = regionAt(x, z), R = REGIONS[region];
     const lvl = S().player.lvl;
     const early = Object.keys(S().discoveries).length < 2 && S().story.step < 5;
-    const most = lvl.battle < 3 ? 1 : lvl.battle < 7 ? 2 : 3, rest0 = S().day - (G.rt.pirateDay ?? -9) < (lvl.battle < 3 ? 1.6 : 0.6);
-    const roll = rng(), pPirate = early || rest0 || pirateAbout() >= most ? 0 : 0.15 + 0.04 * R.danger;
+    const P = TUNE.pirates, most = lvl.battle < P.bigAt ? 1 : lvl.battle < P.hugeAt ? 2 : 3, rest0 = S().day - (G.rt.pirateDay ?? -9) < (lvl.battle < P.bigAt ? P.rest : P.restLater);
+    const roll = rng(), pPirate = early || rest0 || pirateAbout() >= most ? 0 : P.base + P.danger * R.danger;
     if (roll < pPirate) {
       const cap = Math.min(4, 1 + Math.floor(Math.max(lvl.battle, G.maxLvl() - 2) / 3));
       return track(makePirate(rng, clamp(randInt(rng, R.danger - 1, R.danger), 1, cap), region));
@@ -63,6 +64,15 @@ export function installBattle(G) {
   const leave = (npc) => { npc.hostile = false; npc.mood = 'paid'; npc.fought = false; if (G.rt.battle === npc) G.rt.battle = null; G.rt.pirateDay = S().day; };
   /** What the lookout makes of her, next to our own ship. */
   G.sizeUp = (npc) => { const st = G.shipStats(), us = (S().ship.hull * st.cannons * st.gunDamage) / st.reload, them = (npc.hull * npc.guns * npc.gunDamage) / 5.6, k = us / Math.max(1, them); return k > 2.4 ? 'an easy fight' : k > 1.15 ? 'an even fight' : k > 0.6 ? 'a hard fight' : 'a fight you would lose'; };
+  // ---- a fight in one roll, for captains who would rather be exploring ----------------------
+  const gunner = (npc) => { const st = G.shipStats(), us = (S().ship.hull * st.cannons * st.gunDamage) / st.reload, them = (npc.hull * npc.guns * npc.gunDamage) / 5.6, k = Math.log2(us / Math.max(1, them)), n = clamp(Math.round(k * 4), -9, 7); return { skill: 'hand', dc: TUNE.gunner.dc, past: 'privateer', mate: 'griet', mods: [{ label: k > 0 ? 'The stronger ship' : 'The weaker ship', n }, { label: 'Gunnery', n: Math.floor(S().player.lvl.battle / 3) }] }; };
+  const quickFight = (npc) => G.attempt({ title: 'Leave it to the master gunner', icon: 'swords', check: gunner(npc), settle: (r) => {
+    const st = G.shipStats(), T = TUNE.gunner, bad = r.ok ? (r.crit ? 0.2 : 0.55) : 1.6; npc.fought = true; npc.mood = 'fight';
+    const hull = Math.round(st.maxHull * T.hull * bad * rand(G.rng, 0.7, 1.2)), crew = G.loseCrew(Math.round(S().ship.crew * T.crew * bad * rand(G.rng, 0.5, 1.2)));
+    if (r.ok) { G.hurtHull(hull); return { text: `He asks everybody to be quiet, licks his thumb, and holds it up. Then it is very loud. When the smoke goes, so has the quarrel. Hull -${hull}${crew ? `, crew -${crew}` : ''}`, then: () => G.battleEnd({ npc, result: r.crit ? 'captured' : 'won', lost: crew }) }; }
+    if (S().ship.hull - hull <= st.maxHull * 0.08) return { text: 'The master gunner does all that can be done with the guns that he has. It is not enough.', then: () => { G.rt.battle = npc; G.battleEnd({ npc, result: 'lost' }); } };
+    G.hurtHull(hull); const g = Math.min(S().player.gold, Math.round(20 + S().player.gold * 0.15)); G.addGold(-g); return { text: `He was a very good gunner on his last ship. The pirates come aboard, help themselves to ${g} crowns, and leave a receipt. Hull -${hull}${crew ? `, crew -${crew}` : ''}`, then: () => leave(npc) };
+  } });
   /** Fight, pay, bluff or run. Always the first word from a pirate. */
   const parley = (npc) => {
     npc.greeted = true;
@@ -71,10 +81,11 @@ export function installBattle(G) {
       { label: 'Ask after his mother', p: 0.45, skill: 'tongue', win: 'He bursts into tears. She has not written since Easter. He sails home to see her.', lose: 'That was the wrong thing to ask. Run out the guns!' },
       { label: 'Salute the fleet behind him', p: 0.48, skill: 'nerve', past: 'privateer', win: 'He looks round, sees several clouds, and does not wait to count them.', lose: 'He does not look round. Nobody has looked round since 1571. Run out the guns!' }]);
     const fight = () => { npc.mood = 'fight'; G.battleStart(npc); };
-    G.panel({ type: 'event', icon: 'pirate', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
+    G.panel({ type: 'event', icon: 'pirate', pic: npc.villain ? `villain-${npc.villain}` : 'pirate', theme: 'battle', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
       { label: 'Answer with the guns', run: fight },
       ...(npc.boss ? [] : [{ label: `Pay ${toll} crowns`, disabled: toll > S().player.gold, run() { G.addGold(-toll); leave(npc); G.toast('He counts it twice and sails away whistling.', 'info'); } },
         { label: T.label, check: G.odds(T), run() { G.attempt({ title: T.label, icon: 'pirate', check: T, settle: (r) => { if (!r.ok) return { text: T.lose, label: 'Run out the guns', then: fight }; leave(npc); G.addMorale(6); return { text: `${T.win} Morale +6` }; } }); } }]),
+      { label: 'Leave it to the master gunner', hint: 'One roll decides the whole fight', check: G.odds(gunner(npc)), run: () => quickFight(npc) },
       { label: 'Run for it', hint: 'The crew find a little extra speed', cancel: true, quiet: true, run() { npc.mood = 'run'; G.toast('All hands to the sheets! Put her stern to him.', 'battle'); } }] });
   };
   /** The sea scene asks when a hostile pirate first comes close. true: a panel is open. */

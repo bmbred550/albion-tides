@@ -8,9 +8,10 @@ import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
 import { routeLength } from './explore.js';
 import { FISHING } from './data/sights.js';
 import { personById } from './data/people.js';
+import { TUNE } from './data/tuning.js';
 import { pick, rand, randInt, clamp } from './util.js';
 
-export const MAX_ACTIVE = 4;
+export const MAX_ACTIVE = TUNE.work.active;
 export const GUILD_CAREER = { adventurers: 'adventure', merchants: 'trade', admiralty: 'battle' };
 const sightById = Object.fromEntries(SIGHTS.map((s) => [s.id, s]));
 const REGION_ORDER = ['estuary', 'dover', 'northsea', 'channel', 'west', 'bristol', 'irish', 'north'];
@@ -123,14 +124,14 @@ export function installQuests(G) {
     const b = (S().quests.board[guild] ||= []);
     if (!b.some((q) => q.special)) { const q = special(guild); if (q) b.unshift(q); }
     let guard = 0;
-    while (b.length < 4 && guard++ < 20) {
+    while (b.length < TUNE.work.board[guild] && guard++ < 20) {
       const q = generators[guild](lvlOf(guild));
       if (!b.some((o) => o.title === q.title)) b.push(q);
     }
   };
   G.refreshBoards = (force) => {
     const Q = S().quests;
-    if (!force && S().day - Q.boardDay < 1.5) return;
+    if (!force && S().day - Q.boardDay < TUNE.work.refresh) return;
     Q.boardDay = S().day;
     for (const g of Object.keys(GUILD_CAREER)) { Q.board[g] = (Q.board[g] || []).filter((q) => q.special); G.fillBoard(g); }
   };
@@ -156,6 +157,7 @@ export function installQuests(G) {
     if (!q?.ready) return { ok: false, msg: 'That is not finished yet.' };
     if (q.type === 'deliver') { if (G.takeCargo(q.good, q.qty) < q.qty) return { ok: false }; S().flags.seaSales += q.reward.gold; }
     if (q.type === 'fish') q.have = 0;
+    if (q.type === 'seek') G.log(`Answered a sealed letter: ${q.title}.`);
     Q.active = Q.active.filter((x) => x !== q);
     if (q.key) Q.done.push(q.key); 
     if (Q.tracked === id) Q.tracked = null;
@@ -186,8 +188,10 @@ export function installQuests(G) {
       }
     }
     if (e === 'bought') G.checkDeliver();
+    if (e === 'found' || e === 'named') G.seekEvent(p);
   };
   G.questLine = (q) => {
+    if (q.type === 'seek') return G.seekLine(q);
     if (q.ready) return 'Done. Claim your reward';
     if (q.type === 'deliver') return `${G.have(q.good)} / ${q.qty} in the hold`;
     if (q.type === 'survey') return `${q.have} / ${q.points.length} soundings`;
@@ -210,6 +214,7 @@ export function installQuests(G) {
     const s = S(); if (!s) return { text: '', target: null, building: null };
     const q = s.quests.active.find((x) => x.id === s.quests.tracked);
     const sea = s.mode === 'sea';
+    if (q?.type === 'seek') return G.seekGoal(q, sea);
     if (q) {
       if (q.ready) return { title: q.title, text: sea ? 'Return to London to claim your reward' : 'Claim your reward at the guild', target: sea ? { lon: 0.05, lat: 51.5 } : null, building: q.guild };
       if (q.sight && s.areas[q.sight]) { const a = G.areaGoal(q.sight, sea); return { title: q.title, text: sea ? a.text : `Set sail and look ${sightById[q.sight].hint}`, target: a.target, building: sea ? null : 'harbour' }; }
@@ -231,7 +236,7 @@ export function installQuests(G) {
     const s = S(), out = [];
     for (const x of SIGHTS) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
     for (const q of s.quests.active) {
-      if (q.ready) continue;
+      if (q.ready || q.type === 'seek') continue;
       if (q.type === 'survey') { for (const p of q.points) if (!p.done) out.push({ kind: 'quest', id: q.id, name: p.name, lon: p.lon, lat: p.lat }); } else if (q.target && !q.sight && q.type !== 'deliver') out.push({ kind: q.type === 'hunt' ? 'pirate' : 'quest', id: q.id, name: q.title, lon: q.target.lon, lat: q.target.lat });
     }
     return out;

@@ -27,7 +27,7 @@ export function rig(seed = 1, opts = {}) {
       while (panels.length) {
         if (++n > 300) throw new Error('panels never end');
         const p = panels.shift();
-        if (p.choices) { let i = choose(p); if (i < 0) i = p.choices.findIndex((c) => !c.disabled); if (i < 0) throw new Error(`dead-end panel ${p.title}`); p.choices[i].run(); }
+        if (p.choices) { let i = choose(p); if (i < 0) i = p.choices.findIndex((c) => !c.disabled); if (i < 0) throw new Error(`dead-end panel ${p.title}`); p.choices[i].run(); } else if (p.type === 'discovery') p.done();
       }
     } };
   t.drain();
@@ -75,8 +75,8 @@ export function duel(t, npc, { aim = 0.55, enemyAim = 0.4, board = true } = {}) 
 export const SHIP_PATH = { adventure: ['hoy', 'pinnace', 'barque'], trade: ['hoy', 'flyboat', 'galleon'], battle: ['pinnace', 'barque', 'race'] };
 export function careerVoyage(t, career, { shop = true, meet = 1 } = {}) {
   const { game, rng } = t, G = game.G, s = game.state, out = { bought: [], start: s.player.gold };
-  const { cards, talk } = game.whereNext(); if (talk) { game.openBuilding(talk.building); t.drain(); }
-  let c = cards.find((x) => x.career === career && (x.risk < 3 || x.career !== 'battle')) || cards.find((x) => x.career === 'trade'); game.takeNext(c); t.drain();
+  const next = game.whereNext(), { talk } = next, cards = [...next.cards, ...next.side]; if (talk) { game.openBuilding(talk.building); t.drain(); }
+  let c = cards.find((x) => x.career === career && x.target && (x.risk < 3 || x.career !== 'battle')) || cards.find((x) => x.career === 'trade'); game.takeNext(c); t.drain();
   out.card = c; const want = game.provision(game.goalDays()); if (want.casks) G.stockUp(want.days);
   if (career === 'trade') for (const m of G.marketList().filter((x) => x.buy && x.wants.includes(c.region))) { const n = Math.min(Math.floor(s.player.gold * 0.25 / m.buy), Math.floor(G.cargoFree() * 0.2)); if (n > 0) G.marketBuy(m.id, n); }
   let d = game.departLondon(); if (!d.ok) { G.repair(); game.charity(); G.hire(4); G.stockUp(game.provision(6).days); d = game.departLondon(); } if (!d.ok) return { ...out, stuck: d.reasons };

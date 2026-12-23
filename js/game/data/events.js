@@ -22,6 +22,7 @@ export const SEA_EVENTS = [
     { label: 'Form a chain with sea buckets', hint: 'Free, if it works', p: 0.62, skill: 'hand', lean: 'bold', win: (G) => { G.addMorale(3); return 'Out it goes. The soup is saltier now, and better.'; }, lose: (G) => { const n = Math.round(G.shipStats().maxHull * 0.12); G.hurtHull(n); return `It reaches the deck beams before you win. Hull -${n}`; } }] } },
   { id: 'scurvy', w: (G) => (G.state.day - (G.state.flags.freshDay ?? G.state.day) > 10 ? 9 : 0), panel: { icon: 'crew', title: 'Sore gums and bad tempers', text: 'Two hands have loose teeth and one has fallen out with his own shoes. It is scurvy. Nobody knows why some food keeps it away and some does not.', choices: [
     { label: 'Give out the ship\'s best food', lean: 'kind', hint: 'Costs 3 food', run: (G) => { G.state.ship.food = Math.max(0, G.state.ship.food - 3); G.state.flags.freshDay = G.state.day - 5; return 'Onions, cider and complaint. They mend slowly. Food -3'; } },
+    { label: 'Send for the green stuff from the last landing', needs: { study: { nature: 2 } }, hint: 'You have drawn that plant before', run: (G) => { G.state.flags.freshDay = G.state.day; G.addMorale(6); return 'It grows on every sea wall in England, and it is called scurvy grass, and nobody had thought to ask why. They eat it with terrible faces. By Sunday they can whistle again. Morale +6'; } },
     { label: 'Tell them to bear it until landfall', hint: 'Risky', p: 0.4, skill: 'tongue', lean: 'hard', win: () => 'They bear it, loudly.', lose: (G) => { const n = G.loseCrew(Math.max(1, Math.round(G.state.ship.crew * 0.1))); G.addMorale(-10); return `You bury ${n} at sea. Morale -10. Land at a cove and forage.`; } }] } },
   { id: 'leak', w: (G) => (G.state.ship.hull < G.shipStats().maxHull * 0.7 ? 7 : 1.5), panel: { icon: 'hull', title: 'Water in the well', text: 'The carpenter comes up wet to the knee and says that the ship is letting in more sea than he would choose.', choices: [
     { label: 'All hands to the pumps', hint: 'Tiring', run: (G) => { G.state.ship.fatigue = Math.min(100, G.state.ship.fatigue + 12); return 'They pump and sing, and in the end the pump wins. Fatigue +12'; } },
@@ -43,8 +44,8 @@ export const SEA_EVENTS = [
 /** What can be done at a landing place. One try each per visit cycle (3 days). */
 export const LANDING_ACTIONS = {
   water: { label: 'Fill the water casks', icon: 'water', hint: 'Safe, as much as you can carry' },
-  forage: { label: 'Forage for fresh food', icon: 'food', hint: 'Keeps scurvy away', skill: 'craft', dc: 6, past: 'warrener' },
+  forage: { label: 'Forage for fresh food', icon: 'food', hint: 'Keeps scurvy away', skill: 'craft', study: 'nature', dc: 6, past: 'warrener' },
   rest: { label: 'Rest the crew ashore', icon: 'crew', hint: 'Half a day. Fatigue and morale mend' },
-  dig: { label: 'Dig where the ground looks wrong', icon: 'spade', hint: 'Could be treasure', skill: 'eyes', dc: 13 },
+  dig: { label: 'Dig where the ground looks wrong', icon: 'spade', hint: 'Could be treasure', skill: 'eyes', study: 'relics', dc: 13 },
   locals: { label: 'Follow the cart tracks', icon: 'lantern', hint: 'Smugglers, very likely', skill: 'eyes', dc: 10, past: 'privateer' },
 };

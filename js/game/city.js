@@ -3,9 +3,9 @@ import { SHIPS, UPGRADES } from './data/ships.js';
 import { TITLES } from './data/careers.js';
 import { PEOPLE, personById } from './data/people.js';
 import { SIGHTS } from './data/sights.js';
-import { VILLAINS, REGIONS } from './data/seas.js';
+import { REGIONS } from './data/seas.js';
 import { GOODS } from './data/goods.js';
-import { clamp, pick } from './util.js';
+import { pick } from './util.js';
 import { MATES, SKILLS } from './data/skills.js';
 
 export const PRICE = { food: 2, water: 1, hire: 6, round: 1.5, candle: 5, room: 2 };
@@ -41,8 +41,8 @@ export function installCity(G) {
       if (!state) { text = f.ask; s.flags.favours[id] = 'asked'; }
       else if (f.to) text = f.wait;
       else {
-        const can = f.wild ? s.wild[f.wild] != null || !!s.discoveries[f.sight] : f.sight ? !!s.discoveries[f.sight] : f.gold ? s.player.gold >= f.gold : Object.entries(f.good).every(([g, q]) => G.have(g) >= q);
-        choices.push({ label: f.sight ? 'It is true' : f.gold ? `Give ${f.gold} crowns` : 'Hand over the herring', hint: can ? null : f.need, disabled: !can, run() {
+        const can = f.find ? G.isFound(f.find) && G.tierOf(f.find) >= 1 : f.sight ? !!s.discoveries[f.sight] : f.gold ? s.player.gold >= f.gold : Object.entries(f.good).every(([g, q]) => G.have(g) >= q);
+        choices.push({ label: f.sight || f.find ? 'It is true' : f.gold ? `Give ${f.gold} crowns` : 'Hand over the herring', hint: can ? null : f.need, disabled: !can, run() {
           if (f.gold) G.addGold(-f.gold); if (f.good) for (const [g, q] of Object.entries(f.good)) G.takeCargo(g, q);
           s.flags.favours[id] = 'done'; const r = G.giveReward(f.reward); G.log(`Did a favour for ${p.name}.`);
           G.panel({ type: 'talk', person: p, text: f.done, rewards: r, choices: [{ label: 'You are welcome', cancel: true, run() {} }] });
@@ -61,7 +61,8 @@ export function installCity(G) {
     const s = S(), lvl = s.player.lvl.adventure;
     const any = SIGHTS.filter((x) => !s.known[x.id] && !s.areas[x.id] && !s.discoveries[x.id] && x.id !== 'halcyon'), unknown = any.filter((x) => x.rank <= 1 + Math.ceil(lvl / 2));
     const list = unknown.length ? unknown : any;
-    if (list.length && G.rng() < 0.75) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
+    if (list.length && G.rng() < 0.6) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
+    const said = G.rng() < 0.6 && G.hearsay(); if (said) return `"${said}" It is written in your Rutter, on a blank page.`;
     if (s.story.step >= 3 && G.rng() < 0.6) { const c = G.secretClue(); if (c) return c.replace(/^Clue: /, ''); }
     const g = pick(G.rng, Object.keys(GOODS).filter((k) => GOODS[k].from)), r = pick(G.rng, GOODS[g].from);
     return `"If you want ${GOODS[g].name.toLowerCase()}, look for merchants in ${REGIONS[r].name.replace(/^The /, 'the ')}. They sell it for a song and London pays about ${GOODS[g].base}."`;
@@ -88,11 +89,11 @@ export function installCity(G) {
   G.shipValue = (id = S().ship.classId, up = S().ship.upgrades) => SHIPS[id].price + Object.entries(up).reduce((v, [k, g]) => { for (let i = 1; i <= g; i++) v += gradeCost(id, k, i); return v; }, 0);
   const gradeCost = (id, k, g) => Math.round(Math.max(UPGRADES[k].min, SHIPS[id].price * UPGRADES[k].factor) * 1.5 ** (g - 1) / 5) * 5;
   G.tradeIn = () => Math.round(G.shipValue() * 0.6 * (0.6 + 0.4 * S().ship.hull / G.shipStats().maxHull));
-  G.shipLevelOk = (id) => G.maxLvl() >= SHIPS[id].lvl;
+  G.shipLevelOk = (id) => G.maxLvl() >= SHIPS[id].lvl && G.meets(SHIPS[id].needs).ok;
   G.buyShip = (id) => {
     const s = S(), c = SHIPS[id]; if (!c || id === s.ship.classId) return { ok: false };
     const price = c.price - G.tradeIn();
-    if (!G.shipLevelOk(id)) return { ok: false, msg: `Reach level ${c.lvl} in any career first.` };
+    if (!G.shipLevelOk(id)) return { ok: false, msg: G.maxLvl() < c.lvl ? `Reach level ${c.lvl} in any career first.` : `The builder wants to see more first: ${G.meets(c.needs).list.filter((n) => !n.ok).map((n) => n.text).join(', ')}.` };
     if (price > s.player.gold) return { ok: false, msg: 'You cannot afford her yet.' };
     const goods = s.ship.cargo.reduce((n, x) => n + x.qty, 0);
     if (goods > c.cargo) return { ok: false, msg: 'Your goods would not fit. Sell some first.' };
@@ -131,13 +132,13 @@ export function installCity(G) {
   };
 
   // ---- library, palace, tailor ----------------------------------------------------
-  G.submitReports = () => { const list = G.unreported(); let gold = 0; for (const x of list) { S().reported[x.id] = S().day; gold += x.pay; } if (gold) G.addGold(gold); return { ok: !!list.length, gold, n: list.length }; };
+  G.submitReports = () => { const list = G.unreported(); let gold = 0; for (const x of list) { G.markPaid(x.id); gold += x.pay; } if (gold) G.addGold(gold); return { ok: !!list.length, gold, n: list.length }; };
   /** An afternoon with the old books. */
-  const STUDY = { skill: 'wits', dc: 10, past: 'scholar' };
-  G.canStudy = () => !(S().day - (S().flags.study ?? -99) < 3) && !!G.secretPages().some((p) => p.found == null && p.left);
-  G.studyOdds = () => G.odds(STUDY).p;
-  G.study = () => { if (!G.canStudy()) return; S().flags.study = S().day; G.attempt({ title: 'The old tales', icon: 'book', check: STUDY, settle: (r) => (r.ok ? { text: 'Between a recipe for ink and a sermon on hats, somebody has written down something that they could not explain.', rewards: [G.secretClue(), ...(r.crit ? [G.secretClue()] : [])].filter(Boolean) } : { text: 'You read four hundred pages about the kings of Troy, who are all said to be buried in Croydon. You learn nothing, at length.' }) }); };
-  G.public.push('canStudy', 'studyOdds', 'study');
+  const TALES = { skill: 'wits', study: 'tongues', dc: 11, past: 'scholar' };
+  G.canReadTales = () => !(S().day - (S().flags.study ?? -99) < 3) && G.cluesLeft();
+  G.readTalesOdds = () => G.odds(TALES).p;
+  G.readTales = () => { if (!G.canReadTales()) return; S().flags.study = S().day; G.attempt({ title: 'The old tales', icon: 'book', check: TALES, settle: (r) => (r.ok ? { text: 'Between a recipe for ink and a sermon on hats, somebody has written down something that they could not explain.', rewards: [G.secretClue(), ...(r.crit ? [G.secretClue()] : [])].filter(Boolean) } : { text: 'You read four hundred pages about the kings of Troy, who are all said to be buried in Croydon. You learn nothing, at length.' }) }); };
+  G.public.push('canReadTales', 'readTalesOdds', 'readTales');
   G.titleInfo = () => { const p = S().player, next = TITLES[p.titleIdx + 1]; return { now: TITLES[p.titleIdx], next: next || null, ready: !!next && p.fame >= next.fame }; };
   G.claimTitle = () => { const t = G.titleInfo(), p = S().player; if (!t.ready) return { ok: false }; p.titleIdx++; p.title = t.next.name; G.addGold(t.next.gift); G.log(`Named ${t.next.name}.`); return { ok: true, title: t.next }; };
   G.setAvatar = (a) => { Object.assign(S().player.avatar, a); G.emit('outfit', S().player.avatar); };

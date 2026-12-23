@@ -1,5 +1,5 @@
 /**
- * Dice, skills, temper and shipmates. A check: d20 + skill + what helps or hinders, against a difficulty.
+ * Dice, skills, temper and shipmates. A check: d20 + skill + field of study + tools + ship + what helps or hinders, against a difficulty.
  * The player sees every number before choosing. What keeps chance fair, and not cruel:
  *  - Fortune: a few tokens that roll a failed die again. Earned by finds, by a natural 1 and by staying in character.
  *  - After two failures in a row the next roll gets +3. The very first roll of a voyage has two dice.
@@ -10,9 +10,12 @@ import { SKILLS, SKILL_IDS, PASTS, LEANS, TEMPERS, TRAIT_AT, MATES, MATE_IDS, MA
 import { personById } from './data/people.js';
 import { hourOf } from './calendar.js';
 import { clamp, num, randInt, pick } from './util.js';
+import { TUNE } from './data/tuning.js';
+import { FIELDS } from './data/fields.js';
+import { freshNotes } from './studies.js';
 
-export const MAX_FORTUNE = 5, MAX_UNEASY = 3, START_POINTS = 2;
-export const freshCaptain = () => ({ past: null, skills: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), points: START_POINTS, fortune: 2, uneasy: 0, bad: 0, rolls: 0, lean: { daring: 0, heart: 0, mind: 0 }, traits: {}, mate: null, mates: {}, scenes: {} });
+const D = TUNE.dice; export const MAX_FORTUNE = D.maxFortune, MAX_UNEASY = D.maxUneasy, START_POINTS = D.points;
+export const freshCaptain = () => ({ past: null, skills: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), study: freshNotes(), points: START_POINTS, fortune: D.fortune, uneasy: 0, bad: 0, rolls: 0, lean: { daring: 0, heart: 0, mind: 0 }, traits: {}, mate: null, mates: {}, scenes: {} });
 /** Skill points that levels have given: one for every two levels gained in any career. */
 export const pointsFor = (lvl) => Math.floor((Object.values(lvl).reduce((n, l) => n + l, 0) - 3) / 2);
 /** Makes a loaded captain safe. `old`: the save is from before there were skills. */
@@ -51,25 +54,26 @@ export function installDice(G) {
     if (k === 'hand' && w.weather === 'storm') add('Storm', -2);
     return out;
   };
-  /** Everything about a check before it is rolled. c: { skill, dc | p, mods?, past?, mate?, adv?, glow? } */
+  /** Everything about a check before it is rolled. c: { skill, dc | p, study?, mods?, past?, mate?, adv?, glow?, outdoors?, ashore? } */
   G.odds = (c) => {
     const cap = C(), parts = [], add = (label, n) => { if (n) parts.push({ label, n }); }, dc = c.dc ?? dcFor(c.p);
     const sk = c.skill ? G.skill(c.skill) : null; if (sk) parts.push(...sk.parts);
+    const st = c.study ? G.study(c.study) : null; if (st) add(st.name, st.bonus); parts.push(...G.gear(c));
     if (c.outdoors) parts.push(...G.conditions(c.skill, c));
     add('Luck', Math.round((G.fx('luck') + (S().flags.luck || 0)) * 20)); if (S().flags.blessed > S().day) add('Candle at St Paul\'s', 2);
-    if (cap.uneasy) add('Uneasy', -cap.uneasy); if (cap.bad >= 2) add('Due some luck', 3);
+    if (cap.uneasy) add('Uneasy', -cap.uneasy); if (cap.bad >= D.pityAfter) add('Due some luck', D.pity);
     for (const m of c.mods || []) add(m.label, m.n);
     const why = c.past && c.past === cap.past ? PASTS[c.past].name : c.mate && c.mate === cap.mate ? MATES[c.mate].name : c.adv || (cap.rolls ? null : 'Beginner\'s luck');
     const mod = parts.reduce((n, p) => n + p.n, 0), one = clamp((21 - (dc - mod)) / 20, 0.05, 0.95);
-    return { skill: c.skill || null, skillName: sk?.name || 'Luck', icon: sk?.icon || 'coin', dc, word: dcWord(dc), mod, parts, adv: why, p: why ? 1 - (1 - one) ** 2 : one };
+    return { skill: c.skill || null, study: st ? c.study : null, studyName: st?.name || null, studyIcon: st ? FIELDS[c.study].icon : null, skillName: sk?.name || 'Luck', icon: sk?.icon || 'coin', dc, word: dcWord(dc), mod, parts, adv: why, p: why ? 1 - (1 - one) ** 2 : one };
   };
   /** Throws the die. rng near 0 is a high roll, as with G.roll. */
   G.throwDie = (c) => {
     const o = G.odds(c), cap = C(), d = () => 20 - Math.min(19, Math.floor(G.rng() * 20)), dice = o.adv ? [d(), d()] : [d()], die = Math.max(...dice), total = die + o.mod;
     const crit = die === 20 ? 'high' : die === 1 ? 'low' : null, ok = crit ? crit === 'high' : total >= o.dc;
-    return { ...o, dice, die, total, crit, ok, near: !ok && !crit && total >= o.dc - 2, gain: cap.fortune };
+    return { ...o, dice, die, total, crit, ok, near: !ok && !crit && total >= o.dc - D.near, gain: cap.fortune };
   };
-  const settleDie = (r) => { const c = C(); c.rolls++; c.bad = r.ok ? 0 : c.bad + 1; if (r.crit === 'low') { G.addFortune(1); r.owed = true; } };
+  const settleDie = (r) => { const c = C(); c.rolls++; c.bad = r.ok ? 0 : c.bad + 1; if (r.crit === 'low') { G.addFortune(1); r.owed = true; } if (r.ok && r.study) G.learn(r.study, TUNE.study.check); };
   /**
    * A whole check with its card. settle(r) runs once, when the die stands: it returns { text, good?, rewards?, choices? }
    * to print on the card, or { then } to run when the player goes on.
@@ -81,7 +85,7 @@ export function installDice(G) {
     };
     const roll = (again) => {
       const r = G.throwDie(check); r.again = again; G.sfx('dice');
-      if (r.ok || C().fortune < 1 || again >= 2) return finish(r);
+      if (r.ok || C().fortune < 1 || again >= D.rerolls) return finish(r);
       G.panel({ type: 'roll', icon, title, roll: r, open: true, good: false, choices: [
         { label: 'Spend Fortune and roll again', icon: 'coin', hint: `You have ${C().fortune}`, run() { C().fortune--; roll(again + 1); } },
         { label: r.near ? 'Let it stand: a near miss' : 'Let it stand', cancel: true, quiet: true, run() { r.settled = true; finish(r); } }] });
@@ -104,8 +108,8 @@ export function installDice(G) {
   };
 
   // ---- shipmates --------------------------------------------------------------------
-  const FULL = 5, LEAVE = -3;
-  G.mateBonus = () => { const c = C(); return c.mate ? ((c.mates[c.mate] || 0) >= FULL ? 3 : 2) : 0; };
+  const FULL = D.friendAt, LEAVE = D.leaveAt;
+  G.mateBonus = () => { const c = C(); return c.mate ? ((c.mates[c.mate] || 0) >= FULL ? D.friend : D.mate) : 0; };
   G.mateFeels = (n) => {
     const c = C(), id = c.mate, m = MATES[id]; if (!m) return; const was = c.mates[id] || 0, now = c.mates[id] = clamp(was + n, LEAVE, FULL);
     if (now === was) return; G.toast(`${m.name} ${n > 0 ? 'likes' : 'does not like'} that.`, n > 0 ? 'good' : 'bad');
@@ -116,10 +120,10 @@ export function installDice(G) {
   /** null when they would come, else the reason. */
   G.canMate = (id) => (Object.keys(S().discoveries).length < 2 ? 'Come back when you have found two sights' : (S().flags.said?.[id] || 0) < 1 ? 'You have only just met' : null);
   G.takeMate = (id) => { const c = C(); if (id && (!MATES[id] || G.canMate(id))) return false; c.mate = id || null; if (id) { c.mates[id] ??= 0; G.log(`${MATES[id].name} joined the ship.`); } return true; };
-  G.mateInfo = () => MATE_IDS.map((id) => ({ id, ...MATES[id], person: personById[id], skillName: SKILLS[MATES[id].skill].name, aboard: C().mate === id, met: C().mates[id] != null, feels: C().mates[id] || 0, bonus: (C().mates[id] || 0) >= FULL ? 3 : 2 }));
+  G.mateInfo = () => MATE_IDS.map((id) => ({ id, ...MATES[id], person: personById[id], skillName: SKILLS[MATES[id].skill].name, aboard: C().mate === id, met: C().mates[id] != null, feels: C().mates[id] || 0, bonus: (C().mates[id] || 0) >= FULL ? D.friend : D.mate }));
 
   // ---- the captain's past, and points ---------------------------------------------------
-  G.setPast = (id) => { const c = C(), p = PASTS[id]; if (!p || c.past) return false; c.past = id; for (const [k, n] of Object.entries(p.skills)) c.skills[k] = Math.min(MAX_RANK, (c.skills[k] || 0) + n); if (p.fortune) G.addFortune(p.fortune); return true; };
+  G.setPast = (id) => { const c = C(), p = PASTS[id]; if (!p || c.past) return false; c.past = id; for (const [k, n] of Object.entries(p.skills)) c.skills[k] = Math.min(MAX_RANK, (c.skills[k] || 0) + n); if (p.fortune) G.addFortune(p.fortune); G.pastNotes(id); return true; };
   G.spendPoint = (k) => { const c = C(); if (!SKILLS[k] || c.points < 1 || c.skills[k] >= MAX_RANK) return false; c.points--; c.skills[k]++; return true; };
   /** Called when a career level is gained. */
   G.levelPoint = () => { const gained = Object.values(S().player.lvl).reduce((a, b) => a + b, 0) - 3; if (gained % 2) return false; C().points++; return true; };
