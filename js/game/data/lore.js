@@ -19,7 +19,7 @@ export const SHORT = {
   landsend: 'Granite cliffs, a sea arch, and then nothing until the New World. The Greeks had heard of it. They did not visit twice.',
   scilly: 'A hundred and forty islands that used to be a good deal more joined up. Old field walls run down the beach and into the sea.',
   tintagel: 'A rich man built a castle here because King Arthur was said to have begun here. The view is real, at any rate.',
-  lundy: 'Puffins by the thousand, each with a nose like a painted boat. They look at you as if you had come about the rent.',
+  lundy: 'A granite table three miles long, with one landing place and a castle built out of rabbits. Pirates used to rent it by the year.',
   caernarfon: 'King Edward gave this castle striped walls like those of Constantinople, so that Wales would know exactly what he thought of himself.',
   peel: 'A red castle fills a small island beside the town. A black ghost dog walks the guardroom, and the guards let it.',
   giants: 'Forty thousand six-sided stones step down into the sea. A giant laid them, to fight another giant without getting his feet wet.',
@@ -31,7 +31,6 @@ export const SHORT = {
   bamburgh: 'The seat of northern kings, on a black crag. It was the first castle in England to be beaten by guns, and it is still cross.',
   lindisfarne: 'Monks painted a famous Gospel here. Then the Vikings came. Twice a day the tide covers the road, and somebody misjudges it.',
   bass: 'A plug of old volcano, as white as a wedding cake with gannets. You are asked not to think about what makes it white.',
-  whales: 'They come up beside you, breathe out like bellows, and look at the ship for a while. The cook has taken his hat off.',
 };
 /** from: [to, hook]. The hook ends the discovery card and opens the next sight as a search area. */
 export const LEADS = {
@@ -60,8 +59,7 @@ export const LEADS = {
   whitby: ['lindisfarne', 'An old prayer is cut into the wall, for "our brothers on the island where the road drowns".'],
   lindisfarne: ['farne', 'Cuthbert found this place too noisy, and rowed away to live with the seals. You can see the rocks from here, nearly.'],
   farne: ['bamburgh', 'All the seals are looking the same way, at a black crag on the shore with a king\'s house on it.'],
-  bamburgh: ['whales', 'From the walls the watchman saw smoke on the sea, far out to the east. No ship was burning. It was breathing.'],
-  whales: ['bass', 'The whales turn north, after the gannets. Every gannet in the world seems to be going to the same address.'],
+  bamburgh: ['bass', 'The watchman counts gannets from the wall. They all fly north, he says, as if every one of them had the same address.'],
   lizard: ['eddystone', 'The beacon keeper asks one thing of you: that somebody draw the red rocks off Plymouth before they drown another crew.'],
 };
 /** Named collections. Finishing one pays 150 crowns and fame, and gives a small perk for good. */
@@ -73,7 +71,7 @@ export const SETS = [
   { id: 'barnaby', name: 'Barnaby\'s Last Voyage', sights: ['durdle', 'chesil', 'halcyon'], perk: 'The crew uses 5% less food and water.', fx: { water: 0.05 } },
   { id: 'teeth', name: 'The Ship-Breakers', sights: ['needles', 'race', 'eddystone'], perk: 'Storms do 10% less harm.', fx: { storm: 0.1 } },
   { id: 'drowned', name: 'The Drowned Places', sights: ['goodwin', 'dunwich', 'mount', 'scilly'], perk: 'Luck smiles a little on every risk.', fx: { luck: 0.03 } },
-  { id: 'beasts', name: 'The Sea Beasts', sights: ['orford', 'lundy', 'whales', 'bass'], perk: 'London pays you 2% more.', fx: { sell: 0.02 } },
+  { id: 'beasts', name: 'The Sea Beasts', sights: ['orford', 'lundy', 'bass'], perk: 'London pays you 2% more.', fx: { sell: 0.02 } },
   { id: 'fireside', name: 'Fireside Tales', sights: ['lyme', 'tintagel', 'landsend', 'giants'], perk: 'The library pays 8% more.', fx: { reward: 0.08 } },
   { id: 'saints', name: 'The Saints\' Islands', sights: ['catherine', 'peel', 'lindisfarne', 'farne'], perk: 'Wages cost 10% less. The crew swears less, too.', fx: { wage: 0.1 } },
 ];

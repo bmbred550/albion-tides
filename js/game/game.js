@@ -17,6 +17,8 @@ import { installVoyage } from './voyage.js';
 import { installBattle } from './battle.js';
 import { installCity } from './city.js';
 import { installExplore } from './explore.js';
+import { installNature } from './nature.js';
+import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
 
 export const SAVE_KEY = 'albion-tides-save';
@@ -51,7 +53,7 @@ export function freshState({ name, avatar, shipName } = {}) {
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
     ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: 8, food: 9, water: 9, fatigue: 0, morale: 75, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
     pos: { x: p.x, z: p.z, heading: Math.PI / 2 },
-    discoveries: {}, reported: {}, known: {}, areas: {}, sets: {}, pending: [],
+    discoveries: {}, wild: {}, reported: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: 500, advance: 0 },
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
@@ -80,6 +82,9 @@ export function repairState(raw) {
   s.player.gold = Math.max(0, Math.round(s.player.gold));
   s.ship.crew = clamp(Math.round(s.ship.crew), 0, SHIPS[s.ship.classId].crewMax);
   s.mode = s.mode === 'sea' ? 'sea' : 'city';
+  if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
+  if (s.reported.whales) s.reported['wild:minke'] = s.reported.whales;
+  for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -179,6 +184,7 @@ export function createGame({ bus, rng, storage } = {}) {
   G.autosave = () => { if (G.playing) api.save(); };
   installEconomy(G);
   installExplore(G);
+  installNature(G);
   installQuests(G);
   installVoyage(G);
   installBattle(G);

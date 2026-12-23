@@ -26,7 +26,7 @@ await p.goto(url); await ready(); await alive('title');
 await tap(/New voyage/); await p.waitForTimeout(400); await tap(/^Begin$/); await mode('city'); await alive('letter');
 await tap(/Go to the harbour/); await alive('city');
 await p.evaluate(() => window.__game.game.talkTo('pettigrew')); await p.waitForTimeout(300);
-for (let i = 0; i < 12 && await p.evaluate(() => window.__game.mode) === 'city'; i++) {
+for (let i = 0; i < 12 && await p.evaluate(() => window.__game.mode === 'city' && !window.__game.switching); i++) {
   const t = await p.evaluate(() => { const l = [...document.querySelectorAll('button')].filter((x) => x.offsetParent && x.closest('.sheet,[role=dialog]')); const x = l.find((y) => /set sail/i.test(y.innerText)) || l.at(-1); x?.click(); return x?.innerText; });
   if (!t) await p.evaluate(() => window.__game.game.openBuilding('harbour'));
   await p.waitForTimeout(700);

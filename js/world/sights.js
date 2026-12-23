@@ -71,7 +71,7 @@ export function buildSight(s, spot, material) {
   out.object = new THREE.Mesh(k.geometry(), material); return out;
 }
 
-function whales(spot, material) {
+export function whales(spot, material) {
   const group = new THREE.Group(), k = new Kit(), c = '#2f3a42', N = 12, rad = [0.15, 0.9, 1.45, 1.75, 1.85, 1.8, 1.6, 1.3, 1, 0.7, 0.42, 0.25, 0.1];
   for (let i = 0; i < N; i++) for (let j = 0; j < 10; j++) { const a = j / 10 * 6.283, b = (j + 1) / 10 * 6.283, P = (q, t) => [Math.cos(t) * rad[q], Math.sin(t) * rad[q] * 0.85, 6.5 - q * 1.12]; const lo = Math.sin((a + b) / 2) < -0.35; k.quad(P(i, a), P(i, b), P(i + 1, b), P(i + 1, a), lo ? '#9aa3a6' : c, (j % 2) * 0.05); }
   for (const e of [-1, 1]) { const q = [[e * 0.1, 0.1, -6.3], [e * 2.4, 0.5, -8.2], [e * 0.2, 0.15, -7.6]]; k.tri(...q, c); k.tri(q[2], q[1], q[0], c); const f = [[e * 1.6, -0.4, 3], [e * 4, -1.4, 1.2], [e * 1.6, -0.5, 1.6]]; k.tri(...f, c); k.tri(f[2], f[1], f[0], c); } k.tri([0, 1.2, -2.2], [0, 2, -3.2], [0, 0.9, -3.6], c); k.tri([0, 0.9, -3.6], [0, 2, -3.2], [0, 1.2, -2.2], c);

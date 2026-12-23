@@ -5,13 +5,14 @@ old ship, an uncle who is probably not drowned, and a debt of 500 crowns.
 
 ## Pillars
 
-1. **Every sight is worth finding.** 32 real places with true coordinates and short, accurate lore.
+1. **Every sight is worth finding.** 31 real places with true coordinates and short, accurate lore.
 2. **Every purchase is a decision.** Food, water and goods share one hold; a deeper hold is slower.
 3. **Losing is a story, not an ending.** A beaten ship is towed home. The parish helps anyone who is broke.
 4. **Short voyages.** At sea one real second is 0.02 days. London to Dover takes about 80 seconds in the first
    ship, and the player is at sea within three minutes. Early voyages take 3-7 minutes, mid-game voyages 8-15,
    because the goals lie farther out and there is more to do on the way.
-   A pilot can take the ship home for a fee, supplies and the lost chance to trade.
+   Tapping London on the chart offers two ways home: the helmsman sails there for nothing (touch the stick to take the wheel), or a
+   pilot does it at once for a fee. The pilot takes less from a poor captain and brings food, so nobody is ever stuck at sea.
 
 ## The loop
 
@@ -29,7 +30,7 @@ Panels with consequences are kept in `state.pending` and come back after a reloa
 
 - Only Tilbury, Reculver and Dover are marked exactly. Rumours, bottles and commissions ring water of 155-245 units
   (by rank) with a clue; the sight is inside and off centre. The spyglass answers warmer, colder, and then points.
-- **Leads.** Most sights end with a hook that rings the next one; following them reaches all 32.
+- **Leads.** Most sights end with a hook that rings the next one; following them reaches all 31.
 - **Nine sets** of 3-4 sights: 150 crowns, 25 fame and a small lasting perk each. The Rutter shows outlines for the missing.
 - **21 diversions** with one choice each and at most about 60 crowns; a race may be for a stake or for honour.
   Five belong to the Thames, so that the way home is not empty. None comes in the last 230 units before London.
@@ -38,6 +39,27 @@ Panels with consequences are kept in `state.pending` and come back after a reloa
 - Full sail in a strong wind and storms wear the canvas. Running aground hurts the hull and never the crew.
 
 Data: `js/game/data/lore.js`, `diversions.js`, `seas.js`; rules in `js/game/explore.js`.
+
+## Clock, calendar and wildlife
+
+One clock (`state.day`, day 0 = 1 April 1588) drives the sea and the city: a day is 50 seconds at sea and 6 minutes on foot. The
+tavern sells lodgings by the week or until a chosen month, so that every season can be reached. Rules: `js/game/calendar.js`, `nature.js`.
+
+Ten living things are kept apart from the 31 sights, few on purpose. Each exists only in its real months and waters
+(`js/game/data/wildlife.js`); it moves a little every five days and is ringed only when followed. Pay is 45-130 crowns at the Library.
+
+| Creature | Where | Months | Source |
+|---|---|---|---|
+| Harbour porpoise | Thames Estuary | all year, best in spring and late summer | Marine Conservation Research |
+| Puffin | Lundy, Flamborough, Farnes | April-July | Landmark Trust (Lundy) |
+| Manx shearwater | Pembrokeshire, Lundy, by night | April-September | Landmark Trust (Lundy) |
+| Thrift | Cornwall, Devon cliffs | April-July | The Wildlife Trusts |
+| Basking shark | Cornwall, then Isle of Man | May-October | Shark Trust; the months at each place are a simplification |
+| Sea-fire (Noctiluca) | Channel, by night | June-September | general knowledge, months not confirmed |
+| Minke whale | Northumberland, then Whitby | June-October | Visit North Yorkshire (late summer and autumn, after herring); June-July is an estimate |
+| Brent goose | Essex shore | October-March | Port of London Authority (winter visitor); exact months general knowledge |
+| Grey seal pups | Farne Islands | October-December | National Trust (autumn); exact months general knowledge |
+| Common dolphin | Western Channel | November-March | general knowledge, months not confirmed |
 
 ## Story: The Albion Rutter (12 chapters)
 

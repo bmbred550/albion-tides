@@ -1,5 +1,6 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { LONDON, toWorld, toGeo } from '../core/geo.js';
+import { WILDLIFE } from './data/wildlife.js';
 import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
@@ -48,7 +49,7 @@ export function installVoyage(G) {
     const weather = String(info.weather?.name ?? info.weather ?? 'clear'), storm = /storm|gale/i.test(weather);
     info = { ...info, weather, storm, windSpeed: num(info.windSpeed) };
     if (Number.isFinite(info.x)) { s.pos.x = info.x; s.pos.z = info.z; s.pos.heading = num(info.heading, s.pos.heading); }
-    G.passDays(dt, info);
+    G.passDays(dt, info); G.turnMonth();
     if (storm) {
       const k = 1 - Math.min(0.7, G.fx('storm')), sail = num(info.sail, 0.5);
       sh.hull = Math.max(8, sh.hull - G.shipStats().maxHull * 0.045 * (0.4 + sail) * k * (1 + 0.6 * G.roughFor(regionAt(s.pos.x, s.pos.z))) * dt);
@@ -134,7 +135,8 @@ export function installVoyage(G) {
     return true;
   };
   G.reportPay = (x) => Math.round(RANK[x.rank].gold * (1 + G.fx('reward')));
-  G.unreported = () => SIGHTS.filter((x) => S().discoveries[x.id] && !S().reported[x.id]).map((x) => ({ ...x, pay: G.reportPay(x) }));
+  G.unreported = () => [...SIGHTS.filter((x) => S().discoveries[x.id] && !S().reported[x.id]).map((x) => ({ ...x, pay: G.reportPay(x) })),
+    ...WILDLIFE.filter((w) => S().wild[w.id] != null && !S().reported[`wild:${w.id}`]).map((w) => ({ ...w, id: `wild:${w.id}`, pay: G.wildPay(w) }))];
 
   // ---- landings ----------------------------------------------------------
   G.openLanding = (id) => {
@@ -332,15 +334,15 @@ export function installVoyage(G) {
   /** A pilot takes the ship home while you sleep: costs a fee, supplies and the chance to trade on the way. */
   G.pilotQuote = () => {
     const s = S(), dist = routeLength(s.pos.x, s.pos.z);
-    const days = Math.max(0.5, dist / (G.shipStats().speed * CRUISE) / 50), use = G.dailyUse(), fee = Math.round(10 + days * 6);
-    let why = null;
-    if (G.rt.battle) why = 'Not while there is an enemy near.';
-    else if (s.ship.food < use * days || s.ship.water < use * days) why = `You need ${Math.ceil(days)} days of food and water.`;
-    else if (s.player.gold < fee) why = 'You cannot pay the pilot.';
-    return { days, fee, ok: !why, why };
+    const days = Math.max(0.5, dist / (G.shipStats().speed * CRUISE) / 50), use = G.dailyUse(), short = Math.max(0, use * days - s.ship.food) + Math.max(0, use * days - s.ship.water);
+    // He brings stores if yours are short, and takes what you have if you cannot pay: nobody is ever stuck at sea.
+    const full = Math.round(10 + days * 6 + short * 3), fee = Math.min(full, s.player.gold);
+    const why = G.rt.battle ? 'Not while there is an enemy near.' : null;
+    return { days, fee, full, short: short > 0, ok: !why, why };
   };
   G.pilotHome = () => {
     const q = G.pilotQuote(); if (!q.ok) return q;
+    const sh = S().ship, need = G.dailyUse() * q.days + 0.5; sh.food = Math.max(sh.food, need); sh.water = Math.max(sh.water, need);
     G.addGold(-q.fee); G.passDays(q.days); G.emit('dock'); return q;
   };
 }

@@ -127,7 +127,7 @@ export const PEOPLE = [
       { t: 'When I am big I am going to have a ship and call it Pip\'s Ship so nobody gets confused.' },
       { t: 'You fought a pirate? A real one? Did he have all his bits?', if: (s) => (s.flags.wins || 0) > 0 },
     ],
-    favour: { ask: 'Have you seen a puffin? They have a nose like a painted boat. If you see one, tell me if it is true.', need: 'See the puffins of Lundy', done: 'I KNEW it. Everyone said that I made it up. Have my lucky button, it is my best thing.', sight: 'lundy', reward: { luck: 0.05, xp: ['adventure', 40] } } },
+    favour: { ask: 'Have you seen a puffin? They have a nose like a painted boat. If you see one, tell me if it is true.', need: 'See a puffin, April to July', done: 'I KNEW it. Everyone said that I made it up. Have my lucky button, it is my best thing.', wild: 'puffin', sight: 'lundy', reward: { luck: 0.05, xp: ['adventure', 40] } } },
   { id: 'ned', name: 'Old Cuttle', role: 'Retired sailor', building: null, rumour: true,
     look: L({ coat: 0x3d5566, trim: 0x3d5566, hose: 0x8a7a5a, hair: 0xe2ddd2, beard: 'full', hatStyle: 'hood', hat: 0x7a3a2a, skin: 0xc58a62 }),
     lines: [

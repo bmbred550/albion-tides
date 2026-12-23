@@ -190,3 +190,11 @@ radians relative to the camera's view direction (clockwise), `escape` 0..1 while
 `hudInfo()` at sea also has `gust`, `strain`, `race { you, rival, left }`, and `enemy.side/inArc/inRange`. Target kinds
 `diversion` and `finish`; ship targets may carry `known`, `flag`, `strength`, `label`. Input has a `'tap'` action.
 `game.strainSails` receives at most 0.0045 per second. The scene calls `game.dropDiversion?.()` when one expires.
+
+## Version 0.3 additions
+
+- `game.wildNow()` -> [{ id, key, name, model, x, z, seen, awake }], `spotWild(id)`, `wildNotes(month?)`, `wildSoon(month)`, `cityTick(seconds)`, `lodgePlans()`, `lodge(id)`. State: `state.wild[id] = day`. Followed as `wild:<id>`.
+- Bus: `course` { to: 'london' | undefined } gives the wheel to the helmsman or takes it back; `way` { id } lays the city trail to a house.
+- `hudInfo()`: sea adds `helm` { to, left, seconds } | null; city adds `way`.
+- `js/world/helm.js` finds the way home by water (Dijkstra from London over the shore-distance field). `js/world/wildlife.js` builds and moves the animals.
+- UI: `ui.openHere()` (round corner map: streets or local waters), `ui.openMap()` (whole England), `ui.openTown()`, `ui.openCalendar()`; `js/ui/almanac.js`.

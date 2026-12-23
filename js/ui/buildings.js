@@ -1,5 +1,5 @@
 /** The twelve buildings of London. Each returns a sheet spec. */
-import { h, svg, icon, fmt, money, hex } from './dom.js';
+import { h, svg, icon, fmt, money, hex, dateText } from './dom.js';
 import { portrait, drawPortrait } from './portrait.js';
 import { goodRow, trader, sightPlate } from './panels.js';
 import { hostOf } from '../game/data/people.js';
@@ -91,7 +91,9 @@ const B = {
       h('h3', null, 'At the bar'), h('ul.cards', null,
         h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a round'), h('small', null, 'Morale +18')), h('button.btn', { data: { k: 'round' }, onClick: () => done(game.buyRound(), 'Three cheers, more or less in time') }, money(Math.ceil(sh.crew * PRICE.round)))),
         h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a rumour'), h('small', null, 'Water to search on your chart, or a tip on trade')), h('button.btn', { data: { k: 'rum' }, onClick: () => { const r = game.buyRumour(); if (r.ok) st.said = r.text; done(r); } }, money(game.rumourPrice()))),
-        h('li.card', null, h('div.card-main', null, h('b', null, 'Stay the night'), h('small', null, 'A day passes. Prices and commissions change')), h('button.btn', { data: { k: 'rest' }, onClick: () => done(game.restNight(), 'Morning. Somebody has moved the floor') }, money(Math.ceil(sh.crew * PRICE.room + 4)))))], said: st.said };
+        h('li.card', null, h('div.card-main', null, h('b', null, 'Stay the night'), h('small', null, 'A day passes. Prices and commissions change')), h('button.btn', { data: { k: 'rest' }, onClick: () => done(game.restNight(), 'Morning. Somebody has moved the floor') }, money(Math.ceil(sh.crew * PRICE.room + 4)))),
+        h('li.card', null, h('div.card-main', null, h('b', null, 'Take lodgings'), h('small', null, 'Wait for another month, with bed and board for all')), h('button.btn', { 'aria-expanded': String(!!st.lodge), data: { k: 'lodge' }, onClick: () => { st.lodge = !st.lodge; refresh(); } }, st.lodge ? 'Not now' : 'How long?'))),
+      st.lodge ? h('ul.lodge', null, game.lodgePlans().map((p) => h('li', null, h('button.btn.wide', { disabled: !p.ok, data: { k: `lo-${p.id}` }, onClick: () => { const r = game.lodge(p.id); st.lodge = false; done(r, r.ok ? `It is ${dateText(s.day).date}. The crew are rested and rounder` : null); } }, h('span', null, p.label, p.brings?.length ? h('small', null, `Brings: ${p.brings.join(', ').toLowerCase()}`) : null), money(p.cost))))) : null], said: st.said };
   },
   adventurers: (ui, o) => guild(ui, o, 'adventurers', 'adventure'), merchants: (ui, o) => guild(ui, o, 'merchants', 'trade'), admiralty: (ui, o) => guild(ui, o, 'admiralty', 'battle'),
   bank(ui, { refresh, st }) {

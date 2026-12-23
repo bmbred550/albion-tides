@@ -1,5 +1,6 @@
 /** Tiny DOM builder. Text always goes through textContent, so names and lore cannot inject markup. */
 import { ICONS } from './icons.js';
+import { dateOf, clockText, seasonOf, MONTHS } from '../game/calendar.js';
 const NS = 'http://www.w3.org/2000/svg';
 export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.');
@@ -40,12 +41,8 @@ export const fmt = (n) => Math.round(n).toLocaleString('en-GB');
 export const hex = (n) => `#${(Number(n) >>> 0 & 0xffffff).toString(16).padStart(6, '0')}`;
 export const pct = (p) => `${Math.round(p * 100)}%`;
 /** Calendar: day 0 is 1 April 1588 (old style, near enough for a game). */
-const dates = new Map(); // formatting a date is slow, and the HUD asks eight times a second
 export function dateText(day) {
-  const n = Math.floor(day); let c = dates.get(n);
-  if (!c) { const d = new Date(Date.UTC(1588, 3, 1 + n)); c = { date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }), year: d.getUTCFullYear() }; if (dates.size > 200) dates.clear(); dates.set(n, c); }
-  const hours = Math.floor((day % 1) * 24);
-  return { ...c, time: `${hours % 12 || 12} ${hours < 12 ? 'am' : 'pm'}` };
+  const d = dateOf(day); return { date: `${d.d} ${MONTHS[d.month]}`, year: d.year, time: clockText(day), season: seasonOf(d.month) };
 }
 /**
  * A HUD button that works at once and with a second finger, while the first holds the joystick.

@@ -7,7 +7,8 @@ import { h, icon } from './dom.js';
 import { createHud } from './hud.js';
 import { createTitle } from './title.js';
 import { createAudio } from './audio.js';
-import { chartSheet } from './chart.js';
+import { chartSheet, townSheet } from './chart.js';
+import { calendarSheet } from './almanac.js';
 import { panelSheet } from './panels.js';
 import { buildingSheet } from './buildings.js';
 import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
@@ -164,7 +165,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   function banner(p) {
     let t = null;
     if (p.type === 'levelup') t = { icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, text: p.perk.text };
-    if (p.type === 'discovery' && p.quick && !p.set?.done) t = { icon: 'sight', kicker: 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
+    if (p.type === 'discovery' && p.quick && !p.set?.done) t = { icon: p.wild ? 'book' : 'sight', kicker: p.wild ? 'In your nature notes' : 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
     if (!t) return false;
     waiting.push({ ...t, kind: 'banner', big: true, sfx: 'fanfare' }); serve(); return true;
   }
@@ -172,7 +173,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   let spotTimer = 0;
   const endSpot = () => { clearTimeout(spotTimer); spotName.hidden = true; document.body.classList.remove('spotting'); };
   bus.on('spotting', ({ id, name, seconds = 2.5 } = {}) => {
-    const x = game.sights.find((s) => s.id === id); spotName.textContent = ''; spotName.append(h('span', null, name || x?.name || ''), h('i', { 'aria-hidden': 'true' })); spotName.style.setProperty('--t', `${seconds}s`);
+    const x = name ? null : game.sights.find((s) => s.id === id); spotName.textContent = ''; spotName.append(h('span', null, name || x?.name || ''), h('i', { 'aria-hidden': 'true' })); spotName.style.setProperty('--t', `${seconds}s`);
     spotName.hidden = false; document.body.classList.add('spotting'); clearTimeout(spotTimer); spotTimer = setTimeout(endSpot, seconds * 1000 + 700);
   });
   bus.on('game:start', ({ resume } = {}) => { resumed = !!resume; });
@@ -208,6 +209,10 @@ export function createUI({ bus, game, input, art, ctx }) {
     audio.update(dt, info, mode, stack.length > 0);
   };
   ui.openMap = () => ui.open(chartSheet(ui));
+  /** The corner map, opened: the streets in London, the waters round the ship at sea. */
+  ui.openTown = () => ui.open(townSheet(ui));
+  ui.openHere = () => (mode === 'city' && ui.info?.mapImage ? ui.openTown() : ui.open(chartSheet(ui, { local: mode === 'sea' })));
+  ui.openCalendar = () => ui.open(calendarSheet(ui));
   ui.openJournal = (tab) => ui.open(journalSheet(ui, tab));
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));

@@ -69,12 +69,12 @@ function discovery(ui, p) {
   const { game } = ui; let more = false, on = false; const go = () => ui.choose();
   return { kind: 'event', wrap: 'low', cls: 'discovery', closable: false, cancel: go, onOpen: () => ui.audio.play('fanfare'),
     build: ({ refresh }) => ({ side: h('div.plate', null, sightPlate(p.sight), h('p.plate-no', null, `${p.count} of ${p.total}`)), body: [
-      h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, more ? p.sight.lore : p.sight.short),
+      h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, more ? p.sight.lore : p.sight.short), p.wild ? h('p.note.when', null, icon('sun'), ` ${p.sight.when}`) : null,
       more ? null : h('button.linky', { data: { k: 'more' }, onClick: () => { more = true; ui.audio.play('page'); refresh(); } }, icon('book'), 'Read more'),
       rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} exp`], ['library', `${p.reward.report} crowns due`]]),
       p.lead ? h('div.lead', null, icon('spyglass'), h('p', null, p.lead.text, h('small', null, p.lead.fresh ? `${p.lead.name}: ringed on your chart` : `${p.lead.name}: already on your chart`)), h('button.btn.small', { 'aria-pressed': String(on), data: { k: 'lead' }, onClick: () => { on = !on; game.track(on ? `area:${p.lead.to}` : null); refresh(); } }, on ? 'Following' : 'Follow')) : null,
       p.set ? h('div.setline', { class: p.set.done ? 'done' : '' }, h('span', null, h('b', null, p.set.name), p.set.done ? ` is complete! ${p.set.done.gold} crowns, fame +${p.set.done.fame}. ${p.set.done.perk}` : `: ${p.set.got} of ${p.set.of}`), pips(p.set.got, p.set.of)) : null],
-      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, 'Draw it in the Rutter') }) };
+      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, p.wild ? 'Add it to your nature notes' : 'Draw it in the Rutter') }) };
 }
 export const pips = (n, of) => h('span.pips', { 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
@@ -190,6 +190,18 @@ export function sightPlate(sight, unknown) {
     fossil: [s('M55 78a30 30 0 1 1 28-32c0 14-10 22-20 22-9 0-16-7-16-15 0-7 5-12 11-12s9 4 9 8-3 6-6 6', { fill: F }), s('M55 78l1-10M36 71l6-8M27 56l10-3M28 38l9 5M40 25l5 9M58 20l-1 11M74 29l-7 8M82 44l-10 2', { 'stroke-width': 1 })],
     whirlpool: [s('M6 60c14-14 84-14 98 0-6 18-92 18-98 0z', { fill: F }), s('M18 60c12-9 62-9 74 0-8 11-58 11-66 1 8-6 46-6 54 0-8 6-36 6-40 0 6-3 20-3 26 0', { 'stroke-width': 1.2 }), s('M14 40q6-6 10 0 4-6 10 0M66 34q6-6 10 0 4-6 10 0', { 'stroke-width': 1.200 })],
   };
+  const D = '#27333a', thin = { 'stroke-width': 1 };
+  Object.assign(art, {
+    puffin: art.puffins,
+    porpoise: [s('M14 74c8-26 34-38 56-26 10 5 16 14 20 26z', { fill: D }), s('M44 43c4-9 9-12 16-13-2 6-1 11 3 16z', { fill: D }), s('M14 74c10-6 22-7 34 0', { fill: F }), s('M24 60v1', { stroke: F, 'stroke-width': 3 }), s('M22 40c-2-8-6-10-10-10M24 38c1-8 5-12 10-13', thin)],
+    dolphin: [s('M8 58c4-3 8-5 13-6 10-16 30-22 50-14 12 5 20 14 24 26l8 8-11-1-8 7-1-11c-12-10-26-13-42-9-10 3-22 4-33 0z', { fill: D }), s('M21 54c14-6 26-5 34 2-8 4-22 6-34-2z', { fill: '#d8b867' }), s('M48 32c2-9 8-14 16-15-2 7-1 13 3 19z', { fill: D }), s('M26 50v1', { stroke: F, 'stroke-width': 2.4 })],
+    shark: [s('M6 62c6-14 24-20 48-19 20 1 32 7 42 17l10-14-2 20 3 12-13-9c-14 8-32 10-52 8-18-2-32-6-36-15z', { fill: S }), s('M50 43c2-12 8-18 16-20-2 8 0 14 4 21z', { fill: S }), s('M6 62c10-5 18-4 22 3-6 5-16 6-22-3z', { fill: D }), s('M34 55c-2 5-2 9 0 14M39 54c-2 6-2 10 0 16M44 54c-2 6-2 11 0 17', thin), s('M26 53v1', { 'stroke-width': 2.4 })],
+    shearwater: [s('M4 34c20-4 34 0 48 12 4-2 8-2 12 0 12-16 24-22 42-24-14 8-24 18-32 32-4 6-12 9-20 6-8 0-12-4-14-10C32 40 20 35 4 34z', { fill: D }), s('M44 52c6-3 14-3 22 0-4 6-14 8-22 0z', { fill: F }), s('M43 53l-8 1 7 3', {}), s('M10 74q8-5 16 0t16 0 16 0 16 0 16 0', thin)],
+    brent: [s('M22 66c4-12 20-18 38-15 12 2 22 6 32 4-2 14-16 23-36 23-18 0-30-4-34-12z', { fill: '#6d665d' }), s('M22 66c6-4 6-14 2-24-3-9 1-17 9-18 7 0 11 6 9 13-2 10-1 16 6 20-8 6-18 10-26 9z', { fill: D }), s('M26 26l-9 4 9 3', { fill: D }), s('M25 45c5 3 9 3 14 1', { stroke: F, 'stroke-width': 3 }), s('M80 58c6 1 10 0 14-2-3 7-8 11-14 13z', { fill: F }), s('M48 62c10 4 20 4 30 0', thin)],
+    pups: [s('M10 78c2-14 14-24 30-24 4-10 14-14 23-10 8 4 10 13 6 20 14 0 26 5 32 14z', { fill: '#fffaf0' }), s('M50 56v1M62 56v1', { 'stroke-width': 3.4 }), s('M54 63h5l-2.500 3zM56 66v3M44 62l-9-2M44 66l-9 2M68 62l9-3M68 66l9 1', thin), s('M22 72c6-4 12-4 18 0M78 72c5-2 9-1 13 2', thin)],
+    thrift: [s('M6 80c14-12 30-16 50-15s36 5 48 15z', { fill: '#7d8f56' }), ...[[24, 44, 9], [40, 32, 10], [56, 42, 9], [72, 30, 10], [88, 46, 9]].flatMap(([x, y, q]) => [s(`M${x} ${y + q}C${x + 2} ${y + 24} 54 60 ${x > 56 ? x - 8 : x + 8} 70`, thin), s(`M${x - q} ${y}a${q} ${q * 0.8} 0 1 1 ${q * 2} 0q-${q} 8-${q * 2} 0z`, { fill: '#e58bb0' })])],
+    seafire: [s('M4 10h102v76H4z', { fill: '#12303f', stroke: 'none' }), s('M8 60q12-9 24 0t24 0 24 0 24 0M10 72q12-8 24 0t24 0 24 0 22 0', { stroke: '#6fdcff', 'stroke-width': 2.6 }), s('M22 48v1M36 52v1M50 46v1M64 53v1M80 47v1M93 53v1M30 66v1M58 66v1M86 66v1', { stroke: '#c9f6ff', 'stroke-width': 3.4 }), s('M20 20v1M44 16v1M70 24v1M92 18v1M56 30v1', { stroke: '#fff', 'stroke-width': 1.8 })],
+  });
   const g = svg('svg', { viewBox: '0 0 110 96', class: `plate-svg${unknown ? ' unknown' : ''}`, 'aria-hidden': 'true' });
   if (unknown === 'outline') { g.append(...(art[sight.model] || art.island)); for (const q of g.querySelectorAll('path')) { q.setAttribute('fill', '#8d8264'); q.setAttribute('stroke', '#8d8264'); } g.classList.replace('unknown', 'outline'); return g; }
   if (unknown) { const t = svg('text', { x: 55, y: 66, 'text-anchor': 'middle', 'font-size': 44, fill: '#27333a', opacity: 0.4 }); t.textContent = '?'; g.append(t); return g; }

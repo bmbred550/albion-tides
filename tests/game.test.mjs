@@ -15,6 +15,10 @@ import { SURVEYS } from '../js/game/data/commissions.js';
 import { LEADS, SETS, SHORT } from '../js/game/data/lore.js';
 import { DIVERSIONS } from '../js/game/data/diversions.js';
 import { PIRATE_NAMES } from '../js/game/data/seas.js';
+import { WILDLIFE, monthsOf } from '../js/game/data/wildlife.js';
+import { dayOf, dateOf, seasonOf, monthOf } from '../js/game/calendar.js';
+import { createHelm } from '../js/world/helm.js';
+import { LONDON } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 const coast = () => loadCoast(JSON.parse(readFileSync(new URL('../data/coast.json', import.meta.url))));
 
@@ -297,4 +301,46 @@ test('words: the opening is short, and errands reach real people', () => {
   for (const id of ['letter', 'guild']) { const w = n(STORY.find((x) => x.id === id).scene.pages.join(' ')); assert.ok(w <= 48, `${id} ${w}`); }
   const ids = new Set(PEOPLE.map((p) => p.id)); let errands = 0; for (const p of PEOPLE) if (p.favour?.to) { errands++; assert.ok(ids.has(p.favour.to) && p.favour.to !== p.id); const t = rig(1), s = t.game.state; t.game.talkTo(p.id); t.panels.length = 0; if (s.flags.favours?.[p.id] !== 'asked') continue; t.game.talkTo(p.favour.to); const c = t.panels.shift().choices.find((x) => x.label === p.favour.give); assert.ok(c, p.id); c.run(); assert.equal(s.flags.favours[p.id], 'done'); t.drain(); }
   assert.ok(errands >= 6);
+});
+
+test('the helmsman finds a way home by water from every place on the chart', async () => {
+  await coast(); const helm = createHelm([]), L = toWorld(LONDON.lon, LONDON.lat), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  for (const o of [...SIGHTS, ...LANDINGS, ...FISHING, ...WILDLIFE.flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })))]) {
+    let { x, z } = toWorld(o.lon, o.lat); assert.ok(helm.left(x, z) < 20000, `${o.id} has no way home`);
+    const first = helm.aim(x, z); if (shoreDist(x, z) < 5) ({ x, z } = first); let head = Math.atan2(first.x - x, -(first.z - z)), n = 0, aground = 0; const dt = 0.2;
+    while (Math.hypot(L.x - x, L.z - z) > LONDON.dockRadius - 3 && n++ < 4500) { const a = helm.aim(x, z), e = wrap(Math.atan2(a.x - x, -(a.z - z)) - head); head += Math.max(-1, Math.min(1, e * 2.4)) * 0.5 * dt; const v = 22 * (1 - 0.6 * Math.min(1, Math.abs(e))); x += Math.sin(head) * v * dt; z -= Math.cos(head) * v * dt; if (shoreDist(x, z) < 0 && n > 60) aground++; }
+    assert.ok(n < 4500, `${o.id} never arrives`); assert.ok(aground < 5, `${o.id} runs aground`);
+  }
+});
+
+test('a pilot never leaves a poor or hungry captain at sea', () => {
+  const t = rig(3), { game } = t, s = game.state; s.mode = 'sea'; Object.assign(s.pos, toWorld(-5.7, 50)); s.player.gold = 3; s.ship.food = s.ship.water = 0;
+  const q = game.pilotQuote(), crew = s.ship.crew; assert.ok(q.ok && q.fee === 3 && q.full > 3 && q.short); assert.ok(game.pilotHome().ok); assert.equal(s.player.gold, 0); assert.equal(s.ship.crew, crew);
+});
+
+test('calendar: months, seasons and one clock', () => {
+  assert.deepEqual([dateOf(0).d, dateOf(0).month, dateOf(0).year], [1, 3, 1588]); assert.equal(dayOf(1588, 4), 30); assert.equal(dateOf(dayOf(1589, 1, 28)).d, 28);
+  assert.deepEqual([0, 3, 6, 9, 11].map(seasonOf), ['Winter', 'Spring', 'Summer', 'Autumn', 'Winter']);
+  const { game } = rig(2), d = game.state.day; for (let i = 0; i < 360; i++) game.cityTick(1); assert.ok(Math.abs(game.state.day - d - 1) < 1e-6);
+});
+
+test('wildlife keeps its seasons, lives in water a ship can reach, and there is always something about', async () => {
+  await coast(); assert.ok(WILDLIFE.length <= 12, 'a small set');
+  for (const w of WILDLIFE) { const n = w.short.split(' ').length; assert.ok(n >= 15 && n <= 32, `${w.id} ${n} words`); assert.ok(w.peak.every((m) => monthsOf(w).includes(m)), w.id); }
+  const t = rig(4), { game } = t, s = game.state;
+  for (let i = 0; i < 366; i++) { s.day = i + 0.9; const now = game.wildNow(); assert.ok(new Set(now.map((o) => o.id)).size >= 3, `day ${i}`); for (const o of now) { assert.ok(monthsOf(WILDLIFE.find((w) => w.id === o.id)).includes(monthOf(s.day))); let wet = false; for (let a = 0; a < 16 && !wet; a++) wet = shoreDist(o.x + Math.cos(a / 2.55) * 45, o.z + Math.sin(a / 2.55) * 45) > 8; assert.ok(wet || shoreDist(o.x, o.z) > 8, `${o.id} on day ${i}`); } }
+  const at = (m) => { s.day = dayOf(1588, m, 10) + 0.5; return game.wildNow().map((o) => o.id); };
+  assert.ok(at(7).includes('minke') && !at(11).includes('minke')); assert.ok(at(11).includes('brent') && !at(6).includes('brent')); assert.ok(at(5).includes('puffin') && !at(8).includes('puffin'));
+});
+
+test('nature notes: seen once, paid at the library, followed, and waited for in lodgings', () => {
+  const t = rig(6), { game } = t, s = game.state; assert.ok(game.spotWild('porpoise')); assert.ok(!game.spotWild('porpoise')); const p = t.panels.find((q) => q.type === 'discovery'); assert.ok(p.wild && p.reward.report > 0); t.drain();
+  assert.equal(game.unreported().length, 1); const g = s.player.gold; assert.ok(game.submitReports().ok); assert.ok(s.player.gold > g); assert.equal(game.unreported().length, 0);
+  game.track('wild:puffin'); assert.ok(game.objective().target.radius > 0); game.track('wild:brent'); assert.match(game.objective().text, /October/); assert.equal(game.objective().building, 'tavern');
+  s.player.gold = 5000; const plan = game.lodgePlans().find((x) => x.month === 9); assert.ok(plan); assert.ok(game.lodge(plan.id).ok); assert.equal(monthOf(s.day), 9); assert.ok(game.objective().target); s.player.gold = 0; assert.ok(!game.lodge('week').ok);
+});
+
+test('an old save keeps its whales', () => {
+  const t = rig(8), st = memStore(), old = JSON.parse(JSON.stringify(t.game.state)); delete old.wild; old.discoveries = { whales: 12, dover: 3 }; old.reported = { whales: 14 }; st.setItem(SAVE_KEY, JSON.stringify(old));
+  const g = createGame({ bus: createBus(), storage: st }); assert.ok(g.load()); assert.equal(g.state.wild.minke, 12); assert.ok(!('whales' in g.state.discoveries)); assert.equal(g.unreported().filter((x) => x.id === 'wild:minke').length, 0);
 });

@@ -195,6 +195,7 @@ export function installExplore(G) {
   /** Resolves the followed goal when it is not a commission. */
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
+    if (kind === 'wild') return G.wildGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : 'harbour' };
     if (kind === 'trade' && REGIONS[a] && GOODS[b]) {
       const n = G.have(b);

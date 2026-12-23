@@ -40,7 +40,7 @@ export function installCity(G) {
       if (!state) { text = f.ask; s.flags.favours[id] = 'asked'; }
       else if (f.to) text = f.wait;
       else {
-        const can = f.sight ? !!s.discoveries[f.sight] : f.gold ? s.player.gold >= f.gold : Object.entries(f.good).every(([g, q]) => G.have(g) >= q);
+        const can = f.wild ? s.wild[f.wild] != null || !!s.discoveries[f.sight] : f.sight ? !!s.discoveries[f.sight] : f.gold ? s.player.gold >= f.gold : Object.entries(f.good).every(([g, q]) => G.have(g) >= q);
         choices.push({ label: f.sight ? 'It is true' : f.gold ? `Give ${f.gold} crowns` : 'Hand over the herring', hint: can ? null : f.need, disabled: !can, run() {
           if (f.gold) G.addGold(-f.gold); if (f.good) for (const [g, q] of Object.entries(f.good)) G.takeCargo(g, q);
           s.flags.favours[id] = 'done'; const r = G.giveReward(f.reward); G.log(`Did a favour for ${p.name}.`);

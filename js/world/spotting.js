@@ -10,7 +10,7 @@ import { clamp, lerp } from './noise.js';
 import { U } from './shade.js';
 
 // half width, height, height of the foot. Anything else is measured from its geometry.
-const SIZE = { whale: [15, 7, 0], whirlpool: [19, 3, 0], sandbank: [19, 7, 0], giant: [7, 5, 0], cliffs: [24, 0, 0], arch: [13, 13, 0], castle: [15, 0, 0] };
+const SIZE = { whale: [15, 7, 0], porpoise: [8, 4, 0], dolphin: [11, 6, 0], shark: [10, 4, 0], puffin: [7, 5, 0], shearwater: [13, 6, 0], brent: [10, 6, 0], pups: [8, 5, 0], seafire: [26, 4, 0], thrift: [15, 6, 0], whirlpool: [19, 3, 0], sandbank: [19, 7, 0], giant: [7, 5, 0], cliffs: [24, 0, 0], arch: [13, 13, 0], castle: [15, 0, 0] };
 const box = new THREE.Box3(), g = { x: 0, z: 0 }, P = new THREE.Vector3();
 const shut = (ax, ay, az, bx, by, bz) => { // is there land between a and b?
   for (let i = 1; i < 16; i++) { const t = i / 17, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (shoreDist(x, z) < 4 && groundHeight(x, z) > ay + (by - ay) * t - 0.8) return true; } return false;
@@ -21,7 +21,7 @@ export function createSpotting() {
     pose: c,
     compose(s, pl, aspect) {
       const preset = SIZE[s.spot.model]; let w = 9, h = 10, foot = 0, cx = s.x, cz = s.z;
-      const geo = s.built?.object?.geometry; if (geo && s.spot.model !== 'whirlpool') { geo.boundingBox || geo.computeBoundingBox(); box.copy(geo.boundingBox); w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2; foot = Math.max(0, shoreDist(s.x, s.z) < 0 ? groundHeight(s.x, s.z) : 0); h = box.max.y - foot; cx = (box.min.x + box.max.x) / 2; cz = (box.min.z + box.max.z) / 2; }
+      const geo = s.built?.object?.geometry; if (s.y) foot = s.y; if (geo && !s.wild && s.spot.model !== 'whirlpool') { geo.boundingBox || geo.computeBoundingBox(); box.copy(geo.boundingBox); w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2; foot = Math.max(0, shoreDist(s.x, s.z) < 0 ? groundHeight(s.x, s.z) : 0); h = box.max.y - foot; cx = (box.min.x + box.max.x) / 2; cz = (box.min.z + box.max.z) / 2; }
       if (preset) { w = preset[0]; if (preset[1]) h = preset[1]; }
       if (s.spot.model === 'cliffs') { h = Math.max(10, h); foot = 0; h = Math.max(h, groundHeight(s.x, s.z) + 6); }
       const portrait = aspect < 0.8, flat0 = h < 8; c.fov = portrait ? 62 : 46; const tv = Math.tan(c.fov * Math.PI / 360), th = tv * aspect;

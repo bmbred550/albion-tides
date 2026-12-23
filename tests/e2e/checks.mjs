@@ -35,6 +35,27 @@ const ok = (v, why) => { if (!v) throw new Error(why); };
 async function check(name, fn) { if (A.only && !name.includes(A.only)) return; let p; try { await fn(async (o) => (p = await open(o))); if (p?.errors.length) throw new Error(`console: ${p.errors[0]}`); console.log(`PASS ${name}`); out.push(1); } catch (e) { console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); await p?.shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); out.push(0); } await p?.ctx.close(); }
 const press = async (p, sel) => { await p.wait(400); await p.page.click(sel); await p.wait(60); };
 
+await check('London on the chart takes the ship home', async (go) => {
+  const p = await go({ state: atSea(1.2, 51.5) }); await p.st(() => window.__game.ui.openMap()); await p.wait(500);
+  const at = await p.st(() => { const c = document.querySelector('.chart canvas'), r = c.getBoundingClientRect(), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; for (let y = 4; y < c.height; y++) for (let x = 4; x < c.width; x++) { const i = (y * c.width + x) * 4; if (d[i] === 181 && d[i + 1] === 53 && d[i + 2] === 28 && d[i + 5 * 4] === 181 && d[i + (c.width * 3) * 4] === 181) return [r.x + (x + 3) / c.width * r.width, r.y + (y + 3) / c.height * r.height]; } return null; });
+  ok(at, 'London is not on the chart'); await p.page.touchscreen.tap(...at); await p.wait(200); ok(/helmsman/.test((await p.sheet()).text), 'tapping London does nothing'); await p.shot('london-tapped');
+  await press(p, '[data-k="home"]'); await p.step(1); ok(await p.st(() => !!window.__game.scenes.sea.hudInfo().helm), 'nobody at the wheel');
+  for (let i = 0; i < 30 && await p.st(() => window.__game.mode === 'sea' && !window.__game.switching); i++) { await p.step(5, false); await p.st(() => { const G = window.__game; if (G.mode === 'sea' && !G.switching) { G.ui.closeAll(); G.scenes.sea.debug.fleet.clear(); if (!G.scenes.sea.hudInfo().helm) G.ctx.bus.emit('course', { to: 'london' }); } }); }
+  await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 });
+});
+await check('the stick takes the wheel back', async (go) => { const p = await go({ state: atSea(1.45, 51.05) }); await p.st(() => window.__game.ctx.bus.emit('course', { to: 'london' })); await p.step(1); await p.st(() => window.__game.ctx.input.setStick(1, 0)); await p.step(0.3); ok(!(await p.st(() => window.__game.scenes.sea.hudInfo().helm)), 'still steering'); });
+await check('the corner map changes with the place, and shows the way', async (go) => {
+  let p = await go({ state: atSea(1.45, 51.05) }); await p.page.tap('.rosebox'); await p.wait(300); ok((await p.sheet())?.title === 'These Waters', 'no sea map'); await p.ctx.close();
+  p = await go({ state: save((t, s) => { s.story.step = 4; }) }); await p.page.tap('.rosebox'); await p.wait(400); ok((await p.sheet())?.title === 'London', 'no city map'); await p.st(() => { window.__game.ui.closeAll(); window.__game.ctx.bus.emit('way', { id: 'library' }); }); await p.step(1); ok(await p.st(() => { const c = window.__game.scenes.city.debug; return c.goal?.x === c.doors.library.x; }), 'no way shown');
+});
+await check('clock, calendar and nature notes open', async (go) => {
+  const p = await go({ state: save((t, s) => { s.story.step = 4; }) }); await p.page.tap('.clock'); await p.wait(300); ok(/April 1588/.test((await p.sheet())?.text), 'no calendar'); await press(p, '[data-k="next"]'); ok(/Basking Shark/.test((await p.sheet()).text), 'May has no shark'); await press(p, '[data-k="notes"]'); ok(/of 10 seen/.test((await p.sheet())?.text), 'no nature notes');
+  await p.st(() => window.__game.ui.closeAll()); const d = await p.st(() => window.__game.game.state.day); await p.step(6); ok(await p.st(() => window.__game.game.state.day) > d + 0.01, 'the city clock stands still');
+});
+await check('a creature in season is found with the spyglass, and not out of season', async (go) => {
+  const p = await go({ state: atSea(1.3, 51.6) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
+  ok(!(await near(20.4)), 'a whale in April'); ok(await near(140.4), 'no whale in August'); await p.step(0.5); await p.st(() => window.__game.ctx.input.press('spyglass')); await p.step(3.5); ok(/Minke Whale/.test((await p.sheet())?.text), 'not found'); await p.shot('minke');
+});
 await check('towed home, reload: can be hit again', async (go) => {
   const p = await go({ state: atSea(1.45, 51.6) }); await p.st(() => window.__game.game.playerHit({ damage: 1e4 })); await p.step(0.2, false); ok(/Towed home/.test((await p.sheet())?.title), 'no towed panel'); await p.st(() => window.__game.game.save());
   await p.reload(); const s = await p.sheet(); ok(/Home/.test(s?.title), `after reload: ${s?.title}`); ok(await p.st(() => window.__game.mode === 'city' && !window.__game.game.state.flags.towed), 'still towed');
