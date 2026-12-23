@@ -21,7 +21,8 @@ async function start() {
   const bus = createBus();
   const input = createInput(canvas);
   const art = await loadArt();
-  const game = createGame({ bus });
+  const review = params.has('review') ? await import('./ui/review.js') : null; // plays on a game of its own, in memory
+  const game = createGame({ bus, storage: review?.forgetful() });
   const quality = detectQuality(game.state?.settings?.quality);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level === 'high', powerPreference: 'high-performance' });
@@ -122,6 +123,7 @@ async function start() {
   if (manual) step(0.016); else requestAnimationFrame(frame);
 
   window.__game = { ctx, game, ui, scenes, step, get mode() { return mode; }, get switching() { return switching; } };
+  review?.startReview(ctx, params.get('review'), +params.get('way'));
 }
 
 function fail(e) {

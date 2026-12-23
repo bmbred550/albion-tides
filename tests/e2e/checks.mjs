@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { rig } from '../helpers.mjs';
 import { toWorld } from '../../js/core/geo.js';
+import { STOPS } from '../../js/ui/review.js';
 import { TALES } from '../../js/game/data/tales.js';
 const A = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v = '1']) => [k, v]));
 const require = createRequire(import.meta.url); let pw; for (const p of [process.env.PLAYWRIGHT, '/opt/node-tools/node_modules/playwright', 'playwright']) { try { if (p) { pw = require(p); break; } } catch { /* next */ } }
@@ -18,13 +19,13 @@ const SAVE = 'albion-tides-save', out = [];
 /** A saved game made with the real rules, changed by fn. */
 const save = (fn, mode = 'city') => { const t = rig(5), s = t.game.state; s.captain.past = 'fisher'; t.game.openBuilding('harbour'); t.drain(); fn?.(t, s); t.drain(); t.panels.length = 0; s.pending = s.keep || []; delete s.keep; s.mode = mode; s.flags.hints = Object.fromEntries(['walk', 'goal', 'enter', 'town', 'upgrades', 'steer', 'windy', 'ring', 'halfsail', 'spyglass', 'hail', 'pirate', 'homeward'].map((k) => [k, 1])); return s; };
 const atSea = (lon, lat, fn) => save((t, s) => { s.story.step = 3; s.discoveries = { dover: 1, tilbury: 1 }; s.reported = { dover: true, tilbury: true }; Object.assign(s.pos, toWorld(lon, lat)); s.ship.food = s.ship.water = 9; s.player.gold = 200; fn?.(s, t); }, 'sea');
-async function open({ w = 390, h = 844, touch = true, state, raw, q = 'low', init, start = true } = {}) {
+async function open({ w = 390, h = 844, touch = true, state, raw, q = 'low', init, start = true, query = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errors.push(m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort()); if (init) await page.addInitScript(init);
   if (state || raw) await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, v); } }, [SAVE, raw || JSON.stringify(state)]);
   const p = { page, ctx, errors, cdp: await ctx.newCDPSession(page),
-    async load() { await page.goto(`${URL0}?manual&q=${q}`); await page.waitForFunction(() => window.__game, null, { timeout: 90000 }); await page.evaluate(() => { window.__pirate = (x, z) => Object.assign(window.__game.game.spawnNpc(Math.random, { x, z }), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null }); }); if (start && (state || raw)) { await page.click('.t-item.main'); await p.settle(); await p.step(0.5); } },
+    async load() { await page.goto(`${URL0}?manual&q=${q}${query}`); await page.waitForFunction(() => window.__game, null, { timeout: 90000 }); await page.evaluate(() => { window.__pirate = (x, z) => Object.assign(window.__game.game.spawnNpc(Math.random, { x, z }), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null }); }); if (start && (state || raw)) { await page.click('.t-item.main'); await p.settle(); await p.step(0.5); } },
     settle: () => page.waitForFunction(() => window.__game.mode !== 'title' && !window.__game.switching, null, { timeout: 60000 }),
     step: (sec, stop = true) => page.evaluate(([n, s]) => { const G = window.__game, R = G.ctx.renderer, r = R.render; R.render = () => {}; for (let i = 0; i < n; i++) { if (s && G.ui.paused) break; G.step(1 / 30); } R.render = r; G.step(1 / 30); }, [Math.round(sec * 30), stop]),
     sheet: () => page.evaluate(() => { const e = [...document.querySelectorAll('.sheet')].pop(); return e ? { title: e.querySelector('h2')?.textContent || '', text: e.innerText, cls: e.className, n: document.querySelectorAll('.sheet').length } : null; }),
@@ -190,6 +191,18 @@ await check('a picture from the art folder heads an event', async (go) => {
   const p = await go({ state: atSea(1.3, 50.85), init: () => { const f = window.fetch; window.fetch = (u, o) => (/manifest\.json/.test(u) ? Promise.resolve(new Response('{"tale-cave":"test.png"}')) : f(u, o)); } }); await p.page.route('**/art/test.png', (r) => r.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }));
   await p.st(() => window.__game.game.openScene('cave')); await p.wait(450); ok(await p.st(() => /test\.png/.test(document.querySelector('.vig img')?.src || '')), 'the picture is not used'); await p.st(() => { window.__game.ui.closeAll(); window.__game.ctx.bus.emit('panel', { type: 'event', icon: 'fish', title: 'A', text: 't', theme: 'sea', pic: 'event-none', choices: [{ label: 'Go on', cancel: true }] }); }); await p.wait(400); ok(await p.st(() => !!document.querySelector('.vig svg')), 'no built-in picture');
 });
+for (const stop of STOPS) await check(`review mode opens "${stop.id}" and leaves the saved voyage alone`, async (go) => {
+  const mine = '{"mine":1}', p = await go({ raw: mine, query: `&review=${stop.id}`, start: false }), card = () => p.page.waitForSelector('.sheet.review .stops button', { timeout: 60000 });
+  for (let i = 0; i < stop.ways.length; i++) {
+    await card(); await p.wait(450); await p.page.click(`[data-k="rw-${i}"]`); await p.wait(500); await p.settle(); const site = await p.st(() => window.__game.mode === 'site'), s = await p.sheet(), t = stop.ways[i].label;
+    ok(site ? stop.ways[i].free : s && !/review/.test(s.cls), `${t}: nothing opened`);
+    if (site) { await p.page.tap('.review-tab'); await p.wait(500); await p.page.click('[data-k="rw-0"]'); await p.page.waitForURL(/&way=1$/); await p.page.waitForSelector('.sheet .choices, .sheet-foot .btn', { timeout: 60000 }); await p.page.goto(p.page.url().replace('&way=1', '')); continue; }
+    if (stop.id === 'links') { await p.st(() => window.__game.ui.closeAll()); await p.page.waitForFunction(() => /out of the ordinary/i.test(document.querySelector('.sheet')?.innerText), null, { timeout: 9000 }); await p.wait(200); }
+    await p.st(() => window.__game.ui.closeAll());
+  }
+  await card(); ok(await p.st(() => localStorage.getItem('albion-tides-save')) === mine, 'the saved voyage was changed');
+});
+
 for (const [w, h] of [[390, 844], [844, 390]]) await check(`under Binham Priory: every riddle, by touch, at ${w}x${h}`, async (go) => {
   const p = await go({ w, h, state: atSea(1.0, 52.98, (s) => { s.discoveries.reculver = 2; s.ident = { dover: 2, tilbury: 2, reculver: 2 }; s.quests.active = [{ id: 'q9', type: 'seek', seek: 'seaclock', title: 'The Abbot\'s Sea-Clock', giver: 'Dr Bewick', text: 'x', step: TALES.seaclock.steps.findIndex((x) => x.kind === 'site'), pages: ['table'], hints: 1, think: 0, bad: 0, reward: { gold: 320, fame: 40, xp: ['adventure', 180] } }]; }) });
   const into = async () => { await p.st(() => window.__game.game.G.enterSite('q9')); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 }); await p.step(0.2, false); }; await into(); ok(await p.st(() => window.__game.game.state.mode) === 'sea', 'a save would not come back to the ship');

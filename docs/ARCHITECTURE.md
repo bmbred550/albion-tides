@@ -226,6 +226,7 @@ game.searchHidden({ key, id, wild })  game.canSearch(key)
 - `js/world/creature.js` puts models from the art slots `wild-<id>` in place of built-in animals. A built creature lists its
   `slots`: `{ holder, own, size, axis, foot, clip }`.
 - `js/ui/dice.js` holds every screen about dice and the captain. `.after` elements stay hidden until the die has landed (`.landed`).
+- `?review` opens the review list; `?review=riddle&way=5` presses the fifth button of one part. New parts go in `STOPS` in `js/ui/review.js`. The game runs on storage in memory there, so the saved voyage is never read or written. A browser check opens every button.
 - `node tests/e2e/checks.mjs --part=1/3` runs a third of the browser checks, so that three can run side by side.
 
 ## Version 0.5 additions

@@ -179,9 +179,9 @@ export function avatarForm(a, refresh) {
     sw('hair', 'Hair', [0x1f1712, 0x5b3a22, 0xa3491f, 0xd8b26a, 0x8a8178, 0xe2ddd2]), op('hairStyle', 'Hair cut', [['short', 'Short'], ['long', 'Long'], ['curly', 'Curly'], ['bun', 'Bun'], ['bald', 'Bald']]), op('beard', 'Beard', [['none', 'None'], ['short', 'Short'], ['full', 'Full'], ['moustache', 'Moustache']]), sw('skin', 'Skin', [0xf0cfae, 0xe0b48c, 0xc98f66, 0xa8714a, 0x8d5a3b, 0x5f3c28])];
 }
 
-export function buildingSheet(ui, id) {
+export function buildingSheet(ui, id, tab) {
   if (!B[id]) return null;
-  const st = {}, host = hostOf[id];
+  const st = { tab }, host = hostOf[id];
   return { kind: 'place', cls: `building b-${id}`, icon: id, kicker: host.name, title: PLACE[id], purse: true,
     build({ refresh }) {
       const r = B[id](ui, { refresh, st });
