@@ -103,11 +103,16 @@ async function start() {
     ui.updateHud(dt, mode === 'title' ? null : current.hudInfo?.());
     renderer.render(current.scene, current.camera);
   };
+  const seen = new Set();
   const manual = params.has('manual'); // tests drive the clock with __game.step(dt)
   const frame = (now) => {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    step(dt);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame); // first, so that one bad frame can never stop the game
+    // A frame's timestamp can be earlier than the clock read at start-up, so never step backwards.
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+    try { step(dt); } catch (e) {
+      const key = String(e?.message);
+      if (!seen.has(key)) { seen.add(key); console.error('[frame]', e); }
+    }
   };
   if (manual) step(0.016); else requestAnimationFrame(frame);
 
