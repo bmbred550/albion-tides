@@ -31,7 +31,7 @@ export function createHud(ui) {
   ring.append(windArrow, needle);
   const roseBtn = press(h('button.rosebox', { 'aria-label': 'Open the map of this place' }, mini, ring), () => ui.openHere());
 
-  const objT = h('strong'), objX = h('span'), obj = press(h('button.objective', { 'aria-label': 'Open the journal' }, objT, objX), () => ui.openJournal());
+  const objT = h('strong'), objX = h('span'), obj = press(h('button.objective', { 'aria-label': 'Open the goal' }, objT, objX), () => { const id = ui.game.objective().sheet; if (id) ui.openQuest(id); else ui.openJournal(); });
   const gold = h('span.chip.gold'), place = h('span.chip.place'), speed = h('span.chip.speed'), windT = h('span.chip.windt');
   const infoRow = h('div.inforow', null, speed, windT, gold, place);
   // the clock and calendar, always in sight
@@ -48,7 +48,8 @@ export function createHud(ui) {
   const tools = h('div.tools', null,
     press(h('button.tool', { 'aria-label': 'Menu', title: 'Menu' }, icon('menu'), h('span.key', null, 'Esc')), () => ui.openMenu()),
     press(h('button.tool', { 'aria-label': 'Chart', title: 'Chart' }, icon('chart'), h('span.key', null, 'M')), () => ui.openMap()),
-    press(h('button.tool.t-journal', { 'aria-label': 'Journal', title: 'Journal' }, icon('journal'), h('span.key', null, 'J')), () => ui.openJournal()));
+    press(h('button.tool.t-journal', { 'aria-label': 'Journal', title: 'Journal' }, icon('journal'), h('span.key', null, 'J')), () => ui.openJournal()),
+    press(h('button.tool', { 'aria-label': 'The Rutter', title: 'The Rutter' }, icon('book'), h('span.key', null, 'B')), () => ui.openRutter()));
   const fire = btn('fire', 'fire', 'Fire broadside', 'Space', 'big fire');
   const load = svg('svg', { viewBox: '0 0 72 72', class: 'reload', 'aria-hidden': 'true' }, svg('circle', { cx: 36, cy: 36, r: 33, pathLength: 100 })); fire.append(load);
   const spy = btn('spyglass', 'spyglass', 'Spyglass', 'F', 'spy');

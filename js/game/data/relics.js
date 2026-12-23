@@ -9,7 +9,7 @@
  */
 const ANY = ['clear', 'breeze', 'fog', 'rain', 'storm'];
 export const RELICS = [
-  { id: 'pharos', name: 'The Roman Light of Dover', kind: 'Lighthouse', cat: 'works', model: 'sight:tower', lon: 1.305, lat: 51.112, radius: 120, months: null, hours: null, sky: ANY, dc: 8, notice: 'eyes', fits: 'at any time',
+  { id: 'pharos', name: 'The Roman Light of Dover', kind: 'Lighthouse', cat: 'works', model: 'pharos', lon: 1.305, lat: 51.112, radius: 120, months: null, hours: null, sky: ANY, dc: 8, notice: 'eyes', fits: 'at any time',
     needs: { found: ['reculver', 'dover'], study: { relics: 2 } }, from: ['reculver', 'dover'],
     link: 'You lay two drawings side by side. The church at Reculver stands inside a Roman fort, and its walls have thin red bricks in them, flat as biscuits. Behind Dover cliff there is a stump of a tower with the same red bricks. Everybody says that it is a belfry. Who builds a belfry with windows for a fire?',
     clues: ['The stump beside Dover Castle has Roman bricks in it.', 'It stands on the cliff a little west of the White Cliffs, in sight of the sea.', 'It has eight sides, and it was once twice as high.'],
@@ -33,7 +33,7 @@ export const RELICS = [
     short: 'A ship ninety feet long lies under the turf with a king amidships. Thieves have dug for him, and missed by the length of a cow.', pay: 210,
     lore: 'This is Sutton Hoo. Around the year 625 a king of East Anglia, probably Raedwald, was buried here in his ship with a helmet, a sword, and silver from Byzantium. In Tudor times men could buy a licence from the Crown to dig for treasure, and they dug here. In the great mound they left a broken jug and stopped just short of the chamber. It was opened in 1939, by a self-taught local man named Basil Brown.' },
 
-  { id: 'seadragon', name: 'The Sea-Dragon in the Cliff', kind: 'Monster in stone', cat: 'living', model: 'sight:fossil', lon: -2.865, lat: 50.712, radius: 110, months: null, hours: null, sky: ANY, dc: 10, notice: 'eyes', fits: 'after a fall of the cliff',
+  { id: 'seadragon', name: 'The Sea-Dragon in the Cliff', kind: 'Monster in stone', cat: 'living', model: 'seadragon', lon: -2.865, lat: 50.712, radius: 110, months: null, hours: null, sky: ANY, dc: 10, notice: 'eyes', fits: 'after a fall of the cliff',
     needs: { found: ['lyme'], tool: ['spades'], study: { nature: 3 } }, from: ['lyme'],
     link: 'You have cleaned your snake-stones from Lyme with the new brushes, and one of them is not a snake. It is a bone, as round and flat as a draughtsman, with a dent in each side. You have eaten enough fish to know what it is. It is one joint of a backbone. You set it on the table and try to imagine the rest. You need a longer table.',
     clues: ['One of the snake-stones is a joint from the back of something enormous.', 'The same grey cliff goes on east of Lyme, towards Charmouth.', 'Dig where the winter has pulled the cliff down.'],

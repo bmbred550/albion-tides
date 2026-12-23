@@ -1,5 +1,6 @@
 /**
  * Long quests, told in steps. A tale is taken like a sealed letter (seeks.js) and keeps a notebook.
+ *   intro and pages are told, not spoken: speech carries its own quotation marks.
  *   steps[i].kind:
  *     riddle   answered with a page of the player's own Rutter (answer: ids), which is why the letter asks for that page first
  *     search   something to do at a place at sea (at: id of a sight, or lon and lat). ways: checks, as in adventures.js. It always leads on.
@@ -20,7 +21,7 @@ export const PAGES = {
 export const TALES = {
   seaclock: {
     title: 'The Abbot\'s Sea-Clock', field: 'relics', person: 'bewick', find: 'seaclock', start: ['leaf'],
-    intro: ['Dr Bewick shuts the door, which he has never done before. On the desk lies half a page, brown at the edges.', 'Two hundred years ago the abbot of St Albans was a blacksmith\'s son called Richard. He built a clock. It showed the sun and the moon, and it told the height of the tide at London Bridge. A machine that knew the sea!', 'King Harry\'s men broke up the abbey in the year 1539, and everybody knows that they melted the clock. But this was in the binding of a cookery book. Read it, Captain. Read it twice.'],
+    intro: ['Dr Bewick shuts the door, which he has never done before. On the desk lies half a page, brown at the edges.', '"Two hundred years ago the abbot of St Albans was a blacksmith\'s son called Richard. He built a clock. It showed the sun and the moon, and it told the height of the tide at London Bridge. A machine that knew the sea!"', '"King Harry\'s men broke up the abbey in the year 1539, and everybody knows that they melted the clock. But this was in the binding of a cookery book. Read it, Captain. Read it twice."'],
     steps: [
       { kind: 'riddle', title: 'Two sisters', goal: 'Read the burnt leaf, and answer its riddle with a page of your Rutter', page: 'leaf',
         text: 'Under the writing, in another hand, there is a riddle:', verse: ['Two systers stand and look to see,', 'Their hous is gone, their fort may be;', 'The Romans dygged, the Saxons prayed,', 'The sea has taken what they made.'],

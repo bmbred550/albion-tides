@@ -22,6 +22,7 @@ import { createAim, ARC } from './aim.js';
 import { createSpotting } from './spotting.js';
 import { createDiversions } from './diversions.js';
 import { createWildlife } from './wildlife.js';
+import { relicGround } from './relics.js';
 import { createSecrets } from './secrets.js';
 import { createHelm } from './helm.js';
 import { PORTS, buildLondon, buildPort } from './towns.js';
@@ -53,7 +54,7 @@ export async function createSea(ctx) {
   const sights = (game.sights || []).map((s) => { const spot = placeSight(s), w = toWorld(s.lon, s.lat); return { s, spot, x: spot.x, z: spot.z, gx: w.x, gz: w.z, r: s.radius || 45, built: null }; });
   const landings = (game.landings || []).map((l) => { const w = toWorld(l.lon, l.lat), p = snapToShore(w.x, w.z, 6); return { l, x: p.x, z: p.z, gx: w.x, gz: w.z, r: Math.max(20, l.radius || 26), built: null }; });
   const fishing = (game.fishing || []).map((f) => { const w = toWorld(f.lon, f.lat), p = shoreDist(w.x, w.z) < 22 ? snapToShore(w.x, w.z, 26) : w; return { f, x: p.x, z: p.z, gx: w.x, gz: w.z, r: f.radius || 40, built: null }; });
-  const keepClear = [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }, ...ports.map((p) => ({ x: p.x, z: p.z, r: p.r + 8 })), ...sights.filter((s) => shoreDist(s.x, s.z) < 0).map((s) => ({ x: s.x, z: s.z, r: 16 })), ...landings.map((l) => ({ x: l.x, z: l.z, r: 14 }))];
+  const keepClear = [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }, ...ports.map((p) => ({ x: p.x, z: p.z, r: p.r + 8 })), ...sights.filter((s) => shoreDist(s.x, s.z) < 0).map((s) => ({ x: s.x, z: s.z, r: 16 })), ...landings.map((l) => ({ x: l.x, z: l.z, r: 14 })), ...relicGround()];
   setCoves(landings);
   const terrain = createTerrain(scene, { quality, keepClear });
   const london = { x: 1010, z: 1108, build: () => buildLondon(terrain.material).mesh, mesh: null };
@@ -266,7 +267,7 @@ export async function createSea(ctx) {
     spy.t = 0.001; spy.sight = s || null; spy.ship = spy.far = null; spy.done = false; bus.emit('sfx', 'click');
     if (!s) return;
     if (!s.mesh) { s.mesh = s.build(); scene.add(s.mesh); } s.mesh.visible = true; spotting.compose(s, pl, aspect); ctx.ui.setPrompt(null); promptKey = null; act = null;
-    bus.emit('spotting', { id: s.s.id, name: s.s.name, seconds: TUNING.spot });
+    bus.emit('spotting', { id: s.s.id, name: game.nameOf(s.s.id) || s.s.name, seconds: TUNING.spot });
   }
   function shipInView() { // the ship nearest to where the captain is looking
     const face = cam.heading + cam.yaw; let best = null, bd = 0.34;
@@ -353,7 +354,7 @@ export async function createSea(ctx) {
     if (fun.cur && !fun.cur.done) put('diversion', fun.cur.d.label || 'Something in the water', fun.cur.x, fun.cur.z, undefined, 'diversion');
     put('london', 'London', home.x, home.z, undefined, 'london');
     for (const s of secrets.list) if (s.o.noticed && !s.gone && !s.sky) put('diversion', s.o.look, s.x, s.z, undefined, s.o.key);
-    for (const s of eachSight()) { const known = seen(s), R = range(s); if (s.wild ? known || near(s) >= R : !known && near(s) >= R) continue; put(known ? 'seen' : 'sight', known ? s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !known; T[T.length - 1].radius = R; }
+    for (const s of eachSight()) { const known = seen(s), R = range(s); if (s.wild ? known || near(s) >= R : !known && near(s) >= R) continue; put(known ? 'seen' : 'sight', known ? game.nameOf(s.s.id) || s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !known; T[T.length - 1].radius = R; }
     for (const l of landings) if (near(l) < 700) put('landing', l.l.name, l.x, l.z, undefined, l.l.id);
     for (const f of fishing) if (near(f) < 700) put('fishing', f.f.name, f.x, f.z, undefined, f.f.id);
     for (const p of ports) if (Math.hypot(p.x - pl.x, p.z - pl.z) < 900) put('port', p.name, p.x, p.z, undefined, p.id);

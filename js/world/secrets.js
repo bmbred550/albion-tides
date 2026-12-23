@@ -1,5 +1,6 @@
 /**
- * The seven sealed pages as they look at sea. game.secretsNow() says which are here and whether the captain has noticed them;
+ * Hidden things as they look at sea: the sealed pages here, the linked finds in relics.js. An item without a model is a place where a quest wants
+ * something done; it has only its star. game.secretsNow() says which are here and whether the captain has noticed them;
  * nothing at all is drawn until then. Entries look like sights ({ s, spot, x, z, gx, gz, r, built, mesh }), so the spyglass works on them.
  * Three are not places but sights in the sky (mirage, elmo, aurora): they follow the ship and bring their own camera pose.
  */
@@ -10,10 +11,11 @@ import { groundHeight } from './land.js';
 import { waveHeight } from './water.js';
 import { rng, clamp, lerp } from './noise.js';
 import { U } from './shade.js';
+import { RELIC_MODELS, SHORE as RELIC_SHORE, FREE } from './relics.js';
 
 const LINGER = 22;                                      // seconds that it stays after it has been found
 /** How far from the shoreline each one stands: below 0 is on land. */
-const SHORE = { wisps: -5, bells: 34, ring: -9, geese: -5 };
+const SHORE = { wisps: -5, bells: 34, ring: -9, geese: -5, ...RELIC_SHORE };
 const SKY = { mirage: true, elmo: true, aurora: true };
 
 function glowTexture(inner, outer) {
@@ -105,7 +107,7 @@ function aurora(spot, material, pl) {
     m.position.y = 260 + H / 2 + i * 60; m.renderOrder = 6; m.frustumCulled = false; m.userData.a = a; group.add(m); return m; });
   return { object: group, dir: 0, update(dt, t, fx, p, k) { group.position.set(pl.x, 0, pl.z); for (const m of sheets) m.material.uniforms.uK.value = k * m.userData.a * lerp(0.35, 1, U.uNight.value); } };
 }
-const BUILD = { wisps, mirage, bells, ring, elmo, geese, aurora };
+const BUILD = { wisps, mirage, bells, ring, elmo, geese, aurora, ...RELIC_MODELS };
 
 /** Camera poses for the three in the sky: see spotting.compose. */
 const POSE = {
@@ -117,8 +119,8 @@ const POSE = {
 export function createSecrets({ scene, game, material, player: pl, ship }) {
   const list = []; let wait = 0;
   function entry(o) {
-    const sky = SKY[o.model], p = sky ? { x: pl.x, z: pl.z } : snapToShore(o.x, o.z, SHORE[o.model]), y = sky || shoreDist(p.x, p.z) > 0 ? 0 : Math.max(0.2, groundHeight(p.x, p.z)), spot = { x: p.x, z: p.z, y, model: o.model, hit: 0 };
-    const e = { o, secret: true, sky, s: { id: o.id, name: o.name }, spot, x: p.x, z: p.z, y, gx: p.x, gz: p.z, r: 105, k: 0, left: LINGER, built: null, mesh: null, build() { this.built = BUILD[o.model](spot, material, pl, ship); this.mesh = this.built.object; scene.add(this.mesh); return this.mesh; } };
+    const sky = SKY[o.model], p = sky ? { x: pl.x, z: pl.z } : FREE[o.model] || !o.model ? { x: o.x, z: o.z } : snapToShore(o.x, o.z, SHORE[o.model]), y = sky || shoreDist(p.x, p.z) > 0 ? 0 : Math.max(0.2, groundHeight(p.x, p.z)), spot = { x: p.x, z: p.z, y, model: o.model, hit: 0 };
+    const e = { o, secret: true, sky, s: { id: o.id, name: o.name }, spot, x: p.x, z: p.z, y, gx: p.x, gz: p.z, r: o.model ? 105 : 170, k: 0, left: LINGER, built: null, mesh: null, build() { this.built = BUILD[o.model](spot, material, pl, ship); this.mesh = this.built.object; scene.add(this.mesh); return this.mesh; } };
     if (sky) { e.pose = (c, me, aspect) => POSE[o.model](c, pl, aspect, e.built, ship()); } return e;
   }
   function drop(e) { if (e.mesh) { scene.remove(e.mesh); e.mesh.traverse((q) => { if (!q.isSprite) q.geometry?.dispose(); if (q.material && q.material !== material) { (q.material.map || q.material.uniforms?.map?.value)?.dispose?.(); q.material.dispose(); } }); } e.mesh = e.built = null; }
@@ -128,7 +130,7 @@ export function createSecrets({ scene, game, material, player: pl, ship }) {
     tick(force) {
       if (!force && (wait -= 0.25) > 0) return; wait = 1; const now = game.secretsNow?.({ x: pl.x, z: pl.z }) || [];
       for (const e of list) e.gone = true;
-      for (const o of now) { let e = list.find((q) => q.o.key === o.key); if (!e) list.push(e = entry(o)); e.o = o; e.gone = false; e.left = LINGER; if (o.noticed && !e.mesh) e.build(); }
+      for (const o of now) { let e = list.find((q) => q.o.key === o.key); if (!e) list.push(e = entry(o)); e.o = o; e.gone = false; e.left = LINGER; if (o.noticed && o.model && !e.mesh) e.build(); }
       for (let i = list.length - 1; i >= 0; i--) { const e = list[i]; if (e.gone && (!e.mesh || (e.left -= 1) <= 0)) { drop(e); list.splice(i, 1); } }
     },
     /** What the captain can act on: noticed and near enough, or something of the sky. */

@@ -136,7 +136,6 @@ export function chartSheet(ui, { local = false } = {}) {
   let sel = null;
   let tgt; const marks = game.chartMarks().map((m) => ({ ...m, ...toWorld(m.lon, m.lat) })), obj = game.objective(); tgt = obj.target && { ...toWorld(obj.target.lon, obj.target.lat), radius: obj.target.radius };
   const areas = game.searchAreas().map((a) => ({ ...a, kind: 'area', ...toWorld(a.lon, a.lat) }));
-  if (String(game.state.quests.tracked).startsWith('wild:') && tgt) areas.push({ kind: 'wild', name: obj.title, hint: obj.text, ...tgt });
   const infoBar = h('div.chart-info'), extra = h('div.chart-extra');
   const L = { ...toWorld(LONDON.lon - 0.12, LONDON.lat), kind: 'london', name: 'London' };
   function paint(g, w, hh, X, Y, k) {
@@ -180,7 +179,7 @@ export function chartSheet(ui, { local = false } = {}) {
   const setInfo = () => {
     infoBar.textContent = ''; pilot();
     if (sel === L) { infoBar.append(h('strong', null, 'London'), h('span', null, sea ? 'Home. The helmsman knows the way.' : 'You are here.')); return; }
-    if (sel) infoBar.append(h('strong', null, sel.name), h('span', null, sel.kind === 'sight' ? 'Drawn in your Rutter' : sel.kind === 'wild' ? `${sel.hint}.` : sel.kind === 'area' ? `Somewhere in the ring, ${sel.hint}.` : sel.hint ? `Rumoured ${sel.hint}` : sel.kind === 'pirate' ? 'Wanted by the Admiralty' : 'Commission'));
+    if (sel) infoBar.append(h('strong', null, sel.name), h('span', null, sel.kind === 'sight' ? 'Drawn in your Rutter' : sel.kind === 'area' ? `Somewhere in the ring, ${sel.hint}.` : sel.hint ? `Rumoured ${sel.hint}` : sel.kind === 'pirate' ? 'Wanted by the Admiralty' : 'Commission'));
     if (sel) { const id = sel.kind === 'area' ? `area:${sel.sight}` : game.state.quests.active.some((q) => q.id === sel.id) ? sel.id : null; if (id) { const on = game.state.quests.tracked === id; infoBar.append(h('button.btn.small', { 'aria-pressed': String(on), data: { k: 'follow' }, onClick: () => { game.track(on ? null : id); const o = game.objective().target; tgt = o && { ...toWorld(o.lon, o.lat), radius: o.radius }; setInfo(); redraw(); } }, on ? 'Following' : 'Follow this')); } }
     else infoBar.append(h('strong', null, obj.title || 'Free sailing'), h('span', null, obj.text));
   };

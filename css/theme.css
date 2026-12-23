@@ -1,0 +1,14 @@
+/*
+ * The look of the interface in one place: colours, fonts and measures. Change a value here and every screen follows.
+ * css/style.css holds the layout of the older screens, css/adventure.css that of the Rutter, the notebook, the workshop and the sites.
+ */
+:root {
+  --paper: #efe3c4; --paper-2: #e3d2a6; --paper-3: #f8f0da; --ink: #22303a; --ink-2: #55564b; --line: #a89362;
+  --sea: #15455a; --deep: #0b2835; --verm: #b0321a; --verm-2: #8f2512; --ochre: #a2731c; --green: #3a6a40; --gold: #f0cf7c;
+  --head: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --caps: "IM Fell English SC", "Iowan Old Style", Palatino, Georgia, serif;
+  --body: "Alegreya", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  --gap: 10px;
+  --shade: rgba(34, 48, 58, .06); --star: #fdf3d3; --half: grayscale(1) sepia(.32); /* a page that is only half understood */
+}

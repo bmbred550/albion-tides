@@ -13,7 +13,7 @@ import { createCreatures } from './creature.js';
 
 const NEAR = 1000, FAR = 1300;         // built inside NEAR, dropped beyond FAR
 /** Least water under them. Flowers want the cliff top instead. */
-const WATER = { porpoise: 24, dolphin: 60, shark: 40, whale: 50, puffin: 26, shearwater: 40, brent: 12, pups: 13, seafire: 60 };
+const WATER = { porpoise: 24, dolphin: 60, shark: 40, whale: 50, puffin: 26, shearwater: 40, brent: 12, gull: 16, pups: 13, seafire: 60 };
 const two = (k, a, b, c, color) => { k.tri(a, b, c, color); k.tri(c, b, a, color); };
 
 /** A smooth swimmer along z, nose at +z. rad: radii from nose to tail. side(q, lo) gives the colour of a face. */
@@ -41,6 +41,7 @@ function swimmers(spot, material, spec, seed) {
 
 const BIRD = {
   puffin: { sit: 16, fly: 5, flap: 17, high: [3, 7], size: 1.7, wing: [0.34, 0.95], ring: [14, 24], speed: 0.62, back: '#1d1b1e', belly: '#f4f0e6', sitting(k) { k.rock(0, 0.12, 0, 0.3, '#1d1b1e', 3, 0.75, 1); k.rock(0, 0.1, 0.16, 0.22, '#f4f0e6', 4, 0.8, 1); k.rock(0, 0.5, 0.2, 0.17, '#f4f0e6', 5, 1, 1); k.box(0, 0.6, 0.16, 0.2, 0.1, 0.24, '#1d1b1e'); k.box(0, 0.42, 0.42, 0.09, 0.18, 0.22, '#e2661f'); }, head(k) { k.rock(0, 0.03, 0.5, 0.16, '#f4f0e6', 5, 1, 1); k.box(0, -0.06, 0.7, 0.08, 0.17, 0.2, '#e2661f'); } },
+  gull: { sit: 9, fly: 8, flap: 3.2, high: [3.5, 10], size: 1.6, wing: [0.32, 1.15], ring: [9, 26], speed: 0.5, back: '#b9c0c4', belly: '#fbf9f1', sitting(k) { k.rock(0, 0.16, 0, 0.32, '#fbf9f1', 3, 0.75, 1); k.rock(0, 0.24, -0.14, 0.27, '#b9c0c4', 4, 0.6, 1); k.box(0, 0.2, -0.5, 0.14, 0.08, 0.34, '#22252a'); k.rock(0, 0.56, 0.24, 0.15, '#fbf9f1', 5, 1, 1); k.box(0, 0.5, 0.42, 0.06, 0.08, 0.18, '#e6ad2e'); }, head(k) { k.box(0, -0.04, 0.5, 0.14, 0.13, 0.24, '#fbf9f1'); k.box(0, -0.06, 0.66, 0.06, 0.07, 0.16, '#e6ad2e'); } },
   shearwater: { sit: 0, fly: 11, flap: 0, high: [0.9, 4.5], size: 1.8, wing: [0.24, 1.35], ring: [10, 34], speed: 0.42, back: '#2a2624', belly: '#eeeae0', head(k) { k.box(0, -0.04, 0.55, 0.12, 0.12, 0.3, '#2a2624'); } },
   brent: { sit: 18, fly: 7, flap: 7, high: [6, 9], size: 1.9, wing: [0.3, 1.05], ring: [26, 26], speed: 0.24, vee: true, back: '#3a3735', belly: '#6d665d', sitting(k) { k.rock(0, 0.14, 0, 0.36, '#4a4541', 6, 0.7, 1); k.rock(0, 0.12, -0.34, 0.22, '#f1ede2', 7, 0.8, 1); k.cyl(0, 0.2, 0.3, 0.1, 0.08, 0.62, '#171717', 6); k.rock(0, 0.86, 0.36, 0.13, '#171717', 8, 0.9, 1); k.box(0, 0.8, 0.52, 0.07, 0.07, 0.16, '#171717'); k.box(0, 0.62, 0.3, 0.23, 0.05, 0.16, '#f1ede2'); }, head(k) { k.cyl(0, 0, 0.4, 0.09, 0.09, 0.1, '#171717', 6); k.box(0, -0.05, 0.72, 0.13, 0.13, 0.7, '#171717'); } },
 };

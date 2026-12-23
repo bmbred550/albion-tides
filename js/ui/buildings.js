@@ -1,8 +1,10 @@
 /** The twelve buildings of London. Each returns a sheet spec. */
 import { h, svg, icon, fmt, pct, money, hex, dateText } from './dom.js';
-import { sealedPages } from './dice.js';
 import { portrait, drawPortrait } from './portrait.js';
-import { goodRow, trader, sightPlate } from './panels.js';
+import { goodRow, trader } from './panels.js';
+import { workshop, fieldRows } from './learning.js';
+import { letterCard } from './quest.js';
+import { pagePlate } from './plates.js';
 import { hostOf } from '../game/data/people.js';
 import { CATS } from '../game/data/goods.js';
 import { CAREERS, xpForLevel, PERKS, MAX_LEVEL } from '../game/data/careers.js';
@@ -35,6 +37,8 @@ export function departFoot(ui, st, refresh, { days, before, after, other, extra 
     h('div.row', null, h('button.btn.primary.grow.sail', { disabled: why.length > 0, data: { k: 'sail' }, onClick: go }, icon('sailUp'), h('span', null, plan.casks ? `Provision for ${plan.days} days and sail` : 'Set sail', h('small', null, plan.casks ? `${fmt(plan.cost)} crowns` : `Stocked for ${have} days`))), other || null)];
 }
 
+/** What still stands between the captain and a ship. */
+const needText = (game, c) => { const n = game.meets(c.needs).list.find((x) => !x.ok); return n ? n.text : `Level ${c.lvl} in any career`; };
 const B = {
   harbour(ui, { refresh, st }) {
     const { game } = ui, s = game.state, sh = s.ship, stat = game.shipStats(), days = game.supplyDays(), use = game.dailyUse(), done = act(ui, refresh), tab = st.tab || 'sail', o = game.objective();
@@ -79,9 +83,9 @@ const B = {
       const price = c.price - trade, ok = game.shipLevelOk(id), a = game.shipStats(id, {}), b = game.shipStats(s.ship.classId, {}), d = (l, v, w, dp = 0) => h('span', { class: v > w * 1.02 ? 'up' : v < w * 0.98 ? 'down' : '' }, h('small', null, l), v.toFixed(dp));
       return h('li.shipitem', { class: ok ? '' : 'locked' }, shipArt(id), h('div.si', null, h('h3.plain', null, c.name), h('p', null, c.text), h('div.specs', null, d('Hold', a.cargo, b.cargo), d('Speed', a.speed, b.speed, 1), d('Hull', a.maxHull, b.maxHull), d('Guns', a.cannons, b.cannons), h('span', null, h('small', null, 'Crew'), `${a.crewMin}-${a.crewMax}`), h('span', { class: c.sea > game.ships[s.ship.classId].sea ? 'up' : c.sea < game.ships[s.ship.classId].sea ? 'down' : '' }, h('small', null, 'Stands'), SEA_WORD[c.sea])),
         st.confirm === id ? h('div.row', null, h('p.note', null, `The ${stat.className} and her improvements stay here.${s.bank.insured ? ' You lose your insurance.' : ''}`), h('button.btn.primary', { data: { k: `y-${id}` }, onClick: () => { st.confirm = null; st.tab = 'mend'; done(game.buyShip(id), 'She is yours. Hire hands and stock her'); } }, 'Shake on it'), h('button.btn', { data: { k: `n-${id}` }, onClick: () => { st.confirm = null; refresh(); } }, 'Think again'))
-          : h('button.btn', { disabled: !ok || price > s.player.gold, data: { k: `buy-${id}` }, onClick: () => { st.confirm = id; refresh(); } }, ok ? (price >= 0 ? ['Buy for ', money(price)] : ['Swap, and take ', money(-price)]) : [icon('lock'), `Level ${c.lvl} in any career`])));
+          : h('button.btn', { disabled: !ok || price > s.player.gold, data: { k: `buy-${id}` }, onClick: () => { st.confirm = id; refresh(); } }, ok ? (price >= 0 ? ['Buy for ', money(price)] : ['Swap, and take ', money(-price)]) : [icon('lock'), needText(game, c)])));
     }))];
-    return { body: [h('div.tabs', { role: 'tablist' }, tb('mend', 'Mend'), tb('better', 'Improve'), tb('ships', 'New ship')), tab === 'mend' ? mend : tab === 'better' ? better : ships] };
+    return { body: [h('div.tabs', { role: 'tablist' }, tb('mend', 'Mend'), tb('better', 'Improve'), tb('tools', 'Workshop'), tb('ships', 'Ships')), tab === 'mend' ? mend : tab === 'better' ? better : tab === 'tools' ? workshop(ui, { refresh, st, done }) : ships] };
   },
   tavern(ui, { refresh, st }) {
     const { game } = ui, s = game.state, stat = game.shipStats(), done = act(ui, refresh), sh = s.ship, room = stat.crewMax - sh.crew, want = Math.max(0, Math.ceil(stat.crewMin * 1.25) - sh.crew);
@@ -91,10 +95,10 @@ const B = {
       st.more && sh.crew > stat.crewMin ? h('button.btn.small', { data: { k: 'fire' }, onClick: () => done(game.dismiss(1), 'One hand paid off') }, 'Pay off one hand') : null,
       h('h3', null, 'At the bar'), h('ul.cards', null,
         h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a round'), h('small', null, 'Morale +18')), h('button.btn', { data: { k: 'round' }, onClick: () => done(game.buyRound(), 'Three cheers, more or less in time') }, money(Math.ceil(sh.crew * PRICE.round)))),
-        h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a rumour'), h('small', null, 'Water to search on your chart, or a tip on trade')), h('button.btn', { data: { k: 'rum' }, onClick: () => { const r = game.buyRumour(); if (r.ok) st.said = r.text; done(r); } }, money(game.rumourPrice()))),
+        h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a rumour'), h('small', null, 'Water to search, a tip on trade, or something odd that somebody saw')), h('button.btn', { data: { k: 'rum' }, onClick: () => { const r = game.buyRumour(); if (r.ok) st.said = r.text; done(r); } }, money(game.rumourPrice()))),
         h('li.card', null, h('div.card-main', null, h('b', null, 'Stay the night'), h('small', null, 'A day passes. Prices and commissions change')), h('button.btn', { data: { k: 'rest' }, onClick: () => done(game.restNight(), 'Morning. Somebody has moved the floor') }, money(Math.ceil(sh.crew * PRICE.room + 4)))),
         h('li.card', null, h('div.card-main', null, h('b', null, 'Take lodgings'), h('small', null, 'Wait for another month, with bed and board for all')), h('button.btn', { 'aria-expanded': String(!!st.lodge), data: { k: 'lodge' }, onClick: () => { st.lodge = !st.lodge; refresh(); } }, st.lodge ? 'Not now' : 'How long?'))),
-      st.lodge ? h('ul.lodge', null, game.lodgePlans().map((p) => h('li', null, h('button.btn.wide', { disabled: !p.ok, data: { k: `lo-${p.id}` }, onClick: () => { const r = game.lodge(p.id); st.lodge = false; done(r, r.ok ? `It is ${dateText(s.day).date}. The crew are rested and rounder` : null); } }, h('span', null, p.label, p.brings?.length ? h('small', null, `Brings: ${p.brings.join(', ').toLowerCase()}`) : null), money(p.cost))))) : null], said: st.said };
+      st.lodge ? h('ul.lodge', null, game.lodgePlans().map((p) => h('li', null, h('button.btn.wide', { disabled: !p.ok, data: { k: `lo-${p.id}` }, onClick: () => { const r = game.lodge(p.id); st.lodge = false; done(r, r.ok ? `It is ${dateText(s.day).date}. The crew are rested and rounder` : null); } }, p.label, money(p.cost))))) : null], said: st.said };
   },
   adventurers: (ui, o) => guild(ui, o, 'adventurers', 'adventure'), merchants: (ui, o) => guild(ui, o, 'merchants', 'trade'), admiralty: (ui, o) => guild(ui, o, 'admiralty', 'battle'),
   bank(ui, { refresh, st }) {
@@ -113,9 +117,16 @@ const B = {
       h('li.card', null, h('div.card-main', null, h('b', null, 'Ask for the poor box'), h('small', null, game.canHaveCharity() ? '40 crowns, food, water, a patched hull and enough hands to sail' : 'For captains who have nothing left')), h('button.btn', { disabled: !game.canHaveCharity(), data: { k: 'char' }, onClick: () => done(game.charity(), 'The parish sets you on your feet') }, 'Accept')))] };
   },
   library(ui, { refresh, st }) {
-    const { game } = ui, s = game.state, list = game.unreported(), gold = list.reduce((n, x) => n + x.pay, 0), done = act(ui, refresh);
-    return { body: [list.length ? h('div.callout', null, h('b', null, `${list.length} unread ${list.length === 1 ? 'report' : 'reports'}`), h('p', null, list.map((x) => x.name).join(', ')), h('button.btn.primary', { data: { k: 'rep' }, onClick: () => { const r = game.submitReports(); done(r, `The library pays ${fmt(r.gold)} crowns`); } }, 'Hand in for ', money(gold))) : h('p.note', null, 'No new notes to hand in. Every sight you spy at sea is worth a purse here.'),
-      h('ul.cards', null, h('li.card', null, h('div.card-main', null, h('b', null, 'Read the old tales'), h('small', null, game.canStudy() ? 'There may be a clue in them to one of the sealed pages' : 'Your eyes need a few days of rest')), h('button.btn', { disabled: !game.canStudy(), data: { k: 'study' }, onClick: () => { game.study(); refresh(); } }, icon('book'), `${pct(game.studyOdds())}`))), h('h3', null, 'The Albion Rutter', h('span.h-note', null, `${Object.keys(s.discoveries).length} of ${game.sights.length}`)), rutter(ui, st, refresh)] };
+    const { game } = ui, list = game.unreported(), gold = list.reduce((n, x) => n + x.pay, 0), done = act(ui, refresh), tab = st.tab || 'desk', tale = game.taleReport('library');
+    const card = (title, text, btn) => h('li.card', null, h('div.card-main', null, h('b', null, title), h('small', null, text)), btn);
+    const letters = game.state.quests.active.map((q) => (q.type === 'seek' ? { q, odds: game.canAskSeek(q.id) } : null)).filter((x) => x?.odds);
+    const desk = () => [tale ? h('div.callout.star', null, h('b', null, tale.title), h('p', null, 'Dr Bewick has cleared his desk, and is pretending that he did not.'), h('button.btn.primary', { data: { k: 'tale' }, onClick: tale.run }, 'Tell him')) : null,
+      list.length ? h('div.callout', null, h('b', null, `${list.length} ${list.length === 1 ? 'page' : 'pages'} to hand in`), h('p', null, list.map((x) => `${x.name}${x.again ? ' (you know more now)' : ''}`).join(', ')), h('button.btn.primary', { data: { k: 'rep' }, onClick: () => { const r = game.submitReports(); done(r, `The Library pays ${fmt(r.gold)} crowns`); } }, 'Hand in for ', money(gold))) : h('p.note', null, 'Nothing new to hand in. The Library pays for every page, and pays the rest when you understand it better.'),
+      h('ul.cards', null, card('Read the old tales', game.canReadTales() ? 'There may be a clue in them to one of the sealed pages' : 'Your eyes need a few days of rest', h('button.btn', { disabled: !game.canReadTales(), data: { k: 'study' }, onClick: () => { game.readTales(); refresh(); } }, icon('book'), pct(game.readTalesOdds()))),
+        letters.map(({ q, odds }) => card(`Ask about "${q.title}"`, `Another line of the letter, if he can read it. ${odds.skillName} ${odds.mod >= 0 ? '+' : ''}${odds.mod}`, h('button.btn', { data: { k: `as-${q.id}` }, onClick: () => { game.askSeekHint(q.id); refresh(); } }, icon('letter'), pct(odds.p)))))];
+    const pages = () => { const open = game.rutter().filter((e) => e.status === 'found' && e.tier < 2); return [h('p.note', null, 'Pages that you do not understand yet. Dr Bewick will explain a common one for a fee. For the rare ones you will have to learn.'), open.length ? h('ul.explain', null, open.map((e) => { const c = game.namePrice(e.id); return h('li', null, pagePlate(e.def, e.tier), h('div', null, h('b', null, e.name), h('small', null, c == null ? `${e.need.name} ${e.need.rank} would do it. You have ${e.need.now}` : e.sort)), h('button.btn', { disabled: c == null || c > game.state.player.gold, data: { k: `ex-${e.id}` }, onClick: () => { const r = game.askName(e.id); if (r.ok) ui.audio.play('discover'); done(r, r.ok ? `"${r.name}", he says, as if it were obvious` : null); } }, c == null ? icon('lock') : money(c))); })) : h('p.empty', null, 'You understand every page that you have drawn.')]; };
+    const learn = () => [h('p.note', null, game.canLesson() ? 'A lesson takes half a day. One a day is all that a head will hold.' : 'Enough for today, he says. Come back tomorrow.'), fieldRows(game.studies(), (f) => { const c = game.lessonCost(f.id); return c == null ? h('span.status', null, 'Mastered') : h('button.btn', { disabled: !game.canLesson() || c > game.state.player.gold, data: { k: `le-${f.id}` }, onClick: () => { const r = game.takeLesson(f.id); if (r.ok) st.said = r.text; done(r); } }, money(c)); })];
+    return { said: st.said, body: [tabBar(st, refresh, [['desk', 'Your pages'], ['learn', 'Lessons'], ['pages', 'What is this?']], tab), { desk, learn, pages }[tab]()] };
   },
   palace(ui, { refresh }) {
     const { game } = ui, p = game.state.player, t = game.titleInfo(), done = act(ui, refresh);
@@ -128,31 +139,26 @@ const B = {
     return { side: h('div.host', null, h('div.portrait.large', null, drawPortrait(a))), body: avatarForm(a, refresh), foot: h('button.btn.primary.wide', { data: { k: 'wear' }, onClick: () => { ui.game.setAvatar(a); ui.toast('It suits you', 'good'); ui.choose(); } }, 'Wear it out') };
   },
 };
+/** Sealed letters: the ones in hand, the ones to be had, and one to look forward to. */
+function letters(ui, refresh, done) {
+  const { game } = ui, held = game.state.quests.active.filter((q) => q.type === 'seek' && !q.ready), offers = game.seekOffers(); if (!held.length && !offers.length) return null;
+  return [h('h3', null, 'Sealed letters', h('span.h-note', null, 'Each leads to one hidden thing')), h('ul.quests', null, held.map((q) => h('li.quest.seek.held', null, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('div.q-foot', null, h('span.status', null, 'In your hand'), h('button.btn.small', { data: { k: `lo-${q.id}` }, onClick: () => ui.openQuest(q.id) }, 'Open')))), offers.map((x) => letterCard(ui, x, (l) => { const r = game.takeSeek(l.id); done(r); if (r.ok && !l.tale) { game.track(r.quest.id); ui.openQuest(r.quest.id); } })))];
+}
 function guild(ui, { refresh, st }, id, career) {
   const { game } = ui, s = game.state, lvl = s.player.lvl[career], xp = s.player.xp[career], done = act(ui, refresh);
-  const active = s.quests.active.filter((q) => q.guild === id), board = game.commissions(id);
+  const active = s.quests.active.filter((q) => q.guild === id && (q.type !== 'seek' || q.ready)), board = game.commissions(id);
   const card = (q, mine) => h('li.quest', { class: q.ready ? 'ready' : '' }, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('small', null, q.giver), h('p', null, q.text), h('div.q-foot', null, chips([['fame', `${q.reward.fame} fame`], [career, `${q.reward.xp[1]} exp`]]),
     mine ? h('div.row', null, q.ready ? h('button.btn.primary', { data: { k: `cl-${q.id}` }, onClick: () => { const r = game.claimQuest(q.id); ui.audio.play('coin'); done(r, r.ok ? `Paid: ${r.rewards.join(', ')}` : null); } }, 'Claim reward') : [h('span.status', null, game.questLine(q)), ...(st.drop === q.id ? [h('button.btn.small.primary', { data: { k: `dy-${q.id}` }, onClick: () => { st.drop = null; game.dropQuest(q.id); refresh(); } }, 'Yes, give it up'), h('button.btn.small', { data: { k: `dn-${q.id}` }, onClick: () => { st.drop = null; refresh(); } }, 'Keep it')] : [h('button.btn.small', { data: { k: `dr-${q.id}` }, onClick: () => { st.drop = q.id; refresh(); } }, 'Give up')])])
       : h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(id, q.id); const follow = r.ok && !s.quests.tracked && (!game.story().step || game.objective().building === id); if (follow) game.track(r.quest.id); done(r, r.ok ? (follow ? 'Accepted. It is now your goal' : 'Accepted. Follow it from your journal') : null); } }, 'Accept')));
   game.G.checkDeliver();
   return { body: [h('div.lvl', null, h('b', null, `${CAREERS[career].name} level ${lvl}`), lvl < MAX_LEVEL ? [h('em.xpbar', null, h('i', { style: { width: `${((xp - xpForLevel(lvl)) / (xpForLevel(lvl + 1) - xpForLevel(lvl))) * 100}%` } })), h('small', null, `Next: ${PERKS[career][lvl + 1].name}. ${PERKS[career][lvl + 1].text}`)] : h('small', null, 'There is nothing more that the guild can teach you.')),
-    active.length ? [h('h3', null, 'Your commissions'), h('ul.quests', null, active.map((q) => card(q, true)))] : null, h('h3', null, 'On the board', h('span.h-note', null, `${s.quests.active.length} of 4 taken`)), h('ul.quests', null, board.map((q) => card(q, false)))] };
+    id === 'adventurers' ? letters(ui, refresh, done) : null, active.length ? [h('h3', null, 'Your commissions'), h('ul.quests', null, active.map((q) => card(q, true)))] : null, h('h3', null, 'On the board', h('span.h-note', null, `${s.quests.active.length} of 4 taken`)), h('ul.quests', null, board.map((q) => card(q, false)))] };
 }
 export const meter = (label, v, max) => h('div.meter', { class: v / max < 0.3 ? 'low' : '' }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)} / ${fmt(max)}`)), h('em', null, h('i', { style: { width: `${Math.min(1, v / max) * 100}%` } })));
 
-/** Discovery collection: nine named sets, with outlines and clues for what is missing. */
-const sealedFirst = (ui, st, refresh) => (ui.game.secretPages().some((p) => p.clues.length || p.found != null) ? sealedPages(ui, st, refresh, sightPlate) : null);
-export function rutter(ui, st, refresh) {
-  const { game } = ui, s = game.state, by = Object.fromEntries(game.sights.map((x) => [x.id, x])), sel = st.sight && s.discoveries[st.sight] != null && by[st.sight];
-  const page = (x) => { const found = s.discoveries[x.id] != null, marked = s.known[x.id] || s.areas[x.id];
-    return h('li', null, h('button.plate-btn', { disabled: !found && !marked, class: found ? '' : marked ? 'marked' : 'unk', data: { k: `p-${x.id}` }, onClick: () => { if (found) st.sight = x.id; else st.clue = st.clue === x.id ? null : x.id; refresh(); } }, sightPlate(x, found ? 0 : marked ? 'outline' : 1), h('span', null, found || marked ? x.name : 'Unknown')), !found && marked ? h('small', null, x.hint) : null,
-      !found && s.areas[x.id] && !s.quests.active.some((q) => q.sight === x.id) ? h('button.btn.small', { 'aria-pressed': String(s.quests.tracked === `area:${x.id}`), data: { k: `fo-${x.id}` }, onClick: () => { game.track(s.quests.tracked === `area:${x.id}` ? null : `area:${x.id}`); refresh(); } }, s.quests.tracked === `area:${x.id}` ? 'Following' : 'Follow') : null); };
-  return [sealedFirst(ui, st, refresh), sel ? h('article.entry', null, sightPlate(sel), h('div', null, h('p.kicker', null, sel.kind), h('h3.plain', null, sel.name), h('p', null, sel.lore), h('button.btn.small', { data: { k: 'shut' }, onClick: () => { st.sight = null; refresh(); } }, 'Close page'))) : null,
-    game.sets().sort((a, b) => (a.done - b.done) || (b.got / b.sights.length - a.got / a.sights.length)).map((set) => h('section.set', { class: set.done ? 'done' : '' }, h('h3', null, set.name, h('span.h-note', null, set.done ? 'Complete' : `${set.got} of ${set.sights.length}`)), h('p.note', null, set.done ? set.perk : `Finish it for ${set.bonus.gold} crowns, ${set.bonus.fame} fame, and this: ${set.perk}`), h('ul.plates', null, set.sights.map((id) => page(by[id])))))];
-}
 /** Small profile drawing of each class. */
 export function shipArt(id) {
-  const spec = { balinger: [1, 46, 0], hoy: [1, 54, 0], pinnace: [2, 56, 0], flyboat: [3, 68, 0], barque: [3, 72, 4], race: [3, 82, 7], galleon: [4, 90, 9] }[id] || [1, 50, 0];
+  const spec = { balinger: [1, 46, 0], hoy: [1, 54, 0], pinnace: [2, 56, 0], flyboat: [3, 68, 0], barque: [3, 72, 4], race: [3, 82, 7], surveyor: [3, 64, 2], galleon: [4, 90, 9] }[id] || [1, 50, 0];
   const [m, len, guns] = spec, x0 = 60 - len / 2, x1 = 60 + len / 2, hi = id === 'galleon' ? 14 : id === 'race' ? 7 : id === 'barque' ? 8 : 5;
   const g = svg('svg', { viewBox: '0 0 120 96', class: 'ship-svg', 'aria-hidden': 'true' }), p = (d, f = 'none', w = 1.6) => g.append(svg('path', { d, fill: f, stroke: '#27333a', 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   for (let i = 0; i < m; i++) { const x = x0 + (len * (i + 0.8)) / (m + 0.5), top = 72 - (m === 1 ? 56 : 44 + (i === Math.floor((m - 1) / 2) || (m === 4 && i === 1) ? 16 : 4)), sw = len / (m + 1) * (m === 1 ? 0.62 : 0.62); p(`M${x} 74V${top - 4}`, 'none', 2); p(`M${x} ${top - 4}l9 2-9 3`, '#b5351c', 1); if (i === m - 1 && m > 1) p(`M${x - 3} ${top + 4}l${sw + 4} ${34}h${-sw - 2}z`, '#f3e8c8'); else { p(`M${x - sw * 0.7} ${top + 2}h${sw * 1.4}q3 9 0 ${m === 1 ? 32 : 16}h${-sw * 1.4}q3-9 0-${m === 1 ? 32 : 16}z`, '#f3e8c8'); if (m > 1) p(`M${x - sw * 0.9} ${top + 21}h${sw * 1.8}q3 9 0 ${66 - top - 21}h${-sw * 1.8}q3-8 0-${66 - top - 21}z`, '#f3e8c8'); } }

@@ -10,7 +10,7 @@
  */
 const KEYS = {
   KeyE: 'interact', Enter: 'interact', Space: 'fire', ShiftLeft: 'run', ShiftRight: 'run',
-  KeyM: 'map', KeyI: 'inventory', KeyJ: 'journal', Escape: 'menu', KeyQ: 'sailDown', KeyR: 'sailUp', KeyF: 'spyglass',
+  KeyM: 'map', KeyI: 'inventory', KeyJ: 'journal', KeyB: 'book', Escape: 'menu', KeyQ: 'sailDown', KeyR: 'sailUp', KeyF: 'spyglass',
   KeyC: 'camera',
 };
 export function createInput(canvas) {

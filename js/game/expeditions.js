@@ -33,7 +33,7 @@ export function installExpeditions(G) {
     if (Q().active.length >= TUNE.work.active) return { ok: false, msg: `You can hold ${TUNE.work.active} commissions at a time.` };
     const T = TALES[x.tale], q = { id: `q${Q().serial++}`, type: 'seek', guild: T ? 'library' : 'adventurers', seek: x.id, key: `seek:${x.id}`, title: x.title, giver: x.giver, text: x.text, reward: { ...x.reward }, hints: 1, ready: false, day: S().day, ...(T ? { step: 0, pages: [...T.start], think: 0, bad: 0 } : {}) };
     Q().active.push(q); G.log(`Took a sealed letter: ${x.title}.`); G.sfx('page');
-    if (T) G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${x.tale}`, title: T.title, pages: T.intro, choices: [{ label: 'Take the page', cancel: true, run() { G.track(q.id); G.emit('open', { sheet: 'quest', id: q.id }); } }] });
+    if (T) G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${x.tale}`, title: T.title, told: true, pages: T.intro, choices: [{ label: 'Take the page', cancel: true, run() { G.track(q.id); G.emit('open', { sheet: 'quest', id: q.id }); } }] });
     return { ok: true, quest: q };
   };
   /** A find, or a better understanding of one, may answer a letter. */
@@ -108,7 +108,7 @@ export function installExpeditions(G) {
   G.taleReport = (building) => {
     const q = Q().active.find((o) => o.type === 'seek' && G.taleStep(o.id)?.kind === 'report' && G.taleStep(o.id).building === building); if (!q) return null;
     const T = TALES[seekById[q.seek].tale], st = G.taleStep(q.id);
-    return { title: st.title, run: () => G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${q.seek}`, title: T.title, pages: st.pages, choices: st.choices.map((c, i) => ({ label: c.label, lean: c.lean, cancel: i === 0, run() {
+    return { title: st.title, run: () => G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${q.seek}`, title: T.title, told: true, pages: st.pages, choices: st.choices.map((c, i) => ({ label: c.label, lean: c.lean, cancel: i === 0, run() {
       if (!Q().active.includes(q)) return; G.lean(c.lean); Q().active = Q().active.filter((o) => o !== q); Q().done.push(q.key); if (Q().tracked === q.id) Q().tracked = null; S().flags.commissions = (S().flags.commissions || 0) + 1; (S().flags.told ||= {})[q.seek] = i;
       const rewards = [...G.applyGain(c.gain), ...G.giveReward(q.reward)]; G.log(`Finished: ${T.title}.`); G.autosave();
       G.panel({ type: 'talk', person: personById[T.person], text: c.text, rewards, choices: [{ label: 'Good day, Doctor', cancel: true, run() { G.checkLinks(); } }] });

@@ -10,7 +10,7 @@ import { clamp, lerp } from './noise.js';
 import { U } from './shade.js';
 
 // half width, height, height of the foot. Anything else is measured from its geometry.
-const SIZE = { whale: [15, 7, 0], porpoise: [8, 4, 0], dolphin: [11, 6, 0], shark: [10, 4, 0], puffin: [7, 5, 0], shearwater: [13, 6, 0], brent: [10, 6, 0], pups: [8, 5, 0], seafire: [26, 4, 0], thrift: [15, 6, 0], wisps: [15, 6, 0], bells: [9, 7, 0], ring: [9, 4, 0], geese: [11, 6, 0], whirlpool: [19, 3, 0], sandbank: [19, 7, 0], giant: [7, 5, 0], cliffs: [24, 0, 0], arch: [13, 13, 0], castle: [15, 0, 0] };
+const SIZE = { whale: [15, 7, 0], porpoise: [8, 4, 0], dolphin: [11, 6, 0], shark: [10, 4, 0], puffin: [7, 5, 0], shearwater: [13, 6, 0], brent: [10, 6, 0], pups: [8, 5, 0], seafire: [26, 4, 0], thrift: [15, 6, 0], wisps: [15, 6, 0], bells: [9, 7, 0], ring: [9, 4, 0], geese: [11, 6, 0], pharos: [9, 10, 0], mound: [18, 6, 0], seadragon: [10, 6, 0], stumps: [16, 5, 0], walls: [24, 5, 0], auks: [10, 5, 0], dredge: [12, 6, 0], gull: [9, 5, 0], whirlpool: [19, 3, 0], sandbank: [19, 7, 0], giant: [7, 5, 0], cliffs: [24, 0, 0], arch: [13, 13, 0], castle: [15, 0, 0] };
 const box = new THREE.Box3(), g = { x: 0, z: 0 }, P = new THREE.Vector3();
 const shut = (ax, ay, az, bx, by, bz) => { // is there land between a and b?
   for (let i = 1; i < 16; i++) { const t = i / 17, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (shoreDist(x, z) < 4 && groundHeight(x, z) > ay + (by - ay) * t - 0.8) return true; } return false;

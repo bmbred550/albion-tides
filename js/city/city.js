@@ -17,6 +17,7 @@ const SHIP_LOOK = { // L, half breadth, freeboard, masts, colours by class
   balinger: { L: 19, B: 2.9, D: 2.9, aft: 1.3, fore: 0.6, masts: [[0.6, 13], [0.2, 9]], guns: 2, paint: ['#7d2f22', '#d8b25a'] }, hoy: { L: 20, B: 3.5, D: 2.9, aft: 1.1, fore: 0.5, masts: [[0.62, 14], [0.2, 8]], guns: 2, paint: ['#6b4a2c', '#c9a869'] },
   pinnace: { L: 23, B: 3, D: 3, aft: 1.7, fore: 0.9, masts: [[0.76, 13], [0.48, 16], [0.17, 10]], guns: 4, paint: ['#24506e', '#e0bd62'] }, flyboat: { L: 27, B: 4.4, D: 3.5, aft: 2, fore: 0.9, masts: [[0.76, 15], [0.48, 18], [0.17, 11]], guns: 4, paint: ['#8a6a2c', '#efe0b0'] },
   barque: { L: 28, B: 3.8, D: 3.5, aft: 2.2, fore: 1.2, masts: [[0.76, 16], [0.48, 19], [0.17, 12]], guns: 7, paint: ['#2f5b3a', '#dcc070'] }, race: { L: 33, B: 4.1, D: 3.9, aft: 2.5, fore: 1.2, masts: [[0.77, 18], [0.5, 22], [0.23, 14]], guns: 10, paint: ['#1f6b46', '#f3ead0'] },
+  surveyor: { L: 26, B: 3.7, D: 3.2, aft: 2, fore: 1, masts: [[0.76, 15], [0.48, 18], [0.17, 11]], guns: 3, paint: ['#3a2f5c', '#e8d79a'] },
   galleon: { L: 36, B: 4.9, D: 4.4, aft: 3.6, fore: 2, masts: [[0.77, 19], [0.51, 24], [0.24, 15], [0.1, 10]], guns: 11, paint: ['#8c1f28', '#e8c266'] },
 };
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;

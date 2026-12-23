@@ -6,9 +6,9 @@ import { SKILLS, SKILL_IDS, PASTS, LEANS, MAX_RANK } from '../game/data/skills.j
 const sign = (n) => (n >= 0 ? `+${n}` : `\u2212${-n}`);
 export const tone = (p) => (p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo');
 /** Right side of a choice: the chance, and what it is made of. */
-export const checkEl = (c) => h('span.odds.check', { class: tone(c.p), 'aria-label': `${c.skillName} ${sign(c.mod)} against ${c.dc}, ${pct(c.p)}${c.adv ? ', two dice' : ''}` }, h('strong', null, pct(c.p)), h('small', null, icon(c.icon), `${c.skillName} ${sign(c.mod)}`), h('small', null, `${c.word}, ${c.dc}`));
-/** Under the label: the temper it shows, and why there are two dice. */
-export const tags = (c) => (c.lean || c.check?.adv ? h('span.tags', null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
+export const checkEl = (c) => h('span.odds.check', { class: tone(c.p), 'aria-label': `${c.skillName} ${sign(c.mod)} against ${c.dc}, ${pct(c.p)}${c.adv ? ', two dice' : ''}` }, h('strong', null, pct(c.p)), h('small', null, icon(c.icon), c.study ? icon(c.studyIcon) : null, `${c.skillName} ${sign(c.mod)}`), h('small', null, `${c.word}, ${c.dc}`));
+/** Under the label: what opened this choice, the temper it shows, the study that helps, and why there are two dice. */
+export const tags = (c) => (c.lean || c.opened || c.check?.study || c.check?.adv ? h('span.tags', null, c.opened ? h('i.opened', null, icon('check'), c.opened) : null, c.check?.study ? h('i.study', null, icon(c.check.studyIcon), c.check.studyName) : null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
 
 const HEX = 'M50 3 91 26.500V73.500L50 97 9 73.500V26.500Z', TRI = 'M50 21 78 69H22Z', RIB = 'M50 3V21M91 26.500 78 69M91 26.500 50 21M9 26.500 50 21M9 26.500 22 69M91 73.500 78 69M9 73.500 22 69M50 97 22 69M50 97 78 69';
 function die(n, cls) {
@@ -66,10 +66,3 @@ export function captainPage(ui, refresh) {
     h('h3', null, 'Careers')];
 }
 export const pastLine = (game) => { const c = game.captainInfo(); return c.pastName; };
-/** The sealed pages of the Rutter. */
-export function sealedPages(ui, st, refresh, sightPlate) {
-  const { game } = ui, list = game.secretPages(), n = list.filter((p) => p.found != null).length;
-  return h('section.set.sealed', null, h('h3', null, 'The Sealed Pages', h('span.h-note', null, `${n} of ${list.length}`)), h('p.note', null, 'Barnaby left these glued shut. They are things that a ship can sail straight past. A sharp captain may stumble on one. For the rest, gather clues: old tales in the Library, talk in the tavern, and people you help.'),
-    h('ul.seals', null, list.map((p, i) => h('li', { class: p.found != null ? 'found' : p.clues.length ? 'known' : '' }, p.found != null ? sightPlate(p.sight, 0) : h('span.wax', { 'aria-hidden': 'true' }, String(i + 1)), h('div', null, h('b', null, p.name || `Sealed page ${i + 1}`), p.found != null ? (st.secret === p.id ? h('p', null, p.sight.lore) : h('small', null, p.sight.short)) : p.clues.length ? p.clues.map((c) => h('small', null, c)) : h('small', null, 'Nothing is known of it.'),
-      p.found != null ? h('button.btn.small', { data: { k: `se-${p.id}` }, onClick: () => { st.secret = st.secret === p.id ? null : p.id; refresh(); } }, st.secret === p.id ? 'Close' : 'Read') : p.track ? h('button.btn.small', { 'aria-pressed': String(game.state.quests.tracked === p.track), data: { k: `se-${p.id}` }, onClick: () => { game.track(game.state.quests.tracked === p.track ? null : p.track); refresh(); } }, game.state.quests.tracked === p.track ? 'Following' : 'Follow') : null)))));
-}

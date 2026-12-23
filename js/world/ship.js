@@ -24,6 +24,7 @@ const CLASSES = {
   barque: { L: 12.5, B: 2.1, D: 1.45, aft: 1.3, fore: 0.6, guns: 5, masts: [[0.77, 9.2, 'sq', 2], [0.49, 11.2, 'sq', 2], [0.18, 7, 'lat', 1]], paint: ['#2c4a6b', '#e6cf8c'] },
   flyboat: { L: 12.5, B: 2.65, D: 1.5, aft: 1.0, fore: 0.45, guns: 3, masts: [[0.76, 8.6, 'sq', 2], [0.47, 10.8, 'sq', 2], [0.16, 6.6, 'lat', 1]], paint: ['#a8551f', '#efe0b0'] },
   warship: { L: 16, B: 2.75, D: 2.0, aft: 2.6, fore: 1.2, guns: 8, masts: [[0.77, 12, 'sq', 3], [0.51, 15, 'sq', 3], [0.24, 10, 'lat', 2], [0.1, 7.4, 'lat', 1]], paint: ['#8c1f28', '#e8c266'] },
+  surveyor: { L: 12, B: 2.1, D: 1.3, aft: 1.1, fore: 0.5, guns: 2, masts: [[0.76, 8.6, 'sq', 2], [0.48, 11, 'sq', 2], [0.17, 7.2, 'lat', 1]], paint: ['#3a2f5c', '#e8d79a'] },
   hoy: { L: 9, B: 1.5, D: 0.85, aft: 0.35, fore: 0.15, guns: 2, masts: [[0.58, 7.8, 'sq', 2]], paint: ['#6b4a2c', '#b99a63'] },
 };
 const ALIAS = { small: 'balinger', bark: 'barque', carrack: 'merchantman', merchant: 'merchantman', cog: 'merchantman', fluyt: 'flyboat', privateer: 'pinnace', fisher: 'hoy', smack: 'hoy', navy: 'galleon', pirate: 'caravel', greatship: 'warship', flagship: 'warship' };

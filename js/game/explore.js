@@ -185,8 +185,8 @@ export function installExplore(G) {
     const hidden = HIDDEN_KINDS().map((e) => card({ id: `secret:${e.id}`, career: 'adventure', title: e.kind === 'relic' ? 'Where the pages point' : 'A sealed page', hook: e.clues[e.clues.length - 1], pay: e.def.pay, target: Number.isFinite(e.def.lon) ? { lon: e.def.lon, lat: e.def.lat } : null, track: e.track, tag: e.kind === 'relic' ? 'A linked find' : 'Barnaby\'s secret' }));
     const letters = [...s.quests.active.filter((q) => q.type === 'seek' && !q.ready).map((q) => seekCard(q)), ...(room ? G.seekOffers().filter((o) => !o.locked).map((o) => seekCard(o, true)) : [])];
     const sights = best([...work('adventure', 'adventurers'), ...G.searchAreas().filter((a) => !s.quests.active.some((q) => q.sight === a.sight)).map((a) => card({ id: `area:${a.sight}`, career: 'adventure', title: `Look for ${low(a.name)}`, hook: `It lies ${a.hint}.`, pay: G.reportPay(byId[a.sight]), target: a, track: `area:${a.sight}`, tag: 'A lead' }))]);
-    const odd = best([...hidden, ...letters]); // one stranger thing beside the plain sights
-    for (const c of [sights[0], odd[0], sights[1], odd[1], sights[2]]) if (c && cards.length < 3) cards.push(c);
+    const odd = best([...hidden, ...letters]); // stranger things beside the plain sights
+    for (const c of [sights[0], odd[0], odd[1], sights[1], sights[2]]) if (c && cards.length < 3) cards.push(c);
     if (sc !== 'trade') { const list = work('trade', 'merchants'), r = run(); if (r) list.push(r); const c = best(list)[0]; if (c) side.push(c); }
     if (sc !== 'battle') { const c = best(work('battle', 'admiralty'))[0]; if (c) side.push(c); }
     const talk = st && !sc && st.id !== 'cast' ? { title: st.title, text: G.storyText(st), building: st.building } : null;

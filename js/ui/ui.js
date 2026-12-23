@@ -9,7 +9,9 @@ import { createTitle } from './title.js';
 import { createAudio } from './audio.js';
 import { chartSheet, townSheet } from './chart.js';
 import { calendarSheet } from './almanac.js';
-import { panelSheet, usePictures } from './panels.js';
+import { panelSheet } from './panels.js';
+import { usePictures } from './plates.js';
+import { questSheet } from './quest.js';
 import { pastSheet } from './dice.js';
 import { buildingSheet } from './buildings.js';
 import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
@@ -61,7 +63,7 @@ export function createUI({ bus, game, input, art, ctx }) {
       const purse = spec.purse ? h('div.purse', { 'aria-label': 'Your gold' }, icon('coin'), Math.round(game.state.player.gold).toLocaleString('en-GB')) : null;
       if (spec.title || spec.closable !== false) s.el.append(h('header.sheet-head', null,
         spec.icon ? h('div.seal', null, icon(spec.icon)) : null,
-        h('div.head-text', null, spec.kicker ? h('p.kicker', null, spec.kicker) : null, h('h2', null, (typeof spec.title === 'function' ? spec.title() : spec.title) || '')),
+        h('div.head-text', null, spec.kicker ? h('p.kicker', null, typeof spec.kicker === 'function' ? spec.kicker() : spec.kicker) : null, h('h2', null, (typeof spec.title === 'function' ? spec.title() : spec.title) || '')),
         purse,
         spec.closable !== false ? h('button.x', { 'aria-label': 'Close', onClick: ui.cancel, data: { k: 'x' } }, icon('close')) : null));
       if (typeof spec.cls === 'function') s.el.className = `sheet ${spec.cls()}`;
@@ -166,9 +168,9 @@ export function createUI({ bus, game, input, art, ctx }) {
   function banner(p) {
     let t = null;
     if (p.type === 'levelup') t = { icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, text: `${p.perk.text}${p.point ? ' And a skill point to place, in the journal under Captain.' : ''}` };
-    if (p.type === 'discovery' && p.quick && !p.secret && !p.set?.done) t = { icon: p.wild ? 'book' : 'sight', kicker: p.wild ? 'In your nature notes' : p.secret ? 'A sealed page is open' : 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
+    if (p.type === 'discovery' && p.quick && !p.set?.done) t = { icon: 'sight', kicker: 'Drawn in your Rutter', title: p.page.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}`, then: p.done };
     if (!t) return false;
-    waiting.push({ ...t, kind: 'banner', big: true, sfx: 'fanfare' }); serve(); return true;
+    waiting.push({ ...t, kind: 'banner', big: true, sfx: 'fanfare' }); serve(); t.then?.(); return true;
   }
   // The name of a sight, over the view, while the spyglass is on it.
   let spotTimer = 0;
@@ -204,6 +206,7 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (mode !== 'title' && !stack.length) {
       if (input.pressed('map')) ui.openMap();
       else if (input.pressed('journal')) ui.openJournal();
+      else if (input.pressed('book')) ui.openRutter();
       else if (input.pressed('inventory')) ui.openShip();
     }
     if (info && mode !== 'title') hud.update(dt, info);
@@ -214,7 +217,11 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.openTown = () => ui.open(townSheet(ui));
   ui.openHere = () => (mode === 'city' && ui.info?.mapImage ? ui.openTown() : ui.open(chartSheet(ui, { local: mode === 'sea' })));
   ui.openCalendar = () => ui.open(calendarSheet(ui));
-  ui.openJournal = (tab) => ui.open(journalSheet(ui, tab));
+  ui.openJournal = (tab, more) => ui.open(journalSheet(ui, tab, more));
+  ui.openRutter = (cat) => ui.openJournal('sights', { cat });
+  /** The notebook of a sealed letter or a long quest. */
+  ui.openQuest = (id) => ui.open(questSheet(ui, id));
+  bus.on('open', ({ sheet, id }) => { if (sheet === 'quest') ui.openQuest(id); });
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));
