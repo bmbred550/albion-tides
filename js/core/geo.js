@@ -2,19 +2,21 @@
  * Geography <-> world units. On the chart of England one unit is about 100 metres, on the chart of the Caribbean about 265.
  * +x is east, +z is SOUTH, y is up, sea level is y = 0.
  */
-export const BOUNDS = { west: -7.2, east: 3.4, south: 49.2, north: 56.2 };
+export const BOUNDS = { west: -7.2, east: 6.15, south: 49.2, north: 56.2 };
 /** Where a ship appears when it leaves London, and the radius in which it can dock there. */
-export const LONDON = { lon: 0.05, lat: 51.5, name: 'London', dockRadius: 26 };
+export const LONDON = { id: 'london', short: 'London', lon: 0.05, lat: 51.5, name: 'London', dockRadius: 26 };
+/** The harbour on the IJ, behind its two rows of piles: the second harbour of the home chart. */
+export const AMSTERDAM = { id: 'amsterdam', lon: 4.905, lat: 52.396, name: 'Amsterdam', short: 'Amsterdam', dockRadius: 28 };
 /** The bay of Santiago de Cuba, the one harbour on the second chart. */
-export const SANTIAGO = { lon: -75.855, lat: 20.055, name: 'Santiago de Cuba', short: 'Santiago', dockRadius: 30 };
+export const SANTIAGO = { id: 'santiago', lon: -75.855, lat: 20.055, name: 'Santiago de Cuba', short: 'Santiago', dockRadius: 30 };
 /**
  * There are two charts in one world. England lies round x = 0. The Caribbean is drawn smaller and lies round x = -20000,
  * so that a position alone says which sea it is in. Everything west of 30 W is on the second chart, and the ocean between is
  * not drawn: it is told, page by page (js/game/west.js).
  */
 export const CHARTS = {
-  home: { id: 'home', name: 'The Seas of England', bounds: BOUNDS, port: LONDON, lat0: 52.5, lon0: -1.5, unit: 1112, x0: 0, coast: 'coast.json' },
-  indies: { id: 'indies', name: 'The Caribbean', bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, port: SANTIAGO, lat0: 17, lon0: -72.5, unit: 420, x0: -20000, coast: 'coast-indies.json' },
+  home: { id: 'home', name: 'The Seas of England', bounds: BOUNDS, port: LONDON, harbours: [LONDON, AMSTERDAM], lat0: 52.5, lon0: -1.5, unit: 1112, x0: 0, coast: 'coast.json' },
+  indies: { id: 'indies', name: 'The Caribbean', bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, port: SANTIAGO, harbours: [SANTIAGO], lat0: 17, lon0: -72.5, unit: 420, x0: -20000, coast: 'coast-indies.json' },
 };
 for (const c of Object.values(CHARTS)) c.unitLon = c.unit * Math.cos(c.lat0 * Math.PI / 180);
 const SPLIT_LON = -30, SPLIT_X = -10000;
@@ -28,6 +30,11 @@ export function toWorld(lon, lat) {
 export function toGeo(x, z) {
   const c = chartAt(x);
   return { lon: (x - c.x0) / c.unitLon + c.lon0, lat: -z / c.unit + c.lat0 };
+}
+/** The harbour nearest to a world position, on the chart that it lies on. A ship in harbour lies at one of them, so this says which town it is. */
+export function portNear(x, z) {
+  let best = null, bd = Infinity; for (const p of chartAt(x).harbours) { const q = toWorld(p.lon, p.lat), d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = p; } }
+  return best;
 }
 export function formatGeo(x, z) {
   const { lon, lat } = toGeo(x, z);

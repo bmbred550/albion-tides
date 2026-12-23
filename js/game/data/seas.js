@@ -1,6 +1,7 @@
 /** Sea regions, first match wins. danger 1-4 sets pirate strength. rough 1-4: see `sea` in ships.js. haunts: open water where hunted pirates lie. */
 import { toGeo, chartAt } from '../../core/geo.js';
 import { INDIES_REGIONS, INDIES_FLAGS, indiesAt } from './indies.js';
+import { LOW_REGIONS, LOW_FLAGS, lowAt } from './holland.js';
 export const REGIONS = {
   estuary: { name: 'The Thames Estuary', danger: 1, rough: 1, at: [1.35, 51.6], haunts: [[1.35, 51.6], [1.75, 51.75], [1.7, 51.45]] },
   dover: { name: 'The Narrow Seas', danger: 1, rough: 1, at: [1.3, 50.85], haunts: [[1.3, 50.85], [0.6, 50.6], [1.75, 51.15]] },
@@ -10,12 +11,14 @@ export const REGIONS = {
   bristol: { name: 'The Severn Sea', danger: 3, rough: 3, at: [-4.6, 51.35], haunts: [[-4.6, 51.35], [-5.3, 51.0], [-5.6, 51.4]] },
   irish: { name: 'The Irish Sea', danger: 3, rough: 4, at: [-4.9, 53.6], haunts: [[-4.9, 53.6], [-5.2, 52.6], [-5.3, 54.1]] },
   north: { name: 'The Northern Seas', danger: 4, rough: 4, at: [-1.0, 55.4], haunts: [[-1.0, 55.4], [-0.6, 55.0], [-1.5, 55.95]] },
+  ...LOW_REGIONS,
 };
 for (const [id, r] of Object.entries(INDIES_REGIONS)) REGIONS[id] = { ...r, chart: 'indies' };
 /** True for the seas round England: work, rumours and trade runs are only offered there. */
 export const isHome = (region) => !REGIONS[region]?.chart;
 export function regionAt(x, z) {
   const { lon, lat } = toGeo(x, z); if (chartAt(x).id === 'indies') return indiesAt(lon, lat);
+  const low = lowAt(lon, lat); if (low) return low;
   if (lon > -3) {
     if (lat > 54.9) return 'north';
     if (lat > 52.1) return 'northsea';
@@ -31,7 +34,7 @@ export function regionAt(x, z) {
 export const MERCHANT_FLAGS = {
   estuary: ['flanders', 'england', 'hansa'], dover: ['flanders', 'france', 'england'], northsea: ['hansa', 'denmark', 'flanders', 'england'],
   channel: ['france', 'england', 'portugal'], west: ['england', 'portugal', 'france'], bristol: ['england', 'ireland'],
-  irish: ['ireland', 'england', 'scotland'], north: ['denmark', 'scotland', 'hansa'], ...INDIES_FLAGS,
+  irish: ['ireland', 'england', 'scotland'], north: ['denmark', 'scotland', 'hansa'], ...LOW_FLAGS, ...INDIES_FLAGS,
 };
 export const SHIP_NAMES = {
   england: ['Honest Endeavour', 'Rose of Ipswich', 'Good Hope', 'Mary Fortune', 'Jonas', 'Primrose', 'Lucky Tom', 'Grace of Hull', 'Patient Widow'],

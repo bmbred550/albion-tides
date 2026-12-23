@@ -4,38 +4,43 @@
  * english: true means it is bought in the London market and wanted by foreign ships.
  */
 import { INDIES_REGIONS } from './indies.js';
+import { LOW_IDS } from './holland.js';
 const ISLES = Object.keys(INDIES_REGIONS);
 export const GOODS = {
   coal: { name: 'Newcastle coal', cat: 'fuel', base: 14, depth: 90, from: ['northsea', 'north'], icon: 'coal' },
-  herring: { name: 'Herring', cat: 'fish', base: 12, depth: 80, from: ['estuary', 'northsea'], icon: 'fish' },
+  herring: { name: 'Herring', cat: 'fish', base: 12, depth: 80, from: ['estuary', 'northsea', 'zuider'], icon: 'fish' },
   stockfish: { name: 'Norse stockfish', cat: 'fish', base: 22, depth: 70, from: ['northsea', 'north'], icon: 'fish' },
   oysters: { name: 'Oysters', cat: 'fish', base: 18, depth: 40, from: ['estuary'], icon: 'shell' },
   salt: { name: 'Bay salt', cat: 'provisions', base: 20, depth: 70, from: ['channel', 'dover'], icon: 'sack' },
   wool: { name: 'Irish wool', cat: 'cloth', base: 26, depth: 70, from: ['irish', 'bristol'], icon: 'wool' },
   hides: { name: 'Irish hides', cat: 'stuffs', base: 30, depth: 60, from: ['irish', 'bristol'], icon: 'hide' },
-  timber: { name: 'Baltic timber', cat: 'stores', base: 28, depth: 80, from: ['northsea', 'estuary'], icon: 'timber' },
+  timber: { name: 'Baltic timber', cat: 'stores', base: 28, depth: 80, from: ['northsea', 'estuary', 'holland'], icon: 'timber' },
   tar: { name: 'Pitch and tar', cat: 'stores', base: 26, depth: 60, from: ['northsea', 'north'], icon: 'barrel' },
   hemp: { name: 'Riga hemp', cat: 'stores', base: 32, depth: 60, from: ['northsea', 'dover'], icon: 'rope' },
   tin: { name: 'Cornish tin', cat: 'metal', base: 50, depth: 50, from: ['west', 'channel'], icon: 'ingot' },
   copper: { name: 'Welsh copper', cat: 'metal', base: 56, depth: 45, from: ['bristol', 'irish'], icon: 'ingot' },
   aqua: { name: 'Aqua vitae', cat: 'drink', base: 58, depth: 40, from: ['irish', 'north'], icon: 'bottle' },
   wine: { name: 'Gascon wine', cat: 'drink', base: 62, depth: 50, from: ['channel', 'dover'], icon: 'barrel' },
-  flemish: { name: 'Flemish cloth', cat: 'cloth', base: 68, depth: 45, from: ['estuary', 'dover'], icon: 'cloth' },
+  flemish: { name: 'Flemish cloth', cat: 'cloth', base: 68, depth: 45, from: ['estuary', 'dover', 'holland'], icon: 'cloth' },
   oil: { name: 'Olive oil', cat: 'provisions', base: 74, depth: 35, from: ['channel', 'west'], icon: 'jar' },
   sugar: { name: 'Barbary sugar', cat: 'luxury', base: 105, depth: 28, from: ['west', 'channel'], icon: 'sack', lvl: 3 },
   furs: { name: 'Muscovy furs', cat: 'luxury', base: 120, depth: 26, from: ['northsea', 'north'], icon: 'hide', lvl: 4 },
   lace: { name: 'Brabant lace', cat: 'luxury', base: 135, depth: 24, from: ['dover', 'estuary'], icon: 'cloth', lvl: 5 },
   amber: { name: 'Baltic amber', cat: 'luxury', base: 160, depth: 20, from: ['northsea'], icon: 'gem', lvl: 6 },
   pepper: { name: 'Pepper', cat: 'luxury', base: 210, depth: 18, from: ['west', 'channel'], icon: 'sack', lvl: 8 },
+  // from the Low Countries
+  cheese: { name: 'Edam cheese', cat: 'provisions', base: 24, depth: 75, from: LOW_IDS, icon: 'sack' },
+  linen: { name: 'Haarlem linen', cat: 'cloth', base: 78, depth: 42, from: LOW_IDS, icon: 'cloth' },
+  charts: { name: 'Printed sea-charts', cat: 'luxury', base: 140, depth: 24, from: LOW_IDS, icon: 'chart', lvl: 3 },
   // from the Caribbean, against the King of Spain's law
   cuero: { name: 'Cuban hides', cat: 'stuffs', base: 52, depth: 60, from: ISLES, icon: 'hide' },
   isugar: { name: 'Island sugar', cat: 'luxury', base: 115, depth: 32, from: ISLES, icon: 'sack' },
   tobacco: { name: 'Tobacco', cat: 'luxury', base: 190, depth: 22, from: ISLES, icon: 'sack' },
-  beer: { name: 'London beer', cat: 'drink', base: 15, depth: 80, english: true, wants: ['estuary', 'dover', 'northsea', 'north'], icon: 'barrel' },
-  broadcloth: { name: 'English broadcloth', cat: 'cloth', base: 48, depth: 70, english: true, wants: ['northsea', 'dover', 'channel', 'west', ...ISLES], icon: 'cloth' },
+  beer: { name: 'London beer', cat: 'drink', base: 15, depth: 80, english: true, wants: ['estuary', 'dover', 'northsea', 'north', ...LOW_IDS], icon: 'barrel' },
+  broadcloth: { name: 'English broadcloth', cat: 'cloth', base: 48, depth: 70, english: true, wants: ['northsea', 'dover', 'channel', 'west', ...LOW_IDS, ...ISLES], icon: 'cloth' },
   knives: { name: 'Sheffield knives', cat: 'metal', base: 36, depth: 60, english: true, wants: ['irish', 'bristol', 'north', 'estuary', ...ISLES], icon: 'knife' },
-  pewter: { name: 'London pewter', cat: 'metal', base: 62, depth: 45, english: true, wants: ['channel', 'west', 'irish', 'northsea', ...ISLES], icon: 'cup' },
-  books: { name: 'Printed books', cat: 'luxury', base: 90, depth: 25, english: true, wants: ['west', 'bristol', 'dover', 'north'], icon: 'book', lvl: 4 },
+  pewter: { name: 'London pewter', cat: 'metal', base: 62, depth: 45, english: true, wants: ['channel', 'west', 'irish', 'northsea', ...LOW_IDS, ...ISLES], icon: 'cup' },
+  books: { name: 'Printed books', cat: 'luxury', base: 90, depth: 25, english: true, wants: ['west', 'bristol', 'dover', 'north', ...LOW_IDS], icon: 'book', lvl: 4 },
 };
 export const CATS = { fuel: 'Fuel', fish: 'Fish', provisions: 'Provisions', cloth: 'Cloth', stuffs: 'Raw stuffs', stores: 'Ship stores', metal: 'Metals', drink: 'Drink', luxury: 'Luxuries' };
 /** London news that moves a price for a while. */

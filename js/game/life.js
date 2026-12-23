@@ -131,7 +131,7 @@ export function installLife(G) {
   G.pain = (c, r) => { const die = G.riskOf(c); if (r.ok || !die || !(c.hurt || r.crit === 'low' || r.total <= r.dc - T.badly)) return ''; return G.wound(die, c.cause || 'mishap'); };
 
   // ---- the edge ------------------------------------------------------------------------------
-  const where = () => (S().west.voyage ? 'far out on the ocean' : S().mode === 'sea' ? `in ${REGIONS[regionAt(S().pos.x, S().pos.z)].name.replace(/^The /, 'the ')}` : G.abroad() ? 'in Santiago de Cuba' : 'in London');
+  const where = () => (S().west.voyage ? 'far out on the ocean' : S().mode === 'sea' ? `in ${REGIONS[regionAt(S().pos.x, S().pos.z)].name.replace(/^The /, 'the ')}` : G.abroad() ? 'in Santiago de Cuba' : `in ${G.port() === 'amsterdam' ? 'Amsterdam' : 'London'}`);
   function toEdge(l, cause, ill) { l.hp = 0; l.dying = { cause: cause || null, ill: ill || null, good: 0, bad: 0, place: where() }; G.rt.due = true; }
   // The panel that tells how it happened comes first, then this one.
   const show = G.panel; G.panel = (p) => { show(p); if (G.rt.due && p.type !== 'dying') G.flushEdge(); };

@@ -1,6 +1,7 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { adventureById } from './data/adventures.js';
-import { LONDON, SANTIAGO, toWorld } from '../core/geo.js';
+import { LONDON, SANTIAGO, AMSTERDAM, toWorld } from '../core/geo.js';
+import { LOW_IDS } from './data/holland.js';
 import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
 import { FAR_SIGHTS, FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
@@ -19,6 +20,8 @@ export const sightReward = (s) => RANK[s.rank];
 export function installVoyage(G) {
   G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'strainSails', 'groundHull', 'resume', 'settlePlan', 'settle', 'openNext', 'provision', 'whyNot', 'loadAdvice', 'goalDays', 'reserved', 'sellAdvice');
   const S = () => G.state;
+  /** The harbour that a tow or a pilot makes for: the one on that chart, and on the Dutch side Amsterdam. */
+  G.refuge = () => (G.abroad() ? SANTIAGO : LOW_IDS.includes(regionAt(S().pos.x, S().pos.z)) ? AMSTERDAM : LONDON);
   G.goodName = (id) => GOODS[id].name;
   G.supplyDays = () => { const u = G.dailyUse(); return { food: S().ship.food / u, water: S().ship.water / u }; };
   G.tired = (n) => { S().ship.fatigue = clamp(S().ship.fatigue + n, 0, 100); };
@@ -62,7 +65,7 @@ export function installVoyage(G) {
     warnOnce('water', d.water < 3, 'Water for less than 3 days. Land at a cove or turn for home.');
     warnOnce('food', d.food < 3, 'Food for less than 3 days. Fish, forage or turn for home.');
     warnOnce('tired', sh.fatigue > 75, 'The crew are worn out. Rest at a landing place, or sail for home.');
-    warnOnce('hull', sh.hull < max * 0.35, `The hull is badly hurt. Mend at a landing place or in ${G.abroad() ? 'Santiago' : 'London'}.`);
+    warnOnce('hull', sh.hull < max * 0.35, `The hull is badly hurt. Mend at a landing place or in ${G.refuge().short}.`);
     G.questEvent('at', s.pos);
     if (G.rt.battle) return;
     const region = regionAt(s.pos.x, s.pos.z);
@@ -329,7 +332,7 @@ export function installVoyage(G) {
   G.openNext = () => { const done = G.pend({ type: 'next' }); G.panel({ type: 'next', done }); };
   /** Losing never ends the game: the ship is towed home at a price. */
   G.towHome = (text, hurt = 0, cause = 'shot') => {
-    const s = S(), far = G.abroad(), port = far ? SANTIAGO : LONDON; if (s.flags.towed) return; const wound = hurt ? G.wound(hurt, cause) : '';
+    const s = S(), far = G.abroad(), port = G.refuge(), away = port !== LONDON; if (s.flags.towed) return; const wound = hurt ? G.wound(hurt, cause) : '';
     const safe = s.bank.insured ? 0.5 : 1;
     const gold = Math.round(s.player.gold * 0.25 * safe);
     s.player.gold -= gold;
@@ -341,14 +344,14 @@ export function installVoyage(G) {
     const insured = !!s.bank.insured; s.bank.insured = 0;
     s.flags.towed = { gold, lost, insured }; s.mode = 'city'; s.pending = [{ type: 'towed' }];
     const p = toWorld(port.lon, port.lat); s.pos = { x: p.x, z: p.z, heading: far ? Math.PI : Math.PI / 2 };
-    G.log(far ? 'Towed into Santiago, poorer and wiser.' : 'Towed home to London, poorer and wiser.');
+    G.log(away ? `Towed into ${port.short}, poorer and wiser.` : 'Towed home to London, poorer and wiser.');
     G.rt.battle = null; G.autosave();
     G.emit('gameover', { text });
-    G.panel({ type: 'event', icon: 'wreck', title: far ? 'Towed into Santiago' : 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.${wound}`, choices: [{ label: far ? 'To Santiago' : 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
+    G.panel({ type: 'event', icon: 'wreck', title: away ? `Towed into ${port.short}` : 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.${wound}`, choices: [{ label: away ? `To ${port.short}` : 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
   };
   /** A pilot takes the ship home while you sleep: costs a fee, supplies and the chance to trade on the way. */
   G.pilotQuote = () => {
-    const s = S(), dist = routeLength(s.pos.x, s.pos.z);
+    const s = S(), dist = routeLength(s.pos.x, s.pos.z, G.refuge().id);
     const days = Math.max(0.5, dist / (G.shipStats().speed * CRUISE) / TUNE.day.sea), use = G.dailyUse(), short = Math.max(0, use * days - s.ship.food) + Math.max(0, use * days - s.ship.water);
     // He brings stores if yours are short, and takes what you have if you cannot pay: nobody is ever stuck at sea.
     const full = Math.round(10 + days * 6 + short * 3), fee = Math.min(full, s.player.gold);
@@ -358,6 +361,7 @@ export function installVoyage(G) {
   G.pilotHome = () => {
     const q = G.pilotQuote(); if (!q.ok) return q;
     const sh = S().ship, need = G.dailyUse() * q.days + 0.5; sh.food = Math.max(sh.food, need); sh.water = Math.max(sh.water, need);
-    G.addGold(-q.fee); G.passDays(q.days); G.emit('dock'); return q;
+    const p = G.refuge(), w = toWorld(p.lon, p.lat);
+    G.addGold(-q.fee); G.passDays(q.days); S().pos.x = w.x; S().pos.z = w.z; G.emit('dock'); return q;
   };
 }

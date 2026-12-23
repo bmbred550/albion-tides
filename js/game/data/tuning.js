@@ -76,6 +76,14 @@ export const TUNE = {
     dc: { story: 13, licence: 14, guard: 13, run: 12, register: 14 },
     restock: 12, limes: 8, fame: 18,            // days until the market has new goods; days that limes keep; for bringing Antón away
   },
+  amsterdam: {
+    pile: 0.12, dc: { piles: 14, stones: 13 },  // harbour money for each cask that she can hold; counting the piles, and reading the gravestones
+    page: 0.3, far: 0.6, shame: 0.67, xp: 8,    // what the chart shop gives for a copy, as a share of the Library's price; for a page of the New World; after a betrayal
+    sheet: 60, title: 25, sight: 0.1,           // crowns if there is nothing left to show, fame, and how much further the pilot-book lets you see
+    lesson: 20, organ: 5, yard: 0.85,           // crowns; days until the organist plays again; the shipyard's price beside London's
+    restock: 12, plates: 60, cloak: 90, fame: 14,
+    call: 8,                                    // pages found before anybody in London mentions the place
+  },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

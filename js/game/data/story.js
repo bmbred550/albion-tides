@@ -67,8 +67,9 @@ export const STORY = [
       'This summer the beacons will burn, Captain, and we shall be ready. That is your doing. Now, I see blank pages in this Rutter. Who is going to fill them?'] },
     done: (e, p) => e === 'scene' && p === 'lacey', reward: { gold: 800, fame: 120, ending: true } },
 ];
-export const FREE_PLAY = (s, total) => {
-  const n = Object.keys(s.discoveries).length;
+/** sights: those of the seas of England. Finds from over the ocean do not count towards the Rutter. */
+export const FREE_PLAY = (s, sights) => {
+  const n = sights.filter((x) => s.discoveries[x.id]).length, total = sights.length;
   return n < total ? { text: `${n} of ${total} sights drawn. Choose where to go next in your journal`, target: null, building: null }
     : { text: 'The Albion Rutter is complete. The sea is yours', target: null, building: null };
 };

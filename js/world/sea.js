@@ -9,7 +9,7 @@
  * { bearing, dist, onScreen, side, inArc, inRange }, escape 0..1, gust 0..1, strain 0..1 (canvas in danger), race { you, rival, left } | null.
  */
 import * as THREE from 'three';
-import { toWorld, toGeo, CHARTS } from '../core/geo.js';
+import { toWorld, toGeo, CHARTS, portNear } from '../core/geo.js';
 import { loadCoast, getCoastPolygons, shoreDist, seaward, isLand, snapToShore } from './coast.js';
 import { groundHeight, initLand, setCoves } from './land.js';
 import { createSky } from './sky.js';
@@ -27,10 +27,12 @@ import { createSecrets } from './secrets.js';
 import { createHelm } from './helm.js';
 import { PORTS, buildLondon, buildPort } from './towns.js';
 import { buildSantiago } from './santiago.js';
+import { buildAmsterdam } from './amsterdam.js';
 import { placeSight, buildSight, buildLanding, buildShoal } from './sights.js';
 import { clamp, lerp, wrapAngle, smooth } from './noise.js';
 import { CRUISE } from '../game/voyage.js';
 import { REGIONS, regionAt } from '../game/data/seas.js';
+import { lowAt } from '../game/data/holland.js';
 import { U, seaMaterial } from './shade.js';
 
 const DAY = 0.02;                                 // days per real second
@@ -54,15 +56,18 @@ export async function createSea(ctx, chart = CHARTS.home) {
 
   // ---------- places
   const home = toWorld(port.lon, port.lat), here = game.placesOn(chart.id);
+  /** Every harbour of this chart that lets us in. The first one is home. */
+  const docks = chart.harbours.map((p) => ({ id: p.id, name: p.short, r: p.dockRadius, ...toWorld(p.lon, p.lat) })), alongside = (less = 0) => docks.find((d) => Math.hypot(d.x - pl.x, d.z - pl.z) < d.r - less) || null, hollandAt = abroad ? null : docks[1];
   const ports = (abroad ? [] : PORTS).map((p) => { const w = toWorld(p.lon, p.lat), s = snapToShore(w.x, w.z, -13); return { ...p, x: s.x, z: s.z, r: 36 * p.size, mesh: null, told: false }; });
   const sights = here.sights.map((s) => { const spot = placeSight(s), w = toWorld(s.lon, s.lat); return { s, spot, x: spot.x, z: spot.z, gx: w.x, gz: w.z, r: s.radius || 45, built: null }; });
   const landings = here.landings.map((l) => { const w = toWorld(l.lon, l.lat), p = snapToShore(w.x, w.z, 6); return { l, x: p.x, z: p.z, gx: w.x, gz: w.z, r: Math.max(20, l.radius || 26), built: null }; });
   const fishing = here.fishing.map((f) => { const w = toWorld(f.lon, f.lat), p = shoreDist(w.x, w.z) < 22 ? snapToShore(w.x, w.z, 26) : w; return { f, x: p.x, z: p.z, gx: w.x, gz: w.z, r: f.radius || 40, built: null }; });
-  const keepClear = [...(abroad ? [{ x: home.x, z: home.z, r: 105 }] : [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }, ...relicGround()]), ...ports.map((p) => ({ x: p.x, z: p.z, r: p.r + 8 })), ...sights.filter((s) => shoreDist(s.x, s.z) < 0).map((s) => ({ x: s.x, z: s.z, r: 16 })), ...landings.map((l) => ({ x: l.x, z: l.z, r: 14 }))];
+  const keepClear = [...(abroad ? [{ x: home.x, z: home.z, r: 105 }] : [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }, { x: hollandAt.x, z: hollandAt.z + 40, r: 100 }, ...relicGround()]), ...ports.map((p) => ({ x: p.x, z: p.z, r: p.r + 8 })), ...sights.filter((s) => shoreDist(s.x, s.z) < 0).map((s) => ({ x: s.x, z: s.z, r: 16 })), ...landings.map((l) => ({ x: l.x, z: l.z, r: 14 }))];
   setCoves(landings);
   const terrain = createTerrain(scene, { quality, keepClear, chart: chart.id });
   const town = abroad ? { x: home.x, z: home.z, build: () => buildSantiago(terrain.material).mesh, mesh: null } : { x: 1010, z: 1108, build: () => buildLondon(terrain.material).mesh, mesh: null };
-  const places = [town,
+  const second = hollandAt && { x: hollandAt.x, z: hollandAt.z, build: () => buildAmsterdam(terrain.material).mesh, mesh: null };
+  const places = [town, ...(second ? [second] : []),
     ...ports.map((p) => { p.build = () => buildPort(p, terrain.material).mesh; return p; }),
     ...sights.map((s) => { s.build = () => { s.built = buildSight(s.s, s.spot, terrain.material); return s.built.object; }; return s; }),
     ...landings.map((l) => { l.build = () => buildLanding(l.l, terrain.material).mesh; return l; }),
@@ -111,6 +116,8 @@ export async function createSea(ctx, chart = CHARTS.home) {
   function seaName(x, z) {
     const { lon, lat } = toGeo(x, z); if (abroad) return Math.hypot(x - home.x, z - home.z) < 130 ? 'Bay of Santiago' : REGIONS[regionAt(x, z)].name;
     if (Math.hypot(x - home.x, z - home.z) < 60) return 'London River';
+    if (Math.hypot(x - hollandAt.x, z - hollandAt.z) < 260 && lat < 52.47) return 'The IJ';
+    if (lowAt(lon, lat) === 'zuider') return 'The Zuiderzee'; if (lon > 4.7 && lat > 53.05 && lat < 53.42) return 'The Wadden Sea'; if (lowAt(lon, lat)) return lat < 51.85 ? 'Coast of Zeeland' : 'Coast of Holland';
     if (lat > 51.35 && lat < 51.62 && lon > -0.2 && lon < 0.66) return 'River Thames';
     if (lat > 51.3 && lat < 51.95 && lon >= 0.66 && lon < 1.6) return 'Thames Estuary';
     if (lat > 50.8 && lat < 51.45 && lon > 0.95 && lon < 2.1) return 'Strait of Dover';
@@ -124,18 +131,18 @@ export async function createSea(ctx, chart = CHARTS.home) {
     return 'Celtic Sea';
   }
 
-  // ---------- the helmsman sails to any place on the chart (bus: 'course' { to: { x, z, name } | 'london' (the port of this chart) | null })
+  // ---------- the helmsman sails to any place on the chart (bus: 'course' { to: { x, z, name, dock? } | 'london' (the port of this chart) | null }). dock: the id of a harbour, where she goes alongside
   // state.course remembers the place, so that she can sail on after a fight or a look round.
   const HOME = { x: home.x, z: home.z, name: port.short, home: true };
   let pilot = null, offer = 0; const aimAt = { x: 0, z: 0 };
   function letGo(text, kind = 'info', keep = true) { if (!pilot) return; if (!keep) ctx.state.course = null; else if (ctx.state.course) offer = 75; pilot = null; if (text) toast(text, kind); }
   bus.on('course', ({ to } = {}) => {
     if (!active || over) return; if (!to) { if (pilot) letGo('You have the wheel, Captain.'); else { ctx.state.course = null; offer = 0; } return; }
-    const goal = to === 'london' || to.home ? HOME : to, way = goal === HOME ? helm.home : helm.to(goal.x, goal.z, pl), left = way ? way.left(pl.x, pl.z) : Infinity;
+    const quay = docks.find((d) => d.id === to.dock), goal = to === 'london' || to.home ? HOME : quay ? { x: quay.x, z: quay.z, name: quay.name, dock: quay.id } : to, way = goal === HOME ? helm.home : helm.to(goal.x, goal.z, pl), left = way ? way.left(pl.x, pl.z) : Infinity;
     if (left === Infinity) { toast(`The helmsman can find no way to ${goal.name} from here.`, 'bad'); return; }
-    if (goal !== HOME && Math.hypot(way.x - pl.x, way.z - pl.z) < TUNING.arrive) { toast(`You are there already: ${goal.name}.`, 'place'); return; }
-    ctx.state.course = { x: goal.x, z: goal.z, name: goal.name, home: goal === HOME }; offer = 0;
-    pilot = { way, name: goal.name, home: goal === HOME, steer: 0, in: 0, sailIn: 0, left }; setSail(Math.max(3, pl.sail)); toast(`The helmsman steers for ${goal.name}. Touch the wheel to take her back.`, 'good'); bus.emit('sfx', 'bell');
+    if (goal !== HOME && !quay && Math.hypot(way.x - pl.x, way.z - pl.z) < TUNING.arrive) { toast(`You are there already: ${goal.name}.`, 'place'); return; }
+    ctx.state.course = { x: goal.x, z: goal.z, name: goal.name, home: goal === HOME, dock: goal.dock }; offer = 0;
+    pilot = { way, name: goal.name, home: goal === HOME, dock: goal.dock, steer: 0, in: 0, sailIn: 0, left }; setSail(Math.max(3, pl.sail)); toast(`The helmsman steers for ${goal.name}. Touch the wheel to take her back.`, 'good'); bus.emit('sfx', 'bell');
   });
   function followCourse(dt) {
     const foe = fleet.nearestHostile(), { way } = pilot;
@@ -146,7 +153,7 @@ export async function createSea(ctx, chart = CHARTS.home) {
     if ((pilot.in -= dt) <= 0) { pilot.in = 0.2; if (!way.aim(pl.x, pl.z, aimAt)) { letGo('The helmsman has lost his way. You have the wheel.', 'bad'); return; } pilot.left = way.left(pl.x, pl.z); }
     const off = wrapAngle(Math.atan2(aimAt.x - pl.x, -(aimAt.z - pl.z)) - pl.heading), gap = Math.hypot(way.x - pl.x, way.z - pl.z); pilot.steer = clamp(off * 2.4 - pl.rudder * 0.5, -1, 1);
     if ((pilot.sailIn -= dt) <= 0) { pilot.sailIn = 0.6; const tight = helm.depth(pl.x, pl.z) < 9 && pilot.left > 60, storm = wind.speed > 0.92; setSail(Math.abs(off) > 1.1 ? 1 : Math.abs(off) > 0.6 ? 2 : pilot.left < 90 || tight ? 2 : storm ? 2 : strain > 0.05 || wind.speed > TUNING.strainFrom ? 3 : 4); }
-    if (pilot.home) { if (Math.hypot(home.x - pl.x, home.z - pl.z) < port.dockRadius - 3 && !spy.t) { pilot = null; ctx.state.course = null; over = true; bus.emit('dock'); } }
+    if (pilot.home || pilot.dock) { if (alongside(3)?.id === (pilot.dock || port.id) && !spy.t) { pilot = null; ctx.state.course = null; over = true; bus.emit('dock'); } }
     else if (gap < TUNING.arrive) { const { name } = pilot; letGo(null, 'info', false); setSail(0); toast(`${name}. The sails are furled, Captain.`, 'place'); bus.emit('sfx', 'bell'); }
   }
   // ---------- sailing
@@ -253,7 +260,7 @@ export async function createSea(ctx, chart = CHARTS.home) {
     for (const n of fleet.ships) if (n.rt.dist < TUNING.boardRange && game.boardable(n) && n.rt.dist < bd) { best = n; bd = n.rt.dist; }
     if (best) return { key: `b${best.id}`, label: `Board the ${best.name}`, run: () => game.board(best) };
     const foe = fleet.nearestHostile(), fight = foe && foe.fought && foe.rt.dist < 160;
-    if (Math.hypot(home.x - pl.x, home.z - pl.z) < port.dockRadius) return { key: 'dock', label: `Dock at ${port.short}`, run: () => { over = true; bus.emit('dock'); } };
+    const quay = alongside(); if (quay) return { key: 'dock', label: `Dock at ${quay.name}`, run: () => { over = true; bus.emit('dock'); } };
     if (fight) return null;
     const gate = game.oceanGate?.(pl); if (gate) return { key: 'ocean', label: gate, run: () => { pl.speed *= 0.3; setSail(Math.min(1, pl.sail)); game.openOcean(); } };
     for (const s of eachSight()) if (!seen(s)) { const d = near(s); if (d < range(s) && d < bd) { best = s; bd = d; } }
@@ -363,7 +370,7 @@ export async function createSea(ctx, chart = CHARTS.home) {
     for (const s of fleet.ships) if (!s.done && s.rt.dist < (s.rt.mark ? 700 : 620)) { put(s.rt.mark ? 'villain' : s.kind, s.name, s.rt.x, s.rt.z, s.hull / s.maxHull, s.id, s.hostile); const o = T[T.length - 1], q = s.rt.known; o.known = !!q; o.flag = q ? s.flag : undefined; o.strength = q?.strength; o.label = q?.label; o.inRange = o.radius = undefined; }
     if (fun.race) put('finish', 'The finish', fun.race.x, fun.race.z, undefined, 'finish');
     if (fun.cur && !fun.cur.done) put('diversion', fun.cur.d.label || 'Something in the water', fun.cur.x, fun.cur.z, undefined, 'diversion');
-    put('london', port.short, home.x, home.z, undefined, 'london');
+    put('london', port.short, home.x, home.z, undefined, 'london'); for (const d of docks.slice(1)) if (Math.hypot(d.x - pl.x, d.z - pl.z) < 2600) put('london', d.name, d.x, d.z, undefined, d.id);
     for (const s of secrets.list) if (s.o.noticed && !s.gone && !s.sky) put('diversion', s.o.look, s.x, s.z, undefined, s.o.key);
     for (const s of eachSight()) { const known = seen(s), R = range(s); if (s.wild ? known || near(s) >= R : !known && near(s) >= R) continue; put(known ? 'seen' : 'sight', known ? game.nameOf(s.s.id) || s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !known; T[T.length - 1].radius = R; }
     for (const l of landings) if (near(l) < 700) put('landing', l.l.name, l.x, l.z, undefined, l.l.id);
@@ -488,12 +495,12 @@ export async function createSea(ctx, chart = CHARTS.home) {
       dressShip();
       const p = ctx.state.pos;
       if (params.resume && p && Number.isFinite(p.x)) { putShip(p.x, p.z, Number.isFinite(p.heading) ? p.heading : 0); pl.sail = 1; } else {
-        putShip(home.x, home.z, abroad ? Math.PI : 1.75); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
+        const from = docks.find((d) => p && d.id === portNear(p.x, p.z).id) || docks[0]; putShip(from.x, from.z, abroad ? Math.PI : 1.75); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
       }
       wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12;
       game.G.rt.reveal = (id) => { const e = secrets.get(id); if (!active || !e) return false; startSpy(e); return true; }; /* the game tells, the spyglass shows, then findSecret */
       pilot = null; offer = 0; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
-      const c = ctx.state.course; if (c && !c.home && !params.resume) setTimeout(() => { if (active && !pilot && ctx.state.course === c) bus.emit('course', { to: c }); }, 1200); else if (c) offer = 75;   // a course that was set on the quay
+      const c = ctx.state.course; if (c && !params.resume && !(c.home ? alongside(-20)?.id === port.id : c.dock && alongside(-20)?.id === c.dock)) setTimeout(() => { if (active && !pilot && ctx.state.course === c) bus.emit('course', { to: c }); }, 1200); else if (c) offer = 75;   // a course that was set on the quay
     },
     exit() { active = false; pilot = null; fun.clear(); wild.clear(); secrets.clear(); if (game.G) game.G.rt.reveal = null; ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
     update(dt) {

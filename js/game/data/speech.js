@@ -8,7 +8,7 @@
 export const SPEECH = {
   latin: { name: 'Latin', text: 'Priests, scholars and old books.', first: 'Latin. Everybody who grew up speaking it is dead, and they still correct you.', book: true },
   french: { name: 'French', flags: ['france'], text: 'Half of the masters in the Channel.', first: 'French. You catch one word in nine, and it is "cheese".' },
-  flemish: { name: 'Flemish', flags: ['flanders', 'hansa'], text: 'Masters from Flanders and, with some goodwill, from the Hansa.', first: 'Flemish. It sounds like English from the next room.' },
+  flemish: { name: 'Flemish', flags: ['flanders', 'hansa'], land: { west: 2.5, east: 6.3, south: 51.0, north: 53.6 }, text: 'Flanders, Holland and, with some goodwill, the Hansa.', first: 'Flemish. It sounds like English from the next room.' },
   spanish: { name: 'Spanish', flags: ['spain', 'portugal'], land: { west: -86, east: -59, south: 8, north: 26 }, text: 'Spain and, with an apology, Lisbon.', first: 'Spanish. It arrives all at once, like rain.' },
   danish: { name: 'Danish', flags: ['denmark'], text: 'Masters from the cold side of the German Ocean.', first: 'Danish. There are words in there that you know, keeping warm.' },
   cornish: { name: 'Cornish', land: { west: -6.6, east: -4.3, south: 49.8, north: 50.95 }, text: 'Cornwall, once you are over the Tamar.', first: 'Cornish. It was here before the road, and the road goes round it.' },

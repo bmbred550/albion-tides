@@ -61,6 +61,14 @@ export const LEADS = {
   farne: ['bamburgh', 'All the seals are looking the same way, at a black crag on the shore with a king\'s house on it.'],
   bamburgh: ['bass', 'The watchman counts gannets from the wall. They all fly north, he says, as if every one of them had the same address.'],
   lizard: ['eddystone', 'The beacon keeper asks one thing of you: that somebody draw the red rocks off Plymouth before they drown another crew.'],
+  goodwin: ['brill', 'A Dutch pilot is sounding the same bank. He says that you should see a tower that was built so wide that the town forgot to go up.'],
+  brill: ['spoonbill', 'The sexton has a feather in his hat, long and white. "From Texel", he says. "The bird that owns it eats with a spoon."'],
+  spoonbill: ['wad', 'The birds all get up at once and fly east, over the water. Then you look again, and there is no water.'],
+  wad: ['urk', 'The guide will not say where his children are from. He draws an island in the mud, and a stone, and then the tide comes for the drawing.'],
+  urk: ['edam', '"Stones are for babies", says the man in the boat. "For wives you want Edam. They found one behind the dyke."'],
+  edam: ['muiden', 'The cheese boats go down to the Vecht, and pay toll there under a wall. They have paid it for three hundred years, and nobody has asked why.'],
+  muiden: ['brittenburg', 'There is a brick in the kitchen wall with Latin on it. The cook says that it came out of the sea at Katwijk.'],
+  brittenburg: ['plompe', '"The sea only borrowed that one", says the fisherman. "If you want to see it collect, go down to Schouwen, where they laughed at the merman."'],
 };
 /** Named collections. Finishing one pays 150 crowns and fame, and gives a small perk for good. */
 export const SET_BONUS = { gold: 150, fame: 25 };
@@ -74,5 +82,7 @@ export const SETS = [
   { id: 'beasts', name: 'The Sea Beasts', sights: ['orford', 'lundy', 'bass'], perk: 'London pays you 2% more.', fx: { sell: 0.02 } },
   { id: 'fireside', name: 'Fireside Tales', sights: ['lyme', 'tintagel', 'landsend', 'giants'], perk: 'The library pays 8% more.', fx: { reward: 0.08 } },
   { id: 'saints', name: 'The Saints\' Islands', sights: ['catherine', 'peel', 'lindisfarne', 'farne'], perk: 'Wages cost 10% less. The crew swears less, too.', fx: { wage: 0.1 } },
+  { id: 'dykes', name: 'Behind the Dykes', sights: ['brill', 'muiden', 'edam', 'plompe'], perk: 'Dutch blocks and tackle: the ship sails 2% faster.', fx: { speed: 0.02 } },
+  { id: 'shallows', name: 'The Shallow Sea', sights: ['spoonbill', 'wad', 'urk', 'brittenburg'], perk: 'You know how to feel your way: the ship turns 5% faster.', fx: { turn: 0.05 } },
 ];
 export const setOf = Object.fromEntries(SETS.flatMap((x) => x.sights.map((id) => [id, x])));

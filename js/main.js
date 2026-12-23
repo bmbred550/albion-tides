@@ -6,7 +6,7 @@ import { useGrade } from './gfx/style.js';
 import { createPace } from './gfx/pace.js';
 import { createGame } from './game/game.js';
 import { createUI } from './ui/ui.js';
-import { CHARTS, chartAt } from './core/geo.js';
+import { CHARTS, chartAt, portNear } from './core/geo.js';
 
 const boot = document.getElementById('boot');
 const bootMsg = document.getElementById('boot-msg');
@@ -42,14 +42,15 @@ async function start() {
   const factories = {
     city: async () => (await import('./city/city.js')).createCity(ctx),
     'city:indies': async () => (await import('./city/city.js')).createCity(ctx, (await import('./city/santiago.js')).SANTIAGO_PLAN),
+    'city:amsterdam': async () => (await import('./city/city.js')).createCity(ctx, (await import('./city/amsterdam.js')).AMSTERDAM_PLAN),
     sea: async () => (await import('./world/sea.js')).createSea(ctx, CHARTS.home),
     'sea:indies': async () => (await import('./world/sea.js')).createSea(ctx, CHARTS.indies),
     site: async () => (await import('./site/site.js')).createSite(ctx),
   };
   const scenes = {};
   /** Which town, and which sea: the position of the ship decides. */
-  const abroad = () => chartAt(game.state.pos.x).id !== 'home';
-  const sceneOf = (name) => (factories[`${name}:indies`] && abroad() ? `${name}:indies` : name);
+  const abroad = () => chartAt(game.state.pos.x).id !== 'home', port = () => portNear(game.state.pos.x, game.state.pos.z);
+  const sceneOf = (name) => [`${name}:${name === 'city' && !abroad() ? port().id : chartAt(game.state.pos.x).id}`, name].find((k) => factories[k]);
   let current = null, mode = 'title', switching = false;
 
   const resize = () => {
@@ -91,7 +92,7 @@ async function start() {
 
   bus.on('game:start', ({ resume } = {}) => {
     if (resume && game.state.mode === 'sea') go('sea', { resume: true }, 'Finding your ship…');
-    else go('city', { from: 'load' }, abroad() ? 'Waking Santiago…' : 'Waking London…');
+    else go('city', { from: 'load' }, `Waking ${port().short}…`);
   });
   bus.on('sail', () => go('sea', { from: 'port' }, 'Casting off…'));
   bus.on('ocean', ({ text }) => go('sea', { resume: true }, text)); // across the ocean, on to another chart

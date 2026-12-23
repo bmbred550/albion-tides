@@ -25,7 +25,7 @@ export function float(obj, x, z, heading, half, beam, t, heel, dt, st) {
 }
 
 export function createFleet({ scene, game, bus, quality, water, fx, player, chart = CHARTS.home }) {
-  const B = chart.bounds, HOME = toWorld(chart.port.lon, chart.port.lat), EDGE = toWorld(B.west, B.north), EDGE2 = toWorld(B.east, B.south);
+  const B = chart.bounds, HOME = toWorld(chart.port.lon, chart.port.lat), SAFES = chart.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north), EDGE2 = toWorld(B.east, B.south);
   const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m;
   const ships = [], WANT = quality.level === 'low' ? 7 : 10, detail = quality.level === 'low' ? 0 : 1;
   let spawnIn = 0;
@@ -93,8 +93,8 @@ export function createFleet({ scene, game, bus, quality, water, fx, player, char
     const r = npc.rt, dx = player.x - r.x, dz = player.z - r.z, dist = Math.hypot(dx, dz); r.dist = dist;
     let want = r.heading, sail = 3, k = 1; const pirate = npc.kind === 'pirate';
     if (npc.mood === 'paid' || (npc.done && npc.hull > 0 && !npc.captured)) { r.leave = true; npc.hostile = false; }
-    if (pirate && active(npc) && !npc.crippled && Math.hypot(player.x - HOME.x, player.z - HOME.z) < SAFE) { // home waters
-      if (npc.fought || r.challenged) bus.emit('toast', { text: `The ${npc.name} turns back. No pirate comes under the guns of ${chart.id === 'home' ? 'Tilbury' : chart.port.short}.`, kind: 'good' });
+    const guns = pirate && active(npc) && !npc.crippled && SAFES.find((p) => Math.hypot(player.x - p.x, player.z - p.z) < SAFE)?.guns; if (guns) { // home waters
+      if (npc.fought || r.challenged) bus.emit('toast', { text: `The ${npc.name} turns back. No pirate comes under the guns of ${guns}.`, kind: 'good' });
       if (npc.fought) { npc.fought = false; game.battleEnd({ npc, result: 'fled' }); } r.leave = true; npc.hostile = false; npc.mood = 'calm'; r.escape = 0;
     }
     if (r.leave) { want = Math.atan2(-dx, dz); sail = 4; r.escape = 0; }                    // paid off: gone for good

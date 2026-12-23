@@ -371,6 +371,15 @@ Slavery was part of this town and the game says so: three of its people speak ab
 **Invented:** the horn (no horn was found at Balladoole), every person in Santiago, the forge and the tavern, the street plan, and the days of each leg, which are only roughly right.
 The game year is about 1588, so the later fort, El Morro, is not there.
 
+## Amsterdam (version 0.9)
+
+**Why go.** The Open Compass buys copies of your pages (30% of the Library's price, 60% for the New World). You keep the page and the Library still pays. At 5, 12 and 24 true coasts there is a present: a sheet that marks two finds, a pilot-book (+1 on Geography rolls, and you see farther), and your name on the title page.
+**Finds.** Eight, on the star ladder: Brill and Muiden 1, Urk and the spoonbills 2, the Wadden Sea, Brittenburg and the Mermaid of Edam 3, the tower of Koudekerke 4. No 5: there is one long riddle in the game, and it is in England.
+**Trade.** One weigh house. Cheese, linen and charts go to London; beer, cloth, pewter and books come from it.
+
+**Real:** the piles and the harbour gate, the weigh house on the Dam, the Old Church with its captains' gravestones and the town-paid organ, the taking of Brill in 1572 and its English garrison from 1585, the ruin off Katwijk seen at low water in the 16th century, the legends of Edam (1403), Urk and Koudekerke, Waghenaer's pilot-book of 1584, the windmill sawyer of Uitgeest.
+**Invented:** Geertrui Pauwels and the Open Compass, the Dry Herring, Mayken Verhulst's story, all the townspeople, the pile money's price, and both sealed letters. The town is a small model of the real one, not a map of it.
+
 ## Life at sea
 
 Ten hands use one cask each of food and water a day. Fatigue slows the ship and the guns; more hands share the watch.

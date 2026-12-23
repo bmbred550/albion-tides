@@ -3,8 +3,9 @@
  * diversions, and "Where next?". Search areas live in state.areas[sightId] = { lon, lat, radius, src }.
  * state.quests.tracked is the followed goal: a commission id, 'area:<sight>', 'trade:<region>:<good>', or null for the story.
  */
-import { LONDON, SANTIAGO, chartAt, toWorld, toGeo } from '../core/geo.js';
+import { LONDON, SANTIAGO, AMSTERDAM, chartAt, toWorld, toGeo } from '../core/geo.js';
 import { FAR_SIGHTS } from './data/indies.js';
+import { LOW_IDS } from './data/holland.js';
 import { shoreDist } from '../world/coast.js';
 import { SIGHTS } from './data/sights.js';
 import { LEADS, SETS, SET_BONUS, setOf } from './data/lore.js';
@@ -22,15 +23,18 @@ const low = (t) => t.replace(/^The /, 'the ');
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 export const bearingWord = (dx, dz) => POINTS[Math.round(((Math.atan2(dx, -dz) + 6.2832) % 6.2832) / 0.7854) % 8];
 
-// Two sailing routes out of the Thames, used to estimate distances round the coast.
+// Sailing routes out of the Thames, used to estimate distances round the coast.
 const LINE = {
   south: [[0.05, 51.5], [1.5, 51.44], [1.5, 51.08], [0.2, 50.64], [-1.3, 50.45], [-2.45, 50.38], [-5.2, 49.85], [-5.95, 50.05], [-4.9, 51.1], [-5.6, 51.8], [-4.95, 53.2], [-4.95, 54.1], [-5.45, 54.7], [-6.4, 55.35]],
   north: [[0.05, 51.5], [1.5, 51.55], [1.95, 52.4], [1.4, 53.2], [0.2, 54.1], [-0.6, 54.65], [-1.3, 55.5], [-2.4, 56.12]],
+  east: [[0.05, 51.5], [1.5, 51.55], [2.9, 52.1], [4.3, 52.75], [4.6, 52.98], [5.0, 53.0], [5.25, 52.75], [5.1, 52.42], [4.905, 52.396]],
+  zeeland: [[0.05, 51.5], [1.5, 51.44], [3.2, 51.62]],
 };
 const ROUTE = Object.values(LINE).flatMap((l) => { let sum = 0, last = null; return l.map(([lon, lat]) => { const p = toWorld(lon, lat); if (last) sum += Math.hypot(p.x - last.x, p.z - last.z); last = p; return { ...p, sum }; }); });
-const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat);
-/** Sea miles by water between the port of a chart (London, or Santiago in the Caribbean) and a point, in world units. */
-export const routeLength = (x, z) => (chartAt(x).id !== 'home' ? Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2 : Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1)));
+const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AMSTERDAM.lat);
+const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
+/** Sea miles by water between the port of a chart (London, or Santiago in the Caribbean) and a point, in world units. from: 'amsterdam' for the way from there, along the Dutch coast. */
+export const routeLength = (x, z, from) => (from === 'amsterdam' && isLow(x, z) ? Math.hypot(IJ.x - x, IJ.z - z) * 1.25 : chartAt(x).id !== 'home' ? Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2 : Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1)));
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -143,7 +147,7 @@ export function installExplore(G) {
   // ---- where next --------------------------------------------------------------
   /** Estimates for a voyage to a place and back. */
   G.tripTo = (lon, lat) => {
-    const p = toWorld(lon, lat), region = regionAt(p.x, p.z), st = G.shipStats(), days = (routeLength(p.x, p.z) * 2) / (st.speed * CRUISE * 0.75) / REAL_DAY;
+    const p = toWorld(lon, lat), region = regionAt(p.x, p.z), st = G.shipStats(), days = (routeLength(p.x, p.z, G.inHolland() ? 'amsterdam' : null) * 2) / (st.speed * CRUISE * 0.75) / REAL_DAY;
     return { days: Math.max(1, Math.round(days + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region) };
   };
   const danger = (tier) => { const st = G.shipStats(), t = PIRATE_TIERS[tier], us = (st.maxHull * st.cannons * st.gunDamage) / st.reload, them = (t.hull * t.guns * t.gunDamage) / 5.6; return us > them * 2.4 ? 1 : us > them * 1.15 ? 2 : 3; };
@@ -189,8 +193,9 @@ export function installExplore(G) {
     const hidden = HIDDEN_KINDS().map((e) => card({ id: `secret:${e.id}`, career: 'adventure', title: e.kind === 'relic' ? 'Where the pages point' : 'A sealed page', hook: e.clues[e.clues.length - 1], pay: e.def.pay, target: Number.isFinite(e.def.lon) ? { lon: e.def.lon, lat: e.def.lat } : null, track: e.track, tag: e.kind === 'relic' ? 'A linked find' : 'Barnaby\'s secret' }));
     const letters = [...s.quests.active.filter((q) => q.type === 'seek' && !q.ready).map((q) => seekCard(q)), ...(room ? G.seekOffers().filter((o) => !o.locked).map((o) => seekCard(o, true)) : [])];
     const sights = best([...work('adventure', 'adventurers'), ...G.searchAreas().filter((a) => !s.quests.active.some((q) => q.sight === a.sight)).map((a) => card({ id: `area:${a.sight}`, career: 'adventure', title: `Look for ${low(a.name)}`, hook: `It lies ${a.hint}.`, pay: G.reportPay(byId[a.sight]), target: a, track: `area:${a.sight}`, tag: 'A lead' }))]);
+    const port = !s.low.ashore && s.story.step >= 5 && G.countFound() >= TUNE.amsterdam.call ? card({ id: 'port:amsterdam', career: 'adventure', title: 'The woman who buys coasts', hook: 'In Amsterdam somebody pays for a true coast, and prints it.', pay: G.chartShop().gold, target: { lon: AMSTERDAM.lon, lat: AMSTERDAM.lat }, track: 'port:amsterdam', tag: 'A new harbour' }) : null;
     const odd = best([...hidden, ...letters]); // stranger things beside the plain sights
-    for (const c of [sights[0], odd[0], odd[1], sights[1], sights[2]]) if (c && cards.length < 3) cards.push(c);
+    for (const c of [sights[0], port, odd[0], odd[1], sights[1], sights[2]]) if (c && cards.length < 3) cards.push(c);
     if (sc !== 'trade') { const list = work('trade', 'merchants'), r = run(); if (r) list.push(r); const c = best(list)[0]; if (c) side.push(c); }
     if (sc !== 'battle') { const c = best(work('battle', 'admiralty'))[0]; if (c) side.push(c); }
     const talk = st && !sc && st.id !== 'cast' ? { title: st.title, text: G.storyText(st), building: st.building } : null;
@@ -211,6 +216,7 @@ export function installExplore(G) {
     const [kind, a, b] = String(id).split(':');
     if (kind === 'west') return G.westGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : G.abroad() ? 'muelle' : 'harbour' };
+    if (id === 'port:amsterdam') return { title: 'The woman who buys coasts', text: sea ? 'Sail to Amsterdam, in past Texel and south over the Zuiderzee' : 'Set sail for Amsterdam. The way in is past Texel, and south over the Zuiderzee', target: { lon: AMSTERDAM.lon, lat: AMSTERDAM.lat }, building: sea ? null : 'harbour' };
     if (kind === 'trade' && REGIONS[a] && GOODS[b]) {
       const n = G.have(b);
       if (sea) return n >= Math.max(4, G.shipStats().cargo * 0.2) ? { title: `A run for ${GOODS[b].name}`, text: `${n} aboard. Take them home, or buy more`, target: { lon: LONDON.lon, lat: LONDON.lat }, building: null } : { title: `A run for ${GOODS[b].name}`, text: `Hail merchants in ${low(REGIONS[a].name)}${n ? `. ${n} aboard` : ''}`, target: { lon: REGIONS[a].at[0], lat: REGIONS[a].at[1] }, building: null };

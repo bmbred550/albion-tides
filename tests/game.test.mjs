@@ -26,7 +26,7 @@ import { LONDON } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 const coast = () => loadCoast(JSON.parse(readFileSync(new URL('../data/coast.json', import.meta.url))));
 
-const MODELS = ['cliffs', 'stonehenge', 'arch', 'stack', 'castle', 'abbey', 'lighthouse', 'wreck', 'whale', 'seals', 'puffins', 'island', 'giant', 'ruin', 'sandbank', 'needles', 'causeway', 'tower', 'fossil', 'whirlpool'];
+const MODELS = ['cliffs', 'stonehenge', 'arch', 'stack', 'castle', 'abbey', 'lighthouse', 'wreck', 'whale', 'seals', 'puffins', 'island', 'giant', 'ruin', 'sandbank', 'needles', 'causeway', 'tower', 'fossil', 'whirlpool', 'blunt', 'moated', 'boulder', 'spoonbills', 'drownedfort', 'sluice', 'lonetower'];
 const spawn = (t, region, kind) => { const p = toWorld(...REGIONS[region].at); for (let i = 0; i < 4000; i++) { const n = t.game.spawnNpc(t.rng, p); if (n.kind === kind) return n; } throw new Error(`no ${kind} in ${region}`); };
 
 test('contract: every method and field in the architecture document exists', () => {
@@ -214,7 +214,7 @@ test('the spyglass says warmer and colder, and points in the end', () => {
 
 test('chains: every sight is reached from the opening ones, and every set can be finished', () => {
   const ids = new Set(SIGHTS.map((s) => s.id)); assert.ok(Object.keys(LEADS).length >= 12);
-  for (const s of SIGHTS) { const n = SHORT[s.id].split(' ').length; assert.ok(n >= 15 && n <= 32, `${s.id} ${n} words`); assert.ok(s.set, `${s.id} is in a set`); }
+  for (const s of SIGHTS) { const n = s.short.split(' ').length; assert.ok(n >= 15 && n <= 32, `${s.id} ${n} words`); assert.ok(s.set, `${s.id} is in a set`); }
   const seen = new Set(), go = (id) => { while (id && !seen.has(id)) { assert.ok(ids.has(id)); seen.add(id); id = LEADS[id]?.[0]; } };
   ['tilbury', 'reculver', 'dover', 'halcyon', 'lizard'].forEach(go); assert.equal(seen.size, SIGHTS.length, `not led to: ${[...ids].filter((i) => !seen.has(i))}`);
   const t = rig(5), { game } = t, s = game.state, todo = ['tilbury', 'reculver', 'dover']; s.story.step = 7; let sets = 0; // play it through, following only the leads

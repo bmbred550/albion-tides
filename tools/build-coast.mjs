@@ -107,6 +107,30 @@ function carveBay(ring) {
   console.log(`Bay of Santiago carved, removed ${n - res.length} points`); return [...res, ...path];
 }
 
+// --- Holland as it was in 1588. The map in the source is a modern one: the Zuiderzee has been closed off and half drained since,
+// and the harbours at the mouth of the Maas are built on sand. Shores from old charts, by eye; the IJ before Amsterdam is widened for play.
+const MAAS = [[4.125, 51.985], [4.17, 51.955], [4.235, 51.93], [4.16, 51.912], [4.09, 51.89], [4.05, 51.868]];
+const ZUIDERZEE = [
+  [4.8, 52.945], [4.79, 52.9], [4.82, 52.855], [4.8, 52.81], [4.88, 52.795], [4.95, 52.765], [5.05, 52.775], [5.11, 52.775], [5.2, 52.76], [5.28, 52.735], [5.31, 52.705],   // Den Helder, Medemblik, Enkhuizen
+  [5.25, 52.685], [5.23, 52.65], [5.14, 52.635], [5.06, 52.63], [5.03, 52.6], [5.01, 52.57], [5.05, 52.54], [5.075, 52.51], [5.07, 52.485], [5.03, 52.475], [5.02, 52.445], [5.06, 52.43], [5.05, 52.417], // Hoorn, Edam, Monnickendam
+  [5.0, 52.413], [4.95, 52.418], [4.9, 52.422], [4.84, 52.425], [4.8, 52.43], [4.74, 52.445], [4.69, 52.47], [4.665, 52.455], [4.7, 52.425], [4.76, 52.4], [4.82, 52.385], [4.87, 52.377], [4.92, 52.374], [4.97, 52.37], // the IJ, there and back
+  [5.02, 52.362], [5.06, 52.335], [5.11, 52.325], [5.17, 52.315], [5.22, 52.315], [5.27, 52.295], [5.32, 52.265], [5.38, 52.255], [5.46, 52.275], [5.52, 52.3], [5.6, 52.345], [5.67, 52.375], [5.74, 52.415], [5.82, 52.455], // Muiden, Harderwijk, Elburg
+  [5.87, 52.5], [5.84, 52.55], [5.88, 52.59], [5.95, 52.615], [5.97, 52.65], [5.93, 52.69], [5.87, 52.74], [5.83, 52.785], [5.76, 52.825], [5.7, 52.84], [5.62, 52.84], [5.54, 52.845], [5.46, 52.85], [5.39, 52.87], // Kampen, Lemmer
+  [5.35, 52.89], [5.38, 52.93], [5.405, 52.96], [5.4, 53.01], [5.385, 53.05], [5.4, 53.1],                                                                                      // Stavoren, Makkum
+];
+/** Islands that are land no longer, or part of the land now: Wieringen, Marken, Urk, Schokland. [lon, lat, half width, half height, turn] in degrees of latitude */
+const DUTCH_ISLES = [[4.98, 52.902, 0.05, 0.02, 0], [5.125, 52.455, 0.016, 0.013, 0.3], [5.595, 52.66, 0.017, 0.014, 0.5], [5.775, 52.64, 0.008, 0.026, 0]]
+  .map(([lon, lat, a, b, t]) => Array.from({ length: 14 }, (_, i) => { const q = i / 14 * 6.2832, k = 1 + 0.12 * Math.sin(q * 3 + lon * 9), x = Math.cos(q) * a * k, y = Math.sin(q) * b * k; return [lon + (x * Math.cos(t) - y * Math.sin(t)) / 0.61, lat + x * Math.sin(t) + y * Math.cos(t)]; }));
+/** Puts a new shore between the points of a ring that lie nearest to two places, the shorter way round. */
+function reshore(ring, from, to, path, name) {
+  const near = ([lon, lat]) => { let k = -1, bd = 0.05; ring.forEach((p, i) => { const d = Math.hypot((p[0] - lon) * 0.61, p[1] - lat); if (d < bd) { bd = d; k = i; } }); return k; }, a = near(from), b = near(to), n = ring.length;
+  if (a < 0 || b < 0) return ring;
+  const fwd = (b - a + n) % n < n / 2, [i0, i1, line] = fwd ? [b, a, path] : [a, b, [...path].reverse()], res = [];
+  for (let i = i0; ; i = (i + 1) % n) { res.push(ring[i]); if (i === i1) break; }
+  console.log(`${name} drawn, removed ${n - res.length} points`); return [...res, ...line];
+}
+const holland = (ring) => reshore(reshore(ring, [4.14, 52.0], [4.065, 51.845], MAAS, 'Mouth of the Maas'), [4.75, 52.955], [5.415, 53.16], ZUIDERZEE, 'Zuiderzee');
+
 // --- Douglas-Peucker in world units
 function simplify(ring, tol) {
   const P = ring.map(([lon, lat]) => { const p = toWorld(lon, lat); return [p.x, p.z]; });
@@ -136,9 +160,9 @@ const area = (ring) => {
 };
 
 const q = 0.0005;
-function build(chart, { shape = (ring) => ring, tol, least, note }) {
+function build(chart, { shape = (ring) => ring, more = [], tol, least, note }) {
   const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
-  for (const r of rings) {
+  for (const r of [...rings, ...more]) {
     if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
     let c = clip(r, box); if (c.length < 3) continue;
     c = simplify(shape(c), tol);
@@ -151,5 +175,5 @@ function build(chart, { shape = (ring) => ring, tol, least, note }) {
   fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
   console.log(`${chart.coast}: ${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
 }
-build(CHARTS.home, { shape: carveThames, tol: 1.8, least: 25, note: 'Thames widened for play' });
+build(CHARTS.home, { shape: (ring) => holland(carveThames(ring)), more: DUTCH_ISLES, tol: 1.8, least: 25, note: 'Thames widened for play, Holland redrawn as in 1588' });
 build(CHARTS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });

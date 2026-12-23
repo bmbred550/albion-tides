@@ -112,10 +112,22 @@ export const STOPS = [
   { id: 'workshop', icon: 'globe', title: 'The tech tree for explorers', at: 'city',
     text: 'At the shipyard, under Workshop: four branches of tools and ships. Each tool opens the next and stays with you.',
     ways: [{ label: 'A new captain', run: ({ ui, s }) => { s.tools = {}; ranks(s, {}); ui.open(buildingSheet(ui, 'shipyard', 'tools')); } }, { label: 'An experienced captain', run: ({ ui, s }) => { s.tools = { lead: 1, staff: 1, tallow: 1, glass: 1 }; ranks(s, { nature: 6, relics: 6, globe: 6, folk: 4, tongues: 4 }); s.player.lvl.adventure = 8; ui.open(buildingSheet(ui, 'shipyard', 'tools')); } }] },
+  { id: 'amsterdam', icon: 'harbour', title: 'Amsterdam: the shop that buys coasts', at: 'city', pos: [4.905, 52.396],
+    text: 'The chart shop copies the pages you understand and pays for each. You keep the page, and the Library in London still pays for it. After 5, 12 and 24 true coasts, Geertrui Pauwels gives you something that no other shop sells.',
+    ways: [{ label: 'The chart shop, with five true coasts', note: 'Let her copy them, and see her first present', run: ashore((s) => know(s, ['dover', 'dunwich']), 'kaart') }, { label: 'Three captains and a printer\'s daughter', run: ashore((s) => { s.low.sold = { dover: 100 }; }, null, 'mayken') },
+      { label: 'The weigh house: all the trade there is', run: ashore(null, 'waag') }, { label: 'The Dry Herring', run: ashore(null, 'herberg') }, { label: 'The Old Church, with ships cut into the floor', run: ashore(null, 'kerk') }, { label: 'The shipyard', run: ashore(null, 'werf') }] },
+  { id: 'holland', icon: 'spyglass', title: 'Eight discoveries in the Low Countries', at: 'sea', pos: [4.99, 52.41],
+    text: 'Two take one glance. Two take a study. Three take a study and an earlier page. One takes several of both. The same place reads differently to a captain who knows less.',
+    ways: [{ label: 'Coming in: the man who counts piles', run: ({ game, s }) => { s.low.ashore = 0; s.low.toll = 0; game.arrivePort(); } }, { label: '1 star: the Tower of Brill', run: place('brill', {}) },
+      { label: '2 stars: the spoonbills, no studies', run: place('spoonbill', {}) }, { label: '2 stars: the same, with the study', run: place('spoonbill', { nature: 5 }) },
+      { label: '3 stars: the Mermaid of Edam, with the study', note: 'But without an earlier page', run: place('edam', { folk: 6 }) }, { label: '3 stars: the same, with an earlier page', run: place('edam', { folk: 6 }, ['orford']) },
+      { label: '4 stars: the blunt tower, half ready', run: place('plompe', { folk: 7, relics: 7 }, ['edam']) }, { label: '4 stars: everything it takes', run: place('plompe', { folk: 7, relics: 7, globe: 4 }, ['edam', 'dunwich']) }] },
   { id: 'fight', icon: 'pirate', title: 'Trade and battle, kept simple', at: 'sea', pos: [1.5, 51.6],
     text: 'A pirate can be paid, talked round, outrun or left to the master gunner, who settles the whole fight with one roll.',
     ways: [{ label: 'A pirate comes alongside', run: ({ game, G }) => game.challenged(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null, greeted: false, fought: false, done: false })) }] },
 ];
+/** Ashore in Amsterdam, with free piles: into a house, or up to somebody. */
+function ashore(set, house, person) { return ({ G, s }) => { ranks(s, { globe: 4, relics: 5, folk: 5, nature: 4 }); s.low.ashore = 1; s.low.sold = {}; s.low.rung = 0; s.low.plates = null; know(s, ['reculver', 'tilbury', 'beachy']); set?.(s); if (person) G.talkTo(person); else G.openBuilding(house); }; }
 function library(tab) { return ({ ui, s }) => { for (const e of ENTRIES) forget(s, e.id); ranks(s, { nature: 1, relics: 2, globe: 2 }); half(s); ui.open(buildingSheet(ui, 'library', tab)); }; }
 function half(s) { know(s, ['dover', 'tilbury', 'beachy', 'reculver', 'gull', 'porpoise'], 2); know(s, ['minke', 'brent', 'orford'], 1); know(s, ['puffin', 'goodwin', 'dunwich'], 0); }
 

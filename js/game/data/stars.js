@@ -16,6 +16,9 @@ export const STARS = {
   catherine: [3, { found: ['reculver'] }], race: [3, { found: ['goodwin'] }], chesil: [3, { found: ['durdle'] }], lyme: [3, { found: ['beachy'] }], dunwich: [3, { found: ['reculver'] }],
   scilly: [3, { found: ['landsend'] }], lindisfarne: [3, { found: ['whitby'] }], bass: [3, { found: ['farne'] }], peel: [3, { found: ['lindisfarne'] }],
   tintagel: [4, { found: ['mount', 'caernarfon'], study: { folk: 3 } }], giants: [4, { found: ['lundy', 'bass'], study: { folk: 2 } }],
+  // the Low Countries
+  brill: [1], muiden: [1], urk: [2], spoonbill: [2], wad: [3, { found: ['goodwin'] }], brittenburg: [3, { found: ['reculver'] }], edam: [3, { found: ['orford'] }],
+  plompe: [4, { found: ['edam', 'dunwich'], study: { globe: 3 } }],
   // living things
   gull: [1], porpoise: [2], puffin: [2], thrift: [2], brent: [2], pups: [2], seafire: [2],
   dolphin: [3, { found: ['porpoise'] }], minke: [3, { found: ['porpoise'] }], shearwater: [3, { found: ['puffin'] }],

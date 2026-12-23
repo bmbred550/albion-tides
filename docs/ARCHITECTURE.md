@@ -304,3 +304,17 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - `js/city/dressing.js` holds what makes a building look lived in, each piece in the frame of its building with dice of its own. It is called from `BUILDINGS` in `landmarks.js`.
 - A new town: plan it as `js/city/santiago.js` does. Walls, roofs, lamps and awnings come from `kit.js`, small things from `props.js`, water from `makeRiver` through `plan.water` (colours per town). Never set lights, fog or tone mapping in a town: `makeSky` does it.
 - The captain is `createCharacter({ boots: true, ...avatar, captain: true })`.
+
+## Version 0.9 additions: Amsterdam
+
+| File | What |
+|---|---|
+| `js/core/geo.js` | The home chart now reaches 6.15 E. `portNear(x, z)` says which harbour a place belongs to |
+| `js/game/amsterdam.js`, `data/amsterdam.js` | The rules, houses and people. They wrap the London ones and act only there. `state.low` is described at the top |
+| `js/game/data/holland.js` | Finds, landings and waters of the Low Countries |
+| `js/city/amsterdam.js` | The town, scene `city:amsterdam` |
+| `js/world/amsterdam.js`, `js/world/lowsights.js` | The town from the sea; the shapes of the finds |
+
+- `G.port()` is the harbour that the ship lies in or is nearest to. `G.refuge()` is where a pilot, or a tow, would take her.
+- A course may carry `dock`, the id of a harbour: the ship then goes in by herself.
+- `data/coast.json` is made by `tools/build-coast.mjs`, which also opens the Zuiderzee again and takes the later polders away.

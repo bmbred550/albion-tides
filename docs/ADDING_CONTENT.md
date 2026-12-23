@@ -81,6 +81,9 @@ It can then be opened with `?rowen=<id>`.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
 - **Another town:** a plan with the fields of `SANTIAGO_PLAN` (`js/city/santiago.js`), and a factory in `js/main.js`.
 
+- **Another town on the same chart as London:** as Amsterdam does. Its place goes into `harbours` in `js/core/geo.js`, its rules wrap the common ones (`js/game/amsterdam.js`), its plan is `js/city/amsterdam.js`,
+  its view from the sea is `js/world/amsterdam.js`, and `js/main.js` chooses the scene by harbour. A find on its coast is a line in `LOW_SIGHTS` (`data/holland.js`).
+
 ## Looks
 
 - Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.
