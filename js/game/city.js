@@ -6,6 +6,7 @@ import { SIGHTS } from './data/sights.js';
 import { VILLAINS, REGIONS } from './data/seas.js';
 import { GOODS } from './data/goods.js';
 import { clamp, pick } from './util.js';
+import { MATES, SKILLS } from './data/skills.js';
 
 export const PRICE = { food: 2, water: 1, hire: 6, round: 1.5, candle: 5, room: 2 };
 export function installCity(G) {
@@ -49,6 +50,7 @@ export function installCity(G) {
       }
     }
     if (p.rumour) { const free = !(s.day - (s.flags[`news_${id}`] ?? -99) < 3); choices.push({ label: 'Any news from the sea?', hint: free ? null : 'Come back in a few days', disabled: !free, run() { s.flags[`news_${id}`] = s.day; G.panel({ type: 'talk', person: p, text: G.rumour(), choices: [{ label: 'Much obliged', cancel: true, run() {} }] }); } }); }
+    if (MATES[id]) { const on = s.captain.mate === id, why = on ? null : G.canMate(id); choices.push({ label: on ? 'Stay ashore for now' : 'Sail with me', hint: on ? null : why || `${SKILLS[MATES[id].skill].name} +${(s.captain.mates[id] || 0) >= 5 ? 3 : 2} while aboard${s.captain.mate ? `. ${MATES[s.captain.mate].name} would stay ashore` : ''}`, disabled: !!why, run() { G.takeMate(on ? null : id); G.panel({ type: 'talk', person: p, text: on ? 'As you like, Captain. You know where to find me.' : MATES[id].join, choices: [{ label: on ? 'I do' : 'Welcome aboard', cancel: true, run() {} }] }); } }); }
     if (p.building) choices.push({ label: 'Go inside', run() { G.openBuilding(p.building); } });
     choices.push({ label: 'Tell me more', run() { G.talkTo(id); } }, { label: 'Good day', cancel: true, quiet: true, run() {} });
     G.panel({ type: 'talk', person: p, text, choices });
@@ -60,6 +62,7 @@ export function installCity(G) {
     const any = SIGHTS.filter((x) => !s.known[x.id] && !s.areas[x.id] && !s.discoveries[x.id] && x.id !== 'halcyon'), unknown = any.filter((x) => x.rank <= 1 + Math.ceil(lvl / 2));
     const list = unknown.length ? unknown : any;
     if (list.length && G.rng() < 0.75) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
+    if (s.story.step >= 3 && G.rng() < 0.6) { const c = G.secretClue(); if (c) return c.replace(/^Clue: /, ''); }
     const g = pick(G.rng, Object.keys(GOODS).filter((k) => GOODS[k].from)), r = pick(G.rng, GOODS[g].from);
     return `"If you want ${GOODS[g].name.toLowerCase()}, look for merchants in ${REGIONS[r].name.replace(/^The /, 'the ')}. They sell it for a song and London pays about ${GOODS[g].base}."`;
   };
@@ -110,8 +113,8 @@ export function installCity(G) {
   // ---- tavern ------------------------------------------------------------------
   G.hire = (n) => { const s = S(), room = G.shipStats().crewMax - s.ship.crew; n = Math.min(Math.floor(n), room, Math.floor(s.player.gold / PRICE.hire)); if (n <= 0) return { ok: false, msg: room ? 'You cannot afford more hands.' : 'There is no hammock left.' }; s.player.gold -= n * PRICE.hire; s.ship.crew += n; G.sfx('coin'); return { ok: true, n }; };
   G.dismiss = (n) => { const s = S(); n = Math.min(Math.floor(n), s.ship.crew); if (n > 0) s.ship.crew -= n; return { ok: n > 0 }; };
-  G.buyRound = () => { const s = S(), c = Math.ceil(s.ship.crew * PRICE.round); if (s.player.gold < c) return { ok: false, msg: 'You cannot afford a round.' }; if (s.ship.morale >= 95) return { ok: false, msg: 'They could not be merrier.' }; s.player.gold -= c; G.addMorale(18); G.sfx('coin'); return { ok: true }; };
-  G.restNight = () => { const s = S(), c = Math.ceil(s.ship.crew * PRICE.room + 4); if (s.player.gold < c) return { ok: false, msg: `A night for everybody costs ${c} crowns.` }; s.player.gold -= c; s.day += 1; G.refreshMarket(); G.refreshBoards(); return { ok: true }; };
+  G.buyRound = () => { const s = S(), c = Math.ceil(s.ship.crew * PRICE.round); if (s.player.gold < c) return { ok: false, msg: 'You cannot afford a round.' }; if (s.ship.morale >= 95) return { ok: false, msg: 'They could not be merrier.' }; s.player.gold -= c; G.addMorale(18); G.calm(1); G.sfx('coin'); return { ok: true }; };
+  G.restNight = () => { const s = S(), c = Math.ceil(s.ship.crew * PRICE.room + 4); if (s.player.gold < c) return { ok: false, msg: `A night for everybody costs ${c} crowns.` }; s.player.gold -= c; s.day += 1; G.calm(3); G.refreshMarket(); G.refreshBoards(); return { ok: true }; };
   G.buyRumour = () => { const s = S(), c = G.rumourPrice(); if (s.player.gold < c) return { ok: false, msg: 'Talk is not that cheap.' }; s.player.gold -= c; G.sfx('coin'); s.flags.rumours = (s.flags.rumours || 0) + 1; return { ok: true, text: G.rumour() }; };
   G.rumourPrice = () => 8 + 2 * Math.min(10, S().flags.rumours || 0);
   G.public.push('rumourPrice');
@@ -129,6 +132,12 @@ export function installCity(G) {
 
   // ---- library, palace, tailor ----------------------------------------------------
   G.submitReports = () => { const list = G.unreported(); let gold = 0; for (const x of list) { S().reported[x.id] = S().day; gold += x.pay; } if (gold) G.addGold(gold); return { ok: !!list.length, gold, n: list.length }; };
+  /** An afternoon with the old books. */
+  const STUDY = { skill: 'wits', dc: 10, past: 'scholar' };
+  G.canStudy = () => !(S().day - (S().flags.study ?? -99) < 3) && !!G.secretPages().some((p) => p.found == null && p.left);
+  G.studyOdds = () => G.odds(STUDY).p;
+  G.study = () => { if (!G.canStudy()) return; S().flags.study = S().day; G.attempt({ title: 'The old tales', icon: 'book', check: STUDY, settle: (r) => (r.ok ? { text: 'Between a recipe for ink and a sermon on hats, somebody has written down something that they could not explain.', rewards: [G.secretClue(), ...(r.crit ? [G.secretClue()] : [])].filter(Boolean) } : { text: 'You read four hundred pages about the kings of Troy, who are all said to be buried in Croydon. You learn nothing, at length.' }) }); };
+  G.public.push('canStudy', 'studyOdds', 'study');
   G.titleInfo = () => { const p = S().player, next = TITLES[p.titleIdx + 1]; return { now: TITLES[p.titleIdx], next: next || null, ready: !!next && p.fame >= next.fame }; };
   G.claimTitle = () => { const t = G.titleInfo(), p = S().player; if (!t.ready) return { ok: false }; p.titleIdx++; p.title = t.next.name; G.addGold(t.next.gift); G.log(`Named ${t.next.name}.`); return { ok: true, title: t.next }; };
   G.setAvatar = (a) => { Object.assign(S().player.avatar, a); G.emit('outfit', S().player.avatar); };

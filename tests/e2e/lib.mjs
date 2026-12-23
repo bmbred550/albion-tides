@@ -126,7 +126,9 @@ export class Bot {
   sheet() { return this.page.evaluate(() => { const s = [...document.querySelectorAll('.sheet-wrap')].pop(); if (!s) return null; const e = s.querySelector('.sheet'), b = e.querySelector('.sheet-body'); return { cls: e.className, title: e.querySelector('h2')?.textContent || '', text: e.innerText, over: b ? b.scrollHeight - b.clientHeight : 0, buttons: [...e.querySelectorAll('button:not(:disabled)')].map((q) => ({ t: q.innerText.replace(/\s+/g, ' ').trim(), k: q.dataset.k })) }; }); }
   /** Charges reading time for a sheet the player has not seen before. */
   read(sh, share = 1) { const k = sh.title + sh.text.slice(0, 160); let w = 0; if (!this.seen.has(k)) { this.seen.add(k); w = Math.round(words(sh.text) * share); this.words += w; this.think(w / WPM * 60); } this.think(REACT); return w; }
-  async press(k) { await this.page.waitForTimeout(380); /* sheets ignore new buttons for a third of a second */ try { await this.tap(`.sheet-wrap:last-child [data-k="${k}"]`); } catch (e) { this.note('NOTAP', `${k} on "${(await this.sheet())?.title}" ${(await this.sheet())?.buttons.map((x) => x.k)}`); } await this.settle(); }
+  /** The buttons under a rolling die show when it has come to rest. */
+  async rest() { await this.page.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet')].pop(); return !s?.classList.contains('rollsheet') || s.classList.contains('landed'); }, null, { timeout: 5000 }).catch(() => {}); }
+  async press(k) { await this.page.waitForTimeout(380); /* sheets ignore new buttons for a third of a second */ await this.rest(); try { await this.tap(`.sheet-wrap:last-child [data-k="${k}"]`); } catch (e) { this.note('NOTAP', `${k} on "${(await this.sheet())?.title}" ${(await this.sheet())?.buttons.map((x) => x.k)}`); } await this.settle(); }
   async settle() { for (let i = 0; i < 300; i++) { const s = await this.look(); if (!s.sw) return s; await this.page.waitForTimeout(100); } throw new Error('scene never switched'); }
 
   /** Clears every waiting sheet with pick(sheet) -> data-k of the button, default: the main one. */

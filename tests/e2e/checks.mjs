@@ -1,6 +1,6 @@
 /**
  * Checks of single situations in a real browser: reloads, double taps, blocked storage, two fingers, keyboard and mouse.
- *   node tests/e2e/checks.mjs [--port=8111] [--only=name] [--shots=/tmp/checks]
+ *   node tests/e2e/checks.mjs [--port=8111] [--only=name] [--part=1/3] [--shots=/tmp/checks]
  * Each check gets a fresh page. Prints PASS or FAIL and ends with code 1 when something failed.
  */
 import { createRequire } from 'node:module';
@@ -15,7 +15,7 @@ const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--
 const SAVE = 'albion-tides-save', out = [];
 
 /** A saved game made with the real rules, changed by fn. */
-const save = (fn, mode = 'city') => { const t = rig(5), s = t.game.state; t.game.openBuilding('harbour'); t.drain(); fn?.(t, s); t.drain(); t.panels.length = 0; s.pending = s.keep || []; delete s.keep; s.mode = mode; s.flags.hints = Object.fromEntries(['walk', 'goal', 'enter', 'town', 'upgrades', 'steer', 'windy', 'ring', 'halfsail', 'spyglass', 'hail', 'pirate', 'homeward'].map((k) => [k, 1])); return s; };
+const save = (fn, mode = 'city') => { const t = rig(5), s = t.game.state; s.captain.past = 'fisher'; t.game.openBuilding('harbour'); t.drain(); fn?.(t, s); t.drain(); t.panels.length = 0; s.pending = s.keep || []; delete s.keep; s.mode = mode; s.flags.hints = Object.fromEntries(['walk', 'goal', 'enter', 'town', 'upgrades', 'steer', 'windy', 'ring', 'halfsail', 'spyglass', 'hail', 'pirate', 'homeward'].map((k) => [k, 1])); return s; };
 const atSea = (lon, lat, fn) => save((t, s) => { s.story.step = 3; s.discoveries = { dover: 1, tilbury: 1 }; s.reported = { dover: true, tilbury: true }; Object.assign(s.pos, toWorld(lon, lat)); s.ship.food = s.ship.water = 9; s.player.gold = 200; fn?.(s, t); }, 'sea');
 async function open({ w = 390, h = 844, touch = true, state, raw, q = 'low', init, start = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), page = await ctx.newPage(), errors = [];
@@ -32,8 +32,9 @@ async function open({ w = 390, h = 844, touch = true, state, raw, q = 'low', ini
   await p.load(); return p;
 }
 const ok = (v, why) => { if (!v) throw new Error(why); };
-async function check(name, fn) { if (A.only && !name.includes(A.only)) return; let p; try { await fn(async (o) => (p = await open(o))); if (p?.errors.length) throw new Error(`console: ${p.errors[0]}`); console.log(`PASS ${name}`); out.push(1); } catch (e) { console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); await p?.shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); out.push(0); } await p?.ctx.close(); }
-const press = async (p, sel) => { await p.wait(400); await p.page.click(sel); await p.wait(60); };
+let nth = 0; const [part, parts] = (A.part || '1/1').split('/').map(Number);
+async function check(name, fn) { if (A.only && !name.includes(A.only) || nth++ % parts !== part - 1) return; let p; try { await fn(async (o) => (p = await open(o))); if (p?.errors.length) throw new Error(`console: ${p.errors[0]}`); console.log(`PASS ${name}`); out.push(1); } catch (e) { console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); await p?.shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); out.push(0); } await p?.ctx.close(); }
+const press = async (p, sel) => { await p.wait(400); await p.page.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet')].pop(); return !s?.classList.contains('rollsheet') || s.classList.contains('landed'); }); await p.page.click(sel); await p.wait(60); };
 
 await check('London on the chart takes the ship home', async (go) => {
   const p = await go({ state: atSea(1.2, 51.5) }); await p.st(() => window.__game.ui.openMap()); await p.wait(500);
@@ -53,7 +54,7 @@ await check('clock, calendar and nature notes open', async (go) => {
   await p.st(() => window.__game.ui.closeAll()); const d = await p.st(() => window.__game.game.state.day); await p.step(6); ok(await p.st(() => window.__game.game.state.day) > d + 0.01, 'the city clock stands still');
 });
 await check('a creature in season is found with the spyglass, and not out of season', async (go) => {
-  const p = await go({ state: atSea(1.3, 51.6) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
+  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; }) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
   ok(!(await near(20.4)), 'a whale in April'); ok(await near(140.4), 'no whale in August'); await p.step(0.5); await p.st(() => window.__game.ctx.input.press('spyglass')); await p.step(3.5); ok(/Minke Whale/.test((await p.sheet())?.text), 'not found'); await p.shot('minke');
 });
 await check('towed home, reload: can be hit again', async (go) => {
@@ -117,4 +118,45 @@ await check('keyboard alone: from the title to the sea', async (go) => {
   await p.st(() => { const c = window.__game.scenes.city, d = c.debug.doors.harbour; c.debug.teleport(d.x, d.z); }); await p.step(0.5); await p.key('e'); await p.step(0.1); for (let i = 0; i < 12 && await p.st(() => window.__game.mode) === 'city'; i++) { await p.wait(420); const s = await p.sheet(); if (/b-harbour/.test(s?.cls)) { await p.page.focus('[data-k="sail"]'); await p.key('Enter'); } else await p.key('Enter'); await p.step(0.1); await p.wait(300); } await p.settle(); ok(await p.st(() => window.__game.mode) === 'sea', 'never left');
 });
 await check('high quality renders city and sea', async (go) => { const p = await go({ touch: false, w: 1280, h: 720, q: 'high', state: atSea(1.42, 51.18) }); await p.step(2); await p.shot('high-sea'); await p.st(() => { window.__game.ctx.bus.emit('dock'); }); await p.settle(); await p.st(() => window.__game.ui.closeAll()); await p.step(1, false); await p.shot('high-city'); });
+// ---- dice, skills, sealed pages
+/** The smallest useful .glb: a red box 0.4 x 0.3 x 2 with its nose towards +Z and a clip called "swim". */
+function glb() {
+  const P = [], I = []; const V = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]; for (const [x, y, z] of V) P.push(x * 0.2, y * 0.15, z); for (const [a, b, c, d] of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 4, 7, 3]]) I.push(a, b, c, a, c, d);
+  const pos = Buffer.from(new Float32Array(P).buffer), idx = Buffer.from(new Uint16Array(I).buffer), time = Buffer.from(new Float32Array([0, 0.5, 1]).buffer), rot = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0.3, 0, 0.954, 0, 0, 0, 1]).buffer), bin = Buffer.concat([pos, idx, time, rot]); let o = 0; const bufferViews = [pos, idx, time, rot].map((b) => { const v = { buffer: 0, byteOffset: o, byteLength: b.length }; o += b.length; return v; });
+  let json = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'beast' }], materials: [{ pbrMetallicRoughness: { baseColorFactor: [1, 0, 0, 1], metallicFactor: 0 } }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, material: 0 }] }], buffers: [{ byteLength: bin.length }], bufferViews,
+    accessors: [{ bufferView: 0, componentType: 5126, count: 8, type: 'VEC3', min: [-0.2, -0.15, -1], max: [0.2, 0.15, 1] }, { bufferView: 1, componentType: 5123, count: 36, type: 'SCALAR' }, { bufferView: 2, componentType: 5126, count: 3, type: 'SCALAR', min: [0], max: [1] }, { bufferView: 3, componentType: 5126, count: 3, type: 'VEC4' }],
+    animations: [{ name: 'swim', channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }], samplers: [{ input: 2, output: 3, interpolation: 'LINEAR' }] }] }); while (json.length % 4) json += ' ';
+  const head = Buffer.alloc(20), mid = Buffer.alloc(8); head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + json.length + bin.length, 8); head.writeUInt32LE(json.length, 12); head.write('JSON', 16); mid.writeUInt32LE(bin.length, 0); mid.writeUInt32LE(0x004E4942, 4); return Buffer.concat([head, Buffer.from(json), mid, bin]);
+}
+await check('a new captain has a past and skills', async (go) => {
+  const p = await go({ start: false }); await p.page.click('.t-item.main'); await press(p, '[data-k="pa-scholar"]'); await p.shot('new-voyage'); const add = await p.st(() => [...document.querySelectorAll('.skills .step')].map((b) => b.dataset.k)); ok(add.length === 6, `${add.length} steps`);
+  await press(p, `[data-k="${add[2]}"]`); await press(p, `[data-k="${add[2]}"]`); ok(!await p.page.$('.skills .step'), 'a third point can be placed'); await press(p, '[data-k="go"]'); await p.settle(); const c = await p.st(() => window.__game.game.state.captain); ok(c.past === 'scholar' && c.skills.wits === 4 && c.points === 0, JSON.stringify(c));
+});
+await check('an old save is asked who the captain was, once', async (go) => {
+  const p = await go({ state: save((t, s) => { s.captain.past = null; }) }); await p.step(0.3, false); await p.wait(500); let s = await p.sheet(); ok(/Who were you/.test(s?.title), s?.title); await p.key('Escape'); ok(/Who were you/.test((await p.sheet())?.title), 'it can be escaped');
+  await press(p, '[data-k="pa-player"]'); await press(p, '[data-k="go"]'); await p.wait(400); s = await p.sheet(); ok(/Journal/.test(s?.title) && /Strolling player/.test(s.text), s?.title); await p.shot('captain'); await p.reload(); await p.wait(300); ok(!/Who were you/.test((await p.sheet())?.title || ''), 'asked again');
+});
+await check('a failed roll can be thrown again with Fortune', async (go) => {
+  const p = await go({ state: atSea(1.3, 50.85) }); await p.st(() => { const G = window.__game.game.G; G.rng = () => 0.97; window.__game.game.openScene('cave'); }); await p.wait(450); ok(/%/.test((await p.sheet()).text), 'no chance is shown'); await p.shot('adventure'); await p.page.click('[data-k="c0"]'); await p.wait(250); ok(!/Let it stand/.test((await p.sheet()).text), 'the result shows before the die lands'); await p.shot('dice-rolling');
+  await p.wait(900); ok(/Spend Fortune/.test((await p.sheet()).text), 'no second chance'); await p.shot('dice-failed'); const f = await p.st(() => { window.__game.game.G.rng = () => 0.2; return window.__game.game.state.captain.fortune; }); await press(p, '[data-k="c0"]'); await p.wait(1200); const s = await p.sheet(); ok(/Easily|Success/.test(s.text), s.text.slice(0, 90)); ok(await p.st(() => window.__game.game.state.captain.fortune) === f - 1, 'Fortune was not spent'); await p.shot('dice-won');
+});
+await check('haggling shows its die', async (go) => {
+  const p = await go({ state: atSea(1.3, 50.85) }); await p.st(() => { const G = window.__game.game, n = Object.assign(G.spawnNpc(Math.random, { x: 0, z: 0 }), { kind: 'merchant', hostile: false }); n.cargo ||= []; G.hailShip(n); }); await p.wait(450); await press(p, '[data-k="h-flatter"]'); await p.wait(100); const s = await p.sheet(); ok(/You roll \d+: \d+ against \d+/.test(s?.text), s?.text.slice(0, 160)); await p.shot('haggle');
+});
+await check('a shy creature is searched for, found, and then seen', async (go) => {
+  const p = await go({ state: atSea(-5.3, 50.0, (s) => { s.day = 60.5; s.captain.skills = {}; }) }); await p.st(() => { const G = window.__game, D = G.scenes.sea.debug; D.setWeather('clear'); D.quiet = -1e6; const o = G.game.wildNow().find((w) => w.hidden && w.awake); window.__o = o; D.teleport(o.x + 40, o.z); D.player.sail = 0; }); await p.step(1.6);
+  const a = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.wild.list.find((q) => q.o.key === window.__o.key); return { act: D.act?.label, hidden: e?.o.hidden, shown: e?.mesh?.visible }; }); ok(a.hidden && !a.shown && a.act === 'Search the water', JSON.stringify(a));
+  await p.st(() => { window.__game.game.G.rng = () => 0.02; }); await p.key('e'); await p.step(0.1); await press(p, '[data-k="c0"]'); await p.step(1.4); const b = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.wild.list.find((q) => q.o.key === window.__o.key); return { act: D.act?.label, shown: e?.mesh?.visible }; }); ok(b.shown && /spyglass/.test(b.act), JSON.stringify(b));
+});
+await check('a sealed page: noticed, met, revealed, and kept over a reload', async (go) => {
+  const p = await go({ state: atSea(0.545, 53.03, (s) => { s.day = 260.4; s.captain.skills = { eyes: 6 }; s.secrets = { ring: { clues: 3 } }; }) }); await p.st(() => { const D = window.__game.scenes.sea.debug; D.setWeather('clear'); D.quiet = -1e6; D.player.sail = 0; const e = D.secrets.get('ring'); window.__e = !!e; }); await p.step(1.5);
+  const act = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.secrets.get('ring'); if (e) D.teleport(e.x, e.z - 40); return !!e; }); ok(act, 'nothing is there'); await p.step(1.5); ok(await p.st(() => window.__game.scenes.sea.debug.act?.label) === 'Land beside the black ring', await p.st(() => window.__game.scenes.sea.debug.act?.label));
+  await p.st(() => { window.__game.game.G.rng = () => 0.02; }); await p.key('e'); await p.step(0.1); await p.wait(450); await p.shot('sealed-scene'); await press(p, '[data-k="c0"]'); await p.wait(1100); await press(p, '[data-k="c0"]'); await p.step(1.5); await p.wait(700); await p.shot('sealed-view'); await p.step(2); await p.wait(500); const s = await p.sheet(); ok(/Ring of Trees/.test(s?.title + s?.text) && /sealed page is open/i.test(s.text), s?.title); await p.shot('sealed-card');
+  ok(await p.st(() => window.__game.game.state.secrets.ring.found != null && !window.__game.game.state.pending.some((q) => q.type === 'secret')), 'not kept'); await press(p, '[data-k="go"]'); await p.reload(); ok(await p.st(() => window.__game.game.state.secrets.ring.found != null), 'lost on reload');
+});
+await check('a lifelike animal model takes the place of the built-in one', async (go) => {
+  const p = await go({ state: atSea(1.3, 50.85), init: () => { const f = window.fetch; window.fetch = (u, o) => (/manifest\.json/.test(u) ? Promise.resolve(new Response('{"wild-porpoise":"test.glb","wild-brent":"missing.glb"}')) : f(u, o)); } }); await p.page.route('**/art/test.glb', (r) => r.fulfill({ body: glb(), contentType: 'model/gltf-binary' }));
+  await p.st(() => { const G = window.__game, D = G.scenes.sea.debug, o = G.game.wildNow().find((w) => w.id === 'porpoise'); D.setWeather('clear'); D.quiet = -1e6; D.player.sail = 0; D.teleport(o.x + 40, o.z); }); await p.step(1.2); await p.wait(700); await p.step(0.5);
+  const r = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.wild.list.find((q) => q.s.id === 'porpoise'); return { n: e.built.mixers?.length, own: e.built.slots.map((s) => s.own[0].visible), kids: e.built.slots.map((s) => s.holder.children.length) }; }); ok(r.n === 3 && r.own.every((v) => !v) && r.kids.every((n) => n === 2), JSON.stringify(r)); await p.st(() => window.__game.scenes.sea.debug.startSpy); await p.key('f'); await p.step(1.6); await p.wait(500); await p.shot('glb-porpoise');
+});
 await browser.close(); const bad = out.filter((x) => !x).length; console.log(`${out.length - bad} of ${out.length} passed`); process.exit(bad ? 1 : 0);

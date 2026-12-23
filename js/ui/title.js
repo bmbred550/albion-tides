@@ -2,6 +2,7 @@
 import { h, svg, icon, fmt } from './dom.js';
 import { drawPortrait } from './portrait.js';
 import { avatarForm } from './buildings.js';
+import { pastPicker, skillBoard, draftSkills } from './dice.js';
 import { DEFAULT_LOOK } from '../game/data/people.js';
 
 const NAMES = ['Robin Thorne', 'Alex Thorne', 'Francis Thorne', 'Marian Thorne', 'Kit Thorne', 'Bess Thorne', 'Jocelyn Thorne'];
@@ -12,13 +13,16 @@ export function createTitle(ui) {
   for (const [r, w, off] of [[52, 7, 22.5], [70, 9, 45], [92, 12, 0]]) for (let i = 0; i < (r === 52 ? 8 : 4); i++) { const a = r === 52 ? off + i * 45 : off + i * 90; rose.append(svg('path', { d: `M0 0L${-w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'dark' }), svg('path', { d: `M0 0L${w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'light' })); }
   const el = h('div.title', null, h('div.title-card', null, rose, h('h1', null, h('span', null, 'Albion'), h('span', null, 'Tides')), h('p.sub', null, 'London and the seas of England, 1588'), menu));
   const start = () => {
-    const a = { ...DEFAULT_LOOK }, form = { name: '', ship: 'Patient Griselda', sure: !game.hasSave() }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
+    const a = { ...DEFAULT_LOOK }, form = { past: 'fisher', points: [], name: '', ship: 'Patient Griselda', sure: !game.hasSave() }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
     ui.open({ kind: 'menu', cls: 'newgame', icon: 'ship', title: 'A new voyage',
       build({ refresh }) {
-        const go = () => { ui.closeAll(); game.newGame({ name: form.name.trim() || sug, avatar: a, shipName: form.ship.trim() || undefined }); ui.audio.unlock(); bus.emit('game:start', {}); };
+        const go = () => { ui.closeAll(); game.newGame({ past: form.past, points: form.points, name: form.name.trim() || sug, avatar: a, shipName: form.ship.trim() || undefined }); ui.audio.unlock(); bus.emit('game:start', {}); };
         return { side: h('div.host', null, h('div.portrait.large', null, drawPortrait(a))),
           body: [h('label.field', null, h('span', null, 'Captain\'s name'), h('input', { type: 'text', maxLength: 24, value: form.name, placeholder: sug, autocomplete: 'off', data: { k: 'name' }, onInput: (e) => { form.name = e.target.value; }, onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } } })),
-            h('label.field', null, h('span', null, 'Ship\'s name'), h('input', { type: 'text', maxLength: 24, value: form.ship, autocomplete: 'off', data: { k: 'ship' }, onInput: (e) => { form.ship = e.target.value; } })), avatarForm(a, refresh)],
+            h('label.field', null, h('span', null, 'Ship\'s name'), h('input', { type: 'text', maxLength: 24, value: form.ship, autocomplete: 'off', data: { k: 'ship' }, onInput: (e) => { form.ship = e.target.value; } })),
+            h('h3', null, 'Who were you, before the sea?'), pastPicker(form.past, (id) => { form.past = id; refresh(); }),
+            h('h3', null, 'Your skills', h('span.h-note', { class: form.points.length < 2 ? 'hot' : '' }, form.points.length < 2 ? `${2 - form.points.length} more to place` : h('button.linky', { data: { k: 'undo' }, onClick: () => { form.points = []; refresh(); } }, 'Place them again'))), skillBoard(draftSkills(form), 2 - form.points.length, (id) => { form.points.push(id); refresh(); }),
+            h('h3', null, 'Your looks'), avatarForm(a, refresh)],
           foot: form.sure ? h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, 'Begin') : h('div.sure', null, h('p', null, 'You have a voyage under way. A new one replaces it.'), h('div.row', null, h('button.btn.primary', { data: { k: 'rep' }, onClick: go }, 'Replace it and begin'), h('button.btn', { data: { k: 'keep' }, onClick: () => ui.cancel() }, 'Keep the old one'))) };
       } });
   };

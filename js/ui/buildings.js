@@ -1,5 +1,6 @@
 /** The twelve buildings of London. Each returns a sheet spec. */
-import { h, svg, icon, fmt, money, hex, dateText } from './dom.js';
+import { h, svg, icon, fmt, pct, money, hex, dateText } from './dom.js';
+import { sealedPages } from './dice.js';
 import { portrait, drawPortrait } from './portrait.js';
 import { goodRow, trader, sightPlate } from './panels.js';
 import { hostOf } from '../game/data/people.js';
@@ -113,7 +114,8 @@ const B = {
   },
   library(ui, { refresh, st }) {
     const { game } = ui, s = game.state, list = game.unreported(), gold = list.reduce((n, x) => n + x.pay, 0), done = act(ui, refresh);
-    return { body: [list.length ? h('div.callout', null, h('b', null, `${list.length} unread ${list.length === 1 ? 'report' : 'reports'}`), h('p', null, list.map((x) => x.name).join(', ')), h('button.btn.primary', { data: { k: 'rep' }, onClick: () => { const r = game.submitReports(); done(r, `The library pays ${fmt(r.gold)} crowns`); } }, 'Hand in for ', money(gold))) : h('p.note', null, 'No new notes to hand in. Every sight you spy at sea is worth a purse here.'), h('h3', null, 'The Albion Rutter', h('span.h-note', null, `${Object.keys(s.discoveries).length} of ${game.sights.length}`)), rutter(ui, st, refresh)] };
+    return { body: [list.length ? h('div.callout', null, h('b', null, `${list.length} unread ${list.length === 1 ? 'report' : 'reports'}`), h('p', null, list.map((x) => x.name).join(', ')), h('button.btn.primary', { data: { k: 'rep' }, onClick: () => { const r = game.submitReports(); done(r, `The library pays ${fmt(r.gold)} crowns`); } }, 'Hand in for ', money(gold))) : h('p.note', null, 'No new notes to hand in. Every sight you spy at sea is worth a purse here.'),
+      h('ul.cards', null, h('li.card', null, h('div.card-main', null, h('b', null, 'Read the old tales'), h('small', null, game.canStudy() ? 'There may be a clue in them to one of the sealed pages' : 'Your eyes need a few days of rest')), h('button.btn', { disabled: !game.canStudy(), data: { k: 'study' }, onClick: () => { game.study(); refresh(); } }, icon('book'), `${pct(game.studyOdds())}`))), h('h3', null, 'The Albion Rutter', h('span.h-note', null, `${Object.keys(s.discoveries).length} of ${game.sights.length}`)), rutter(ui, st, refresh)] };
   },
   palace(ui, { refresh }) {
     const { game } = ui, p = game.state.player, t = game.titleInfo(), done = act(ui, refresh);
@@ -139,12 +141,13 @@ function guild(ui, { refresh, st }, id, career) {
 export const meter = (label, v, max) => h('div.meter', { class: v / max < 0.3 ? 'low' : '' }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)} / ${fmt(max)}`)), h('em', null, h('i', { style: { width: `${Math.min(1, v / max) * 100}%` } })));
 
 /** Discovery collection: nine named sets, with outlines and clues for what is missing. */
+const sealedFirst = (ui, st, refresh) => (ui.game.secretPages().some((p) => p.clues.length || p.found != null) ? sealedPages(ui, st, refresh, sightPlate) : null);
 export function rutter(ui, st, refresh) {
   const { game } = ui, s = game.state, by = Object.fromEntries(game.sights.map((x) => [x.id, x])), sel = st.sight && s.discoveries[st.sight] != null && by[st.sight];
   const page = (x) => { const found = s.discoveries[x.id] != null, marked = s.known[x.id] || s.areas[x.id];
     return h('li', null, h('button.plate-btn', { disabled: !found && !marked, class: found ? '' : marked ? 'marked' : 'unk', data: { k: `p-${x.id}` }, onClick: () => { if (found) st.sight = x.id; else st.clue = st.clue === x.id ? null : x.id; refresh(); } }, sightPlate(x, found ? 0 : marked ? 'outline' : 1), h('span', null, found || marked ? x.name : 'Unknown')), !found && marked ? h('small', null, x.hint) : null,
       !found && s.areas[x.id] && !s.quests.active.some((q) => q.sight === x.id) ? h('button.btn.small', { 'aria-pressed': String(s.quests.tracked === `area:${x.id}`), data: { k: `fo-${x.id}` }, onClick: () => { game.track(s.quests.tracked === `area:${x.id}` ? null : `area:${x.id}`); refresh(); } }, s.quests.tracked === `area:${x.id}` ? 'Following' : 'Follow') : null); };
-  return [sel ? h('article.entry', null, sightPlate(sel), h('div', null, h('p.kicker', null, sel.kind), h('h3.plain', null, sel.name), h('p', null, sel.lore), h('button.btn.small', { data: { k: 'shut' }, onClick: () => { st.sight = null; refresh(); } }, 'Close page'))) : null,
+  return [sealedFirst(ui, st, refresh), sel ? h('article.entry', null, sightPlate(sel), h('div', null, h('p.kicker', null, sel.kind), h('h3.plain', null, sel.name), h('p', null, sel.lore), h('button.btn.small', { data: { k: 'shut' }, onClick: () => { st.sight = null; refresh(); } }, 'Close page'))) : null,
     game.sets().sort((a, b) => (a.done - b.done) || (b.got / b.sights.length - a.got / a.sights.length)).map((set) => h('section.set', { class: set.done ? 'done' : '' }, h('h3', null, set.name, h('span.h-note', null, set.done ? 'Complete' : `${set.got} of ${set.sights.length}`)), h('p.note', null, set.done ? set.perk : `Finish it for ${set.bonus.gold} crowns, ${set.bonus.fame} fame, and this: ${set.perk}`), h('ul.plates', null, set.sights.map((id) => page(by[id])))))];
 }
 /** Small profile drawing of each class. */

@@ -61,6 +61,65 @@ Ten living things are kept apart from the 31 sights, few on purpose. Each exists
 | Grey seal pups | Farne Islands | October-December | National Trust (autumn); exact months general knowledge |
 | Common dolphin | Western Channel | November-March | general knowledge, months not confirmed |
 
+## Dice, skills and temper (version 0.4)
+
+What sets this game apart from the trading and sailing games it grew out of: **who your captain is decides what you can
+find**, and every risky thing you try is one roll of a twenty-sided die that you can read before you throw it.
+The models are tabletop role-playing (open dice, several ways through) and games about character (what you do changes
+who you are, and acting against it costs you).
+
+**A check** is d20 + skill + whatever helps or hinders, against a difficulty (DC). The choice shows the chance, the skill
+and the DC. The card then shows the die and every part of the sum.
+
+| Part | Rule |
+|---|---|
+| Skills | Lookout, Fieldcraft, Learning, Seamanship, Charm, Daring. Rank 0 to 6. Two points at the start, then one for every two career levels |
+| Past | One of six. Gives ranks, and **two dice, keep the better** on choices that suit it |
+| Shipmate | One of Pip, Old Cuttle, Kit, Griet, after two finds. +2 to a skill, +3 as a true friend. They like some choices and not others, and an unhappy one stays ashore |
+| Conditions | Fog -4, storm -3, rain -2, darkness -2, calm sea +1 (Lookout and Fieldcraft at sea); storm -2 for Seamanship |
+| Natural 20 and 1 | Always succeeds, always fails |
+
+**Chance is controlled**, so that it surprises without being cruel:
+
+- *Fortune* (at most 5, back to 2 when you leave London) rolls a failed die again, twice at most for one check. Earned by
+  finds, by a natural 1, and by staying in character.
+- After two failures running, the next roll gets +3. The very first roll of a new captain has two dice.
+- A miss by 1 or 2 is a *near miss*, and adventures give part of the prize for it.
+- Failure costs time, pride or a little gold. It never ends a story: there is always another way or another day.
+
+**Temper.** Bold or careful, kind or hard, curious or shrewd. Marked choices move you. Three steps one way make a trait
+(+2 to a skill). After that, a choice in character now and then earns Fortune, and one against it makes you *uneasy*:
+-1 on every roll, up to -3, until you find something or spend a night at the tavern.
+
+Old plain chances `p` became `DC = 22 - 20p`, so a captain with one or two points in the right place does as well as before.
+
+## Adventures
+
+Eleven short stories (`js/game/data/adventures.js`): eight at landing places, three met at sea. Each has two to four ways
+through, with different skills, and ends that differ. They give clues, Fortune, gold, experience or a shipmate's trust.
+Each is played once. A landing place with a story left in it is marked with a star.
+
+## Hidden discoveries: the sealed pages
+
+Seven things that a ship can sail straight past. None is marked on the chart. Each needs its **season, hour and weather**.
+The captain notices one in passing when 10 + skill + 2 for each clue reaches its DC; otherwise the lookout only has a
+feeling, and *Search the water* rolls for it. Clues (three each: what, where, when) come from old tales in the Library,
+the tavern, adventures and failed attempts. With all three clues, in the right place and season, the weather soon turns kind.
+Noticing is not enough: a choice of three approaches decides whether you see it properly. A failure leaves it for another day.
+
+| Page | Where | When | Behind it |
+|---|---|---|---|
+| The Marsh Lanterns | Essex marshes | April to September, 9 pm to 5 am, not in rain | Will-o'-the-wisp, reported in English marshes and fens until they were drained |
+| The Lifted Coast | off Hastings | June to August, by day, clear and calm | Superior mirage seen from Hastings on 26 July 1798 (Latham, Philosophical Transactions) |
+| The Drowned Bells | off Dunwich | any day of rain or storm | The medieval port lost to the sea from 1286 on; the bells are a local legend |
+| The Ring of Trees | Holme, Norfolk | November to February, mornings | The timber circle of 2049 BC, uncovered in 1998 ("Seahenge") |
+| Saint Elmo's Fire | anywhere at sea | a storm by night | Glow of charged air at mastheads, known since antiquity |
+| The Goose Tree | Pile of Foulders, Lancashire | October to March, by day | John Gerard's Herball, 1597: geese born from barnacles |
+| The Northern Fires | north of 53.75 N | October to March, 8 pm to 5 am, clear | Northern lights |
+
+Five of the ten wild creatures are **shy** (puffin 11, shearwater 12, dolphin 13, minke whale 13, basking shark 14): a poor
+lookout sails past them, a good one sees them, and anybody may search. The other five show themselves to everyone.
+
 ## Story: The Albion Rutter (12 chapters)
 
 Letter (under 50 words) > harbour > cast off > White Cliffs > Adventurers' Guild > first trade (120 crowns) > tavern >

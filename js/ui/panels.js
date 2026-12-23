@@ -4,17 +4,18 @@ import { portrait } from './portrait.js';
 import { GOODS } from '../game/data/goods.js';
 import { personById } from '../game/data/people.js';
 import { departFoot } from './buildings.js';
+import { checkEl, tags, rollSheet, traitSheet } from './dice.js';
 
 export const oddsWord = (p) => (p > 0.85 ? 'Almost certain' : p > 0.68 ? 'Likely' : p > 0.5 ? 'Better than even' : p > 0.35 ? 'Doubtful' : p > 0.15 ? 'Unlikely' : 'A prayer');
 const oddsEl = (p) => h('span.odds', { class: p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo' }, `${oddsWord(p)}, ${pct(p)}`);
 export function choices(ui, list) {
-  return h('div.choices', null, list.map((c, i) => h('button.choice', { disabled: c.disabled, class: `${i === 0 && !c.quiet ? 'primary' : ''} ${c.quiet ? 'quiet' : ''}`, data: { k: `c${i}` }, onClick: () => ui.choose(c.run) },
-    c.icon ? icon(c.icon) : null, h('span.c-main', null, h('b', null, c.label), c.hint ? h('small', null, c.hint) : null), c.odds != null ? oddsEl(c.odds) : null)));
+  return h('div.choices', null, list.map((c, i) => h('button.choice', { disabled: c.disabled, class: `${i === 0 && !c.quiet ? 'primary' : ''} ${c.quiet ? 'quiet' : ''} ${c.star ? 'star' : ''}`, data: { k: `c${i}` }, onClick: () => ui.choose(c.run) },
+    c.icon ? icon(c.icon) : null, h('span.c-main', null, h('b', null, c.label), c.hint ? h('small', null, c.hint) : null, tags(c)), c.check ? checkEl(c.check) : c.odds != null ? oddsEl(c.odds) : null)));
 }
 const cancelOf = (ui, p) => { const c = p.choices?.find((x) => x.cancel && !x.disabled); return c ? () => ui.choose(c.run) : null; };
 const bar = (label, v, max, cls = '') => h('div.meter', { class: cls }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)}${max ? ` / ${fmt(max)}` : ''}`)), h('em', null, h('i', { style: { width: `${Math.max(0, Math.min(1, v / (max || 1))) * 100}%` } })));
 const rewardRow = (items) => h('ul.rewards', null, items.filter(Boolean).map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))));
-const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : 'morale');
+const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : /^Fortune/.test(t) ? 'coin' : /^Clue|^It shows/.test(t) ? 'spyglass' : /^Fame/.test(t) ? 'fame' : /^Hull/.test(t) ? 'hull' : /^Crew/.test(t) ? 'crew' : /^Food/.test(t) ? 'food' : /^Fatigue/.test(t) ? 'fatigue' : 'morale');
 export const rewardList = (arr) => (arr?.length ? rewardRow(arr.map((t) => [REWARD_ICON(t), t])) : null);
 
 /** Quantity picker with slider, steppers and a live quote. */
@@ -59,7 +60,7 @@ function barter(ui, p) {
         })) : null];
       const opts = game.haggleOptions(npc);
       const side = [h('div.host', null, portrait({ id: `merchant-${npc.flag}`, name: 'The master', look }, ui.art), h('p.say', null, st.said || (npc.haggled ? '"Prices are prices, Captain."' : greet))),
-        npc.kind === 'merchant' && !npc.haggled ? h('div.haggle', null, h('h3', null, 'Haggle', h('span.h-note', null, 'One try')), opts.map((o) => h('button.btn.wide', { disabled: !o.ok, data: { k: `h-${o.id}` }, onClick: () => { const r = game.haggle(npc, o.id); st.said = r.text; ui.audio.play(r.won ? 'coin' : 'creak'); refresh(); } }, h('b', null, o.label), h('small', null, `${o.hint}. ${pct(o.odds)} for ${pct(o.cut)} off`)))) : null];
+        npc.kind === 'merchant' && !npc.haggled ? h('div.haggle', null, h('h3', null, 'Haggle', h('span.h-note', null, 'One try')), opts.map((o) => h('button.btn.wide', { disabled: !o.ok, data: { k: `h-${o.id}` }, onClick: () => { const r = game.haggle(npc, o.id); st.said = [h('b.rolled', { class: r.won ? 'ok' : 'no' }, `You roll ${r.roll.die}: ${r.roll.total} against ${r.roll.dc}`), h('br'), r.text]; ui.audio.play(r.won ? 'coin' : 'creak'); refresh(); } }, h('b', null, o.label), h('small', null, `${o.check.skillName} ${o.check.mod >= 0 ? '+' : '\u2212'}${Math.abs(o.check.mod)}, needs ${o.check.dc}. ${pct(o.odds)} for ${pct(o.cut)} off`)))) : null];
       return { side, body, foot: h('button.btn.wide', { data: { k: 'leave' }, onClick: () => ui.choose() }, 'Cast off') };
     } };
 }
@@ -69,12 +70,12 @@ function discovery(ui, p) {
   const { game } = ui; let more = false, on = false; const go = () => ui.choose();
   return { kind: 'event', wrap: 'low', cls: 'discovery', closable: false, cancel: go, onOpen: () => ui.audio.play('fanfare'),
     build: ({ refresh }) => ({ side: h('div.plate', null, sightPlate(p.sight), h('p.plate-no', null, `${p.count} of ${p.total}`)), body: [
-      h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, more ? p.sight.lore : p.sight.short), p.wild ? h('p.note.when', null, icon('sun'), ` ${p.sight.when}`) : null,
+      h('p.kicker', null, p.secret ? 'A sealed page is open' : `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, more ? p.sight.lore : p.sight.short), p.wild || p.secret ? h('p.note.when', null, icon('sun'), ` ${p.sight.when}`) : null,
       more ? null : h('button.linky', { data: { k: 'more' }, onClick: () => { more = true; ui.audio.play('page'); refresh(); } }, icon('book'), 'Read more'),
-      rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} exp`], ['library', `${p.reward.report} crowns due`]]),
+      rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} exp`], ['library', `${p.reward.report} crowns due`], ...(p.extra || []).map((t) => ['coin', t])]),
       p.lead ? h('div.lead', null, icon('spyglass'), h('p', null, p.lead.text, h('small', null, p.lead.fresh ? `${p.lead.name}: ringed on your chart` : `${p.lead.name}: already on your chart`)), h('button.btn.small', { 'aria-pressed': String(on), data: { k: 'lead' }, onClick: () => { on = !on; game.track(on ? `area:${p.lead.to}` : null); refresh(); } }, on ? 'Following' : 'Follow')) : null,
       p.set ? h('div.setline', { class: p.set.done ? 'done' : '' }, h('span', null, h('b', null, p.set.name), p.set.done ? ` is complete! ${p.set.done.gold} crowns, fame +${p.set.done.fame}. ${p.set.done.perk}` : `: ${p.set.got} of ${p.set.of}`), pips(p.set.got, p.set.of)) : null],
-      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, p.wild ? 'Add it to your nature notes' : 'Draw it in the Rutter') }) };
+      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, p.wild ? 'Add it to your nature notes' : p.secret ? 'Break the seal' : 'Draw it in the Rutter') }) };
 }
 export const pips = (n, of) => h('span.pips', { 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
@@ -145,10 +146,13 @@ export function panelSheet(ui, p) {
   if (p.type === 'event') return { kind: 'event', cls: `event narrow ${p.good === false ? 'bad' : p.outcome ? 'good' : ''}`, icon: p.icon, title: p.title, closable: !!cancelOf(ui, p), cancel: cancelOf(ui, p),
     build() {
       const s = game.state.ship, d = game.supplyDays(), st = game.shipStats();
-      return { body: [h('p.story', null, p.text), p.meter ? bar(p.meter.label, p.meter.value, p.meter.max) : null,
+      const mate = p.say && personById[p.say.who];
+      return { body: [h('p.story', null, p.text), mate ? h('div.matesay', null, portrait(mate, ui.art), h('p', null, h('b', null, p.say.name), `"${p.say.text}"`)) : null, rewardList(p.rewards), p.meter ? bar(p.meter.label, p.meter.value, p.meter.max) : null,
         p.stats ? h('div.ministats', null, [['water', `${Math.floor(d.water)} days`], ['food', `${Math.floor(d.food)} days`], ['hull', `${Math.ceil(s.hull)}/${st.maxHull}`], ['fatigue', `${Math.round(s.fatigue)}% tired`], ['crew', `${s.crew} hands`]].map(([ic, t]) => h('span', null, icon(ic), t))) : null,
         choices(ui, p.choices)] };
     } };
+  if (p.type === 'roll') return rollSheet(ui, p, { choices, rewardList });
+  if (p.type === 'trait') return traitSheet(ui, p);
   if (p.type === 'boarding') return { kind: 'event', cls: 'event boarding narrow', icon: 'swords', title: p.title, closable: false, cancel: cancelOf(ui, p),
     build: () => ({ body: [h('div.versus', null, bar(p.us.name, p.us.now, p.us.max, 'us'), h('b.vs', null, 'v'), bar(p.them.name, p.them.now, p.them.max, 'them')), h('p.story', null, p.text), choices(ui, p.choices)] }) };
   if (p.type === 'battle') return { kind: 'event', cls: 'event good narrow', icon: p.result === 'captured' ? 'flag' : 'swords', kicker: p.result === 'captured' ? (p.yielded ? 'They yield' : 'Boarded and taken') : 'Victory', title: p.title, closable: false, cancel: cancelOf(ui, p),
@@ -158,7 +162,7 @@ export function panelSheet(ui, p) {
   if (p.type === 'discovery') return discovery(ui, p);
   if (p.type === 'next') return nextSheet(ui, p);
   if (p.type === 'levelup') return { kind: 'event', cls: 'event good narrow levelup', icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
-    build: () => ({ body: [h('p.story', null, p.perk.text)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Very good') }) };
+    build: () => ({ body: [h('p.story', null, p.perk.text), p.point ? h('p.note', null, 'You also have a skill point to place, in the journal under Captain.') : null], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Very good') }) };
   if (p.type === 'arrival') return arrival(ui, p);
   if (p.type === 'ending') return { kind: 'event', cls: 'discovery ending', closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
     build: () => ({ side: h('div.plate', null, h('div.host', null, portrait({ id: 'player', name: game.state.player.name, look: game.state.player.avatar }, null, 'large'))), body: [h('p.kicker', null, 'The end of the story, and not of the voyage'), h('h2.big', null, 'The Albion Rutter'), h('p.story', null, `The book is safe, the debt is paid, and Barnaby has already found fault with your cooking. ${game.state.player.name} is a name that people in London now spell correctly.`), h('p.story', null, `The Rutter holds ${Object.keys(game.state.discoveries).length} of ${game.sights.length} sights. The guilds have work, the shipyard has bigger ships, and Black Sorley is still loose in the north.`)],
@@ -166,8 +170,12 @@ export function panelSheet(ui, p) {
   console.warn('[ui] unknown panel', p.type); return null;
 }
 
+let pictures = null;
+/** Painted plates (art slots `plate-<id>`) take the place of the engraved ones when they are installed. */
+export const usePictures = (a) => { pictures = a; };
 /** A small engraved plate for each kind of sight. */
 export function sightPlate(sight, unknown) {
+  const url = !unknown && pictures?.url?.(`plate-${sight.id}`); if (url) return h('img.plate-svg.painted', { src: url, alt: '', loading: 'lazy' });
   const s = (d, o = {}) => svg('path', { d, fill: 'none', stroke: '#27333a', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...o });
   const F = '#f3e8c8', S = '#d8c58f';
   const art = {
@@ -201,6 +209,16 @@ export function sightPlate(sight, unknown) {
     pups: [s('M10 78c2-14 14-24 30-24 4-10 14-14 23-10 8 4 10 13 6 20 14 0 26 5 32 14z', { fill: '#fffaf0' }), s('M50 56v1M62 56v1', { 'stroke-width': 3.4 }), s('M54 63h5l-2.500 3zM56 66v3M44 62l-9-2M44 66l-9 2M68 62l9-3M68 66l9 1', thin), s('M22 72c6-4 12-4 18 0M78 72c5-2 9-1 13 2', thin)],
     thrift: [s('M6 80c14-12 30-16 50-15s36 5 48 15z', { fill: '#7d8f56' }), ...[[24, 44, 9], [40, 32, 10], [56, 42, 9], [72, 30, 10], [88, 46, 9]].flatMap(([x, y, q]) => [s(`M${x} ${y + q}C${x + 2} ${y + 24} 54 60 ${x > 56 ? x - 8 : x + 8} 70`, thin), s(`M${x - q} ${y}a${q} ${q * 0.8} 0 1 1 ${q * 2} 0q-${q} 8-${q * 2} 0z`, { fill: '#e58bb0' })])],
     seafire: [s('M4 10h102v76H4z', { fill: '#12303f', stroke: 'none' }), s('M8 60q12-9 24 0t24 0 24 0 24 0M10 72q12-8 24 0t24 0 24 0 22 0', { stroke: '#6fdcff', 'stroke-width': 2.6 }), s('M22 48v1M36 52v1M50 46v1M64 53v1M80 47v1M93 53v1M30 66v1M58 66v1M86 66v1', { stroke: '#c9f6ff', 'stroke-width': 3.4 }), s('M20 20v1M44 16v1M70 24v1M92 18v1M56 30v1', { stroke: '#fff', 'stroke-width': 1.8 })],
+  });
+  const night = (c = '#12303f') => s('M4 10h102v76H4z', { fill: c, stroke: 'none' }), blue = { stroke: '#8fd0ff', fill: '#e9f6ff', 'stroke-width': 1.4 };
+  Object.assign(art, {
+    wisps: [night(), s('M10 84l4-22M18 84l2-28M26 84l-3-20M38 84l4-26M48 84l-2-18M60 84l3-24M70 84l-1-16M82 84l4-27M92 84l-3-20M100 84l1-14', { stroke: '#7d8f56' }), ...[[28, 40, 6], [52, 28, 8], [78, 44, 5], [92, 24, 4]].map(([x, y, q]) => s(`M${x} ${y - q * 2}c${q} ${q} ${q} ${q * 2} 0 ${q * 2.4}c${-q} ${-q * 0.4} ${-q} ${-q * 1.4} 0 ${-q * 2.4}z`, blue))],
+    mirage: [s('M4 44c16-10 24-6 36-10s20-8 32-2 22 4 34 2v12H4z', { fill: F }), s('M26 38v-12M20 20l12 12M32 20L20 32M70 30V16M66 30V18h8v12M66 18l4-7 4 7', { 'stroke-width': 1.1 }), s('M44 50l0-9 6 9zM84 48v-9l6 9z', { fill: '#fffaf0', 'stroke-width': 1 }), s('M10 56h26M46 56h40M20 62h52', { 'stroke-width': 0.8, stroke: '#1c5a70' })],
+    bells: [s('M4 30q9-8 17 0t17 0 17 0 17 0 17 0 17 0', { stroke: '#1c5a70', 'stroke-width': 2 }), s('M38 86V46l17-14 17 14v40z', { fill: S }), s('M44 86V54h22v32', { fill: D }), s('M55 56v5M48 74c3-2 3-6 3-9 1-5 7-5 8 0 0 3 0 7 3 9zM54 77h3', { fill: '#d9b45a', stroke: '#d9b45a', 'stroke-width': 1.4 }), s('M30 62c-5 4-5 10 0 14M80 62c5 4 5 10 0 14M24 58c-8 6-8 16 0 22M86 58c8 6 8 16 0 22', { 'stroke-width': 1 })],
+    ring: [s('M4 78c18-12 34-14 51-14s33 2 51 14v8H4z', { fill: S, stroke: 'none' }), ...[[20, 62], [28, 56], [38, 52], [50, 50], [62, 50], [74, 53], [84, 57], [91, 63], [24, 70], [36, 75], [50, 78], [64, 78], [77, 75], [87, 70]].map(([x, y]) => s(`M${x} ${y}v-14h5v14z`, { fill: D })), s('M52 70V52h7v18zM55 52l-9-9M55 52l-2-13M56 52l5-12M57 52l10-7', { fill: D })],
+    elmo: [night('#17233d'), s('M55 86V30M34 44h42M55 30l-34 56M55 30l34 56', { stroke: '#c9b98a' }), ...[[55, 26, 8], [34, 42, 5], [76, 42, 5]].map(([x, y, q]) => s(`M${x} ${y - q * 2}c${q} ${q} ${q * 0.8} ${q * 2} 0 ${q * 2.2}c${-q * 0.8} ${-q * 0.2} ${-q} ${-q * 1.2} 0 ${-q * 2.2}z`, blue)), s('M92 12l-6 12h6l-5 13', { stroke: '#f7e7a8' })],
+    geese: [s('M6 54c30-12 62-12 98-20l1 9c-34 8-66 10-98 21z', { fill: '#8a6f52' }), ...[[18, 58], [30, 54], [42, 52], [54, 50], [66, 48], [78, 45], [90, 42]].map(([x, y], i) => s(`M${x} ${y}v${8 + (i % 3) * 4}m-3 3q3-6 6 0q0 6-3 7q-3-1-3-7z`, { fill: '#fffaf0', 'stroke-width': 1 })), s('M60 84c2-10 14-14 26-10l8-2-6 10c-6 6-22 8-28 2z', { fill: '#9aa3a8' }), s('M62 78c-5-6-3-14-7-18l-7 2', { stroke: D, 'stroke-width': 4 }), s('M54 60l-3 1', { stroke: '#fffaf0', 'stroke-width': 3 })],
+    aurora: [night(), s('M10 50c10-20 14-8 24-26s16 2 28-12 22 6 38-4v22c-14 8-22 0-34 14s-18 0-28 18-16 4-28 12z', { fill: '#3fd08a', stroke: 'none', opacity: 0.55 }), s('M18 52V30M28 48V22M40 40V16M52 34V12M64 30V10M76 28V12M88 24V10M98 22V8', { stroke: '#c6ffe0', 'stroke-width': 1 }), s('M10 60c10-6 18-8 28-18s16-2 28-18 20-6 34-14', { stroke: '#e2557e', 'stroke-width': 1.6 }), s('M22 74v1M46 66v1M70 58v1M92 48v1', { stroke: '#fff', 'stroke-width': 2.4 })],
   });
   const g = svg('svg', { viewBox: '0 0 110 96', class: `plate-svg${unknown ? ' unknown' : ''}`, 'aria-hidden': 'true' });
   if (unknown === 'outline') { g.append(...(art[sight.model] || art.island)); for (const q of g.querySelectorAll('path')) { q.setAttribute('fill', '#8d8264'); q.setAttribute('stroke', '#8d8264'); } g.classList.replace('unknown', 'outline'); return g; }

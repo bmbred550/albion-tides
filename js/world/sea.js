@@ -22,6 +22,7 @@ import { createAim, ARC } from './aim.js';
 import { createSpotting } from './spotting.js';
 import { createDiversions } from './diversions.js';
 import { createWildlife } from './wildlife.js';
+import { createSecrets } from './secrets.js';
 import { createHelm } from './helm.js';
 import { PORTS, buildLondon, buildPort } from './towns.js';
 import { placeSight, buildSight, buildLanding, buildShoal } from './sights.js';
@@ -85,8 +86,8 @@ export async function createSea(ctx) {
   }
   const fleet = createFleet({ scene, game, bus, quality, water, fx, player: pl }), aim = createAim(scene, water), spotting = createSpotting();
   const fun = createDiversions({ scene, game, bus, fx, material: terrain.material, quality, water, player: pl });
-  const wild = createWildlife({ scene, game, material: terrain.material, player: pl }), helm = createHelm(rocks.map((s) => ({ x: s.x, z: s.z, r: s.spot.hit })));
-  const seen = (s) => (s.wild ? s.o.seen || !s.awake : !!ctx.state.discoveries?.[s.s.id]), eachSight = function* () { yield* sights; yield* wild.list; };   // fixed places, then whatever lives here now
+  const wild = createWildlife({ scene, game, material: terrain.material, player: pl, art: ctx.art }), secrets = createSecrets({ scene, game, material: terrain.material, player: pl, ship: () => me }), helm = createHelm(rocks.map((s) => ({ x: s.x, z: s.z, r: s.spot.hit })));
+  const seen = (s) => (s.wild ? s.o.seen || !s.awake || s.o.hidden : !!ctx.state.discoveries?.[s.s.id]), eachSight = function* () { yield* sights; yield* wild.list; };   // fixed places, then whatever lives here now
   const range = (s) => s.r * (Number(game.sightRange?.()) || 1);           // how far off a sight can be made out
 
   // ---------- runtime
@@ -229,6 +230,12 @@ export async function createSea(ctx) {
 
   // ---------- what can be done here
   const near = (p) => Math.min(Math.hypot(p.x - pl.x, p.z - pl.z), Math.hypot(p.gx - pl.x, p.gz - pl.z));
+  /** Something is near that nobody aboard has made out yet: a sealed page, or a shy creature. */
+  function unseen() {
+    const s = secrets.unseen(); if (s && game.canSearch(s.o.key)) return { key: s.o.key, id: s.s.id };
+    for (const e of wild.list) if (e.o.hidden && e.awake && !e.o.seen && near(e) < 135 && game.canSearch(e.o.key)) return { key: e.o.key, id: e.s.id, wild: true };
+    return null;
+  }
   function findAction() {
     if (over) return null;
     let best = null, bd = 1e9;
@@ -239,9 +246,11 @@ export async function createSea(ctx) {
     if (fight) return null;
     for (const s of eachSight()) if (!seen(s)) { const d = near(s); if (d < range(s) && d < bd) { best = s; bd = d; } }
     if (best) return { key: `s${best.s.id}`, label: 'Use the spyglass', run: () => startSpy(best) };
+    const secret = secrets.ready(); if (secret) return { key: secret.o.key, label: secret.o.look, run: () => { pl.speed *= 0.3; setSail(Math.min(1, pl.sail)); game.openSecret(secret.s.id); } };
     if (fun.ready()) return { key: `d${fun.cur.d.id}`, label: fun.cur.d.label || 'Take a closer look', run: () => { if (fun.cur?.kind !== 'race') pl.speed *= 0.35; fun.open(); } };
     for (const l of landings) { const d = near(l); if (d < l.r && d < bd) { best = l; bd = d; } }
     if (best) return { key: `l${best.l.id}`, label: `Land at ${best.l.name}`, run: () => { pl.speed *= 0.2; setSail(Math.min(1, pl.sail)); game.openLanding(best.l.id); } };
+    const lost = unseen(); if (lost) return { key: `q${lost.key}`, label: 'Search the water', run: () => game.searchHidden(lost) };
     for (const n of fleet.ships) if (!n.done && n.hull > 0 && n.rt.dist < TUNING.hailRange && n.rt.dist < bd) { best = n; bd = n.rt.dist; }
     if (best) return { key: `h${best.id}`, label: best.kind === 'pirate' ? `Parley with the ${best.name}` : `Hail the ${best.name}`, run: () => { best.rt.waitT = 8; if (best.kind === 'pirate' && best.hostile) best.rt.challenged = true; game.hailShip(best); } };
     for (const f of fishing) { const d = near(f); if (d < f.r && d < bd) { best = f; bd = d; } }
@@ -266,7 +275,8 @@ export async function createSea(ctx) {
   function spyglass(dt) {
     if (input.pressed('spyglass') && !spy.t && !over) {
       let best = null, bd = 1e9; for (const s of eachSight()) if (!seen(s)) { const d = near(s); if (d < range(s) * 1.1 && d < bd) { best = s; bd = d; } }
-      const foe = fleet.nearestHostile(); if (foe && foe.fought && foe.rt.dist < 160) best = null;
+      const foe = fleet.nearestHostile(), busy = foe && foe.fought && foe.rt.dist < 160; if (busy) best = null;
+      if (!best && !busy) { const page = secrets.ready(), lost = page ? null : unseen(); if (page) { game.openSecret(page.s.id); return; } if (lost) { game.searchHidden(lost); return; } }
       startSpy(best);
       if (!best) { // a ship in the direction of view, or a hint of something further off
         spy.ship = shipInView(); if (!spy.ship) {
@@ -280,7 +290,7 @@ export async function createSea(ctx) {
     if (spy.sight) {
       spy.k = Math.min(1, spy.k + dt / 1.15);
       if (spy.t > 0.45 && (input.pressed('tap') || input.pressed('interact') || input.pressed('spyglass') || input.pressed('fire'))) spy.t = Math.max(spy.t, TUNING.spot), spy.k = 1;
-      if (spy.t >= TUNING.spot) { spy.t = 0; event(); const q = spy.sight; if (q.wild) { q.o.seen = true; game.spotWild(q.s.id); } else game.discoverAt(q.s.id); }
+      if (spy.t >= TUNING.spot) { spy.t = 0; event(); const q = spy.sight; if (q.secret) game.findSecret(q.s.id); else if (q.wild) { q.o.seen = true; game.spotWild(q.s.id); } else game.discoverAt(q.s.id); }
       return;
     }
     if (!spy.done && spy.t > 0.9) {
@@ -342,14 +352,18 @@ export async function createSea(ctx) {
     if (fun.race) put('finish', 'The finish', fun.race.x, fun.race.z, undefined, 'finish');
     if (fun.cur && !fun.cur.done) put('diversion', fun.cur.d.label || 'Something in the water', fun.cur.x, fun.cur.z, undefined, 'diversion');
     put('london', 'London', home.x, home.z, undefined, 'london');
+    for (const s of secrets.list) if (s.o.noticed && !s.gone && !s.sky) put('diversion', s.o.look, s.x, s.z, undefined, s.o.key);
     for (const s of eachSight()) { const known = seen(s), R = range(s); if (s.wild ? known || near(s) >= R : !known && near(s) >= R) continue; put(known ? 'seen' : 'sight', known ? s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !known; T[T.length - 1].radius = R; }
     for (const l of landings) if (near(l) < 700) put('landing', l.l.name, l.x, l.z, undefined, l.l.id);
     for (const f of fishing) if (near(f) < 700) put('fishing', f.f.name, f.x, f.z, undefined, f.f.id);
     for (const p of ports) if (Math.hypot(p.x - pl.x, p.z - pl.z) < 900) put('port', p.name, p.x, p.z, undefined, p.id);
   }
 
+  // In the right water, season and hour, a captain who knows what to wait for does not wait for ever.
+  let wishIn = 12;
+  function wish() { if ((wishIn -= 0.25) > 0) return; const w = game.weatherWish?.({ x: pl.x, z: pl.z }); if (!w || w === sky.weather.name) { wishIn = 4; return; } wishIn = 40; if (Math.random() < 0.7) sky.setWeather(w); }
   function slowTick() {
-    showPlaces(false); wild.tick(false); if ((wantIn -= 0.25) <= 0) { wantIn = 1; try { fleet.tendWanted(game.wantedNear?.({ x: pl.x, z: pl.z }) || []); } catch (e) { console.error(e); } }
+    showPlaces(false); wild.tick(false); secrets.tick(false); wish(); if ((wantIn -= 0.25) <= 0) { wantIn = 1; try { fleet.tendWanted(game.wantedNear?.({ x: pl.x, z: pl.z }) || []); } catch (e) { console.error(e); } }
     targets(); pickCue(); lull(); region = seaName(pl.x, pl.z);
     stats = game.shipStats();
     for (const p of ports) { const d = Math.hypot(p.x - pl.x, p.z - pl.z); if (d < p.r + 30 && !p.told) { p.told = true; toast(`${p.name} is closed to you. ${p.why}`, 'place'); } else if (d > 400) p.told = false; }
@@ -377,6 +391,7 @@ export async function createSea(ctx) {
     star.visible = false; if (spy.k > 0) return;
     if (fun.cur?.d.id === 'light' && !fun.cur.done) { const q = Math.sin(time * 5) > 0.2 ? 1 : 0; star.visible = !!q; star.position.set(fun.cur.x + 0.7, 5, fun.cur.z); star.scale.setScalar(clamp(fun.dist() * 0.09, 5, 34)); star.material.opacity = 1; return; }
     if (fun.race) { star.visible = true; star.position.set(fun.race.x, 17, fun.race.z); star.scale.setScalar(clamp(fun.race.left * 0.06, 5, 40)); star.material.opacity = 0.6 + 0.35 * Math.sin(time * 4); return; }
+    const page = secrets.list.find((e) => e.o.noticed && e.o.ready && !e.gone && !e.sky); if (page) { const d = Math.hypot(page.x - pl.x, page.z - pl.z), q = 0.55 + 0.45 * Math.sin(time * 2.2); star.visible = true; star.position.set(page.x, page.y + 9, page.z); star.scale.setScalar(clamp(d * 0.07, 5, 40) * (0.6 + 0.4 * q)); star.material.opacity = 0.35 + 0.5 * q; return; }
     if (!cue) return; const s = cue.s;
     if (cue.kind === 'glint') { const q = Math.max(0, Math.sin(time * 1.15)) ** 6 + 0.6 * Math.max(0, Math.sin(time * 1.15 + 0.55)) ** 14; if (q > 0.02) { star.visible = true; star.position.set(s.x, cue.y, s.z); star.scale.setScalar(clamp(cue.d * 0.085, 5, 62) * (0.4 + 0.6 * q)); star.material.opacity = q; } }
     else if ((cueIn -= dt) <= 0) {
@@ -437,7 +452,7 @@ export async function createSea(ctx) {
     const f = battleFoe(); if (f) { const q = wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading); foeInfo.side = q >= 0 ? 1 : -1; foeInfo.inArc = Math.abs(Math.abs(q) - 1.571) < ARC; foeInfo.inRange = f.rt.dist <= (stats.gunRange || 34) * 1.1; }
     aim.update(dt, pl, me.half, stats.gunRange || 34, 1 - Math.max(0, pl.reload[0]) / (stats.reload || 4), 1 - Math.max(0, pl.reload[1]) / (stats.reload || 4), f && f.fought && f.rt.dist < 200 && stats.cannons > 0 && !spy.k ? foeInfo : null);
     fx.update(dt, time, ballHits);
-    wild.update(dt, time, fx, U.uNight.value);
+    wild.update(dt, time, fx, U.uNight.value); secrets.update(dt, time, fx);
     for (const s of sights) if (s.built?.update && s.mesh?.visible && Math.hypot(s.x - pl.x, s.z - pl.z) < 700) s.built.update(dt, time, fx);
     ambience(dt); moveCamera(dt);
     terrain.update(pl.x, pl.z, false);
@@ -445,7 +460,7 @@ export async function createSea(ctx) {
   }
 
   function settle() {                                                    // everything around the ship is built behind the loading veil
-    cam.heading = pl.heading; cam.yaw = 0; cam.set = false; pl.y = pl.pitch = pl.roll = 0; wake.reset(); showPlaces(true); wild.tick(true); terrain.update(pl.x, pl.z, true); slowTick(); frame(0.016, false);
+    cam.heading = pl.heading; cam.yaw = 0; cam.set = false; pl.y = pl.pitch = pl.roll = 0; wake.reset(); showPlaces(true); wild.tick(true); secrets.tick(true); terrain.update(pl.x, pl.z, true); slowTick(); frame(0.016, false);
   }
   function putShip(x, z, heading) {
     if (shoreDist(x, z) < 6) { const p = snapToShore(x, z, 12); x = p.x; z = p.z; }
@@ -463,9 +478,10 @@ export async function createSea(ctx) {
       if (params.resume && p && Number.isFinite(p.x)) { putShip(p.x, p.z, Number.isFinite(p.heading) ? p.heading : 0); pl.sail = 1; } else {
         putShip(home.x, home.z, 1.75); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
       }
-      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); met.clear(); pilot = null; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
+      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12;
+      game.G.rt.reveal = (id) => { const e = secrets.get(id); if (!active || !e) return false; startSpy(e); return true; };      // the game tells, the spyglass shows, then findSecret pilot = null; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
     },
-    exit() { active = false; pilot = null; fun.clear(); wild.clear(); ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
+    exit() { active = false; pilot = null; fun.clear(); wild.clear(); secrets.clear(); if (game.G) game.G.rt.reveal = null; ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
     update(dt) {
       dt = Math.min(dt, 0.1); blow(dt); sail(spy.sight && spy.t ? dt * 0.3 : dt); pl.reload[0] -= dt; pl.reload[1] -= dt;
       if (input.pressed('fire')) broadside(); shootQueue(dt); spyglass(dt);
@@ -486,7 +502,7 @@ export async function createSea(ctx) {
       const b = battleFoe(); hud.enemy = null; if (b) { hud.enemy = foeInfo; V2.set(b.rt.x, 3, b.rt.z).project(camera); foeInfo.onScreen = Math.abs(V2.x) < 1 && Math.abs(V2.y) < 1 && V2.z < 1; foeInfo.dist = b.rt.dist; camera.getWorldDirection(V2); foeInfo.bearing = wrapAngle(Math.atan2(b.rt.x - camera.position.x, -(b.rt.z - camera.position.z)) - Math.atan2(V2.x, -V2.z)); } hud.reload = f && f.rt.dist < 120 ? (wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading) >= 0 ? R.starboard : R.port) : Math.max(R.port, R.starboard); hud.battle = !!(f && f.fought && f.rt.dist < 260); return hud;
     },
     debug: {
-      player: pl, cam, spy, spotting, fun, aim, gusts, get cue() { return cue; }, get quiet() { return quiet; }, set quiet(v) { quiet = v; }, get gustK() { return gustK; }, startSpy: (id) => startSpy(sights.find((s) => s.s.id === id)), sky, fleet, fx, terrain, water, sights, landings, fishing, ports, wild, helm, get steering() { return pilot; }, wind, TUNING, shoreDist, groundHeight, toWorld, toGeo,
+      player: pl, cam, spy, spotting, fun, aim, gusts, get cue() { return cue; }, get quiet() { return quiet; }, set quiet(v) { quiet = v; }, get gustK() { return gustK; }, startSpy: (id) => startSpy(sights.find((s) => s.s.id === id)), sky, fleet, fx, terrain, water, sights, landings, fishing, ports, wild, secrets, helm, get steering() { return pilot; }, wind, TUNING, shoreDist, groundHeight, toWorld, toGeo,
       teleport(x, z, heading) { putShip(x, z, heading); settle(); }, teleportGeo(lon, lat, heading) { const p = toWorld(lon, lat); api.debug.teleport(p.x, p.z, heading); },
       setSail, setWeather: (n) => { sky.setWeather(n, true); wave.amp = sky.weather.amp; }, setDay: (f) => { ctx.state.day = Math.floor(ctx.state.day) + f; },
       spawn(npc, dx = 60, dz = 0, heading = 0) { return fleet.add(npc, pl.x + dx, pl.z + dz, heading); }, get act() { return act; }, get pace() { return pace; }, get me() { return me; },

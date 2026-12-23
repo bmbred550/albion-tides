@@ -17,8 +17,10 @@ export function rig(seed = 1, opts = {}) {
   for (const n of ['toast', 'discovery', 'levelup', 'gameover', 'dock', 'shipchange', 'outfit', 'objective']) bus.on(n, (d) => events.push([n, d]));
   bus.on('dock', () => game.arriveLondon());
   game.newGame({ name: 'Test Captain', avatar: {} });
-  if (!opts.raw) { game.startStory(); }
+  if (!opts.raw) { game.startStory(); game.state.captain.rolls = 1; /* past beginner's luck */ }
   const t = { game, bus, panels, events, rng, storage,
+    /** Lets a failed die stand, so that the outcome is the next panel. */
+    stand() { while (panels[0]?.type === 'roll' && panels[0].open) panels.shift().choices.at(-1).run(); return panels[0]; },
     /** Answers every waiting panel. choose(panel) -> index of the choice. */
     drain(choose = (p) => p.choices.findIndex((c) => c.cancel && !c.disabled)) {
       let n = 0;

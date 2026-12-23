@@ -198,3 +198,32 @@ radians relative to the camera's view direction (clockwise), `escape` 0..1 while
 - `hudInfo()`: sea adds `helm` { to, left, seconds } | null; city adds `way`.
 - `js/world/helm.js` finds the way home by water (Dijkstra from London over the shore-distance field). `js/world/wildlife.js` builds and moves the animals.
 - UI: `ui.openHere()` (round corner map: streets or local waters), `ui.openMap()` (whole England), `ui.openTown()`, `ui.openCalendar()`; `js/ui/almanac.js`.
+
+## Version 0.4 additions
+
+Rules (`js/game/`): `dice.js` (checks, skills, temper, shipmates, Fortune), `scenes.js` (adventures), `secrets.js` (sealed pages);
+data in `data/skills.js`, `data/adventures.js`, `data/secrets.js`. Saves gained `state.captain` and `state.secrets`; older saves
+are repaired on load, get their skill points, and `captain.past` stays null until the player has answered `pastSheet`.
+
+```js
+// for the rules
+G.odds({ skill, dc | p, mods, past, mate, adv, outdoors, glow })   // what a choice shows: { p, dc, word, mod, parts, adv }
+G.attempt({ title, icon, check, settle: (r) => ({ text, rewards, choices | then }), done })  // rolls, offers Fortune, prints the card
+G.skill(id)  G.passive(id, more)  G.lean('bold')  G.mateFeels(id, n)  G.addFortune(n)  G.calm(n)  G.secretClue(id?)
+// public
+game.newGame({ past, points: [skillIds], ... })  game.captainInfo()  game.spendPoint(id)  game.setPast(id)
+game.mateInfo()  game.takeMate(id | null)  game.openScene(id)
+game.secretsNow({ x, z })     // [{ id, key, name, model, x, z, noticed, look, ready, anywhere }]
+game.openSecret(id)  game.findSecret(id)  game.secretPages()  game.weatherWish({ x, z })
+game.searchHidden({ key, id, wild })  game.canSearch(key)
+```
+
+- Choices in an `event` panel may carry `check` (from `G.odds`), `lean` and `star`. New panel types: `roll` (the dice card) and `trait`.
+- `G.rt.reveal(id)` is set by the sea scene: it returns true when it will show the secret through the spyglass and then call `findSecret`.
+  Without a scene (tests) the find is made at once.
+- `wildNow()` entries have `hidden`: the animal is there, but nobody aboard has made it out. The scene must not draw or mark it.
+- `js/world/secrets.js` draws the seven pages. Entries work like sights. The three in the sky bring a `pose` for `spotting.js`.
+- `js/world/creature.js` puts models from the art slots `wild-<id>` in place of built-in animals. A built creature lists its
+  `slots`: `{ holder, own, size, axis, foot, clip }`.
+- `js/ui/dice.js` holds every screen about dice and the captain. `.after` elements stay hidden until the die has landed (`.landed`).
+- `node tests/e2e/checks.mjs --part=1/3` runs a third of the browser checks, so that three can run side by side.

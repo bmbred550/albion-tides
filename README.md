@@ -2,14 +2,14 @@
 
 A single-player 3D exploration game for the browser. Walk the streets of London in 1588, then sail
 the seas around England: find landmarks, barter with passing ships, and outfight or outrun pirates.
+Choose who your captain was, roll the dice for what they dare, and look for the things that other ships sail straight past.
 London is the only port that is open in this version.
 
 It works on phones and computers, needs no installation, and keeps your voyage in the browser's own storage.
 
 ## Play
 
-**On the web:** once GitHub Pages is on, the game is at `https://<owner>.github.io/albion-tides/`.
-To turn it on: Settings → Pages → Deploy from a branch → `main`, folder `/ (root)` → Save.
+**On the web:** https://bmbred550.github.io/albion-tides/
 
 **On a computer:** install Node.js, then run `npm start` and open http://localhost:8080.
 

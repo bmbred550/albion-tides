@@ -43,6 +43,7 @@ export function createAudio({ bus, game }) {
     storm(t) { hiss(t, 2.6, 0.9, 260, { to: 45 }); hiss(t + 0.3, 2.2, 0.5, 130, { to: 40 }); },
     discover(t) { [587, 740, 880, 1175].forEach((f, i) => tone(f, t + i * 0.09, 0.9, 0.12, { type: 'triangle' })); },
     fanfare(t) { [[440, 0], [587, 0.14], [740, 0.28], [880, 0.42], [740, 0.62], [880, 0.76]].forEach(([f, d]) => { tone(f, t + d, 0.5, 0.09, { type: 'sawtooth', attack: 0.02 }); tone(f / 2, t + d, 0.5, 0.08, { type: 'triangle' }); }); },
+    dice(t) { for (const [d, v] of [[0, 0.3], [0.13, 0.26], [0.24, 0.24], [0.4, 0.2], [0.52, 0.18], [0.68, 0.14], [0.8, 0.22]]) { tone(420 + Math.random() * 260, t + d, 0.05, v * 0.5, { type: 'triangle', to: 240 }); hiss(t + d, 0.03, v, 2600, { type: 'bandpass', q: 2 }); } },
     page(t) { hiss(t, 0.16, 0.12, 3800, { type: 'bandpass', to: 1800 }); },
     hammer(t) { for (const d of [0, 0.19, 0.38]) { tone(320, t + d, 0.09, 0.3, { type: 'square', to: 190 }); hiss(t + d, 0.05, 0.3, 2200); } },
   };

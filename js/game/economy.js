@@ -171,23 +171,23 @@ export function installEconomy(G) {
 }
 
 export const HAGGLES = {
-  firm: { label: 'Stand firm', hint: 'Bigger cut, riskier', p: 0.42, cut: 0.17 },
-  flatter: { label: 'Praise the ship', hint: 'Smaller cut, safer', p: 0.66, cut: 0.09 },
-  drink: { label: 'Share a cup', hint: 'Uses 1 cask of drink', p: 0.84, cut: 0.12, needs: ['beer', 'wine', 'aqua'] },
+  firm: { label: 'Stand firm', hint: 'Bigger cut, riskier', p: 0.42, cut: 0.17, skill: 'nerve' },
+  flatter: { label: 'Praise the ship', hint: 'Smaller cut, safer', p: 0.66, cut: 0.09, skill: 'tongue' },
+  drink: { label: 'Share a cup', hint: 'Uses 1 cask of drink', p: 0.84, cut: 0.12, skill: 'tongue', needs: ['beer', 'wine', 'aqua'] },
 };
 function installHaggle(G) {
-  G.haggleOptions = (npc) => Object.entries(HAGGLES).map(([id, h]) => ({ id, label: h.label, hint: h.hint, cut: h.cut,
-    odds: G.chance(h.p + G.fx('haggle') - (npc.stubborn || 0)), ok: !npc.haggled && (!h.needs || h.needs.some((g) => G.have(g))) }));
+  const check = (npc, h) => ({ skill: h.skill, p: h.p, mods: [{ label: 'Practice', n: Math.round(G.fx('haggle') * 20) }, { label: 'Stubborn master', n: -Math.round((npc.stubborn || 0) * 20) }] });
+  G.haggleOptions = (npc) => Object.entries(HAGGLES).map(([id, h]) => ({ id, label: h.label, hint: h.hint, cut: h.cut, check: G.odds(check(npc, h)), odds: G.odds(check(npc, h)).p, ok: !npc.haggled && (!h.needs || h.needs.some((g) => G.have(g))) }));
   /** One try for each merchant. */
   G.haggle = (npc, id) => {
     const o = G.haggleOptions(npc).find((x) => x.id === id);
     if (!o?.ok) return { ok: false, text: 'The master has heard enough bargaining for one day.' };
     npc.haggled = true;
     if (id === 'drink') G.takeCargo(HAGGLES.drink.needs.find((g) => G.have(g)), 1);
-    const won = G.rng() < o.odds;
+    const roll = G.throwDie(check(npc, HAGGLES[id])), won = roll.ok; G.sfx('dice'); G.state.captain.rolls++;
     npc.deal = won ? 1 - o.cut : id === 'firm' ? 1.07 : 1.02;
     if (won) G.addXp('trade', 4);
-    return { ok: true, won, text: won
+    return { ok: true, won, roll, text: won
       ? { firm: '"You drive a nail like a carpenter. Very well!"', flatter: '"She is handsome, is she not? For you, a friend\'s price."', drink: '"Your health! And, hic, a fair discount."' }[id]
       : { firm: '"I have been insulted by better captains than you." The price goes up.', flatter: '"That is the bilge you are praising." The price goes up a little.', drink: '"This tastes of rope." The price goes up a little.' }[id] };
   };

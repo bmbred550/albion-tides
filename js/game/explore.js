@@ -111,6 +111,8 @@ export function installExplore(G) {
   G.nextDiversion = ({ x, z, homeward } = {}) => {
     const s = S(), seen = (s.flags.divs ||= []);
     if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < 0.6 || !Number.isFinite(x) || routeLength(x, z) < 230) return null;
+    const tales = routeLength(x, z) > 520 && s.story.step >= 3 ? G.seaScenes() : []; // a longer adventure now and then
+    if (tales.length && G.rng() < 0.3) { const a = pick(G.rng, tales); G.rt.lastDiv = s.day; return { id: `scene:${a.id}`, kind: a.id === 'doctor' ? 'castaway' : 'signal', label: a.hook, hail: { empty: 'A silent ship', coop: 'A great noise of hens', doctor: 'A man and a cow' }[a.id] }; }
     const river = routeLength(x, z) < 480, fits = (d) => (river ? d.river : !d.river) && (!d.home || homeward);
     let pool = DIVERSIONS.filter((d) => !seen.includes(d.id) && fits(d));
     if (!pool.length) { s.flags.divs = seen.filter((id) => !fits(DIVERSIONS.find((d) => d.id === id) || {})).concat(seen.filter((id) => fits(DIVERSIONS.find((d) => d.id === id) || {})).slice(-2)); pool = DIVERSIONS.filter((d) => !s.flags.divs.includes(d.id) && fits(d)); }
@@ -118,6 +120,7 @@ export function installExplore(G) {
     return { id: d.id, kind: d.kind, label: d.label };
   };
   G.openDiversion = (d) => {
+    if (/^scene:/.test(d?.id)) { G.rt.lastEvent = G.rt.lastDiv = S().day; return G.openScene(d.id.slice(6)); }
     const def = DIVERSIONS.find((o) => o.id === d?.id); if (!def) return;
     G.rt.lastEvent = G.rt.lastDiv = S().day; S().flags.diversions = (S().flags.diversions || 0) + 1;
     if (def.kind !== 'race') return G.savedPanel('div', def.id, def);
@@ -196,6 +199,7 @@ export function installExplore(G) {
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
     if (kind === 'wild') return G.wildGoal(a, sea);
+    if (kind === 'secret') return G.secretGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : 'harbour' };
     if (kind === 'trade' && REGIONS[a] && GOODS[b]) {
       const n = G.have(b);

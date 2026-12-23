@@ -9,7 +9,8 @@ import { createTitle } from './title.js';
 import { createAudio } from './audio.js';
 import { chartSheet, townSheet } from './chart.js';
 import { calendarSheet } from './almanac.js';
-import { panelSheet } from './panels.js';
+import { panelSheet, usePictures } from './panels.js';
+import { pastSheet } from './dice.js';
 import { buildingSheet } from './buildings.js';
 import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
 
@@ -19,7 +20,7 @@ const GUARD = 350, idOf = (b) => b.dataset.g || b.dataset.k || b.textContent;
 
 export function createUI({ bus, game, input, art, ctx }) {
   const root = document.getElementById('ui');
-  root.textContent = '';
+  root.textContent = ''; usePictures(art);
   if (!document.querySelector('link[data-fonts]')) document.head.append(h('link', { rel: 'stylesheet', href: FONTS, data: { fonts: '1' } }));
   document.body.classList.toggle('touch', !!input.isTouch);
 
@@ -164,8 +165,8 @@ export function createUI({ bus, game, input, art, ctx }) {
   /** News that does not need to stop the ship: new levels, and sights found soon after the last one. */
   function banner(p) {
     let t = null;
-    if (p.type === 'levelup') t = { icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, text: p.perk.text };
-    if (p.type === 'discovery' && p.quick && !p.set?.done) t = { icon: p.wild ? 'book' : 'sight', kicker: p.wild ? 'In your nature notes' : 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
+    if (p.type === 'levelup') t = { icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, text: `${p.perk.text}${p.point ? ' And a skill point to place, in the journal under Captain.' : ''}` };
+    if (p.type === 'discovery' && p.quick && !p.secret && !p.set?.done) t = { icon: p.wild ? 'book' : 'sight', kicker: p.wild ? 'In your nature notes' : p.secret ? 'A sealed page is open' : 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
     if (!t) return false;
     waiting.push({ ...t, kind: 'banner', big: true, sfx: 'fanfare' }); serve(); return true;
   }
@@ -193,7 +194,7 @@ export function createUI({ bus, game, input, art, ctx }) {
     mode = m; document.body.dataset.mode = m; root.dataset.mode = m;
     title.el.hidden = m !== 'title'; hud.setMode(m);
     if (hintId) { hintId = null; hintBox.hidden = true; }
-    if (m === 'title') title.refresh(); else { away = false; endSpot(); if (resumed) { resumed = false; game.resume(); } pump(); serve(); }
+    if (m === 'title') title.refresh(); else { away = false; endSpot(); if (!game.state.captain.past) ui.open(pastSheet(ui)); if (resumed) { resumed = false; game.resume(); } pump(); serve(); }
     audio.setMode(m);
     if (m === 'city') setTimeout(() => { if (mode === 'city') game.startStory(); }, 350);
   };

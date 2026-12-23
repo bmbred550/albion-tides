@@ -67,14 +67,14 @@ export function installBattle(G) {
   const parley = (npc) => {
     npc.greeted = true;
     const toll = Math.round((25 + S().player.gold * 0.12) * (1 + (npc.tier - 1) * 0.25)), T = pick(G.rng, [
-      { label: 'Hoist the plague flag', p: 0.5, win: 'He reads the flag, turns green, and leaves in the direction of soap.', lose: 'He has had the plague, he shouts, and it was overrated. Run out the guns!' },
-      { label: 'Ask after his mother', p: 0.45, win: 'He bursts into tears. She has not written since Easter. He sails home to see her.', lose: 'That was the wrong thing to ask. Run out the guns!' },
-      { label: 'Salute the fleet behind him', p: 0.48, win: 'He looks round, sees several clouds, and does not wait to count them.', lose: 'He does not look round. Nobody has looked round since 1571. Run out the guns!' }]);
+      { label: 'Hoist the plague flag', p: 0.5, skill: 'nerve', past: 'player', win: 'He reads the flag, turns green, and leaves in the direction of soap.', lose: 'He has had the plague, he shouts, and it was overrated. Run out the guns!' },
+      { label: 'Ask after his mother', p: 0.45, skill: 'tongue', win: 'He bursts into tears. She has not written since Easter. He sails home to see her.', lose: 'That was the wrong thing to ask. Run out the guns!' },
+      { label: 'Salute the fleet behind him', p: 0.48, skill: 'nerve', past: 'privateer', win: 'He looks round, sees several clouds, and does not wait to count them.', lose: 'He does not look round. Nobody has looked round since 1571. Run out the guns!' }]);
     const fight = () => { npc.mood = 'fight'; G.battleStart(npc); };
     G.panel({ type: 'event', icon: 'pirate', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
       { label: 'Answer with the guns', run: fight },
       ...(npc.boss ? [] : [{ label: `Pay ${toll} crowns`, disabled: toll > S().player.gold, run() { G.addGold(-toll); leave(npc); G.toast('He counts it twice and sails away whistling.', 'info'); } },
-        { label: T.label, odds: G.chance(T.p), run() { if (G.roll(T.p)) { leave(npc); G.addMorale(6); G.toast(T.win, 'good'); } else { G.toast(T.lose, 'battle'); fight(); } } }]),
+        { label: T.label, check: G.odds(T), run() { G.attempt({ title: T.label, icon: 'pirate', check: T, settle: (r) => { if (!r.ok) return { text: T.lose, label: 'Run out the guns', then: fight }; leave(npc); G.addMorale(6); return { text: `${T.win} Morale +6` }; } }); } }]),
       { label: 'Run for it', hint: 'The crew find a little extra speed', cancel: true, quiet: true, run() { npc.mood = 'run'; G.toast('All hands to the sheets! Put her stern to him.', 'battle'); } }] });
   };
   /** The sea scene asks when a hostile pirate first comes close. true: a panel is open. */
@@ -132,25 +132,26 @@ export function installBattle(G) {
   G.boardable = (npc) => !!npc && !npc.done && npc.hostile && npc.kind !== 'navy' && npc.hull > 0 && npc.hull <= npc.maxHull * BOARD_AT && S().ship.crew > 2 && !(S().day < (npc.repelled || 0));
   const strength = (n, morale, bonus) => n * (0.6 + morale / 160) * (1 + bonus);
   /** Chance to win the whole boarding fight, as shown to the player. */
-  G.boardOdds = (npc, bonus = 0) => {
-    const us = strength(S().ship.crew, S().ship.morale, G.fx('board') + bonus), them = strength(npc.crew, 60 + (npc.boss ? 15 : 0) - 40 * (1 - npc.hull / npc.maxHull / BOARD_AT), 0);
-    return clamp(1 / (1 + (them / us) ** 2.2) + G.fx('luck'), 0.05, 0.96);
+  const boardCheck = (npc, bonus = 0) => {
+    const us = strength(S().ship.crew, S().ship.morale, G.fx('board')), them = strength(npc.crew, 60 + (npc.boss ? 15 : 0) - 40 * (1 - npc.hull / npc.maxHull / BOARD_AT), 0);
+    return { skill: 'nerve', p: clamp(1 / (1 + (them / us) ** 2.2), 0.05, 0.96), past: 'privateer', mods: bonus ? [{ label: 'Pistols first', n: bonus }] : [] };
   };
+  G.boardOdds = (npc, bonus = 0) => G.odds(boardCheck(npc, bonus)).p;
   G.board = (npc) => {
     if (!G.boardable(npc)) return false;
-    const s = S(), p0 = G.boardOdds(npc), bonus = 0.08, yp = clamp(p0 - 0.42 - (npc.boss ? 0.3 : 0), 0.03, 0.8);
+    const s = S(), bonus = 2, yieldC = { skill: 'tongue', p: clamp(boardCheck(npc).p - 0.42 - (npc.boss ? 0.3 : 0), 0.03, 0.8) };
     /** One decision, one result. */
-    const storm = (p, pre, before = 0) => {
-      const win = G.rng() < p, loss = G.loseCrew(win ? Math.round(s.ship.crew * rand(G.rng, 0, 0.16) * (1.2 - p)) : Math.max(1, Math.round(s.ship.crew * rand(G.rng, 0.14, 0.28))));
-      if (win) return G.battleEnd({ npc, result: 'captured', lost: loss + before, note: pre });
+    const storm = (extra, pre, before = 0) => G.attempt({ title: `Boarding the ${npc.name}`, icon: 'swords', check: boardCheck(npc, extra), settle: (r) => {
+      const win = r.ok, p = r.p, loss = G.loseCrew(win ? Math.round(s.ship.crew * rand(G.rng, 0, 0.16) * (1.2 - p)) : Math.max(1, Math.round(s.ship.crew * rand(G.rng, 0.14, 0.28))));
+      if (win) return { text: r.crit ? 'You are over the rail before they have finished their sentence.' : 'Over the rail, and through them.', then: () => G.battleEnd({ npc, result: 'captured', lost: loss + before, note: pre }) };
       npc.crew = Math.max(2, Math.round(npc.crew * 0.72)); npc.repelled = s.day + 0.25; G.addMorale(-8);
-      G.panel({ type: 'event', icon: 'swords', title: 'Thrown back', good: false, outcome: true, text: `${pre} Your boarders come back faster than they went. Crew -${loss + before}. The enemy have lost men too, so load the guns and try again.`.trim(), choices: [{ label: 'Back to the guns', cancel: true, run() {} }] });
-    };
+      return { label: 'Back to the guns', text: `${pre} Your boarders come back faster than they went. Crew -${loss + before}. The enemy have lost men too, so load the guns and try again.`.trim() };
+    } });
     G.panel({ type: 'boarding', npc, title: `Boarding the ${npc.name}`, text: npc.boss ? '"Come across, then, and wipe your feet!"' : 'The hooks bite and the two hulls grind together. Your crew look to you.',
-      us: { now: s.ship.crew, max: G.shipStats().crewMax, name: s.ship.name }, them: { now: npc.crew, max: Math.max(npc.maxCrew, npc.crew), name: npc.name }, odds: p0, choices: [
-        { label: 'Charge!', hint: 'Straight over the rail', odds: p0, run: () => storm(p0, '') },
-        { label: 'Pistols and bows first', hint: 'Better odds, and it costs you a hand or two', odds: clamp(p0 + bonus, 0.05, 0.97), run() { const l = G.loseCrew(Math.max(1, Math.round(s.ship.crew * 0.09))); npc.crew = Math.max(2, npc.crew - Math.round(s.ship.crew * 0.1)); G.sfx('hit'); storm(clamp(p0 + bonus, 0.05, 0.97), 'Smoke, shouting, and a good deal of ducking.', l); } },
-        ...(!npc.asked ? [{ label: 'Call on them to yield', hint: 'No blood if it works. If not, you charge', odds: G.chance(yp), run() { npc.asked = true; if (G.roll(yp)) return G.battleEnd({ npc, result: 'captured', lost: 0, yielded: true }); storm(p0, '"Yield? We have only just started!" Something is thrown. It is a turnip.'); } }] : []),
+      us: { now: s.ship.crew, max: G.shipStats().crewMax, name: s.ship.name }, them: { now: npc.crew, max: Math.max(npc.maxCrew, npc.crew), name: npc.name }, choices: [
+        { label: 'Charge!', hint: 'Straight over the rail', check: G.odds(boardCheck(npc)), run: () => storm(0, '') },
+        { label: 'Pistols and bows first', hint: 'Better odds, and it costs you a hand or two', check: G.odds(boardCheck(npc, bonus)), run() { const l = G.loseCrew(Math.max(1, Math.round(s.ship.crew * 0.09))); npc.crew = Math.max(2, npc.crew - Math.round(s.ship.crew * 0.1)); G.sfx('hit'); storm(bonus, 'Smoke, shouting, and a good deal of ducking.', l); } },
+        ...(!npc.asked ? [{ label: 'Call on them to yield', hint: 'No blood if it works. If not, you charge', check: G.odds(yieldC), run() { npc.asked = true; G.attempt({ title: 'Call on them to yield', icon: 'flag', check: yieldC, settle: (r) => (r.ok ? { text: 'A long pause. Then one cutlass goes down on the deck, and then all of them.', then: () => G.battleEnd({ npc, result: 'captured', lost: 0, yielded: true }) } : { text: '"Yield? We have only just started!" Something is thrown. It is a turnip.', label: 'Charge!', then: () => storm(0, '') }) }); } }] : []),
         { label: 'Cut the ropes and fall back', cancel: true, quiet: true, run() { npc.repelled = s.day + 0.15; } }] });
     return true;
   };

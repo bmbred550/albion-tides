@@ -15,6 +15,9 @@ import { SURVEYS } from '../js/game/data/commissions.js';
 import { LEADS, SETS, SHORT } from '../js/game/data/lore.js';
 import { DIVERSIONS } from '../js/game/data/diversions.js';
 import { PIRATE_NAMES } from '../js/game/data/seas.js';
+import { SKILLS, SKILL_IDS, PASTS, MATES, LEANS } from '../js/game/data/skills.js';
+import { ADVENTURES } from '../js/game/data/adventures.js';
+import { SECRETS } from '../js/game/data/secrets.js';
 import { WILDLIFE, monthsOf } from '../js/game/data/wildlife.js';
 import { dayOf, dateOf, seasonOf, monthOf } from '../js/game/calendar.js';
 import { createHelm } from '../js/world/helm.js';
@@ -117,7 +120,7 @@ test('one merchant cannot be milked, and haggling is one try', () => {
   const t = rig(9), { game } = t, npc = spawn(t, 'dover', 'merchant'); game.state.player.gold = 1e5;
   const total = npc.goods.reduce((n, g) => n + g.qty, 0); for (let i = 0; i < 9; i++) for (const g of npc.goods) game.npcBuy(npc, g.id, 999);
   assert.ok(game.cargoUsed() <= game.shipStats().cargo && total < 200);
-  assert.ok(game.haggle(npc, 'firm').ok); assert.equal(game.haggle(npc, 'firm').ok, false);
+  const h = game.haggle(npc, 'firm'); assert.ok(h.ok); assert.ok(h.roll.die >= 1 && h.roll.die <= 20, 'the panel shows the die'); assert.equal(game.haggle(npc, 'firm').ok, false);
   for (const w of npc.wants) assert.ok(!npc.goods.some((g) => g.id === w.id), 'never buys what it sells');
 });
 
@@ -146,7 +149,7 @@ test('sea events come at most once in 45 seconds and every choice works', () => 
   const times = []; let day0 = s.day;
   for (let i = 0; i < 6000; i++) { s.ship.food = s.ship.water = 9; s.ship.hull = 90; s.ship.crew = 9; const last = game.G.rt.lastEvent; game.seaTick(0.004, { x: 2100, z: 1900, sail: 0.7, weather: 'clear', windSpeed: 0.6 }); if (game.G.rt.lastEvent !== last) times.push(s.day); t.drain((p) => Math.floor(t.rng() * p.choices.length)); }
   for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 0.89); const every = ((s.day - day0) / times.length) * 50; console.log(`  one event every ${Math.round(every)} s`); assert.ok(every > 50 && every < 130);
-  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
+  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); u.stand(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
 });
 
 test('landings, fishing, talk and every commission type', () => {
@@ -242,17 +245,17 @@ test('pending choices survive a reload', () => {
 test('pirates: one at a time for beginners, and every answer to a challenge works', () => {
   const p = toWorld(1.3, 50.85);
   for (let seed = 0; seed < 20; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; let n = 0; for (let i = 0; i < 40; i++) if (game.spawnNpc(t.rng, p).kind === 'pirate') n++; assert.ok(n <= 1, `${n} at once`); }
-  const moods = new Set(); for (let seed = 0; seed < 40; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; game.state.player.gold = 200; const n = { ...spawn(t, 'dover', 'pirate') }; assert.ok(game.challenged(n)); assert.equal(game.challenged(n), false); const q = t.panels.shift(); q.choices[seed % 4].run(); moods.add(n.mood); if (n.mood === 'paid') assert.equal(n.hostile, false); } assert.deepEqual([...moods].sort(), ['fight', 'paid', 'run']);
+  const moods = new Set(); for (let seed = 0; seed < 40; seed++) { const t = rig(seed), { game } = t; game.state.story.step = 99; game.state.player.gold = 200; const n = { ...spawn(t, 'dover', 'pirate') }; assert.ok(game.challenged(n)); assert.equal(game.challenged(n), false); const q = t.panels.shift(); q.choices[seed % 4].run(); t.drain(); moods.add(n.mood); if (n.mood === 'paid') assert.equal(n.hostile, false); } assert.deepEqual([...moods].sort(), ['fight', 'paid', 'run']);
   const ships = new Set(Object.values(VILLAINS).map((v) => v.ship)); for (const n of PIRATE_NAMES) assert.ok(!ships.has(n), n);
 });
 
 test('diversions: varied, answered in one choice, modest', () => {
-  assert.ok(DIVERSIONS.length >= 10); const t = rig(4), { game } = t, s = game.state; s.story.step = 4; const at = toWorld(1.3, 50.85), seen = new Set();
+  assert.ok(DIVERSIONS.length >= 10); const t = rig(4), { game } = t, s = game.state; s.story.step = 4; let tales = 0; const at = toWorld(1.3, 50.85), seen = new Set();
   const river = toWorld(0.5, 51.49), town = toWorld(0.15, 51.5);
   assert.equal(game.nextDiversion({ ...town, homeward: true }), null, 'none just before the quay');
-  for (let i = 0; i < 120; i++) { s.day += 1; const d = game.nextDiversion({ ...(i % 3 ? at : river), heading: 0, homeward: i % 2 }); if (i % 3 === 0) assert.ok(DIVERSIONS.find((x) => x.id === d.id).river, d.id); assert.ok(d?.label); seen.add(d.id); assert.equal(game.nextDiversion(at), null, 'not twice in a row'); }
-  assert.equal(seen.size, DIVERSIONS.length);
-  for (const d of DIVERSIONS) for (let c = 0; c < 2; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 5 + c); u.game.state.player.gold = 100; u.game.openDiversion(d); const q = u.panels.shift(); assert.ok(q.choices.length >= 2); q.choices[c].run(); if (d.kind === 'race') u.game.raceEnd({ won: k % 2 }); else assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), d.id); u.drain(); const gain = u.game.state.player.gold - 100; assert.ok(gain <= 70 && gain >= -45, `${d.id} ${gain}`); assert.equal(u.game.state.pending.length, 0); }
+  for (let i = 0; i < 120; i++) { s.day += 1; const d = game.nextDiversion({ ...(i % 3 ? at : river), heading: 0, homeward: i % 2 }); if (i % 3 === 0) assert.ok(DIVERSIONS.find((x) => x.id === d.id).river, d.id); else tales += d.id.startsWith('scene:'); assert.ok(d?.label); if (!d.id.startsWith('scene:')) seen.add(d.id); assert.equal(game.nextDiversion(at), null, 'not twice in a row'); }
+  assert.equal(seen.size, DIVERSIONS.length); assert.ok(tales > 8, 'longer adventures turn up too');
+  for (const d of DIVERSIONS) for (let c = 0; c < 2; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 5 + c); u.game.state.player.gold = 100; u.game.openDiversion(d); const q = u.panels.shift(); assert.ok(q.choices.length >= 2); q.choices[c].run(); if (d.kind === 'race') u.game.raceEnd({ won: k % 2 }); else assert.ok(u.stand().text && !/undefined|NaN/.test(u.panels[0].text), d.id); u.drain(); const gain = u.game.state.player.gold - 100; assert.ok(gain <= 70 && gain >= -45, `${d.id} ${gain}`); assert.equal(u.game.state.pending.length, 0); }
 });
 
 test('the quay settles everything with one button, and keeps promised goods', () => {
@@ -343,4 +346,109 @@ test('nature notes: seen once, paid at the library, followed, and waited for in 
 test('an old save keeps its whales', () => {
   const t = rig(8), st = memStore(), old = JSON.parse(JSON.stringify(t.game.state)); delete old.wild; old.discoveries = { whales: 12, dover: 3 }; old.reported = { whales: 14 }; st.setItem(SAVE_KEY, JSON.stringify(old));
   const g = createGame({ bus: createBus(), storage: st }); assert.ok(g.load()); assert.equal(g.state.wild.minke, 12); assert.ok(!('whales' in g.state.discoveries)); assert.equal(g.unreported().filter((x) => x.id === 'wild:minke').length, 0);
+});
+
+// ---------------------------------------------------------------- version 0.4: dice, tempers, adventures, sealed pages
+test('dice: the odds shown are the odds thrown, and an advantage is worth having', () => {
+  const t = rig(77), G = t.game.G, c = t.game.state.captain; c.skills.eyes = 3;
+  for (const check of [{ skill: 'eyes', dc: 12 }, { skill: 'eyes', dc: 22 }, { skill: 'nerve', dc: 2 }, { skill: 'eyes', dc: 15, adv: 'A test' }]) {
+    const o = G.odds(check); let win = 0; const N = 6000; for (let i = 0; i < N; i++) { const r = G.throwDie(check); assert.ok(r.die >= 1 && r.die <= 20); assert.equal(r.total, r.die + r.mod); win += r.ok; }
+    assert.ok(Math.abs(win / N - o.p) < 0.025, `${check.dc}: ${win / N} for ${o.p}`); assert.equal(o.parts.reduce((n, p) => n + p.n, 0), o.mod);
+  }
+  assert.ok(G.odds({ skill: 'eyes', dc: 15, adv: 'x' }).p > G.odds({ skill: 'eyes', dc: 15 }).p + 0.15);
+  assert.equal(G.odds({ skill: 'eyes', dc: 12 }).p, 0.6, '3 against 12 is a 9 or better');
+});
+
+test('fortune rolls again, a natural 1 pays for itself, and bad luck does not last', () => {
+  const t = rig(5), G = t.game.G, c = t.game.state.captain; let rolls = 0, seq = [0.99, 0.0]; const real = G.rng; G.rng = () => seq[rolls++ % 2];
+  let end = null; G.attempt({ title: 'x', icon: 'coin', check: { skill: 'eyes', dc: 12 }, settle: (r) => { end = r; return { text: 'done' }; } });
+  const p = t.panels.shift(); assert.ok(p.open && !p.roll.ok); assert.equal(end, null, 'nothing has happened yet'); p.choices[0].run(); assert.equal(c.fortune, 1); assert.ok(end.ok); t.drain();
+  G.rng = () => 0.99; c.fortune = 0; G.attempt({ title: 'x', check: { skill: 'eyes', dc: 12 }, settle: () => ({ text: 'no' }) }); assert.equal(c.fortune, 1, 'a natural 1'); assert.equal(c.bad, 1); t.drain();
+  c.bad = 2; assert.ok(G.odds({ skill: 'eyes', dc: 12 }).parts.some((q) => q.label === 'Due some luck')); G.rng = real;
+});
+
+test('temper: three steps make a trait, and acting against it weighs on you', () => {
+  const t = rig(6), G = t.game.G, c = t.game.state.captain; for (let i = 0; i < 3; i++) G.lean('bold'); assert.equal(c.traits.daring, 'bold'); assert.equal(G.skill('nerve').total, 2); assert.ok(t.panels.some((p) => p.type === 'trait')); t.drain();
+  const f = c.fortune; t.game.state.day += 5; G.lean('bold'); assert.equal(c.fortune, f + 1); G.lean('bold'); assert.equal(c.fortune, f + 1, 'not every time');
+  G.lean('careful'); assert.equal(c.uneasy, 1); assert.ok(G.odds({ skill: 'nerve', dc: 10 }).parts.some((p) => p.label === 'Uneasy')); t.game.discoverAt('dover'); assert.equal(c.uneasy, 0); t.drain();
+  for (let i = 0; i < 12; i++) G.lean('careful'); assert.equal(c.traits.daring, 'careful'); t.drain();
+  for (const L of Object.values(LEANS)) assert.ok(SKILLS[L.skill]);
+});
+
+test('a past, skill points and shipmates', () => {
+  for (const id of Object.keys(PASTS)) { const t = rig(1), { game } = t; assert.ok(game.setPast(id)); assert.equal(game.setPast(id), false); assert.equal(Object.values(game.state.captain.skills).reduce((a, b) => a + b, 0), 3, id); }
+  const t = rig(1), { game } = t, c = game.state.captain, G = game.G; assert.equal(c.points, 2); assert.ok(game.spendPoint('eyes')); assert.ok(game.spendPoint('eyes')); assert.equal(game.spendPoint('eyes'), false);
+  G.addXp('trade', 1e6); t.drain(); assert.equal(c.points, 7, 'fourteen levels give seven points');
+  assert.ok(game.canMate('pip')); game.discoverAt('dover'); game.discoverAt('tilbury'); t.drain(); game.talkTo('pip'); t.drain(); assert.equal(game.canMate('pip'), null); assert.ok(game.takeMate('pip')); assert.equal(G.skill('eyes').total, 4);
+  for (let i = 0; i < 5; i++) { G.lean('curious'); G.lean('shrewd'); } t.drain(); assert.equal(c.mates.pip, 5); assert.equal(G.mateBonus(), 3); for (let i = 0; i < 9; i++) G.lean('hard'); t.drain(); G.matesAshore(); assert.equal(c.mate, null); t.drain();
+  for (const m of Object.values(MATES)) { assert.ok(LEANS[m.likes] && LEANS[m.dislikes] && SKILLS[m.skill]); }
+});
+
+test('a save from before there were dice goes on, with points for its levels', () => {
+  const t = rig(8), { game, storage } = t; game.state.player.lvl = { adventure: 6, trade: 4, battle: 3 }; game.save(); const raw = JSON.parse(storage.getItem(SAVE_KEY)); delete raw.captain; delete raw.secrets;
+  const g = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(raw) }) }); assert.ok(g.load()); assert.equal(g.state.captain.points, 2 + 5); assert.equal(g.state.captain.past, null); assert.equal(g.captainInfo().skills.length, SKILL_IDS.length);
+  raw.captain = { past: 'wizard', skills: { eyes: 99, magic: 3 }, points: -4, fortune: 1e9, lean: { daring: 'x' }, traits: { daring: 'purple' }, mate: 'dragon', mates: { dragon: 2 }, scenes: {} }; raw.secrets = { ring: { clues: 44 }, moon: {} };
+  const b = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(raw) }) }); assert.ok(b.load()); const c = b.state.captain; assert.deepEqual([c.past, c.skills.eyes, c.skills.magic, c.points, c.fortune, c.lean.daring, c.mate], [null, 6, undefined, 0, 5, 0, null]); assert.deepEqual(Object.keys(b.state.secrets), ['ring']); assert.equal(b.state.secrets.ring.clues, 3);
+});
+
+test('adventures: every node can be reached, every choice leads on, and none is a dead end or a gold mine', () => {
+  const words = (s) => s.split(/\s+/).length; let paths = 0;
+  for (const a of ADVENTURES) {
+    const reach = new Set(['start']), walk = (id) => { for (const c of a.nodes[id].choices) for (const o of [c.win, c.near, c.lose, c.out]) if (o?.go && !reach.has(o.go)) { assert.ok(a.nodes[o.go], `${a.id}: ${o.go}`); reach.add(o.go); walk(o.go); } }; walk('start'); assert.equal(reach.size, Object.keys(a.nodes).length, a.id);
+    for (const [k, n] of Object.entries(a.nodes)) { assert.ok(n.choices.length >= 3, `${a.id}.${k}`); assert.ok(words(n.text) < 75, `${a.id}.${k} is long`); assert.ok(new Set(n.choices.map((c) => c.skill || c.label)).size >= 3, `${a.id}.${k}: three different ways`); assert.ok(n.choices.some((c) => !c.cost), 'one costs nothing');
+      for (const m of Object.keys(n.say || {})) assert.ok(MATES[m]);
+      for (const c of n.choices) { assert.ok(c.out || (c.win && c.lose && SKILLS[c.skill] && c.dc >= 8 && c.dc <= 16), `${a.id}: ${c.label}`); if (c.lean) assert.ok(LEANS[c.lean]); if (c.past) assert.ok(PASTS[c.past]); if (c.mate) assert.ok(MATES[c.mate]); } }
+    if (a.place) assert.ok(LANDINGS.some((l) => l.id === a.place));
+  }
+  for (let seed = 0; seed < 90; seed++) { const a = ADVENTURES[seed % ADVENTURES.length], t = rig(seed), { game } = t, s = game.state; s.mode = 'sea'; s.player.gold = 200; s.captain.mate = [null, 'pip', 'ned', 'kit', 'griet'][seed % 5]; let back = 0; game.openScene(a.id, () => back++);
+    t.drain((p) => { paths++; assert.ok(!/undefined|NaN|object/.test(JSON.stringify([p.title, p.text, p.rewards])), JSON.stringify(p)); const ok = p.choices.map((c, i) => (c.disabled ? -1 : i)).filter((i) => i >= 0); return ok[Math.floor(t.rng() * ok.length)]; });
+    assert.equal(back, 1, a.id); assert.ok(s.captain.scenes[a.id] != null); assert.equal(s.pending.length, 0); assert.ok(s.player.gold <= 400 && s.player.gold >= 100, `${a.id} ${s.player.gold}`); assert.equal(game.sceneAt(a.place || 'x'), null); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }
+  assert.ok(paths > 200);
+});
+
+test('an adventure survives a reload in the middle', () => {
+  const t = rig(3), { game, storage } = t; game.state.mode = 'sea'; game.openScene('coop'); const p = t.panels.shift(); game.state.player.gold = 50; p.choices[2].run(); t.panels.shift().choices[0].run(); assert.match(t.panels[0].text, /quiet/); game.save();
+  const bus = createBus(), seen = []; bus.on('panel', (q) => seen.push(q)); const g = createGame({ bus, storage }); g.load(); g.G.resume(); assert.equal(seen.length, 1); assert.match(seen[0].text, /quiet/); assert.ok(seen[0].choices[0].check.parts.some((q) => q.label === 'A better mood'));
+});
+
+test('sealed pages: each can be met in its own season, hour and weather, by somebody, and never otherwise', async () => {
+  await coast();
+  for (const x of SECRETS) {
+    const words = (s) => s.split(/\s+/).length; assert.equal(x.clues.length, 3); assert.equal(x.ways.length, 3); assert.equal(new Set(x.ways.map((w) => w.skill)).size, 3, x.id); assert.ok(words(x.short) >= 15 && words(x.short) <= 32, `${x.id} ${words(x.short)}`); assert.ok(x.lore.length > 200); assert.ok(x.dc <= 16);
+    for (const w of x.ways) { assert.ok(SKILLS[w.skill] && w.win && w.lose); if (w.past) assert.ok(PASTS[w.past]); if (w.mate) assert.ok(MATES[w.mate]); if (w.lean) assert.ok(LEANS[w.lean]); }
+    const at = toWorld(x.lon ?? -2, x.lat ?? 50.3); if (!x.anywhere) { let wet = 0; for (let i = 0; i < 24; i++) for (const r of [0.3, 0.6, 0.9]) wet += shoreDist(at.x + Math.cos(i / 3.82) * x.radius * r, at.z + Math.sin(i / 3.82) * x.radius * r) > 8; assert.ok(wet > 18, `${x.id} has ${wet} of 72 water`); }
+    const t = rig(4), { game } = t, s = game.state, G = game.G; s.mode = 'sea'; const month = x.months ? x.months[1] : 5, h = x.hours ? (x.hours[0] + 1) % 24 : 12, right = dayOf(1589, month, 12) + h / 24;
+    const now = (day, weather, p = at) => { s.day = day; G.rt.noticed = {}; G.rt.wx = { weather, wind: 0.6 }; return game.secretsNow(p).find((o) => o.id === x.id); };
+    assert.ok(now(right, x.sky[0]), `${x.id} is there`); s.captain.skills.eyes = s.captain.skills.craft = 6; assert.ok(now(right, x.sky[0]).noticed, `${x.id} can be noticed`); s.captain.skills.eyes = s.captain.skills.craft = 0;
+    if (x.months) { const off = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].find((m) => !x.months.includes(m)); assert.equal(now(dayOf(1589, off, 12) + h / 24, x.sky[0]), undefined, `${x.id} out of season`); }
+    if (x.hours) assert.equal(now(dayOf(1589, month, 12) + ((x.hours[0] + 23) % 24) / 24, x.sky[0]), undefined, `${x.id} at the wrong hour`);
+    if (x.sky.length < 5) assert.equal(now(right, ['clear', 'breeze', 'fog', 'rain', 'storm'].find((w) => !x.sky.includes(w))), undefined, `${x.id} in the wrong weather`);
+    if (!x.anywhere) assert.equal(now(right, x.sky[0], toWorld(-4.6, 49.9)), undefined, `${x.id} elsewhere`);
+    s.secrets[x.id] = { clues: 3 }; assert.ok(now(right, x.sky[0]).noticed || x.dc > 16, `${x.id}: the clues are enough for anybody`);
+    let tries = 0; while (s.secrets[x.id].found == null) { assert.ok(++tries < 30); s.day = right; s.secrets[x.id].tried = null; game.openSecret(x.id); t.drain((p) => (p.type === 'event' && p.story ? tries % 3 : -1)); }
+    assert.equal(game.unreported().filter((u) => u.id === `secret:${x.id}`).length, 1); assert.equal(now(right, x.sky[0]), undefined, 'only once');
+  }
+});
+
+test('the weather is kind to a captain who waits for a sealed page, and brings no storm unasked', () => {
+  const t = rig(6), { game } = t, s = game.state; s.mode = 'sea'; s.secrets = { elmo: { clues: 3 }, bells: { clues: 3 } }; const G = game.G, at = (h, tracked, p = toWorld(-6, 50)) => { s.day = dayOf(1589, 5, 12) + h / 24; s.quests.tracked = tracked; G.rt.wx = { weather: 'clear', wind: 0.6 }; return game.weatherWish(p); };
+  assert.equal(at(22, null), null); assert.equal(at(12, 'secret:elmo'), null); assert.equal(at(22, 'secret:elmo'), 'storm'); assert.equal(at(12, null, toWorld(1.72, 52.275)), 'rain');
+});
+
+test('the very first roll of a captain has two dice, and only that one', () => {
+  const t = rig(9), { game } = t, c = game.state.captain; c.rolls = 0; assert.equal(game.odds({ skill: 'eyes', dc: 11 }).adv, 'Beginner\'s luck'); assert.equal(game.odds({ skill: 'eyes', dc: 11 }).p, 0.75);
+  game.G.attempt({ title: 'x', icon: 'coin', check: { skill: 'eyes', dc: 11 }, settle: () => ({ text: '' }) }); t.stand(); assert.equal(c.rolls, 1); assert.equal(game.odds({ skill: 'eyes', dc: 11 }).adv, null);
+});
+
+test('clues come a piece at a time, and lead to a goal on the chart', () => {
+  const t = rig(12), { game } = t, s = game.state, G = game.G, got = []; for (let i = 0; i < 30; i++) { const c = G.secretClue(); if (c) got.push(c); } assert.equal(got.length, SECRETS.length * 3); assert.equal(new Set(got).size, got.length); assert.equal(G.secretClue(), null);
+  for (const p of game.secretPages()) { assert.equal(p.name, null, 'the name stays hidden'); assert.ok(p.track); game.track(p.track); for (const mode of ['city', 'sea']) { s.mode = mode; const o = game.objective(); assert.ok(o.text && !/undefined/.test(o.text), o.text); if (mode === 'sea' && !p.sight.anywhere) assert.ok(o.target); } }
+  game.findSecret('ring'); assert.equal(game.secretPages().find((p) => p.id === 'ring').name, 'The Ring of Trees'); t.drain();
+});
+
+test('shy creatures hide from a poor lookout and show themselves to a good one', () => {
+  const t = rig(3), { game } = t, s = game.state, G = game.G; s.mode = 'sea'; s.day = dayOf(1588, 5, 10) + 0.5; G.rt.wx = { weather: 'breeze', wind: 0.8 };
+  const shark = () => game.wildNow().find((w) => w.id === 'shark'); assert.ok(shark().hidden); assert.ok(!game.wildNow().find((w) => w.id === 'porpoise').hidden, 'the first one is easy');
+  s.captain.skills.eyes = 6; assert.ok(!shark().hidden); s.captain.skills.eyes = 0; G.rt.noticed = {}; assert.ok(shark().hidden);
+  let n = 0; while (shark().hidden) { assert.ok(++n < 40); G.rt.searched = {}; game.searchHidden({ key: shark().key, id: 'shark', wild: true }); t.drain(); } assert.equal(game.canSearch(shark().key), false, 'and then the lookout rests');
 });

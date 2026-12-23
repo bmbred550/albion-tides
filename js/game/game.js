@@ -18,6 +18,10 @@ import { installBattle } from './battle.js';
 import { installCity } from './city.js';
 import { installExplore } from './explore.js';
 import { installNature } from './nature.js';
+import { installDice, freshCaptain, repairCaptain } from './dice.js';
+import { installScenes } from './scenes.js';
+import { installSecrets } from './secrets.js';
+import { secretById } from './data/secrets.js';
 import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
 
@@ -53,6 +57,7 @@ export function freshState({ name, avatar, shipName } = {}) {
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
     ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: 8, food: 9, water: 9, fatigue: 0, morale: 75, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
     pos: { x: p.x, z: p.z, heading: Math.PI / 2 },
+    captain: freshCaptain(), secrets: {},
     discoveries: {}, wild: {}, reported: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: 500, advance: 0 },
@@ -86,6 +91,8 @@ export function repairState(raw) {
   if (s.reported.whales) s.reported['wild:minke'] = s.reported.whales;
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
+  repairCaptain(s.captain, s.player.lvl, !raw.captain);
+  for (const [id, x] of Object.entries(s.secrets)) if (!secretById[id] || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
   for (const g of Object.keys(s.quests.board)) s.quests.board[g] = Array.isArray(s.quests.board[g]) ? s.quests.board[g].filter(okQuest) : [];
@@ -129,7 +136,7 @@ export function createGame({ bus, rng, storage } = {}) {
       while (p.lvl[career] < MAX_LEVEL && p.xp[career] >= xpForLevel(p.lvl[career] + 1)) {
         p.lvl[career]++;
         const perk = PERKS[career][p.lvl[career]];
-        const d = { career, level: p.lvl[career], perk: { name: perk.name, text: perk.text } };
+        const d = { career, level: p.lvl[career], perk: { name: perk.name, text: perk.text }, point: G.levelPoint() };
         G.log(`${CAREERS[career].name} level ${d.level}: ${perk.name}.`);
         bus.emit('levelup', d);
         G.panel({ type: 'levelup', ...d });
@@ -185,6 +192,9 @@ export function createGame({ bus, rng, storage } = {}) {
   installEconomy(G);
   installExplore(G);
   installNature(G);
+  installDice(G);
+  installScenes(G);
+  installSecrets(G);
   installQuests(G);
   installVoyage(G);
   installBattle(G);
@@ -211,6 +221,7 @@ export function createGame({ bus, rng, storage } = {}) {
       erased = false; trouble = null; G.playing = true;
       const settings = G.state?.settings;
       G.state = freshState(opts);
+      if (opts.past) G.setPast(opts.past); for (const k of opts.points || []) G.spendPoint(k);
       if (settings) G.state.settings = { ...settings };
       G.rt = { battle: null, lastEvent: 0, warned: {}, spawned: {} };
       G.refreshMarket(true); G.refreshBoards(true);

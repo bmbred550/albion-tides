@@ -87,6 +87,35 @@ Size is width (X) x depth (Z) x height to the top. "Door" is its X position seen
 | `townsfolk` | 1.72 tall | 3k | One ordinary citizen, same rig rules, used for all passers-by and stallholders. Named people keep their own look |
 | `ship-small` | about 19 long, 6 wide | 8k | The player's first ship, shown **at sea** (the moored ship in the city stays built-in). Long side along Z with the **bow towards -Z**, the one exception to the front rule. Sails set. Scaled to length by the game. Later ships use the slots `ship-hoy`, `ship-pinnace`, `ship-flyboat`, `ship-barque`, `ship-race`, `ship-galleon` |
 
+### Wildlife (lifelike)
+
+**These are the one exception to the painted look.** The aim is an animal close to its true appearance: right proportions,
+real markings, natural colour, believable movement. Photographs may be used as reference, not as textures you have no right to.
+The game already moves each animal along its path (surfacing, circling, gliding), so the model only has to look right and
+move its own body.
+
+- One `.glb` for each species. +Y up, **nose or bill towards +Z**, true size in metres, the middle of the body at the origin.
+- Rigged, with looping clips in place. The game looks for these words in the clip names: `swim` (whales, dolphins, shark),
+  `fly` and `sit` (birds), `idle` (seals, flowers). Without a `sit` clip the birds on the water are left out.
+- One material, base colour up to 1024 px (2048 px for the whale and the shark), a normal map if it helps, roughness 0.4 to 0.7 for wet skin.
+- Several copies are shown at once, on phones too: keep to the triangle counts. The game scales the model to the size it needs.
+
+| Slot | Species | True size | Triangles | Look for |
+|---|---|---|---|---|
+| `wild-porpoise` | Harbour porpoise, *Phocoena phocoena* | 1.6 m long | 6k | Small, blunt head with no beak, low triangular fin, grey back fading to a pale belly |
+| `wild-dolphin` | Common dolphin, *Delphinus delphis* | 2.2 m long | 8k | Hourglass pattern: ochre patch in front, pale grey behind, dark cape in a V under the fin |
+| `wild-minke` | Minke whale, *Balaenoptera acutorostrata* | 8 m long | 12k | Pointed snout, white band on each flipper, curved fin two thirds along |
+| `wild-shark` | Basking shark, *Cetorhinus maximus* | 7 m long | 12k | Huge open white mouth, gill slits nearly round the head, tall fin, mottled brown-grey |
+| `wild-puffin` | Atlantic puffin, *Fratercula arctica* | 0.55 m wingspan | 4k | Summer bill in blue, yellow and orange-red, white face, orange feet |
+| `wild-shearwater` | Manx shearwater, *Puffinus puffinus* | 0.8 m wingspan | 4k | Black above, white below, long stiff wings, a `fly` clip that is mostly gliding |
+| `wild-brent` | Dark-bellied brent goose, *Branta bernicla bernicla* | 1.15 m wingspan | 4k | Black head and neck with a small white collar, dark belly, white stern |
+| `wild-pups` | Grey seal pup beside its mother, *Halichoerus grypus* | 1.8 m long (the mother) | 10k | White fluffy pup, long Roman nose on the adult, one base |
+| `wild-thrift` | Thrift, *Armeria maritima* | cushion 0.3 m wide | 2k | Tight green cushion with pink pompom flowers on thin stalks |
+
+`Sea-Fire` is light in the water and needs no model. Painted or photographic plates for the notebook and the discovery card go
+in the slots `plate-<id>`, 880 x 768, WebP: the same ids without `wild-`, any sight, and the sealed pages
+(`wisps`, `mirage`, `bells`, `ring`, `elmo`, `geese`, `aurora`).
+
 ## 4. Tiling textures
 
 Square, **seamless on all four sides**, 512 or 1024 px, WebP (quality 85) or PNG, under 400 KB. Flat, even light:
@@ -215,7 +244,8 @@ Start each with: *seamless tileable texture, straight top-down flat view, even l
 ## 7. Best value first
 
 1. `player` (always on screen)  2. `tavern`, `market`, `harbour`  3. `tex-cobble`, `tex-plaster`, `tex-roof`
-4. `title-bg` and the portraits  5. everything else
+4. the lifelike `wild-` animals, `wild-puffin` and `wild-dolphin` first
+5. `title-bg` and the portraits  6. everything else
 
 Check before sending: opens in a glTF viewer, front looks to +Z, feet on y = 0, size in metres, under the triangle
 count, no text or marks, and the artist has the right to give it to the project.
