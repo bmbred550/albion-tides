@@ -131,8 +131,15 @@ on the page: the name, the description, the picture (a dotted outline, a half-dr
 | Half known | "A Whale" | 70% | Usually |
 | Rightly known | "Minke Whale" | 100% | Yes |
 
-- Five fields: Natural history, Antiquities, Geography, Peoples and customs, Languages. Each has ranks 0 to 10. Half the rank, rounded up, is added to
+- Five fields: Natural history, Antiquities, Geography, Peoples and customs, Linguistics. Each has ranks 0 to 10. Half the rank, rounded up, is added to
   dice that use the field. Notes come from finds, from trying, and from lessons with Dr Bewick in the Library.
+- Linguistics is the science of language: where words come from, how sounds change, old names, old hands and ciphers. Being able to speak a language is not a
+  study: that is what languages are for.
+- **Languages are learned one by one, by using them** (Latin, French, Flemish, Spanish, Danish, Cornish, Welsh; `data/speech.js`). Five levels, at 2, 6, 12,
+  20 and 30 points. Hearing one is 1 point (once for each foreign ship, once a day on a Cornish or Welsh coast), a roll that uses it is 2 when won and 1
+  when lost. Dr Bewick sells the first two levels of Latin and of any language that the captain has heard; the rest comes from talking. The level goes on
+  the dice: haggling with foreign masters, asking the people beside a Cornish or Welsh find, old books, some adventures. From level 2 a foreign master
+  tells the news. Griet interprets four languages. Each rank in Linguistics makes every language grow 10% faster, and does not speak a word of any.
 - **How much it takes depends on how rare the thing is.** A gull needs rank 0 and 1; a minke whale 2 and 7. Where a creature or place lives in
   people's stories, *Peoples and customs* lowers the ranks: a sailor's name for a bird is a way in.
 - At the find itself, two or three choices are one try each at knowing more: look for the marks that matter (the field), ask the oldest hand (people).

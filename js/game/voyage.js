@@ -118,9 +118,9 @@ export function installVoyage(G) {
     const outcome = (text, good) => { G.panel({ type: 'event', icon: p.icon, pic: p.pic, theme: p.theme, title: p.title, text, good, outcome: true, choices: [{ label: 'Carry on', cancel: true, run() { onDone?.(); } }] }); };
     G.panel({ type: 'event', icon: p.icon, pic: p.pic, theme: p.theme, title: p.title, text: p.text, choices: p.choices.filter((c) => !c.needs || G.meets(c.needs).ok).map((c) => {
       const cost = c.cost?.(G) || 0;
-      const check = c.p ? { skill: c.skill, study: c.study, p: c.p, past: c.past, mate: c.mate, outdoors: c.outdoors } : null;
+      const check = c.p ? { skill: c.skill, study: c.study, speech: c.speech, p: c.p, past: c.past, mate: c.mate, outdoors: c.outdoors } : null;
       return { label: c.label, hint: c.hint, opened: G.openedBy(c.needs), check: check && G.odds(check), lean: c.lean, disabled: cost > S().player.gold,
-        run() { if (c.lean) G.lean(c.lean); if (check) return G.attempt({ title: p.title, icon: p.icon, check, done: answered, settle: (r) => ({ text: said(r.ok ? c.win : c.lose, r), then: onDone }) }); answered?.(); outcome(c.run(G), true); } };
+        run() { if (c.lean) G.lean(c.lean); if (check) return G.attempt({ title: p.title, icon: p.icon, check, done: answered, settle: (r) => ({ text: said(r.ok ? c.win : c.lose, r), then: onDone }) }); answered?.(); G.spoke(c.needs); outcome(c.run(G), true); } };
     }) });
   };
 
@@ -144,7 +144,7 @@ export function installVoyage(G) {
 
   // ---- landings ----------------------------------------------------------
   G.openLanding = (id) => {
-    const l = LANDINGS.find((o) => o.id === id); if (!l) return;
+    const l = LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l);
     const s = S(), used = ((s.flags.landings ||= {})[id] ||= {});
     const fresh = (k) => !(s.day - (used[k] ?? -99) < 3);
     const again = () => G.openLanding(id);

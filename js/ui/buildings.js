@@ -2,7 +2,7 @@
 import { h, svg, icon, fmt, pct, money, hex, dateText } from './dom.js';
 import { portrait, drawPortrait } from './portrait.js';
 import { goodRow, trader } from './panels.js';
-import { workshop, fieldRows } from './learning.js';
+import { workshop, fieldRows, languageRows } from './learning.js';
 import { letterCard } from './quest.js';
 import { pagePlate } from './plates.js';
 import { hostOf } from '../game/data/people.js';
@@ -125,7 +125,9 @@ const B = {
       h('ul.cards', null, card('Read the old tales', game.canReadTales() ? 'There may be a clue in them to one of the sealed pages' : 'Your eyes need a few days of rest', h('button.btn', { disabled: !game.canReadTales(), data: { k: 'study' }, onClick: () => { game.readTales(); refresh(); } }, icon('book'), pct(game.readTalesOdds()))),
         letters.map(({ q, odds }) => card(`Ask about "${q.title}"`, `Another line of the letter, if he can read it. ${odds.skillName} ${odds.mod >= 0 ? '+' : ''}${odds.mod}`, h('button.btn', { data: { k: `as-${q.id}` }, onClick: () => { game.askSeekHint(q.id); refresh(); } }, icon('letter'), pct(odds.p)))))];
     const pages = () => { const open = game.rutter().filter((e) => e.status === 'found' && e.tier < 2); return [h('p.note', null, 'Pages that you do not understand yet. Dr Bewick will explain a common one for a fee. For the rare ones you will have to learn.'), open.length ? h('ul.explain', null, open.map((e) => { const c = game.namePrice(e.id); return h('li', null, pagePlate(e.def, e.tier), h('div', null, h('b', null, e.name), h('small', null, c == null ? `${e.need.name} ${e.need.rank} would do it. You have ${e.need.now}` : e.sort)), h('button.btn', { disabled: c == null || c > game.state.player.gold, data: { k: `ex-${e.id}` }, onClick: () => { const r = game.askName(e.id); if (r.ok) ui.audio.play('discover'); done(r, r.ok ? `"${r.name}", he says, as if it were obvious` : null); } }, c == null ? icon('lock') : money(c))); })) : h('p.empty', null, 'You understand every page that you have drawn.')]; };
-    const learn = () => [h('p.note', null, game.canLesson() ? 'A lesson takes half a day. One a day is all that a head will hold.' : 'Enough for today, he says. Come back tomorrow.'), fieldRows(game.studies(), (f) => { const c = game.lessonCost(f.id); return c == null ? h('span.status', null, 'Mastered') : h('button.btn', { disabled: !game.canLesson() || c > game.state.player.gold, data: { k: `le-${f.id}` }, onClick: () => { const r = game.takeLesson(f.id); if (r.ok) st.said = r.text; done(r); } }, money(c)); })];
+    const known = game.languages(), latin = game.language('latin'); if (!latin.met) known.unshift(latin);
+    const learn = () => [h('p.note', null, game.canLesson() ? 'A lesson takes half a day. One a day is all that a head will hold.' : 'Enough for today, he says. Come back tomorrow.'), fieldRows(game.studies(), (f) => { const c = game.lessonCost(f.id); return c == null ? h('span.status', null, 'Mastered') : h('button.btn', { disabled: !game.canLesson() || c > game.state.player.gold, data: { k: `le-${f.id}` }, onClick: () => { const r = game.takeLesson(f.id); if (r.ok) st.said = r.text; done(r); } }, money(c)); }),
+      h('h3', null, 'Languages', h('span.h-note', null, 'First words here, the rest by talking')), languageRows(known, (l) => { const c = game.languageCost(l.id); return c == null ? null : h('button.btn', { disabled: !game.canLesson() || c > game.state.player.gold, data: { k: `la-${l.id}` }, onClick: () => { const r = game.takeLanguage(l.id); if (r.ok) st.said = r.text; done(r); } }, money(c)); }), h('p.note', null, 'He teaches Latin, and any language that you have heard for yourself. Linguistics makes all of them quicker to learn.')];
     return { said: st.said, body: [tabBar(st, refresh, [['desk', 'Your pages'], ['learn', 'Lessons'], ['pages', 'What is this?']], tab), { desk, learn, pages }[tab]()] };
   },
   palace(ui, { refresh }) {

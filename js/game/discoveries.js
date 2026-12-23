@@ -50,6 +50,7 @@ export function installDiscoveries(G) {
     any: (ids) => [{ ok: ids.some(G.isFound), icon: 'book', text: 'One of several pages' }],
     count: (n) => [{ ok: G.countFound() >= n, icon: 'journal', text: `${n} discoveries` }],
     study: (o) => Object.entries(o).map(([f, n]) => ({ ok: G.study(f).rank >= n, icon: FIELDS[f].icon, text: `${FIELDS[f].name} ${n}` })),
+    speech: (o) => Object.entries(o).map(([k, n]) => { const l = G.language(k); return { ok: l.total >= n, icon: 'speech', text: `${l.name}${l.helper && l.total >= n ? `, by ${l.helper}` : ''}` }; }),
     skill: (o) => Object.entries(o).map(([k, n]) => ({ ok: G.skill(k).total >= n, icon: SKILLS[k].icon, text: `${SKILLS[k].name} ${n}` })),
     tool: (ids) => ids.map((t) => ({ ok: G.hasTool(t), icon: TOOLS[t].icon, text: TOOLS[t].name })),
     scene: (ids) => ids.map((a) => ({ ok: S().captain.scenes[a] != null, icon: 'spade', text: `An adventure ashore${S().captain.scenes[a] != null ? `: ${low(adventureById[a].title)}` : ''}` })),
@@ -93,7 +94,7 @@ export function installDiscoveries(G) {
   const looks = (id, card, again) => {
     const e = entryById[id], N = NAMES[id], L = LOOKS[e.cat], tier = G.tierOf(id); if (tier >= 2 || !L || e.kind === 'secret' || e.kind === 'relic') return [];
     const gap = Math.max(1, G.nameNeed(id, tier).rank - knows(N.field)), eye = { skill: L.look.skill, study: N.field, dc: Math.min(19, 10 + 2 * gap), past: L.look.past, mate: L.look.mate };
-    const ear = N.folk && { skill: L.folk.skill, study: 'folk', dc: 15 - N.folk.less, past: L.folk.past, mate: L.folk.mate };
+    const ear = N.folk && { skill: L.folk.skill, study: 'folk', speech: e.cat === 'living' ? null : G.speechOf(e.def), dc: 15 - N.folk.less, past: L.folk.past, mate: L.folk.mate };
     const go = (o, check, win, lose) => ({ label: o.label, hint: o.hint, check: G.odds(check), run: () => G.attempt({ title: o.label, icon: L.icon, check, settle: (r) => { if (r.ok) setTier(id, tier + (r.crit ? 2 : 1)); return { text: r.ok ? win : G.oneOf(lose), label: r.ok ? 'Write it down' : 'Leave it at that', then: () => again(r.ok) }; } }) });
     return [go(L.look, eye, LOOK_SAYS.win[e.cat], LOOK_SAYS.lose[e.cat]), ...(ear ? [go(L.folk, ear, N.folk.say, LOOK_SAYS.nofolk)] : [])];
   };

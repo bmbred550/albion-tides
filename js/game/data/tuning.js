@@ -28,6 +28,12 @@ export const TUNE = {
     paid: [0.4, 0.7, 1],                        // share of the Library's price for a thing seen, half known, and rightly named
     namer: { rank: 5, gold: 18 },               // Dr Bewick can name what needs no more than this rank, for so much a rank
   },
+  speech: {
+    levels: [0, 2, 6, 12, 20, 30],              // points for each level of a language, 0 to 5. The level goes on the dice
+    use: 1, win: 2, faster: 0.1,                // points for hearing or trying it, and for a roll won with it; faster: for each rank in Linguistics
+    lesson: { gold: 24, more: 16, points: 2, days: 0.5, upto: 2 },   // lessons only go up to this level
+    chat: 2,                                    // the level at which a foreign master tells you the news
+  },
   work: {
     active: 4, refresh: 1.5,
     board: { adventurers: 4, merchants: 2, admiralty: 2 },   // exploring comes first, so its board is the longest

@@ -2,13 +2,14 @@
 import { h, svg, icon, pct } from './dom.js';
 import { portrait } from './portrait.js';
 import { SKILLS, SKILL_IDS, PASTS, LEANS, MAX_RANK } from '../game/data/skills.js';
+import { SPEECH } from '../game/data/speech.js';
 
 const sign = (n) => (n >= 0 ? `+${n}` : `\u2212${-n}`);
 export const tone = (p) => (p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo');
 /** Right side of a choice: the chance, and what it is made of. */
 export const checkEl = (c) => h('span.odds.check', { class: tone(c.p), 'aria-label': `${c.skillName} ${sign(c.mod)} against ${c.dc}, ${pct(c.p)}${c.adv ? ', two dice' : ''}` }, h('strong', null, pct(c.p)), h('small', null, icon(c.icon), c.study ? icon(c.studyIcon) : null, `${c.skillName} ${sign(c.mod)}`), h('small', null, `${c.word}, ${c.dc}`));
 /** Under the label: what opened this choice, the temper it shows, the study that helps, and why there are two dice. */
-export const tags = (c) => (c.lean || c.opened || c.check?.study || c.check?.adv ? h('span.tags', null, c.opened ? h('i.opened', null, icon('check'), c.opened) : null, c.check?.study ? h('i.study', null, icon(c.check.studyIcon), c.check.studyName) : null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
+export const tags = (c) => (c.lean || c.opened || c.check?.study || c.check?.speech || c.check?.adv ? h('span.tags', null, c.opened ? h('i.opened', null, icon('check'), c.opened) : null, c.check?.study ? h('i.study', null, icon(c.check.studyIcon), c.check.studyName) : null, c.check?.speech ? h('i.study', null, icon('speech'), c.check.speechName) : null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
 
 const HEX = 'M50 3 91 26.500V73.500L50 97 9 73.500V26.500Z', TRI = 'M50 21 78 69H22Z', RIB = 'M50 3V21M91 26.500 78 69M91 26.500 50 21M9 26.500 50 21M9 26.500 22 69M91 73.500 78 69M9 73.500 22 69M50 97 22 69M50 97 78 69';
 function die(n, cls) {
@@ -61,7 +62,7 @@ export function captainPage(ui, refresh) {
     c.uneasy ? h('p.callout.uneasy', null, h('b', null, `Uneasy: ${sign(-c.uneasy)} on every roll`), h('span', null, 'You acted against your own nature. A discovery eases it, and so does a night at the tavern.')) : null,
     h('h3', null, 'Skills', h('span.h-note', { class: c.points ? 'hot' : '' }, c.points ? `${c.points} ${c.points === 1 ? 'point' : 'points'} to place` : 'A point for every two levels')), skillBoard(c.skills, c.points, (id) => { game.spendPoint(id); ui.audio.play('page'); refresh(); }),
     h('h3', null, 'Temper'), h('ul.tempers', null, c.tempers.map(slider)), h('p.note', null, held.length ? held.map((t) => `${t.name}: ${SKILLS[t.skill].name} +${t.n}.`).join(' ') : 'Your choices move these. Go far enough one way, and people will have a word for you.'),
-    h('h3', null, 'Shipmate', h('span.h-note', null, 'One sails with you')), aboard.length ? h('ul.mates', null, aboard.map((m) => h('li', { class: m.aboard ? 'on' : '' }, portrait(m.person, ui.art), h('div', null, h('b', null, m.name), h('small', null, `${m.skillName} +${m.bonus}. Likes ${LEANS[m.likes].name.toLowerCase()} choices, not ${LEANS[m.dislikes].name.toLowerCase()} ones.`), dots(Math.max(0, m.feels), 5)),
+    h('h3', null, 'Shipmate', h('span.h-note', null, 'One sails with you')), aboard.length ? h('ul.mates', null, aboard.map((m) => h('li', { class: m.aboard ? 'on' : '' }, portrait(m.person, ui.art), h('div', null, h('b', null, m.name), h('small', null, `${m.skillName} +${m.bonus}. Likes ${LEANS[m.likes].name.toLowerCase()} choices, not ${LEANS[m.dislikes].name.toLowerCase()} ones.${m.speaks ? ` Interprets ${Object.keys(m.speaks).map((k) => SPEECH[k].name).join(', ')}.` : ''}`), dots(Math.max(0, m.feels), 5)),
       ui.mode === 'city' ? h('button.btn.small', { 'aria-pressed': String(m.aboard), data: { k: `ma-${m.id}` }, onClick: () => { game.takeMate(m.aboard ? null : m.id); refresh(); } }, m.aboard ? 'Aboard' : 'Take aboard') : m.aboard ? h('span.status', null, icon('check'), 'Aboard') : null))) : h('p.note', null, 'Nobody yet. Four people in London would sail with a captain who has found two sights: Pip, Old Cuttle, Kit Merriweather and Griet van der Zee.'),
     h('h3', null, 'Careers')];
 }

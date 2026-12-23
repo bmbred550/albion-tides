@@ -8,9 +8,13 @@ const steps = (n, of = 10) => h('span.rungs', { 'aria-hidden': 'true' }, Array.f
 /** act: (field) => an element for the right side of a row, or null. */
 export const fieldRows = (list, act) => h('ul.fields', null, list.map((f) => h('li', null, icon(f.icon), h('div', null, h('b', null, `${f.name} ${f.rank}`), h('small', null, f.text), steps(f.rank), h('small.dim', null, `${f.to == null ? 'There is nothing more to learn' : `${f.notes - f.from} of ${f.to - f.from} notes to the next`}${f.bonus ? `. +${f.bonus} on the dice` : ''}`)), act?.(f) || null)));
 
+/** Languages, once met. act as above. */
+export const languageRows = (list, act) => h('ul.fields.tongues', null, list.map((l) => h('li', null, icon('speech'), h('div', null, h('b', null, l.name), h('small', null, `${l.word}. ${l.text}`), steps(l.level, 5), h('small.dim', null, [l.to == null ? 'Nobody can teach you more' : 'Grows each time you use it', l.level ? `+${l.level} on the dice` : null, l.helper ? `${l.helper} interprets: +${l.total}` : null].filter(Boolean).join('. '))), act?.(l) || null)));
+
 export function learningPage(ui) {
   const { game } = ui, own = game.toolTree().flatMap((b) => b.nodes).filter((n) => !n.ship && n.status === 'own');
   return [h('p.note', null, 'What you know decides what you see. The same bird is a dark thing, a seabird or a shearwater, and its page is worth more when you can say which. You learn by finding things, by dice that used the field, and in the Library.'), fieldRows(game.studies()),
+    h('h3', null, 'Languages', h('span.h-note', null, 'Not a study: you learn them by talking')), game.languages().length ? languageRows(game.languages()) : h('p.empty', null, 'Only English, so far. Listen on foreign decks and far coasts, or ask Dr Bewick for some Latin.'),
     h('h3', null, 'Tools', h('span.h-note', null, 'From the shipyard')), own.length ? h('ul.toolbag', null, own.map((t) => h('li', null, icon(t.icon), h('div', null, h('b', null, t.name), h('small', null, effect(t)))))) : h('p.empty', null, 'None yet. The workshop at the shipyard has the first ones from 60 crowns.')];
 }
 

@@ -54,3 +54,5 @@ body[data-mode=site] .hud, body[data-mode=site] .hint { display: none; }
   .fields .btn, .explain .btn { min-width: 72px; padding-inline: 10px; } .site-text { font-size: 17.5px; padding: 10px 14px 12px; }
 }
 @media (max-height: 500px) and (min-width: 641px) { .vig-svg { height: 60px; } .vig.painted img { max-height: 120px; } .site-text { left: calc(10px + var(--sl)); bottom: calc(9px + var(--sb)); transform: none; font-size: 16.5px; padding: 8px 13px 9px; width: calc(100% - 470px); min-width: 300px; } .site-act { bottom: calc(8px + var(--sb)); left: auto; right: calc(6px + var(--sr)); } .site-act .btn, .site-act .step { min-height: 46px; height: 46px; } }
+/* the language of a foreign master */
+.speaks { display: grid; gap: 6px; margin-top: 10px; } .speaks p { display: flex; align-items: center; gap: 8px; margin: 0; line-height: 1.25; } .speaks .ic { width: 20px; height: 20px; flex: none; color: var(--sea); } .speaks small { color: var(--ink-2); }

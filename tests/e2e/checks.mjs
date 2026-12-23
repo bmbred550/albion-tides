@@ -162,6 +162,12 @@ await check('a lifelike animal model takes the place of the built-in one', async
 });
 // ---- knowledge, letters, tools, places to solve
 const master = (s, n = 9) => { for (const k in s.captain.study) s.captain.study[k] = n; };
+await check('a foreign master: the language shows, the news is for those who speak it, and it grows', async (go) => {
+  const p = await go({ state: atSea(1.3, 50.85, (s) => { s.captain.speech = { french: 6 }; s.captain.mate = null; }) }); const hail = (flag) => p.st((f) => { const G = window.__game.game; window.__game.ui.closeAll(); G.hailShip(Object.assign(G.spawnNpc(Math.random, { x: 0, z: 0 }), { kind: 'merchant', flag: f, name: 'Test', hostile: false, mood: 'calm' })); }, flag);
+  await hail('france'); await p.wait(400); ok(/French/.test((await p.sheet()).text), 'no language on the sheet'); await press(p, '[data-k="chat"]'); await p.wait(200); ok(!(await p.page.$('[data-k="chat"]')), 'news twice'); ok(await p.st(() => window.__game.game.language('french').points) >= 9, 'no practice');
+  await hail('denmark'); await p.wait(400); ok(/not a word yet/i.test((await p.sheet()).text) && !(await p.page.$('[data-k="chat"]')), 'news without a word in common');
+  await p.st(() => { window.__game.ui.closeAll(); window.__game.ui.openJournal('learn'); }); await p.wait(400); const t = (await p.sheet()).text; ok(/Linguistics/.test(t) && /Danish/.test(t) && !/Welsh/.test(t), 'the list of languages is wrong');
+});
 await check('what the captain knows decides what a find is called, and study puts it right', async (go) => {
   const p = await go({ state: atSea(1.3, 50.85, (s) => { s.captain.study.nature = 0; s.captain.study.lore = 0; }) }); await p.st(() => window.__game.game.spotWild('minke')); await p.wait(500); let s = await p.sheet(); ok(s && !/minke/i.test(s.title + s.text), `the name is given away: ${s?.title}`); ok(/would tell you more/.test(s.text), 'no word on what is missing'); await p.shot('half-known');
   await press(p, '.sheet-foot .btn.primary'); await p.st(() => { window.__game.ui.closeAll(); window.__game.ui.openRutter('living'); }); await p.wait(400); ok(!/minke/i.test((await p.sheet()).text), 'the Rutter gives the name away'); await p.st(() => { window.__game.ui.closeAll(); window.__game.game.state.captain.study.nature = 999; window.__game.ui.openRutter('living'); }); await p.wait(400); await p.shot('rutter-living');

@@ -134,7 +134,7 @@ export function installCity(G) {
   // ---- library, palace, tailor ----------------------------------------------------
   G.submitReports = () => { const list = G.unreported(); let gold = 0; for (const x of list) { G.markPaid(x.id); gold += x.pay; } if (gold) G.addGold(gold); return { ok: !!list.length, gold, n: list.length }; };
   /** An afternoon with the old books. */
-  const TALES = { skill: 'wits', study: 'tongues', dc: 11, past: 'scholar' };
+  const TALES = { skill: 'wits', study: 'tongues', speech: 'latin', dc: 11, past: 'scholar' };
   G.canReadTales = () => !(S().day - (S().flags.study ?? -99) < 3) && G.cluesLeft();
   G.readTalesOdds = () => G.odds(TALES).p;
   G.readTales = () => { if (!G.canReadTales()) return; S().flags.study = S().day; G.attempt({ title: 'The old tales', icon: 'book', check: TALES, settle: (r) => (r.ok ? { text: 'Between a recipe for ink and a sermon on hats, somebody has written down something that they could not explain.', rewards: [G.secretClue(), ...(r.crit ? [G.secretClue()] : [])].filter(Boolean) } : { text: 'You read four hundred pages about the kings of Troy, who are all said to be buried in Croydon. You learn nothing, at length.' }) }); };

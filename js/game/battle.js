@@ -101,7 +101,7 @@ export function installBattle(G) {
         { label: 'Salute and sail on', cancel: true, quiet: true, run() {} }] });
     }
     if (npc.mood === 'angry') return G.toast('They answer with a rude gesture and more sail.', 'bad');
-    G.panel({ type: 'barter', npc });
+    G.meetSpeaker(npc); G.panel({ type: 'barter', npc });
   };
 
   // ---- gunfire -----------------------------------------------------------

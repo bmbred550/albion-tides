@@ -61,7 +61,7 @@ export function installSecrets(G) {
     if (/^tale:/.test(id)) return G.openTaleSearch(id.slice(5));
     const x = byId[id]; if (!x || seen(id)) return; const clues = rec(id).clues, mods = clues ? [{ label: 'Clues', n: clues }] : [];
     G.panel({ type: 'event', icon: 'spyglass', pic: `find-${id}`, theme: x.needs ? 'shore' : 'sea', title: 'Something out of the ordinary', story: true, text: x.scene, choices: [
-      ...x.ways.map((c) => { const check = { skill: c.skill, study: c.study, dc: c.dc, past: c.past, mate: c.mate, mods }; return { label: c.label, lean: c.lean, check: G.odds(check), run() {
+      ...x.ways.map((c) => { const check = { skill: c.skill, study: c.study, speech: c.speech, dc: c.dc, past: c.past, mate: c.mate, mods }; return { label: c.label, lean: c.lean, check: G.odds(check), run() {
         if (c.lean) G.lean(c.lean);
         G.attempt({ title: c.label, icon: 'spyglass', check, settle: (r) => {
           if (r.ok) { G.pend({ type: 'secret', id, boost: c.study ? 1 : 0 }); return { text: c.win, label: 'Look', then: () => { if (!G.rt.reveal?.(id)) G.findSecret(id); } }; }

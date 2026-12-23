@@ -26,6 +26,7 @@ import { installStudies, repairStudies } from './studies.js';
 import { installExpeditions, okSeek } from './expeditions.js';
 import { installSite } from './site.js';
 import { PAST_NOTES } from './data/fields.js';
+import { installSpeech, repairSpeech } from './speech.js';
 import { TUNE } from './data/tuning.js';
 import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
@@ -97,7 +98,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -207,6 +208,7 @@ export function createGame({ bus, rng, storage } = {}) {
   let erased = false;
   G.autosave = () => { if (G.playing) api.save(); };
   installStudies(G);
+  installSpeech(G);
   installDiscoveries(G);
   installEconomy(G);
   installExplore(G);

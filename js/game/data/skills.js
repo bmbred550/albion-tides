@@ -5,7 +5,7 @@
 export const SKILLS = {
   eyes: { name: 'Lookout', icon: 'spyglass', text: 'Notice what other ships sail past.' },
   craft: { name: 'Fieldcraft', icon: 'fish', text: 'Read beasts, birds, weather and tracks.' },
-  wits: { name: 'Learning', icon: 'book', text: 'Old books, old stones and odd languages.' },
+  wits: { name: 'Learning', icon: 'book', text: 'Old books, old stones and hard questions.' },
   hand: { name: 'Seamanship', icon: 'anchor', text: 'Ropes, shoals, repairs and hard rowing.' },
   tongue: { name: 'Charm', icon: 'cup', text: 'Bargain, comfort, and lie politely.' },
   nerve: { name: 'Daring', icon: 'swords', text: 'Fight, climb, bluff, and go first.' },
@@ -18,7 +18,7 @@ export const PASTS = {
   fisher: { name: 'Fisher\'s child', skills: { hand: 2, craft: 1 }, text: 'Born in a Leigh cockle boat, during an argument. You know the sea, and it knows you.' },
   scholar: { name: 'Runaway scholar', skills: { wits: 2, eyes: 1 }, text: 'Cambridge asked you to stay. You left by the window with three books, two of them yours.' },
   privateer: { name: 'Privateer\'s hand', skills: { nerve: 2, hand: 1 }, text: 'Two years under a captain who called it trade. You still sleep with one eye open.' },
-  merchant: { name: 'Merchant\'s heir', skills: { tongue: 2, wits: 1 }, text: 'Raised in Cheapside among ledgers. You can hear a false coin land in the next room.' },
+  merchant: { name: 'Merchant\'s heir', skills: { tongue: 2, wits: 1 }, text: 'Raised in Cheapside among ledgers. You can hear a false coin land in the next room, and say so in Flemish.' },
   warrener: { name: 'Gamekeeper\'s child', skills: { craft: 2, eyes: 1 }, text: 'You learned to sit still in wet grass until the wood forgot that you were there.' },
   player: { name: 'Strolling player', skills: { tongue: 1, nerve: 1, eyes: 1 }, fortune: 1, text: 'You have been a king in every barn in Kent. Your luck is good because it has had to be.' },
 };
@@ -32,11 +32,11 @@ export const TEMPERS = {
 export const LEANS = Object.fromEntries(Object.entries(TEMPERS).flatMap(([axis, ends]) => Object.keys(ends).map((k, i) => [k, { axis, sign: i ? -1 : 1, other: Object.keys(ends)[1 - i], ...ends[k] }])));
 export const TRAIT_AT = 3;
 
-/** One may sail with you at a time. `likes` and `dislikes` are leanings: they watch what you choose. */
+/** One may sail with you at a time. `likes` and `dislikes` are leanings: they watch what you choose. speaks: languages in which they interpret, by level (speech.js). */
 export const MATES = {
   pip: { name: 'Pip', skill: 'eyes', likes: 'curious', dislikes: 'hard', join: 'Me? On a ship? I can see a farthing at forty yards, Captain. I can see one in your pocket now.', full: 'I have a berth, a blanket and a biscuit. I am never going home.', off: 'They call it eyes like a hawk, Captain. The hawk is a bit put out.', leave: 'You are not nice, Captain. I am going back to the mud, where people are nice.' },
   ned: { name: 'Old Cuttle', skill: 'hand', likes: 'careful', dislikes: 'bold', join: 'One more voyage, then. I have said that eleven times, and been right about it ten.', full: 'You will do, Captain. I have said that to two people, and the other one was a horse.', off: 'My knee says rain. The other knee is not speaking to me.', leave: 'I did not get this old by standing next to people like you, Captain.' },
   kit: { name: 'Kit Merriweather', skill: 'tongue', likes: 'bold', dislikes: 'careful', join: 'At last, a part with a boat in it! I shall be charming to everybody, and seasick in verse.', full: 'I have put you in a play, Captain. You are the one who does not die.', off: 'I could talk a lobster out of the pot. I have, in fact. It was a poor supper.', leave: 'I asked for adventure, Captain, and you have given me arithmetic. Farewell!' },
-  griet: { name: 'Griet van der Zee', skill: 'wits', likes: 'kind', dislikes: 'hard', join: 'I read four languages, and I weave rope that does not break. You need both, I think.', full: 'In Antwerp I trusted nobody. It is pleasant to be out of practice.', off: 'I have been reading your charts, Captain. Who drew them? A goat?', leave: 'I have seen hard men, Captain. I crossed the sea to have no more of them.' },
+  griet: { name: 'Griet van der Zee', skill: 'wits', speaks: { flemish: 4, latin: 3, french: 2, spanish: 2 }, likes: 'kind', dislikes: 'hard', join: 'I read four languages, and I weave rope that does not break. You need both, I think.', full: 'In Antwerp I trusted nobody. It is pleasant to be out of practice.', off: 'I have been reading your charts, Captain. Who drew them? A goat?', leave: 'I have seen hard men, Captain. I crossed the sea to have no more of them.' },
 };
 export const MATE_IDS = Object.keys(MATES);

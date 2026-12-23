@@ -1,4 +1,5 @@
 /** London market, merchants at sea, bank. Prices are in crowns. */
+import { TUNE } from './data/tuning.js';
 import { GOODS, MARKET_EVENTS } from './data/goods.js';
 import { STORY } from './data/story.js';
 import { clamp, pick, rand, randInt } from './util.js';
@@ -176,7 +177,7 @@ export const HAGGLES = {
   drink: { label: 'Share a cup', hint: 'Uses 1 cask of drink', p: 0.84, cut: 0.12, skill: 'tongue', needs: ['beer', 'wine', 'aqua'] },
 };
 function installHaggle(G) {
-  const check = (npc, h) => ({ skill: h.skill, p: h.p, mods: [{ label: 'Practice', n: Math.round(G.fx('haggle') * 20) }, { label: 'Stubborn master', n: -Math.round((npc.stubborn || 0) * 20) }] });
+  const check = (npc, h) => ({ skill: h.skill, speech: G.shipSpeech(npc), p: h.p, mods: [{ label: 'Practice', n: Math.round(G.fx('haggle') * 20) }, { label: 'Stubborn master', n: -Math.round((npc.stubborn || 0) * 20) }] });
   G.haggleOptions = (npc) => Object.entries(HAGGLES).map(([id, h]) => ({ id, label: h.label, hint: h.hint, cut: h.cut, check: G.odds(check(npc, h)), odds: G.odds(check(npc, h)).p, ok: !npc.haggled && (!h.needs || h.needs.some((g) => G.have(g))) }));
   /** One try for each merchant. */
   G.haggle = (npc, id) => {
@@ -186,7 +187,7 @@ function installHaggle(G) {
     if (id === 'drink') G.takeCargo(HAGGLES.drink.needs.find((g) => G.have(g)), 1);
     const roll = G.throwDie(check(npc, HAGGLES[id])), won = roll.ok; G.sfx('dice'); G.state.captain.rolls++;
     npc.deal = won ? 1 - o.cut : id === 'firm' ? 1.07 : 1.02;
-    if (won) G.addXp('trade', 4);
+    if (won) G.addXp('trade', 4); if (roll.speech) G.practise(roll.speech, won ? TUNE.speech.win : TUNE.speech.use);
     return { ok: true, won, roll, text: won
       ? { firm: '"You drive a nail like a carpenter. Very well!"', flatter: '"She is handsome, is she not? For you, a friend\'s price."', drink: '"Your health! And, hic, a fair discount."' }[id]
       : { firm: '"I have been insulted by better captains than you." The price goes up.', flatter: '"That is the bilge you are praising." The price goes up a little.', drink: '"This tastes of rope." The price goes up a little.' }[id] };

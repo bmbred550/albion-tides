@@ -44,6 +44,7 @@ The same words work for relics, letters, tools and options:
 |---|---|
 | `found: ['lyme', ['mount', 2]]` | These pages, understood by half at least; `2` asks for rightly known; `0` is content with any drawing |
 | `study: { nature: 3 }` | Rank in a field |
+| `speech: { welsh: 2 }` | A language spoken by the captain, or interpreted by the shipmate. A roll uses one with `speech: 'welsh'`. New languages go in `data/speech.js` |
 | `tool: ['spades']`, `scene: ['mound']`, `count: 14`, `lvl: { adventure: 5 }` | A tool, an adventure lived through, a number of finds, a career level |
 | `skill`, `mate`, `past`, `fame`, `quest`, `any` | See `NEED` in `discoveries.js` |
 

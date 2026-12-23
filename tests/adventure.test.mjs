@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { rig } from './helpers.mjs';
-import { createGame } from '../js/game/game.js';
+import { createGame, repairState } from '../js/game/game.js';
 import { createBus } from '../js/core/bus.js';
 import { toWorld } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
@@ -22,8 +22,9 @@ import { SKILLS, PASTS, MATES, LEANS } from '../js/game/data/skills.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from '../js/game/data/events.js';
 import { LANDINGS } from '../js/game/data/sights.js';
 import { TUNE } from '../js/game/data/tuning.js';
+import { SPEECH, SPEECH_IDS, FLUENCY, PAST_SPEECH } from '../js/game/data/speech.js';
 
-const okCheck = (c, where) => { if (c.skill) assert.ok(SKILLS[c.skill], `${where}: skill ${c.skill}`); if (c.study) assert.ok(FIELDS[c.study], `${where}: study ${c.study}`); if (c.past) assert.ok(PASTS[c.past], `${where}: past ${c.past}`); if (c.mate) assert.ok(MATES[c.mate], `${where}: mate ${c.mate}`); if (c.lean) assert.ok(LEANS[c.lean], `${where}: lean ${c.lean}`); };
+const okCheck = (c, where) => { if (c.skill) assert.ok(SKILLS[c.skill], `${where}: skill ${c.skill}`); if (c.study) assert.ok(FIELDS[c.study], `${where}: study ${c.study}`); if (c.speech) assert.ok(SPEECH[c.speech], `${where}: speech ${c.speech}`); if (c.past) assert.ok(PASTS[c.past], `${where}: past ${c.past}`); if (c.mate) assert.ok(MATES[c.mate], `${where}: mate ${c.mate}`); if (c.lean) assert.ok(LEANS[c.lean], `${where}: lean ${c.lean}`); };
 const master = (s, n = 40) => { for (const f of Object.keys(FIELDS)) s.captain.study[f] = n; };
 
 test('content: every find has its words, its field and its category, and every need can be read', () => {
@@ -139,6 +140,25 @@ test('people talk about creatures without naming them, and a rumour is kept on i
 test('the right knowledge opens a way that others never see, and it leads somewhere', () => {
   let n = 0; for (const a of ADVENTURES) for (const [k, node] of Object.entries(a.nodes)) for (const c of node.choices.filter((x) => x.needs)) {
     n++; const t = rig(5), { game } = t, s = game.state; s.mode = 'sea'; s.player.gold = 100; for (const f in s.captain.study) s.captain.study[f] = 0; game.G.openScene(a.id, null, { node: k, marks: [] }); assert.ok(!t.panels[0].choices.some((x) => x.label === c.label)); t.panels.length = 0;
-    master(s); s.tools.lead = 1; s.secrets.aurora = { clues: 3, found: 1 }; game.G.openScene(a.id, null, { node: k, marks: [] }); const o = t.panels.shift().choices.find((x) => x.label === c.label); assert.ok(o?.opened, c.label); o.run(); assert.ok(t.panels.some((x) => x.text === c.out.text), c.label); t.drain();
+    master(s); for (const l of SPEECH_IDS) s.captain.speech[l] = 30; s.tools.lead = 1; s.secrets.aurora = { clues: 3, found: 1 }; game.G.openScene(a.id, null, { node: k, marks: [] }); const o = t.panels.shift().choices.find((x) => x.label === c.label); assert.ok(o?.opened, c.label); o.run(); assert.ok(t.panels.some((x) => x.text === c.out.text), c.label); t.drain();
   } assert.ok(n >= 10, `${n}`);
+});
+
+test('languages: not a study, begun by a lesson or by hearing them, and better with every use', () => {
+  const t = rig(5), { game } = t, s = game.state, G = game.G; assert.equal(FLUENCY.length, TUNE.speech.levels.length); for (const f in s.captain.study) s.captain.study[f] = 0; s.captain.speech = {}; s.captain.mate = null; s.player.gold = 500;
+  assert.ok(!Object.values(FIELDS).some((f) => /^languages?$/i.test(f.name))); assert.equal(FIELDS.tongues.name, 'Linguistics'); for (const [p, o] of Object.entries(PAST_SPEECH)) { assert.ok(PASTS[p]); for (const l of Object.keys(o)) assert.ok(SPEECH[l]); } for (const m of Object.values(MATES)) for (const l of Object.keys(m.speaks || {})) assert.ok(SPEECH[l]);
+  assert.equal(game.languages().length, 0); const day = s.day; assert.ok(game.takeLanguage('latin').ok); assert.ok(s.day > day); assert.equal(game.language('latin').level, 1); assert.ok(!game.takeLanguage('latin').ok, 'one lesson a day'); s.day += 1; game.takeLanguage('latin'); s.day += 1; game.takeLanguage('latin'); s.day += 1; assert.equal(game.language('latin').level, 2); assert.equal(game.languageCost('latin'), null, 'the rest comes from use');
+  // knowing how languages work is no help on a foreign deck, except that you learn faster there
+  s.captain.study.tongues = 999; assert.equal(game.odds({ skill: 'tongue', speech: 'danish', dc: 10 }).parts.some((p) => p.label === 'Danish'), false); const fast = G.quickEar(); s.captain.study.tongues = 0; assert.ok(fast > G.quickEar());
+  s.mode = 'sea'; const ship = (id, flag) => ({ id, kind: 'merchant', flag, name: 'X', goods: [], wants: [], stubborn: 0 }), dane = ship('a', 'denmark'); game.hailShip(dane); assert.equal(game.language('danish').points, 1); game.hailShip(dane); assert.equal(game.language('danish').points, 1, 'once for each ship'); assert.ok(!game.canChat(dane).ok); assert.ok(!game.chat(dane).ok);
+  let n = 0; while (game.language('danish').level < 2) { assert.ok(++n < 12); const d = ship(`d${n}`, 'denmark'); game.hailShip(d); game.haggle(d, 'flatter'); } const d = ship('e', 'denmark'); assert.ok(game.canChat(d).ok); assert.ok(game.chat(d).text.length > 10); assert.equal(game.canChat(d), null); assert.ok(game.haggleOptions(d)[0].check.parts.some((p) => p.label === 'Danish' && p.n === game.language('danish').level));
+  assert.equal(game.shipSpeech(ship('g', 'england')), null); s.captain.mate = 'griet'; assert.equal(game.language('flemish').total, MATES.griet.speaks.flemish); assert.match(game.odds({ skill: 'wits', speech: 'flemish', dc: 12 }).parts.map((p) => p.label).join(), /Flemish, by Griet/); t.drain();
+  // a day among people who speak it
+  const cornwall = LANDINGS.find((l) => G.speechOf(l) === 'cornish'), wales = LANDINGS.find((l) => G.speechOf(l) === 'welsh'); assert.ok(cornwall && wales); for (const l of LANDINGS) if (l.lon > -3) assert.equal(G.speechOf(l), null, l.id); game.openLanding(cornwall.id); t.drain(); const c = game.language('cornish').points; assert.ok(c >= 1); game.openLanding(cornwall.id); t.drain(); assert.equal(game.language('cornish').points, c);
+  // a roll that used it teaches, won or lost
+  const w = game.language('welsh').points; G.attempt({ title: 'x', check: { skill: 'tongue', speech: 'welsh', dc: 10 }, settle: () => ({ text: 'x' }) }); t.stand(); t.drain(); assert.ok(game.language('welsh').points > w);
+});
+
+test('an older captain gets the languages of their past, once', () => {
+  const t = rig(5), raw = JSON.parse(JSON.stringify(t.game.state)); raw.captain.past = 'merchant'; delete raw.captain.speech; const s = repairState(raw); assert.equal(s.captain.speech.flemish, PAST_SPEECH.merchant.flemish); s.captain.speech = { klingon: 4, welsh: 3 }; const again = repairState(JSON.parse(JSON.stringify(s))); assert.deepEqual(again.captain.speech, { welsh: 3 });
 });

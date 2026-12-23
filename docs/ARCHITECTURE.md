@@ -237,6 +237,7 @@ game.searchHidden({ key, id, wild })  game.canSearch(key)
 | `js/game/discoveries.js` | The register of everything that can be found (`entryById`), prerequisites (`G.meets`), and what the captain makes of it (`G.tierOf`, `nameOf`, `describe`) |
 | `js/game/studies.js` | Fields of study, lessons, tools, the tech tree |
 | `js/game/expeditions.js` | Sealed letters and long quests |
+| `js/game/speech.js` | Languages: how well the captain speaks, lessons, interpreters, foreign masters |
 | `js/game/site.js` | The rules of places to solve. No picture |
 | `js/site/site.js` | Walks through a place: camera, spots, close looks. Knows nothing about any one place |
 | `js/site/binham.js` | What one place is made of. Others are added to `PLACES` |
@@ -249,6 +250,7 @@ game.searchHidden({ key, id, wild })  game.canSearch(key)
 game.rutter(cat?) -> [{ id, kind, cat, status: 'found'|'clue'|'blank', name, tier, ... }]   game.entry(id)  game.describe(id, tier?)
 game.seekOffers()  game.takeSeek(id)  game.seekView(questId)  game.think(questId)  game.answerRiddle(questId, findId)  game.answerName(questId, i)
 game.toolTree()  game.buyTool(id)  game.hasTool(id)  game.study(field)  game.canLesson(field)  game.lessonCost(field)  game.takeLesson(field)
+game.languages()  game.language(id)  game.languageCost(id)  game.takeLanguage(id)  game.shipSpeech(npc)  game.canChat(npc)  game.chat(npc)
 game.canAskSeek(questId)  game.askSeekHint(questId)  game.taleStep(questId)  game.taleReport(building)  game.namePrice(id)  game.askName(id)  game.pageDef(id)
 game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, by)  game.siteThink()  game.leaveSite()  game.siteOver()
 ```
@@ -257,4 +259,4 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
   below ground resumes at the ship, and the place remembers what was solved (`quest.site`). A scene may have `prepare(params)`, awaited behind the veil.
 - Bus `site` ({ what: 'ring'|'open'|'wrong'|'take'|'turn'|'wind'|'clunk'|'run', ... }) moves the picture and makes the sound. `site:pick` (key) is a touch.
 - New panel types: `link` (two pages that belong together) and `letter` with `told: true` (narration, printed without quotation marks).
-- State: `state.ident[id]` = level 0-2, `state.captain.study[field]` = notes, `state.tools[id]`; linked finds share `state.secrets[id]` with the sealed pages. Older saves are repaired on load: what was found before counts as known.
+- State: `state.ident[id]` = level 0-2, `state.captain.study[field]` = notes, `state.captain.speech[language]` = points (no entry: never heard), `state.tools[id]`; linked finds share `state.secrets[id]` with the sealed pages. Older saves are repaired on load: what was found before counts as known.
