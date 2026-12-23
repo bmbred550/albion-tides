@@ -58,6 +58,30 @@ export function noiseTexture(size = 256) {
   return t;
 }
 
+let ripples = null;
+/** Tileable ripple slopes in RG, for the sea and the rivers. Made once. */
+export function rippleTexture(size = 256) {
+  if (ripples) return ripples;
+  const r = rng(31), h = new Float32Array(size * size), W = [];
+  for (let i = 0; i < 70; i++) {
+    const m = 3 + r() * r() * 26, a = -0.6 + (r() - 0.5) * 3.2; const kx = Math.round(Math.cos(a) * m), ky = Math.round(Math.sin(a) * m);
+    if (kx || ky) W.push([kx, ky, r() * 6.28, 1 / Math.pow(Math.hypot(kx, ky), 1.15)]);
+  }
+  for (const [kx, ky, p, a] of W) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const s = Math.sin((kx * x + ky * y) / size * Math.PI + p); h[y * size + x] -= a * Math.abs(s) * 1.6;
+  }
+  const d = new Uint8Array(size * size * 4); let mx = 0; const G = new Float32Array(size * size * 2);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const k = y * size + x, a = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size], b = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
+    G[k * 2] = a; G[k * 2 + 1] = b; mx += a * a + b * b;
+  }
+  mx = Math.sqrt(mx / (2 * size * size)) * 3.2; const q8 = (v) => Math.max(0, Math.min(255, 127.5 + v / mx * 127));
+  for (let k = 0; k < size * size; k++) { d[k * 4] = q8(G[k * 2]); d[k * 4 + 1] = q8(G[k * 2 + 1]); d[k * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return ripples = t;
+}
+
 export const SKY_GLSL = /* glsl */`
 uniform float uTime; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uKeyCol; uniform vec3 uZenith; uniform vec3 uHorizon;
 uniform vec3 uGlow; uniform vec3 uAmb; uniform float uFogK; uniform float uNight; uniform float uFlash; uniform sampler2D uNoise;

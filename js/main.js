@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createBus } from './core/bus.js';
 import { createInput } from './core/input.js';
 import { loadArt } from './gfx/art.js';
+import { useGrade } from './gfx/style.js';
 import { createGame } from './game/game.js';
 import { createUI } from './ui/ui.js';
 import { CHARTS, chartAt } from './core/geo.js';
@@ -14,7 +15,8 @@ function detectQuality(saved) {
   const forced = params.get('q') || (saved !== 'auto' && saved);
   const phone = matchMedia('(pointer: coarse)').matches;
   const level = forced === 'low' || forced === 'high' ? forced : phone ? 'low' : 'high';
-  return { level, shadows: level === 'high', pixelRatio: Math.min(devicePixelRatio || 1, level === 'high' ? 2 : 1.5) };
+  // shadows: things that stand still throw shadows everywhere; people only where there is power to spare
+  return { level, shadows: params.get('shadows') !== 'off', people: level === 'high', pixelRatio: Math.min(devicePixelRatio || 1, level === 'high' ? 2 : 1.5) };
 }
 
 async function start() {
@@ -31,7 +33,7 @@ async function start() {
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  useGrade(renderer);
 
   const ctx = { renderer, canvas, bus, input, art, game, quality, get state() { return game.state; } };
   const ui = ctx.ui = createUI({ bus, game, input, art, ctx });

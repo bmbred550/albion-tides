@@ -4,21 +4,14 @@ import { Batch } from '../gfx/batch.js';
 import { signAtlas, toTexture, rng } from '../gfx/textures.js';
 import { createCharacter } from '../gfx/character.js';
 import { LONDON_PLAN, WATER_Y } from './town.js';
-import { ship as drawShip } from './props.js';
-import { createWorks } from './kit.js';
-import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps, makeGulls } from './env.js';
+import { buildShip } from '../world/ship.js';
+import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps, makeGulls, lendLight } from './env.js';
 import { createCollider } from './collide.js';
 import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
-const SHIP_LOOK = { // L, half breadth, freeboard, masts, colours by class
-  balinger: { L: 19, B: 2.9, D: 2.9, aft: 1.3, fore: 0.6, masts: [[0.6, 13], [0.2, 9]], guns: 2, paint: ['#7d2f22', '#d8b25a'] }, hoy: { L: 20, B: 3.5, D: 2.9, aft: 1.1, fore: 0.5, masts: [[0.62, 14], [0.2, 8]], guns: 2, paint: ['#6b4a2c', '#c9a869'] },
-  pinnace: { L: 23, B: 3, D: 3, aft: 1.7, fore: 0.9, masts: [[0.76, 13], [0.48, 16], [0.17, 10]], guns: 4, paint: ['#24506e', '#e0bd62'] }, flyboat: { L: 27, B: 4.4, D: 3.5, aft: 2, fore: 0.9, masts: [[0.76, 15], [0.48, 18], [0.17, 11]], guns: 4, paint: ['#8a6a2c', '#efe0b0'] },
-  barque: { L: 28, B: 3.8, D: 3.5, aft: 2.2, fore: 1.2, masts: [[0.76, 16], [0.48, 19], [0.17, 12]], guns: 7, paint: ['#2f5b3a', '#dcc070'] }, race: { L: 33, B: 4.1, D: 3.9, aft: 2.5, fore: 1.2, masts: [[0.77, 18], [0.5, 22], [0.23, 14]], guns: 10, paint: ['#1f6b46', '#f3ead0'] },
-  surveyor: { L: 26, B: 3.7, D: 3.2, aft: 2, fore: 1, masts: [[0.76, 15], [0.48, 18], [0.17, 11]], guns: 3, paint: ['#3a2f5c', '#e8d79a'] },
-  galleon: { L: 36, B: 4.9, D: 4.4, aft: 3.6, fore: 2, masts: [[0.77, 19], [0.51, 24], [0.24, 15], [0.1, 10]], guns: 11, paint: ['#8c1f28', '#e8c266'] },
-};
+const HULL_LENGTH = { balinger: 19, hoy: 19, pinnace: 22, flyboat: 26, barque: 27, race: 32, surveyor: 25, galleon: 34 }; // metres, by class
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 /** plan: see LONDON_PLAN in town.js for every field. */
@@ -32,7 +25,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
   const ground = makeGround(ctx, T, plan.groundMask(W, high), high, plan.ground); scene.add(ground);
-  const sky = makeSky(scene, high); makeRiver(scene, sky, high, plan.water); plan.scenery?.(scene, high);
+  const sky = makeSky(scene, high, ctx.quality.shadows); makeRiver(scene, sky, high, { ...plan.water, lights: W.lamps }); plan.scenery?.(scene, high);
   const smoke = makeSmoke(scene, high ? W.smokes : W.smokes.filter((_, i) => i % 2 === 0), T.puff, high), lamps = makeLamps(scene, W.lamps, T.glow, high); makeGulls(scene, high ? 16 : 8, sky);
   const map = plan.townMap(W);
 
@@ -51,20 +44,27 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const mill = plan.mill && loose(plan.mill); if (mill) { mill.position.set(W.mill.x, W.mill.y, W.mill.z); mill.rotation.y = W.mill.yaw; }
   const boats = plan.boats.map(loose);
 
+  /* other people's ships, at anchor or drifting by */
+  const shipping = (W.ships || []).map((q, i) => {
+    const s = buildShip({ classId: q.cls, flag: q.flag, colors: q.colors, look: q.look, length: q.length, detail: q.near || high && i < 3 ? 1 : 0, shadows: ctx.quality.shadows && !q.sail });
+    s.object.position.set(q.x, WATER_Y, q.z); s.object.rotation.y = q.ry + Math.PI; const pose = { sail: q.sail || 0, windRel: 0.3 + (i % 3) * 0.3, windSpeed: 0.45, night: 0 }; s.update(9, 0, pose); scene.add(s.object); return { s, pose };
+  });
+
   /* the player's own ship */
-  let berth = null, berthKey = '';
+  let berth = null, berthKey = '', moored = null;
   function moorShip() {
     const id = ctx.state?.ship?.classId || 'balinger'; if (id === berthKey) return; berthKey = id;
-    if (berth) { scene.remove(berth); berth.traverse((o) => o.geometry?.dispose()); }
-    const spec = SHIP_LOOK[id] || SHIP_LOOK.barque, z = 60 + spec.B * 1.08 + 0.9;
-    berth = new THREE.Group(); const lb = new Batch(0), LW = createWorks(lb, rng(4), high); let info;
-    lb.at(0, 0, 0, Math.PI / 2, () => { info = drawShip(LW, { ...spec, hi: high }); });
-    lb.build(M, berth, buildOpts); berth.position.set(SHIP_BERTH.x, WATER_Y, z); scene.add(berth);
+    if (berth) { scene.remove(berth); berth.userData.quay.traverse((o) => o.geometry?.dispose()); moored.dispose(); }
+    // the same ship as at sea, at the size of a real one, with her sails furled. Bow to the east.
+    moored = buildShip({ classId: id, flag: 'england', length: HULL_LENGTH[id] || 27, detail: 1, shadows: ctx.quality.shadows, fine: 2 });
+    const k = moored.scale, z = 60 + moored.beam + 1.1, X = SHIP_BERTH.x, at = (t) => { const p = moored.railAt(t, 1); return [X - p.z * k, WATER_Y + p.y * k, z - p.x * k]; };
+    berth = new THREE.Group(); berth.position.set(X, WATER_Y, z); moored.object.rotation.y = -Math.PI / 2; moored.update(9, 0, { sail: 0, windRel: 0.35, windSpeed: 0.5 }); berth.add(moored.object); scene.add(berth);
     // gangplank and mooring ropes stay still, attached to the quay
-    const pb = new Batch(0), g = new THREE.Group(), deck = info.rail(0.55) + WATER_Y, gx = SHIP_BERTH.x + info.z(0.55), edge = z - spec.B * 0.86;
-    pb.quad('planks', [gx - 0.6, 0.06, 59.2], [gx - 0.6, deck, edge], [gx + 0.6, deck, edge], [gx + 0.6, 0.06, 59.2], '#d8b07c'); pb.quad('planks', [gx + 0.6, -0.02, 59.2], [gx + 0.6, deck - 0.1, edge], [gx - 0.6, deck - 0.1, edge], [gx - 0.6, -0.02, 59.2], '#6b4c30');
-    for (const [t, bx] of [[0.05, -6], [0.94, 6]]) pb.rope([SHIP_BERTH.x + info.z(t), info.rail(t) + WATER_Y - 0.2, z - info.breadth(t) * 0.85], [SHIP_BERTH.x + bx * spec.L / 22, 0.7, 58.9], 0.35, '#b99a66', 0.035, 6);
-    pb.build(M, g, buildOpts); g.userData.still = true; berth.userData.quay = g; berth.add(g); g.position.set(-berth.position.x, -berth.position.y, -berth.position.z);
+    const pb = new Batch(0), g = new THREE.Group(), [gx, deck, edge] = at(0.52);
+    pb.quad('planks', [gx - 0.6, 0.06, 59.2], [gx - 0.6, deck, edge + 0.3], [gx + 0.6, deck, edge + 0.3], [gx + 0.6, 0.06, 59.2], '#d8b07c'); pb.quad('planks', [gx + 0.6, -0.02, 59.2], [gx + 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, -0.02, 59.2], '#6b4c30');
+    for (let i = 0; i < 7; i++) { const u = (i + 0.7) / 7.4, y = 0.09 + (deck - 0.06) * u, q = 59.2 + (edge + 0.3 - 59.2) * u; pb.box('timber', gx, y, q, 1.1, 0.05, 0.07, '#8a6238', { skip: '' }); }
+    for (const [t, bx] of [[0.03, -6], [0.95, 6]]) { const [rx, ry, rz] = at(t); pb.rope([rx, ry - 0.1, rz], [X + bx * k * moored.spec.L / 22, 0.7, 58.9], 0.35, '#b99a66', 0.035, 6); }
+    pb.build(M, g, buildOpts); berth.userData.quay = g; berth.add(g); g.position.set(-berth.position.x, -berth.position.y, -berth.position.z);
   }
 
   /* actors */
@@ -75,10 +75,10 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   function dress() {
     if (playerGlb) return; const key = JSON.stringify(ctx.state?.player?.avatar || 0); if (key === worn) return; worn = key;
     if (player.actor) { holder.remove(player.actor.object); player.actor.mesh?.skeleton.dispose(); player.actor.mesh?.geometry.dispose(); }
-    player.actor = createCharacter(ctx.state?.player?.avatar || undefined, { detail: 1, shadow: ctx.quality.shadows }); holder.add(player.actor.object);
+    player.actor = createCharacter({ boots: true, ...ctx.state?.player?.avatar, captain: true }, { detail: 1, shadow: ctx.quality.people }); holder.add(player.actor.object);
   }
   dress();
-  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.shadows, player });
+  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.people, player });
   const trail = createTrail(scene, hit), blobTex = T.glow;
 
   /* soft contact shadows, one draw call */
@@ -134,12 +134,12 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     sky.set(f); const n = sky.cur.n;
     M.winLit.emissiveIntensity = 0.1 + n * 1.75; M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
     M.glow.color.setRGB(1.0 + n * 2.6, 0.78 + n * 1.0, 0.45 + n * 0.12); smoke.uniforms.uCol.value.copy(sky.cur.fog).lerp(sky.cur.sun, 0.35).multiplyScalar(1 - n * 0.6); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale;
-    blobs.material.opacity = ctx.quality.shadows ? 0.42 : 0.6;
+    blobs.material.opacity = ctx.quality.people ? 0.42 : 0.6;
   }
   let pxScale = 500;
   function common(dt, t) {
-    U.time.value = t % 3600; if (mill) mill.rotation.z = -t * 0.45;
-    boats.forEach((g, i) => { g.position.y = WATER_Y + Math.sin(t * 1.1 + i * 2) * 0.05; }); if (berth) { berth.position.y = WATER_Y + Math.sin(t * 0.8) * 0.06; berth.userData.quay.position.y = -berth.position.y; }
+    U.time.value = t % 3600; lendLight(sky); for (const [i, q] of shipping.entries()) { q.pose.night = sky.cur.n; q.s.update(dt, t, q.pose); q.s.object.position.y = WATER_Y + Math.sin(t * 0.7 + i * 1.7) * 0.07; q.s.object.rotation.x = Math.sin(t * 0.5 + i) * 0.01; } moored?.update(dt, t, { sail: 0, windRel: 0.35, windSpeed: 0.5, night: sky.cur.n }); if (mill) mill.rotation.z = -t * 0.45;
+    boats.forEach((g, i) => { g.position.y = WATER_Y + Math.sin(t * 1.1 + i * 2) * 0.05; }); if (berth) { berth.position.y = WATER_Y + Math.sin(t * 0.8) * 0.06; moored.object.rotation.x = Math.sin(t * 0.55) * 0.012; berth.userData.quay.position.y = -berth.position.y; }
   }
   function drawBlobs() {
     let i = 0; const put = (x, z, s) => { if (i < 64) { bm.makeScale(s, 1, s); bm.setPosition(x, 0.05, z); blobs.setMatrixAt(i++, bm); } };
