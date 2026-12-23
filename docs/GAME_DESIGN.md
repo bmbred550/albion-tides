@@ -97,7 +97,7 @@ Old plain chances `p` became `DC = 22 - 20p`, so a captain with one or two point
 
 Eleven short stories (`js/game/data/adventures.js`): eight at landing places, three met at sea. Each has two to four ways
 through, with different skills, and ends that differ. They give clues, Fortune, gold, experience or a shipmate's trust.
-Each is played once. A landing place with a story left in it is marked with a star.
+Each is played once. A landing place with a story left in it shows it in gold at the top of its list.
 
 ## Hidden discoveries: the sealed pages
 
