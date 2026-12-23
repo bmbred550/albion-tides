@@ -93,7 +93,8 @@ export function createUI({ bus, game, input, art, ctx }) {
   };
   ui.closeAll = () => { while (stack.length) ui.close(); };
   const later = (p) => mode === 'site' && p.type === 'link'; // two pages that belong together can wait until one is out of the ground
-  const pump = () => { const top = stack[stack.length - 1], i = queue.findIndex((p) => !later(p)); if (!away && i >= 0 && (!top || (top.spec.kind === 'place' && queue[i].type !== 'building'))) ui.show(queue.splice(i, 1)[0]); };
+  const pump = () => { // the find itself first, then what it leads to
+    const top = stack[stack.length - 1], n = queue.findIndex((p) => p.type !== 'link'), i = n >= 0 ? n : mode === 'site' ? -1 : queue.length - 1; if (!away && i >= 0 && (!top || (top.spec.kind === 'place' && queue[i].type !== 'building'))) ui.show(queue.splice(i, 1)[0]); };
   /** Leaves London. Sheets close first; panels raised by the departure wait for the open sea. */
   ui.castOff = () => {
     const why = game.whyNot(); if (why.length) return { ok: false, reasons: why };
