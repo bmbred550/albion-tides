@@ -29,7 +29,9 @@ export async function loadArt() {
       if (!manifest[slot]) return null;
       try {
         gltf ||= new (await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader();
-        return (await gltf.loadAsync(`./art/${manifest[slot]}`)).scene;
+        const file = await gltf.loadAsync(`./art/${manifest[slot]}`);
+        file.scene.animations = file.animations;
+        return file.scene;
       } catch (e) { console.warn(`[art] could not load ${slot}`, e); return null; }
     },
   };

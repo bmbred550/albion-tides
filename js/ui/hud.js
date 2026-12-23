@@ -1,0 +1,129 @@
+/** Heads-up display for the city and the sea, plus touch controls. */
+import { h, svg, icon, fmt, dateText } from './dom.js';
+import { drawMini, loadChart } from './chart.js';
+import { formatGeo, toWorld } from '../core/geo.js';
+
+const SAILS = ['Sails furled', 'Quarter sail', 'Half sail', 'Three-quarter sail', 'Full sail'];
+/** The sea scene reports sail as 0-4. */
+export const sail01 = (s) => Math.max(0, Math.min(1, (s || 0) / 4));
+
+export function createHud(ui) {
+  const { game, input } = ui;
+  let mode = 'title', prompt = null, acc = 1, tick = 0;
+  const btn = (act, ic, label, key, cls = '') => {
+    const b = h('button.act', { class: cls, 'aria-label': label, title: label }, icon(ic), h('span.key', null, key));
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(act); input.setHeld(act, true); b.classList.add('down'); });
+    const off = () => { input.setHeld(act, false); b.classList.remove('down'); };
+    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+    b.addEventListener('click', (e) => { if (e.detail === 0) input.press(act); });
+    return b;
+  };
+  // rose + minimap
+  const mini = h('canvas.mini'), needle = svg('g'), windArrow = svg('g');
+  const ring = svg('svg', { viewBox: '0 0 120 120', class: 'rose', 'aria-hidden': 'true' });
+  ring.append(svg('circle', { cx: 60, cy: 60, r: 57, class: 'r1' }), svg('circle', { cx: 60, cy: 60, r: 47, class: 'r2' }));
+  for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 8 === 0 ? 49 : i % 4 === 0 ? 51 : 53.5; ring.append(svg('line', { x1: 60 + Math.sin(a) * r, y1: 60 - Math.cos(a) * r, x2: 60 + Math.sin(a) * 56, y2: 60 - Math.cos(a) * 56, class: 'tick' })); }
+  ring.append(svg('path', { d: 'M60 1.500l4.500 9.500-4.500-2.500-4.500 2.500z', class: 'north' }));
+  windArrow.append(svg('path', { d: 'M60 13.500 53.500 2.500 60 5l6.500-2.500z', class: 'wind' }));
+  needle.append(svg('path', { d: 'M60 50l5.500 16-5.500-4-5.500 4z', class: 'me' }));
+  ring.append(windArrow, needle);
+  const roseBtn = h('button.rosebox', { 'aria-label': 'Open the chart', onClick: () => ui.openMap() }, mini, ring);
+
+  const objT = h('strong'), objX = h('span'), obj = h('button.objective', { 'aria-label': 'Open the journal', onClick: () => ui.openJournal() }, objT, objX);
+  const gold = h('span.chip.gold'), date = h('span.chip.date'), place = h('span.chip.place'), speed = h('span.chip.speed'), windT = h('span.chip.windt');
+  const infoRow = h('div.inforow', null, speed, windT, gold, date, place);
+  const vit = {};
+  const vitals = h('div.vitals', { role: 'group', 'aria-label': 'Ship condition' }, [['hull', 'Hull'], ['crew', 'Crew'], ['food', 'Food'], ['water', 'Water'], ['morale', 'Morale']].map(([k, n]) => {
+    const v = h('b'), bar = h('i'); vit[k] = { v, bar, el: h(`div.vit.v-${k}`, { title: n }, icon(k), h('span.vt', null, v, h('em', null, bar)), h('span.sr', null, n)) }; return vit[k].el;
+  }));
+  const foes = h('div.foes');
+  const promptBtn = h('button.prompt', { hidden: true, onClick: () => input.press('interact') });
+  const tools = h('div.tools', null,
+    h('button.tool', { 'aria-label': 'Menu', title: 'Menu', onClick: () => ui.openMenu() }, icon('menu'), h('span.key', null, 'Esc')),
+    h('button.tool', { 'aria-label': 'Chart', title: 'Chart', onClick: () => ui.openMap() }, icon('chart'), h('span.key', null, 'M')),
+    h('button.tool.t-journal', { 'aria-label': 'Journal', title: 'Journal', onClick: () => ui.openJournal() }, icon('journal'), h('span.key', null, 'J')));
+  const fire = btn('fire', 'fire', 'Fire broadside', 'Space', 'big fire');
+  const load = svg('svg', { viewBox: '0 0 72 72', class: 'reload', 'aria-hidden': 'true' }, svg('circle', { cx: 36, cy: 36, r: 33, pathLength: 100 })); fire.append(load);
+  const spy = btn('spyglass', 'spyglass', 'Spyglass', 'F', 'spy');
+  const seaActs = h('div.acts.sea', null, h('div.sailset', null, btn('sailUp', 'sailUp', 'More sail', 'R'), h('div.sailbar', null, h('i')), btn('sailDown', 'sailDown', 'Less sail', 'Q')), h('div.guns', null, spy, fire));
+  const run = btn('run', 'run', 'Run', 'Shift', 'run'), hand = btn('interact', 'hand', 'Talk or enter', 'E', 'big hand');
+  const cityActs = h('div.acts.city', null, run, hand);
+  const knob = h('i'), base = h('div.stick', null, knob), zone = h('div.stickzone', { 'aria-hidden': 'true' }, base);
+  const flash = h('div.flash');
+  const el = h('div.hud', { hidden: true }, flash, h('div.topleft', null, roseBtn, h('div.cards', null, obj, infoRow)), tools, vitals, foes, zone, seaActs, cityActs, promptBtn);
+
+  // ---- joystick: starts wherever the thumb lands in the lower left -----------
+  let id = null, ox = 0, oy = 0; const R = 46;
+  const move = (e) => { let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; } knob.style.transform = `translate(${x}px,${y}px)`; const d = Math.hypot(x, y) / R; input.setStick(d < 0.14 ? 0 : x / R, d < 0.14 ? 0 : -y / R); };
+  const end = (e) => { if (e.pointerId !== id) return; id = null; base.classList.remove('on'); base.style.left = base.style.top = base.style.bottom = ''; knob.style.transform = ''; input.setStick(0, 0); };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; e.preventDefault(); id = e.pointerId; ox = e.clientX; oy = e.clientY; try { zone.setPointerCapture(id); } catch { /* synthetic */ }
+    const r = zone.getBoundingClientRect(); base.style.left = `${ox - r.left}px`; base.style.top = `${oy - r.top}px`; base.style.bottom = 'auto'; base.classList.add('on'); ui.endHint('walk'); ui.endHint('steer');
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+
+  const set = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+  const chip = (n, ic, t) => { if (n.dataset.t === t) return; n.dataset.t = t; n.textContent = ''; n.append(icon(ic), h('span', null, t)); };
+  const vital = (k, text, v, warn) => { set(vit[k].v, text); vit[k].bar.style.width = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`; vit[k].el.classList.toggle('low', !!warn); };
+
+  const cityHints = (info) => {
+    const s = game.state; if (ui.hintOpen()) return;
+    if (!s.flags.letterRead) return;
+    ui.hint('walk', input.isTouch ? 'Drag anywhere in the lower left to walk. Drag elsewhere to look around.' : 'Walk with W A S D or the arrow keys, hold Shift to run, and drag the mouse to look around.')
+      || (s.story.step < 2 && ui.hint('goal', 'Follow the red marker on your map. It always shows where your story goes next.'))
+      || (prompt && ui.hint('enter', input.isTouch ? 'Tap the button at the bottom to talk or go in.' : 'Press E to talk or go in.'))
+      || (s.story.step >= 2 && s.story.step < 4 && ui.hint('harbour', 'Buy food and water at the harbour, then set sail from there.'));
+  };
+  const seaHints = (info) => {
+    const s = game.state; if (ui.hintOpen()) return;
+    ui.hint('steer', input.isTouch ? 'Drag in the lower left to steer. The sail buttons on the right set your speed.' : 'Steer with A and D. Press R for more sail and Q for less.')
+      || (sail01(info.sail) > 0.4 && ui.hint('windy', 'The red arrow on the ring is the wind. Sail across it or with it. Straight into it, you crawl.'))
+      || (info.targets?.some((t) => t.kind === 'sight') && ui.hint('spyglass', input.isTouch ? 'Something is in sight. Sail near and tap the spyglass.' : 'Something is in sight. Sail near and press F for the spyglass.'))
+      || (info.targets?.some((t) => t.kind === 'merchant') && s.story.step >= 4 && ui.hint('hail', 'That is a merchant ship. Come close and hail her to trade.'))
+      || (info.targets?.some((t) => t.kind === 'pirate') && ui.hint('pirate', 'A pirate! Your guns are on your sides, so turn side-on, then fire. Or show him your stern and run.'))
+      || (Object.keys(s.discoveries).length > 0 && ui.hint('homeward', 'Open the chart to see the coast. When you are done, you can sail home or pay a pilot to take you.'));
+  };
+
+  return {
+    el, flash, info: null,
+    setHidden() {},
+    setMode(m) { mode = m; el.hidden = m === 'title'; el.dataset.mode = m; acc = 1; promptBtn.hidden = true; if (m === 'sea') loadChart(); end({ pointerId: id }); },
+    setPrompt(p) {
+      prompt = p; promptBtn.hidden = !p; hand.classList.toggle('ready', !!p); document.body.classList.toggle('has-prompt', !!p);
+      if (p) { promptBtn.textContent = ''; promptBtn.append(h('span.key', null, 'E'), h('span', null, p.label)); }
+    },
+    update(dt, info) {
+      this.info = info; acc += dt; tick += dt;
+      const s = game.state, sea = mode === 'sea';
+      needle.setAttribute('transform', `rotate(${((info.heading || 0) * 180) / Math.PI} 60 60)`);
+      if (sea) {
+        // windDir is where the wind blows TO; the arrow sits on the rim where it comes from and points inwards.
+        windArrow.setAttribute('transform', `rotate(${((info.windDir || 0) * 180) / Math.PI + 180} 60 60)`);
+        const q = info.reload, r = q && typeof q === 'object' ? Math.max(q.port, q.starboard) : q; fire.style.setProperty('--r', Number.isFinite(r) ? Math.max(0, Math.min(1, r)) * 100 : 100); fire.classList.toggle('loading', Number.isFinite(r) && r < 1);
+      }
+      if (acc < 0.12) return; acc = 0;
+      const o = game.objective(), d = dateText(s.day);
+      set(objT, o.title || ''); set(objX, o.text || '');
+      chip(gold, 'coin', fmt(s.player.gold)); chip(date, 'sun', sea ? `${d.date}, ${d.time}` : `${d.date} ${d.year}`);
+      const target = o.target && toWorld(o.target.lon, o.target.lat);
+      if (sea) {
+        const st = game.shipStats(), days = game.supplyDays(), sh = s.ship, lv = Math.round(sail01(info.sail) * 4);
+        chip(speed, 'speed', `${((info.speed || 0) * 0.3).toFixed(1)} kn`); speed.title = SAILS[lv];
+        chip(windT, 'wind', `${info.windSpeed > 0.92 ? 'Gale' : info.windSpeed > 0.72 ? 'Strong wind' : info.windSpeed > 0.4 ? 'Fair wind' : 'Light wind'}`);
+        chip(place, 'pin', `${game.regionName(info.x, info.z).replace(/^The /, '')} ${formatGeo(info.x, info.z)}`);
+        vital('hull', String(Math.ceil(sh.hull)), sh.hull / st.maxHull, sh.hull < st.maxHull * 0.35);
+        vital('crew', String(sh.crew), sh.crew / st.crewMax, sh.crew < st.crewMin);
+        vital('food', `${Math.floor(days.food)}d`, days.food / 14, days.food < 3); vital('water', `${Math.floor(days.water)}d`, days.water / 14, days.water < 3);
+        vital('morale', String(Math.round(sh.morale)), sh.morale / 100, sh.morale < 30);
+        seaActs.querySelector('.sailbar i').style.setProperty('--w', `${sail01(info.sail) * 100}%`);
+        const near = (info.targets || []).filter((t) => t.hostile && t.hull01 != null && Math.hypot(t.x - info.x, t.z - info.z) < 280).slice(0, 2);
+        foes.textContent = ''; for (const f of near) foes.append(h('div.foe', null, h('span', null, f.name), h('em', null, h('i', { style: { width: `${Math.max(0, f.hull01) * 100}%` } }))));
+        spy.classList.toggle('ready', !!info.targets?.some((t) => t.kind === 'sight' && (t.inRange ?? Math.hypot(t.x - info.x, t.z - info.z) < (t.radius || 60))));
+      } else chip(place, 'pin', 'London');
+      drawMini(mini, { mode, info, target, building: o.building, game });
+      if (ui.paused) return;
+      sea ? seaHints(info) : cityHints(info);
+    },
+  };
+}

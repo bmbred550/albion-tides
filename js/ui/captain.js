@@ -1,0 +1,73 @@
+/** The captain's own sheets: menu, journal, ship, settings, help. */
+import { h, icon, fmt, dateText, money } from './dom.js';
+import { portrait } from './portrait.js';
+import { meter, rutter, shipArt, chips } from './buildings.js';
+import { CAREERS, PERKS, xpForLevel, MAX_LEVEL } from '../game/data/careers.js';
+import { GOODS } from '../game/data/goods.js';
+import { VILLAINS } from '../game/data/seas.js';
+
+const tabs = (st, refresh, list) => h('div.tabs', { role: 'tablist' }, list.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), data: { k: `t-${id}` }, onClick: () => { st.tab = id; refresh(); } }, t)));
+
+export function menuSheet(ui) {
+  const { game } = ui, s = game.state;
+  return { kind: 'menu', cls: 'menu narrow', icon: 'menu', kicker: dateText(s.day).date + ' 1588', title: s.player.name,
+    build: () => ({ body: h('div.menu-list', null, [['chart', 'Chart', 'openMap', 'M'], ['journal', 'Captain\'s journal', 'openJournal', 'J'], ['ship', 'Ship and hold', 'openShip', 'I'], ['settings', 'Settings', 'openSettings'], ['help', 'How to play', 'openHelp']].map(([ic, t, fn, key]) => h('button.choice', { data: { k: fn }, onClick: () => ui.choose(() => ui[fn]()) }, icon(ic), h('span.c-main', null, h('b', null, t)), key ? h('span.key', null, key) : null)),
+      h('button.choice.quiet', { data: { k: 'save' }, onClick: () => { ui.toast(game.save() ? 'Saved. The game also saves in every port and when you leave' : 'This browser will not let the game save', 'good'); } }, icon('check'), h('span.c-main', null, h('b', null, 'Save now')))),
+      foot: h('button.btn.primary.wide', { data: { k: 'back' }, onClick: () => ui.choose() }, 'Back to the game') }) };
+}
+
+export function journalSheet(ui, tab = 'tasks') {
+  const { game } = ui, st = { tab };
+  return { kind: 'place', cls: 'journal', icon: 'journal', kicker: game.state.player.title, title: 'Captain\'s Journal',
+    build({ refresh }) {
+      const s = game.state, story = game.story(), Q = s.quests; game.G.checkDeliver();
+      const body = {
+        tasks: () => [h('article.storycard', null, h('p.kicker', null, story.step ? `The Albion Rutter, chapter ${story.index + 1} of ${story.total}` : 'The Albion Rutter'), h('h3.plain', null, story.title), h('p', null, story.text), Q.tracked ? h('button.btn.small', { data: { k: 'trs' }, onClick: () => { game.trackQuest(Q.tracked); refresh(); } }, 'Follow this') : h('span.status', null, icon('pin'), 'Shown on your map')),
+          h('h3', null, 'Commissions', h('span.h-note', null, `${Q.active.length} of 4`)),
+          Q.active.length ? h('ul.quests', null, Q.active.map((q) => h('li.quest', { class: q.ready ? 'ready' : '' }, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('p', null, q.villain ? `${q.text} Last seen near ${({ dover: 'the Narrow Seas', northsea: 'the German Ocean', channel: 'the Channel', bristol: 'the Severn Sea', irish: 'the Irish Sea', north: 'the far north' })[VILLAINS[q.villain].region] || 'Essex'}.` : q.text), h('div.q-foot', null, h('span.status', null, game.questLine(q)), h('button.btn.small', { 'aria-pressed': String(Q.tracked === q.id), data: { k: `tr-${q.id}` }, onClick: () => { game.trackQuest(q.id); refresh(); } }, Q.tracked === q.id ? 'Following' : 'Follow this'))))) : h('p.empty', null, 'None. The three guilds in London always have work.')],
+        sights: () => rutter(ui, st, refresh),
+        captain: () => [h('div.capt', null, portrait({ id: 'player', name: s.player.name, look: s.player.avatar }, null), h('div', null, h('h3.plain', null, s.player.name), h('p.note', null, s.player.title), chips([['coin', `${fmt(s.player.gold)} crowns`], ['fame', `${s.player.fame} fame`], ['swords', `${s.flags.wins || 0} fights won`], ['anchor', `${s.flags.voyages || 0} voyages`]]))),
+          Object.entries(CAREERS).map(([k, c]) => { const l = s.player.lvl[k], x = s.player.xp[k]; return h('section.career', null, h('div.career-top', null, icon(k), h('b', null, `${c.name} level ${l}`), h('small', null, l < MAX_LEVEL ? `${x - xpForLevel(l)} / ${xpForLevel(l + 1) - xpForLevel(l)}` : 'Mastered')), h('em.xpbar', null, h('i', { style: { width: `${l < MAX_LEVEL ? ((x - xpForLevel(l)) / (xpForLevel(l + 1) - xpForLevel(l))) * 100 : 100}%` } })),
+            h('ul.perks', null, PERKS[k].slice(2, Math.min(MAX_LEVEL + 1, l + 2)).map((p, i) => h('li', { class: i + 2 <= l ? '' : 'next' }, h('b', null, `${i + 2}. ${p.name}`), h('small', null, p.text))))); })],
+        log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
+      };
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ['captain', 'Captain'], ['log', 'Log']]), body[st.tab]()] };
+    } };
+}
+
+export function shipSheet(ui) {
+  const { game } = ui, st = {};
+  return { kind: 'place', cls: 'ship', icon: 'ship', kicker: game.shipStats().className, title: game.state.ship.name,
+    build({ refresh }) {
+      const s = game.state, sh = s.ship, stat = game.shipStats(), d = game.supplyDays();
+      return { body: [h('div.shipcard', null, shipArt(stat.classId), h('div', null, meter('Hull', sh.hull, stat.maxHull), meter('Canvas', sh.sails * 100, 100), meter('Morale', sh.morale, 100), meter('Rested', 100 - sh.fatigue, 100))),
+        h('div.specs', null, [['Speed', stat.speed.toFixed(1)], ['Guns', stat.cannons], ['Crew', `${sh.crew} / ${stat.crewMax}`], ['Food', `${Math.floor(d.food)} days`], ['Water', `${Math.floor(d.water)} days`]].map(([a, b]) => h('span', null, h('small', null, a), String(b)))),
+        h('h3', null, 'The hold', h('span.h-note', null, `${game.cargoUsed()} of ${stat.cargo} used`)),
+        sh.cargo.length ? h('ul.goods', null, sh.cargo.map((c) => h('li.good', null, h('div.good-head', null, h('span.gicon', null, icon(GOODS[c.id].icon)), h('span.gname', null, h('b', null, `${c.qty} ${GOODS[c.id].name}`), h('small', null, c.cost ? `Cost ${Math.round(c.cost)} each` : 'Cost nothing')), ui.mode === 'sea' ? (st.dump === c.id ? h('button.btn.small.primary', { data: { k: `dy-${c.id}` }, onClick: () => { game.dumpCargo(c.id, 1e9); st.dump = null; refresh(); } }, 'Over the side') : h('button.btn.small', { data: { k: `d-${c.id}` }, onClick: () => { st.dump = c.id; refresh(); } }, 'Dump')) : null)))) : h('p.empty', null, 'Nothing but supplies and a faint smell of herring.')] };
+    } };
+}
+
+export function settingsSheet(ui) {
+  const { game } = ui, st = {};
+  return { kind: 'menu', cls: 'settings narrow', icon: 'settings', title: 'Settings',
+    build({ refresh }) {
+      const v = game.state.settings;
+      const slider = (k, label) => { const o = h('b', null, `${Math.round((v[k] ?? 0.6) * 100)}%`); return h('label.setting', null, h('span', null, label), h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round((v[k] ?? 0.6) * 100), data: { k }, style: { '--p': `${(v[k] ?? 0.6) * 100}%` }, onInput: (e) => { game.setSetting(k, +e.target.value / 100); e.target.style.setProperty('--p', `${e.target.value}%`); o.textContent = `${e.target.value}%`; ui.audio.setVolume(); } }), o); };
+      const seg = (k, label, list, note) => h('div.setting.seg', null, h('span', null, label), h('div.opts', null, h('div', null, list.map(([x, t]) => h('button', { 'aria-pressed': String((v[k] ?? list[0][0]) === x), data: { k: `${k}${x}` }, onClick: () => { game.setSetting(k, x); if (k === 'quality') st.reload = true; ui.audio.setVolume(); refresh(); } }, t)))), note ? h('small', null, note) : null);
+      return { body: [seg('mute', 'Sound', [[false, 'On'], [true, 'Off']]), slider('sound', 'Sea and effects'), slider('music', 'Music'),
+        seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], 'Applies the next time the game loads.'),
+        st.reload ? h('button.btn', { data: { k: 'rl' }, onClick: () => { if (ui.mode !== 'title') game.save(); location.reload(); } }, 'Reload now') : null,
+        seg('hints', 'Tips', [[true, 'On'], [false, 'Off']]),
+        game.hasSave() ? h('div.danger', null, st.sure ? [h('p', null, 'This deletes your captain and everything they have found. It cannot be undone.'), h('div.row', null, h('button.btn.primary', { data: { k: 'yes' }, onClick: () => { game.deleteSave(); ui.erase(); } }, 'Delete my voyage'), h('button.btn', { data: { k: 'no' }, onClick: () => { st.sure = false; refresh(); } }, 'Keep it'))] : h('button.btn', { data: { k: 'del' }, onClick: () => { st.sure = true; refresh(); } }, 'Delete saved voyage')) : null] };
+    } };
+}
+
+export function helpSheet(ui) {
+  const touch = ui.input.isTouch, row = (a, b) => h('li', null, h('b', null, a), h('span', null, b));
+  return { kind: 'menu', cls: 'help', icon: 'help', title: 'How to play', build: () => ({ body: [
+    h('p.story', null, 'Take a commission in London, stock the ship, sail out, and come home with goods, notes and stories. The red marker always shows your next step.'),
+    h('h3', null, touch ? 'Touch controls' : 'Keys'),
+    h('ul.keys', null, touch ? [row('Lower left', 'Drag to walk or steer'), row('Anywhere else', 'Drag to look, pinch to zoom'), row('Bottom button', 'Talk, enter, hail, land, board'), row('Sail buttons', 'More or less canvas'), row('Spyglass', 'Spy a sight when you are near'), row('Cannon', 'Fire the side that faces the enemy')]
+      : [row('W A S D', 'Walk. At sea, A and D steer'), row('Shift', 'Run'), row('E', 'Talk, enter, hail, land, board'), row('R and Q', 'More sail, less sail'), row('F', 'Spyglass'), row('Space', 'Fire the broadside that bears'), row('Mouse', 'Drag to look, wheel to zoom'), row('M, J, I', 'Chart, journal, ship'), row('Esc', 'Menu, or close a sheet')]),
+    h('h3', null, 'At sea'), h('ul.tips', null, ['The red arrow on the compass ring is the wind. Across it is quickest and into it is slowest.', 'Merchants sell cheaply what London buys dearly. Haggle once with each.', 'Fresh food from a cove keeps scurvy away. Water ashore is free.', 'Cripple a pirate, come alongside and board. A captured ship pays twice what a sunk one does.', 'If you lose a fight you are towed home and lose some gold and cargo, but never your ship.'].map((t) => h('li', null, t)))] }) };
+}

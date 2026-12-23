@@ -1,0 +1,139 @@
+/** Sheets for everything the game sends as a panel: talk, letters, events, barter, battle, rewards. */
+import { h, svg, icon, fmt, pct, money } from './dom.js';
+import { portrait } from './portrait.js';
+import { GOODS } from '../game/data/goods.js';
+import { personById } from '../game/data/people.js';
+
+export const oddsWord = (p) => (p > 0.85 ? 'Almost certain' : p > 0.68 ? 'Likely' : p > 0.5 ? 'Better than even' : p > 0.35 ? 'Doubtful' : p > 0.15 ? 'Unlikely' : 'A prayer');
+const oddsEl = (p) => h('span.odds', { class: p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo' }, `${oddsWord(p)}, ${pct(p)}`);
+export function choices(ui, list) {
+  return h('div.choices', null, list.map((c, i) => h('button.choice', { disabled: c.disabled, class: `${i === 0 && !c.quiet ? 'primary' : ''} ${c.quiet ? 'quiet' : ''}`, data: { k: `c${i}` }, onClick: () => ui.choose(c.run) },
+    c.icon ? icon(c.icon) : null, h('span.c-main', null, h('b', null, c.label), c.hint ? h('small', null, c.hint) : null), c.odds != null ? oddsEl(c.odds) : null)));
+}
+const cancelOf = (ui, p) => { const c = p.choices?.find((x) => x.cancel && !x.disabled); return c ? () => ui.choose(c.run) : null; };
+const bar = (label, v, max, cls = '') => h('div.meter', { class: cls }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)}${max ? ` / ${fmt(max)}` : ''}`)), h('em', null, h('i', { style: { width: `${Math.max(0, Math.min(1, v / (max || 1))) * 100}%` } })));
+const rewardRow = (items) => h('ul.rewards', null, items.filter(Boolean).map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))));
+const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : 'morale');
+export const rewardList = (arr) => (arr?.length ? rewardRow(arr.map((t) => [REWARD_ICON(t), t])) : null);
+
+/** Quantity picker with slider, steppers and a live quote. */
+export function trader({ max, quote, action, key, start = 0, unit = 'units', onGo }) {
+  let n = Math.min(max, start || Math.min(max, 1));
+  const out = h('output.quote'), range = h('input', { type: 'range', min: 0, max, value: n, 'aria-label': `How many ${unit}`, data: { k: `${key}-r` } }), box = h('b.qty'), go = h('button.btn.primary', { data: { k: `${key}-go` }, onClick: () => n > 0 && onGo(n) });
+  const upd = () => { n = Math.max(0, Math.min(max, n)); range.value = n; range.style.setProperty('--p', `${max ? (n / max) * 100 : 0}%`); box.textContent = n; const q = quote(n); out.textContent = ''; out.append(money(q.total), q.note ? h('span', { class: q.cls || '' }, q.note) : ''); go.textContent = action; go.disabled = n <= 0 || q.bad; };
+  range.addEventListener('input', () => { n = +range.value; upd(); });
+  const st = (d, ic, l) => h('button.step', { 'aria-label': l, data: { k: `${key}${d}` }, onClick: () => { n += d; upd(); } }, icon(ic));
+  upd();
+  return h('div.trader', null, h('div.t-row', null, st(-1, 'minus', 'One less'), range, st(1, 'plus', 'One more'), box, h('button.btn.small', { data: { k: `${key}-m` }, onClick: () => { n = max; upd(); } }, 'Max')), h('div.t-row.t-go', null, out, go));
+}
+/** A list row that opens to show its trader. */
+export function goodRow(state, id, { name, ic, meta, price, badge, disabled, body }, refresh) {
+  const open = state.open === id;
+  return h('li.good', { class: open ? 'open' : '' },
+    h('button.good-head', { disabled, 'aria-expanded': String(open), data: { k: `g-${id}` }, onClick: () => { state.open = open ? null : id; refresh(); } }, h('span.gicon', null, icon(ic)), h('span.gname', null, h('b', null, name), h('small', null, meta)), badge || null, h('span.gprice', null, price)),
+    open ? body() : null);
+}
+
+function barter(ui, p) {
+  const { game } = ui, npc = p.npc, st = { open: npc.goods.find((g) => g.qty > 0)?.id || null, said: null };
+  const flagName = { england: 'English', flanders: 'Flemish', france: 'French', denmark: 'Danish', hansa: 'Hanseatic', ireland: 'Irish', scotland: 'Scottish', portugal: 'Portuguese' }[npc.flag] || 'Foreign';
+  const greet = { flanders: '"Goedendag, Captain. Everything is for sale except the cat."', france: '"Bonjour! Look with the eyes first, then with the purse."', denmark: '"Good day. Cold day. You buy?"', hansa: '"Honest weights, Captain. We are very boring about it."', ireland: '"You\'re welcome alongside. Mind the goat."', scotland: '"Aye. Prices are on the barrel. So is the dog."', portugal: '"Bom dia! From very far, for you, very cheap."', england: '"Ahoy there! Trading, or only lost?"' }[npc.flag] || '"Good day, Captain."';
+  const look = { build: 'broad', skin: 0xd9a27a, hair: 0x5b3a22, hairStyle: 'short', beard: 'full', coat: { flanders: 0x2f6a74, france: 0x54407a, denmark: 0x7d231c, hansa: 0x2c3846, ireland: 0x3f6b3f, scotland: 0x4a5a6b, portugal: 0xb5862c }[npc.flag] || 0x6b4a2f, trim: 0xd9c08a, hat: 0x2b2622, hatStyle: npc.kind === 'fisher' ? 'hood' : 'flat', ruff: npc.kind !== 'fisher' };
+  return { kind: 'barter', cls: 'barter', purse: true, icon: npc.kind === 'fisher' ? 'fish' : 'merchants', kicker: npc.kind === 'fisher' ? 'Fishing boat' : `${flagName} merchant`, title: npc.name, cancel: () => ui.choose(),
+    build({ refresh }) {
+      const say = (r, t) => { if (r.ok) { st.said = t; } else if (r.msg) ui.toast(r.msg, 'bad'); refresh(); };
+      const sells = npc.goods.filter((g) => g.qty > 0), wants = (npc.wants || []).filter((w) => w.qty > 0), london = Object.fromEntries(game.marketList().map((m) => [m.id, m]));
+      const free = game.cargoFree();
+      const body = [h('h3', null, 'She sells', h('span.h-note', null, `Room for ${free} more`)),
+        sells.length ? h('ul.goods', null, sells.map((g) => {
+          const price = game.npcPrice(npc, g), sellAt = london[g.id].sell, gain = Math.round((sellAt / price - 1) * 100), max = Math.min(g.qty, free, Math.floor(game.state.player.gold / price));
+          return goodRow(st, g.id, { name: GOODS[g.id].name, ic: GOODS[g.id].icon, meta: `${g.qty} aboard. London pays ${sellAt}`, price: money(price), badge: h('span.badge', { class: gain > 8 ? 'up' : gain < 0 ? 'down' : '' }, `${gain >= 0 ? '+' : ''}${gain}%`),
+            body: () => (max > 0 ? trader({ max, start: max, key: `b-${g.id}`, action: 'Buy', quote: (n) => { const back = game.marketQuote(g.id, n, 'sell').total - n * price; return { total: n * price, note: n ? `About ${fmt(Math.abs(back))} ${back >= 0 ? 'profit' : 'loss'} in London` : '', cls: back >= 0 ? 'up' : 'down' }; }, onGo: (n) => say(game.npcBuy(npc, g.id, n), '"A pleasure. Mind your fingers."') }) : h('p.note', null, free < 1 ? 'Your hold is full.' : 'You cannot afford even one.')) }, refresh);
+        })) : h('p.note', null, 'The hold is empty and the master is pleased.'),
+        wants.length ? h('h3', null, 'She wants', h('span.h-note', null, 'London goods, at a good price')) : null,
+        wants.length ? h('ul.goods', null, wants.map((w) => {
+          const price = game.npcOffer(npc, w), have = game.G.have(w.id), max = Math.min(w.qty, have), cost = game.state.ship.cargo.find((c) => c.id === w.id)?.cost || 0;
+          return goodRow(st, `w-${w.id}`, { name: GOODS[w.id].name, ic: GOODS[w.id].icon, meta: have ? `You have ${have}. She takes ${w.qty}` : `She takes ${w.qty}. Sold in the London market`, price: money(price), disabled: !have,
+            body: () => trader({ max, start: max, key: `s-${w.id}`, action: 'Sell', quote: (n) => ({ total: n * price, note: n ? `${fmt(n * (price - cost))} profit` : '', cls: 'up' }), onGo: (n) => say(game.npcSell(npc, w.id, n), '"Just what my wife told me to find."') }) }, refresh);
+        })) : null];
+      const opts = game.haggleOptions(npc);
+      const side = [h('div.host', null, portrait({ id: `merchant-${npc.flag}`, name: 'The master', look }, ui.art), h('p.say', null, st.said || (npc.haggled ? '"Prices are prices, Captain."' : greet))),
+        npc.kind === 'merchant' && !npc.haggled ? h('div.haggle', null, h('h3', null, 'Haggle', h('span.h-note', null, 'One try')), opts.map((o) => h('button.btn.wide', { disabled: !o.ok, data: { k: `h-${o.id}` }, onClick: () => { const r = game.haggle(npc, o.id); st.said = r.text; ui.audio.play(r.won ? 'coin' : 'creak'); refresh(); } }, h('b', null, o.label), h('small', null, `${o.hint}. ${pct(o.odds)} for ${pct(o.cut)} off`)))) : null];
+      return { side, body, foot: h('button.btn.wide', { data: { k: 'leave' }, onClick: () => ui.choose() }, 'Cast off') };
+    } };
+}
+
+export function panelSheet(ui, p) {
+  const { game } = ui;
+  if (p.type === 'barter') return barter(ui, p);
+  if (p.type === 'letter') {
+    let i = 0; const person = p.person || (p.who && personById[p.who]), last = () => i >= p.pages.length - 1, done = () => ui.choose(p.choices[0].run);
+    const all = !person; // letters show whole, talk goes line by line
+    return { kind: 'letter', cls: person ? 'talk' : 'letter narrow', icon: person ? null : 'letter', kicker: person ? `${person.name}, ${person.role}` : null, title: p.title, closable: false, cancel: () => { if (all || last()) done(); else { i = p.pages.length - 1; ui.top()?.refresh(); } },
+      build({ refresh }) {
+        const text = all ? p.pages.map((t) => h('p', null, t)) : [h('p.say.big', { 'aria-live': 'polite' }, `"${p.pages[i]}"`), p.pages.length > 1 ? h('div.dots', { 'aria-hidden': 'true' }, p.pages.map((_, n) => h('i', { class: n === i ? 'on' : '' }))) : null];
+        return { side: person ? h('div.host', null, portrait(person, ui.art, 'large')) : null, body: [text, all || last() ? rewardList(p.rewards) : null],
+          foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => { if (all || last()) done(); else { i++; ui.audio.play('page'); refresh(); } } }, all || last() ? p.choices[0].label : 'Go on') };
+      } };
+  }
+  if (p.type === 'talk') return { kind: 'talk', cls: 'talk', kicker: p.person.role, title: p.person.name, cancel: cancelOf(ui, p),
+    build: () => ({ side: h('div.host', null, portrait(p.person, ui.art, 'large')), body: [h('p.say.big', null, `"${p.text.replace(/^"|"(?= It is marked)/g, '').replace(/"$/, '')}"`), rewardList(p.rewards), choices(ui, p.choices)] }) };
+  if (p.type === 'event') return { kind: 'event', cls: `event narrow ${p.good === false ? 'bad' : p.outcome ? 'good' : ''}`, icon: p.icon, title: p.title, closable: !!cancelOf(ui, p), cancel: cancelOf(ui, p),
+    build() {
+      const s = game.state.ship, d = game.supplyDays(), st = game.shipStats();
+      return { body: [h('p.story', null, p.text), p.meter ? bar(p.meter.label, p.meter.value, p.meter.max) : null,
+        p.stats ? h('div.ministats', null, [['water', `${Math.floor(d.water)} days`], ['food', `${Math.floor(d.food)} days`], ['hull', `${Math.ceil(s.hull)}/${st.maxHull}`], ['fatigue', `${Math.round(s.fatigue)}% tired`], ['crew', `${s.crew} hands`]].map(([ic, t]) => h('span', null, icon(ic), t))) : null,
+        choices(ui, p.choices)] };
+    } };
+  if (p.type === 'boarding') return { kind: 'event', cls: 'event boarding narrow', icon: 'swords', title: p.title, closable: false, cancel: cancelOf(ui, p),
+    build: () => ({ body: [h('div.versus', null, bar(p.us.name, p.us.now, p.us.max, 'us'), h('b.vs', null, 'v'), bar(p.them.name, p.them.now, p.them.max, 'them')), h('p.story', null, p.text), choices(ui, p.choices)] }) };
+  if (p.type === 'battle') return { kind: 'event', cls: 'event good narrow', icon: p.result === 'captured' ? 'flag' : 'swords', kicker: p.result === 'captured' ? (p.yielded ? 'They yield' : 'Boarded and taken') : 'Victory', title: p.title, closable: false, cancel: cancelOf(ui, p),
+    onOpen: () => ui.audio.play('fanfare'),
+    build: () => ({ body: [h('p.story', null, p.npc.captain ? `${p.npc.captain} will trouble these waters no more.` : p.npc.kind === 'pirate' ? 'The sea is a little quieter tonight. Your crew are not.' : 'An honest ship lies still under your guns. Nobody cheers.'),
+      rewardRow([['coin', `${fmt(p.gold)} crowns${p.result === 'captured' && p.choices.length > 1 ? ' aboard' : ''}`], ['fame', `${p.fame >= 0 ? '+' : ''}${p.fame} fame`], ['admiralty', `${p.xp} battle experience`], p.lost ? ['crew', `${p.lost} of your crew lost`] : null, ...(p.taken ? p.taken.map((t) => ['barrel', t]) : p.goods.map((g) => [GOODS[g.id].icon, `${g.qty} ${g.name}`]))]), choices(ui, p.choices)] }) };
+  if (p.type === 'discovery') return { kind: 'event', cls: 'discovery', closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
+    build: () => ({ side: h('div.plate', null, sightPlate(p.sight), h('p.plate-no', null, `Plate ${p.count} of ${p.total}`)), body: [h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, p.sight.lore), rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} adventure experience`], ['library', `The library will pay ${p.reward.report} crowns for your notes`]])],
+      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Draw it in the Rutter') }) };
+  if (p.type === 'levelup') return { kind: 'event', cls: 'event good narrow levelup', icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
+    build: () => ({ body: [h('p.story', null, p.perk.text)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Very good') }) };
+  if (p.type === 'arrival') return { kind: 'event', cls: 'arrival narrow', icon: 'harbour', kicker: 'Home again', title: 'London', closable: false, cancel: () => ui.choose(),
+    build() {
+      const todo = [p.cargoValue > 0 ? ['market', `Sell your cargo at the market, worth about ${fmt(p.cargoValue)} crowns`] : null, p.reports ? ['library', `Take ${p.reports} ${p.reports === 1 ? 'report' : 'reports'} to the library for ${fmt(p.reportGold)} crowns`] : null, ...p.ready.map((r) => [r.guild, `Claim your reward: ${r.title}`])].filter(Boolean);
+      return { body: [h('p.story', null, `${Math.round(p.days) > 1 ? `${Math.round(p.days)} days out.` : 'A day out.'} ${p.found ? `You found ${p.found} new ${p.found === 1 ? 'sight' : 'sights'}.` : 'No new sights this time.'} The crew's wages came to ${fmt(p.wages)} crowns.${p.short ? ' You could not pay them in full, and they noticed.' : ''}`),
+        todo.length ? [h('h3', null, 'Ashore'), h('ul.todo', null, todo.map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))))] : null, h('h3', null, 'News on the quay'), h('p', null, p.news)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Step ashore') };
+    } };
+  if (p.type === 'ending') return { kind: 'event', cls: 'discovery ending', closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
+    build: () => ({ side: h('div.plate', null, h('div.host', null, portrait({ id: 'player', name: game.state.player.name, look: game.state.player.avatar }, null, 'large'))), body: [h('p.kicker', null, 'The end of the story, and not of the voyage'), h('h2.big', null, 'The Albion Rutter'), h('p.story', null, `The book is safe, the debt is paid, and Barnaby has already found fault with your cooking. ${game.state.player.name} is a name that people in London now spell correctly.`), h('p.story', null, `The Rutter holds ${Object.keys(game.state.discoveries).length} of ${game.sights.length} sights. The guilds have work, the shipyard has bigger ships, and Black Sorley is still loose in the north.`)],
+      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Fill the blank pages') }) };
+  console.warn('[ui] unknown panel', p.type); return null;
+}
+
+/** A small engraved plate for each kind of sight. */
+export function sightPlate(sight, unknown) {
+  const s = (d, o = {}) => svg('path', { d, fill: 'none', stroke: '#27333a', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...o });
+  const F = '#f3e8c8', S = '#d8c58f';
+  const art = {
+    cliffs: [s('M8 78V40l8-5 12 2 8-9 16 1 10-6 14 6 12 1 12 12v36z', { fill: F }), s('M18 42v30M28 40v34M37 34v38M46 38v34M56 34v40M66 32v38M76 36v36M86 40v32M94 50v24', { 'stroke-width': 0.8 }), s('M8 39c10-10 18-7 28-12 12-6 24-7 36-1 14 0 22 6 28 16', { 'stroke-width': 2.4 })],
+    arch: [s('M10 78V44c12-12 34-22 56-14 14 4 20 14 20 26v22H72c2-16-4-26-16-26S40 62 42 78z', { fill: F }), s('M18 46c14-10 30-14 46-9M16 56c6-5 12-7 18-8M76 50c4 8 4 18 3 26M22 66h12', { 'stroke-width': 0.8 })],
+    stack: [s('M12 78V46l10-6 10 6 2 32z', { fill: F }), s('M50 78l3-46 8-8 9 8 4 46z', { fill: F }), s('M84 78l2-22 6-3 5 4 1 21z', { fill: F }), s('M18 46v28M26 46v28M58 34v40M65 34l2 40M90 58v18', { 'stroke-width': 0.8 })],
+    castle: [s('M14 78V48h14V34h-3v-7h5v4h5v-4h5v4h5v-4h5v7h-3v14h20V38h-3v-7h5v3h5v-3h5v3h5v-3h5v7h-3v40z', { fill: F }), s('M50 78V66a6 6 0 0 1 12 0v12M37 40v6M80 46v6M20 56h8M70 58h8', { 'stroke-width': 1 }), s('M37 27V14l12 3-12 4', { fill: '#b5351c' })],
+    abbey: [s('M20 78V34l8-10 8 10v10h30V30l9-14 9 14v48z', { fill: F }), s('M41 78V60a5 5 0 0 1 10 0v18M56 78V60a5 5 0 0 1 10 0v18M25 40a3 5 0 0 1 6 0v12h-6zM71 38a4 7 0 0 1 8 0v16h-8zM75 16v-7M72 11h6', { 'stroke-width': 1.1 })],
+    lighthouse: [s('M44 78l3-48h16l3 48z', { fill: F }), s('M45 30l10-14 10 14z', { fill: S }), s('M52 40h6v8h-6zM51 56h8M50 66h10', { 'stroke-width': 1 }), s('M8 78c14-10 26-12 38-11M64 67c12 0 26 3 38 11', { fill: 'none' })],
+    wreck: [s('M16 66l60-14 14-10-4 24-18 12H30z', { fill: S }), s('M44 58L36 18M37 24l20 2 4 16M64 54l10-26', {}), s('M28 66l50-12M34 73l44-10', { 'stroke-width': 0.8 })],
+    whale: [s('M12 70c6-24 40-30 62-16 8 5 14 4 18-6l8-6-1 10 5 7-10-1c-6 14-16 20-30 20H20c-6 0-9-3-8-8z', { fill: F }), s('M14 72c12 4 28 4 40 1M40 44c-1-8-6-12-12-12M40 44c1-8 6-12 12-12', { 'stroke-width': 1.1 })],
+    seals: [s('M12 78c0-14 6-26 16-30 6-3 12 2 10 8-1 5 6 10 18 12s24 3 30 10z', { fill: F }), s('M58 68c2-10 6-18 14-20 6-1 10 4 8 9-1 5 8 8 14 21', { fill: S }), s('M34 50v1M28 56l-7 1M29 58l-7 3M77 52v1', { 'stroke-width': 1.6 })],
+    puffins: [s('M34 78c-8-8-10-24-4-34 4-8 14-10 20-4 6 5 8 24-2 38z', { fill: F }), s('M50 44l16 4-4 6-12 1z', { fill: '#b5351c' }), s('M34 78c-8-8-10-24-4-34 3-6 9-9 14-8-10 10-10 30 0 42z', { fill: '#27333a' }), s('M76 78c-4-6-5-14-1-20 4-5 11-4 13 1 2 6 0 13-4 19z', { fill: F }), s('M46 46v1M40 78v5M46 78v5', { 'stroke-width': 2 })],
+    island: [s('M8 78c6-14 14-16 22-18 6-14 14-26 24-26s16 14 22 26c10 2 18 8 26 18z', { fill: F }), s('M44 44c4 8 2 20-4 30M58 40c4 12 10 24 18 34M30 62c4 4 4 10 2 14', { 'stroke-width': 0.8 }), s('M22 30q4-4 7 0 3-4 7 0M76 22q4-4 7 0 3-4 7 0', { 'stroke-width': 1.200 })],
+    ruin: [s('M12 78V44l8-4 3 6 7-2v16l12-2V34l6-6 6 4v20l14 2V40l10 4 2 8 8 2v24z', { fill: F }), s('M46 78V62a5 5 0 0 1 10 0v16M18 56h6M72 58h8M34 68h8', { 'stroke-width': 1 })],
+    sandbank: [s('M6 74c18-12 34-16 50-15s34 6 48 15c-26 6-70 6-98 0z', { fill: S }), s('M24 68c12-4 22-5 32-5M40 72c14-3 28-3 40-1', { 'stroke-width': 0.8 }), s('M62 60l6-28M64 50l12-4M66 40l-10-4', {})],
+    needles: [s('M10 78V38l12-6 8 12 2 34z', { fill: F }), s('M40 78l4-26 6-4 6 6 2 24z', { fill: F }), s('M64 78l3-44 4-6 3 7 3 43z', { fill: F }), s('M86 78l2-20 6-4 4 8 1 16z', { fill: F }), s('M17 40v34M48 54v20M71 40v36M92 60v16', { 'stroke-width': 0.800 })],
+    causeway: [s('M10 78V60h12V50h12V42h12V34h12v8h12v8h12v10h12v18z', { fill: F }), s('M22 60v18M34 50v28M46 42v36M58 42v36M70 50v28M82 60v18M10 60l6-4 6 4M22 50l6-4 6 4M34 42l6-4 6 4M46 34l6-4 6 4M58 42l6-4 6 4M70 50l6-4 6 4M82 60l6-4 6 4', { 'stroke-width': 1 })],
+    tower: [s('M22 78V30l10-12 10 12v48z', { fill: F }), s('M64 78V30l10-12 10 12v48z', { fill: F }), s('M42 78V54h22v24z', { fill: S }), s('M29 38h6v8h-6zM71 38h6v8h-6zM29 56h6v8h-6zM71 56h6v8h-6zM32 18v-6M74 18v-6', { 'stroke-width': 1 })],
+    fossil: [s('M55 78a30 30 0 1 1 28-32c0 14-10 22-20 22-9 0-16-7-16-15 0-7 5-12 11-12s9 4 9 8-3 6-6 6', { fill: F }), s('M55 78l1-10M36 71l6-8M27 56l10-3M28 38l9 5M40 25l5 9M58 20l-1 11M74 29l-7 8M82 44l-10 2', { 'stroke-width': 1 })],
+    whirlpool: [s('M6 60c14-14 84-14 98 0-6 18-92 18-98 0z', { fill: F }), s('M18 60c12-9 62-9 74 0-8 11-58 11-66 1 8-6 46-6 54 0-8 6-36 6-40 0 6-3 20-3 26 0', { 'stroke-width': 1.2 }), s('M14 40q6-6 10 0 4-6 10 0M66 34q6-6 10 0 4-6 10 0', { 'stroke-width': 1.200 })],
+  };
+  const g = svg('svg', { viewBox: '0 0 110 96', class: `plate-svg${unknown ? ' unknown' : ''}`, 'aria-hidden': 'true' });
+  if (unknown) { const t = svg('text', { x: 55, y: 66, 'text-anchor': 'middle', 'font-size': 44, fill: '#27333a', opacity: 0.4 }); t.textContent = '?'; g.append(t); return g; }
+  g.append(...(art[sight.model] || art.island), s('M4 82c8 0 8-4 14-4s8 4 14 4 8-4 14-4 8 4 14 4 8-4 14-4 8 4 14 4 8-4 14-4', { stroke: '#1c5a70' }), s('M12 89c8 0 8-3 14-3s8 3 14 3 8-3 14-3 8 3 14 3 8-3 14-3 8 3 14 3', { stroke: '#1c5a70', 'stroke-width': 1 }));
+  return g;
+}
