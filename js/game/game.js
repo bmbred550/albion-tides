@@ -27,12 +27,14 @@ import { installExpeditions, okSeek } from './expeditions.js';
 import { installSite } from './site.js';
 import { PAST_NOTES } from './data/fields.js';
 import { installSpeech, repairSpeech } from './speech.js';
+import { installLife, freshLife, repairLife } from './life.js';
 import { TUNE } from './data/tuning.js';
 import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
 
 export const SAVE_KEY = 'albion-tides-save';
 export const SETTINGS_KEY = 'albion-tides-settings';
+export const LIVES_KEY = 'albion-tides-lives'; // the last pages of past captains, newest first
 export const SAVE_VERSION = 2; // older saves are set aside, see readSave
 export const BROKEN_KEY = `${SAVE_KEY}-unread`;
 export const FOOD_PER_HAND = TUNE.sea.foodPerHand; // casks for each sailor and day, and the same for water
@@ -62,8 +64,8 @@ export function freshState({ name, avatar, shipName } = {}) {
     player: { name: String(name || 'Robin Thorne').trim().slice(0, 24) || 'Robin Thorne', avatar: { ...DEFAULT_LOOK, ...(avatar || {}) }, gold: T.gold, fame: 0,
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
     ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: T.crew, food: T.food, water: T.water, fatigue: 0, morale: T.morale, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
-    pos: { x: p.x, z: p.z, heading: Math.PI / 2 },
-    captain: freshCaptain(), tools: {}, secrets: {},
+    pos: { x: p.x, z: p.z, heading: Math.PI / 2 }, course: null,   // course: where the helmsman was told to sail: { x, z, name, home? }
+    captain: freshCaptain(), life: freshLife(), tools: {}, secrets: {},
     // What is known of finds: ident: how well it is understood (0-2), notes: where and when, paid: the share the Library has paid, heard: day of a rumour.
     ident: {}, notes: {}, paid: {}, heard: {},
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
@@ -98,7 +100,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -109,6 +111,7 @@ export function repairState(raw) {
   for (const [id, a] of Object.entries(s.areas)) if (!SIGHTS.some((x) => x.id === id) || !Number.isFinite(a?.lon) || !Number.isFinite(a?.lat) || !(a.radius > 0)) delete s.areas[id];
   for (const id of Object.keys(s.sets)) if (!SETS.some((x) => x.id === id)) delete s.sets[id];
   s.ship.upgrades = Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, clamp(Math.round(num(s.ship.upgrades[k])), 0, 3)]));
+  if (!Number.isFinite(s.course?.x) || !Number.isFinite(s.course?.z)) s.course = null; else s.course.name = String(s.course.name || 'the open sea').slice(0, 60);
   if (typeof s.quests.tracked !== 'string' || /^wild:/.test(s.quests.tracked)) s.quests.tracked = null;
   // A ship that is towed is towed once: only the waiting panel may still know about it.
   if (!s.pending.some((p) => p.type === 'towed')) s.flags.towed = null;
@@ -134,7 +137,8 @@ export function createGame({ bus, rng, storage } = {}) {
     panel: (p) => bus.emit('panel', p),
     toast: (text, kind = 'info') => bus.emit('toast', { text, kind }),
     sfx: (n) => bus.emit('sfx', n),
-    log(text) { const s = G.state; s.log.unshift({ day: s.day, text }); s.log.length = Math.min(s.log.length, 80); },
+    /** A line in the log. With an icon it is also kept for the last page of the captain's life. */
+    log(text, icon) { const s = G.state; s.log.unshift({ day: s.day, text }); s.log.length = Math.min(s.log.length, 80); if (icon) G.mark(text, icon); },
     /** Sum of a perk effect over all three careers. */
     fx(key) {
       let v = 0;
@@ -214,6 +218,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installExplore(G);
   installNature(G);
   installDice(G);
+  installLife(G);
   installScenes(G);
   installSecrets(G);
   installQuests(G);
@@ -239,7 +244,7 @@ export function createGame({ bus, rng, storage } = {}) {
     /** What the title screen should own up to: null | 'blocked' | 'old' | 'unreadable'. */
     get saveTrouble() { return !store.works ? 'blocked' : trouble; },
     hasSave() { try { return !!readSave(); } catch { return false; } },
-    peekSave() { try { const s = readSave(); return s && { name: s.player.name, title: s.player.title, day: s.day, gold: s.player.gold, found: ENTRIES.filter((e) => (e.kind === 'sight' ? s.discoveries[e.id] : e.kind === 'wild' ? s.wild[e.id] : s.secrets[e.id]?.found) != null).length, mode: s.mode }; } catch { return null; } },
+    peekSave() { try { const s = readSave(); return s && { ended: s.life.ended, name: s.player.name, title: s.player.title, day: s.day, gold: s.player.gold, found: ENTRIES.filter((e) => (e.kind === 'sight' ? s.discoveries[e.id] : e.kind === 'wild' ? s.wild[e.id] : s.secrets[e.id]?.found) != null).length, mode: s.mode }; } catch { return null; } },
     newGame(opts = {}) {
       erased = false; trouble = null; G.playing = true;
       const settings = G.state?.settings;
@@ -265,11 +270,14 @@ export function createGame({ bus, rng, storage } = {}) {
       return true;
     },
     save() { if (G.state && !erased) { try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
+    /** The last pages of the captains who came before, newest first. */
+    pastLives() { try { const l = JSON.parse(store.getItem(LIVES_KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.name && Array.isArray(x.stats) && Array.isArray(x.years)) : []; } catch { return []; } },
     /** Also stops the page from saving the old game again on its way out. */
     deleteSave() { store.removeItem(SAVE_KEY); erased = true; },
     ships: SHIPS, upgrades: UPGRADES, goods: GOODS,
     G, // internals, for tests and panels
   };
+  G.keepLife = (life) => { try { store.setItem(LIVES_KEY, JSON.stringify([life, ...api.pastLives().filter((x) => x.id !== life.id)].slice(0, 12))); } catch { /* full */ } };
   for (const k of G.public) api[k] = (...a) => G[k](...a);
   // state is never null: the saved game if there is one, else an unsaved fresh one.
   if (!(api.hasSave() && api.load())) { G.state = freshState(); G.refreshMarket(true); G.refreshBoards(true); }

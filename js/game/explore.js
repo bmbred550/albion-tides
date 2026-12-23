@@ -95,7 +95,7 @@ export function installExplore(G) {
       const got = set.sights.filter((x) => s.discoveries[x]).length;
       out.set = { id: set.id, name: set.name, got, of: set.sights.length };
       if (got === set.sights.length && !s.sets[set.id]) {
-        s.sets[set.id] = s.day; G.addGold(SET_BONUS.gold); G.addFame(SET_BONUS.fame); G.log(`Finished the set: ${set.name}.`);
+        s.sets[set.id] = s.day; G.addGold(SET_BONUS.gold); G.addFame(SET_BONUS.fame); G.log(`Finished the set: ${set.name}.`, 'book');
         out.set.done = { ...SET_BONUS, perk: set.perk };
       }
     }

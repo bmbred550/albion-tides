@@ -39,6 +39,7 @@ export const TUNING = {
   hailRange: 45, boardRange: 26, edge: 90, view: 2300, dayPerSecond: DAY,
   quiet: 24,                                      // seconds without an event before something turns up
   spot: 2.5,                                      // seconds of the spyglass hold on a sight
+  arrive: 13,                                     // how near a place the helmsman brings her before he furls the sails
   gust: 0.26, strainFrom: 0.75, halfTurn: 1.25, run: 1.1,
 };
 
@@ -87,7 +88,7 @@ export async function createSea(ctx) {
   }
   const fleet = createFleet({ scene, game, bus, quality, water, fx, player: pl }), aim = createAim(scene, water), spotting = createSpotting();
   const fun = createDiversions({ scene, game, bus, fx, material: terrain.material, quality, water, player: pl });
-  const wild = createWildlife({ scene, game, material: terrain.material, player: pl, art: ctx.art }), secrets = createSecrets({ scene, game, material: terrain.material, player: pl, ship: () => me }), helm = createHelm(rocks.map((s) => ({ x: s.x, z: s.z, r: s.spot.hit })));
+  const wild = createWildlife({ scene, game, material: terrain.material, player: pl, art: ctx.art }), secrets = createSecrets({ scene, game, material: terrain.material, player: pl, ship: () => me }), helm = ctx.helm = createHelm(rocks.map((s) => ({ x: s.x, z: s.z, r: s.spot.hit })));
   const seen = (s) => (s.wild ? s.o.seen || !s.awake || s.o.hidden : !!ctx.state.discoveries?.[s.s.id]), eachSight = function* () { yield* sights; yield* wild.list; };   // fixed places, then whatever lives here now
   const range = (s) => s.r * (Number(game.sightRange?.()) || 1);           // how far off a sight can be made out
 
@@ -120,29 +121,35 @@ export async function createSea(ctx) {
     return 'Celtic Sea';
   }
 
-  // ---------- the helmsman takes her home when asked (bus: 'course' { to: 'london' | null })
-  let pilot = null; const aimAt = { x: 0, z: 0 };
-  function letGo(text, kind = 'info') { if (!pilot) return; pilot = null; if (text) toast(text, kind); }
+  // ---------- the helmsman sails to any place on the chart (bus: 'course' { to: { x, z, name } | 'london' | null })
+  // state.course remembers the place, so that she can sail on after a fight or a look round.
+  const HOME = { x: home.x, z: home.z, name: 'London', home: true };
+  let pilot = null, offer = 0; const aimAt = { x: 0, z: 0 };
+  function letGo(text, kind = 'info', keep = true) { if (!pilot) return; if (!keep) ctx.state.course = null; else if (ctx.state.course) offer = 75; pilot = null; if (text) toast(text, kind); }
   bus.on('course', ({ to } = {}) => {
-    if (!active || over) return; if (!to) { letGo('You have the wheel, Captain.'); return; }
-    if (helm.left(pl.x, pl.z) === Infinity) { toast('The helmsman can find no way home from here.', 'bad'); return; }
-    pilot = { steer: 0, in: 0, sailIn: 0, left: helm.left(pl.x, pl.z) }; setSail(Math.max(3, pl.sail)); toast('The helmsman steers for London. Touch the wheel to take her back.', 'good'); bus.emit('sfx', 'bell');
+    if (!active || over) return; if (!to) { if (pilot) letGo('You have the wheel, Captain.'); else { ctx.state.course = null; offer = 0; } return; }
+    const goal = to === 'london' || to.home ? HOME : to, way = goal === HOME ? helm.home : helm.to(goal.x, goal.z, pl), left = way ? way.left(pl.x, pl.z) : Infinity;
+    if (left === Infinity) { toast(`The helmsman can find no way to ${goal.name} from here.`, 'bad'); return; }
+    if (goal !== HOME && Math.hypot(way.x - pl.x, way.z - pl.z) < TUNING.arrive) { toast(`You are there already: ${goal.name}.`, 'place'); return; }
+    ctx.state.course = { x: goal.x, z: goal.z, name: goal.name, home: goal === HOME }; offer = 0;
+    pilot = { way, name: goal.name, home: goal === HOME, steer: 0, in: 0, sailIn: 0, left }; setSail(Math.max(3, pl.sail)); toast(`The helmsman steers for ${goal.name}. Touch the wheel to take her back.`, 'good'); bus.emit('sfx', 'bell');
   });
-  function steerHome(dt) {
-    const foe = fleet.nearestHostile();
+  function followCourse(dt) {
+    const foe = fleet.nearestHostile(), { way } = pilot;
     if (Math.hypot(input.move.x, input.move.y) > 0.35) { letGo('You have the wheel, Captain.'); return; }
     if (foe && (foe.fought || foe.rt.challenged) && foe.rt.dist < 200) { letGo('An enemy! The helmsman gives you the wheel.', 'battle'); return; }
     if (fun.race) { letGo(null); return; }
     if (input.pressed('sailUp') || input.pressed('sailDown')) pilot.sailIn = 12;          // the captain's own choice of canvas stands for a while
-    if ((pilot.in -= dt) <= 0) { pilot.in = 0.2; if (!helm.aim(pl.x, pl.z, aimAt)) { letGo('The helmsman has lost his way. You have the wheel.', 'bad'); return; } pilot.left = helm.left(pl.x, pl.z); }
-    const off = wrapAngle(Math.atan2(aimAt.x - pl.x, -(aimAt.z - pl.z)) - pl.heading); pilot.steer = clamp(off * 2.4 - pl.rudder * 0.5, -1, 1);
+    if ((pilot.in -= dt) <= 0) { pilot.in = 0.2; if (!way.aim(pl.x, pl.z, aimAt)) { letGo('The helmsman has lost his way. You have the wheel.', 'bad'); return; } pilot.left = way.left(pl.x, pl.z); }
+    const off = wrapAngle(Math.atan2(aimAt.x - pl.x, -(aimAt.z - pl.z)) - pl.heading), gap = Math.hypot(way.x - pl.x, way.z - pl.z); pilot.steer = clamp(off * 2.4 - pl.rudder * 0.5, -1, 1);
     if ((pilot.sailIn -= dt) <= 0) { pilot.sailIn = 0.6; const tight = helm.depth(pl.x, pl.z) < 9 && pilot.left > 60, storm = wind.speed > 0.92; setSail(Math.abs(off) > 1.1 ? 1 : Math.abs(off) > 0.6 ? 2 : pilot.left < 90 || tight ? 2 : storm ? 2 : strain > 0.05 || wind.speed > TUNING.strainFrom ? 3 : 4); }
-    if (Math.hypot(home.x - pl.x, home.z - pl.z) < LONDON.dockRadius - 3 && !spy.t) { pilot = null; over = true; bus.emit('dock'); }
+    if (pilot.home) { if (Math.hypot(home.x - pl.x, home.z - pl.z) < LONDON.dockRadius - 3 && !spy.t) { pilot = null; ctx.state.course = null; over = true; bus.emit('dock'); } }
+    else if (gap < TUNING.arrive) { const { name } = pilot; letGo(null, 'info', false); setSail(0); toast(`${name}. The sails are furled, Captain.`, 'place'); bus.emit('sfx', 'bell'); }
   }
   // ---------- sailing
   function setSail(n) { n = clamp(n, 0, 4); if (n === pl.sail) return; pl.sail = n; bus.emit('sfx', 'creak'); }
   function sail(dt) {
-    if (pilot && !over) steerHome(dt);
+    if (pilot && !over) followCourse(dt); else if (offer > 0) offer -= dt;
     if (input.pressed('sailUp')) setSail(pl.sail + 1);
     if (input.pressed('sailDown')) setSail(pl.sail - 1);
     const my = input.move.y; if (Math.abs(my) > 0.62 && Math.abs(my) > Math.abs(input.move.x) * 0.8) { if ((sailCd -= dt) <= 0) { setSail(pl.sail + Math.sign(my)); sailCd = 0.55; } } else sailCd = 0;
@@ -481,7 +488,8 @@ export async function createSea(ctx) {
       }
       wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12;
       game.G.rt.reveal = (id) => { const e = secrets.get(id); if (!active || !e) return false; startSpy(e); return true; }; /* the game tells, the spyglass shows, then findSecret */
-      pilot = null; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
+      pilot = null; offer = 0; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
+      const c = ctx.state.course; if (c && !c.home && !params.resume) setTimeout(() => { if (active && !pilot && ctx.state.course === c) bus.emit('course', { to: c }); }, 1200); else if (c) offer = 75;   // a course that was set on the quay
     },
     exit() { active = false; pilot = null; fun.clear(); wild.clear(); secrets.clear(); if (game.G) game.G.rt.reveal = null; ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
     update(dt) {
@@ -499,7 +507,7 @@ export async function createSea(ctx) {
       hud.x = pl.x; hud.z = pl.z; hud.heading = ((pl.heading % 6.28319) + 6.28319) % 6.28319; hud.speed = pl.speed; hud.sail = pl.sail; hud.windDir = ((wind.dir % 6.28319) + 6.28319) % 6.28319; hud.windSpeed = wind.speed; hud.weather = sky.weather.name; hud.region = region; hud.coast = api.coastPolygons;
       hud.reloadSides.port = clamp(1 - pl.reload[0] / (stats.reload || 4), 0, 1); hud.reloadSides.starboard = clamp(1 - pl.reload[1] / (stats.reload || 4), 0, 1); hud.camera = cam.heading + cam.yaw;
       const f = fleet.nearestHostile(), R = hud.reloadSides, off = Math.abs(wrapAngle(wind.dir + Math.PI - pl.heading)); hud.windFavour = clamp((polar(off) - 0.42) / 0.58, 0, 1); hud.gust = gustK; hud.strain = strain; hud.race = null; if (fun.race) { hud.race = raceInfo; raceInfo.you = fun.race.you; raceInfo.rival = fun.race.rival; raceInfo.left = fun.race.left; }
-      hud.helm = pilot ? { to: 'London', left: pilot.left, seconds: pilot.left / Math.max(9, pl.speed) } : null;
+      hud.helm = pilot ? { to: pilot.name, home: pilot.home, left: pilot.left, seconds: pilot.left / Math.max(9, pl.speed) } : null; hud.offer = !pilot && offer > 0 && !over ? ctx.state.course : null;
       hud.escape = 0; for (const n of fleet.ships) if (n.hostile && !n.done && n.rt.escape > hud.escape) hud.escape = n.rt.escape;
       const b = battleFoe(); hud.enemy = null; if (b) { hud.enemy = foeInfo; V2.set(b.rt.x, 3, b.rt.z).project(camera); foeInfo.onScreen = Math.abs(V2.x) < 1 && Math.abs(V2.y) < 1 && V2.z < 1; foeInfo.dist = b.rt.dist; camera.getWorldDirection(V2); foeInfo.bearing = wrapAngle(Math.atan2(b.rt.x - camera.position.x, -(b.rt.z - camera.position.z)) - Math.atan2(V2.x, -V2.z)); } hud.reload = f && f.rt.dist < 120 ? (wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading) >= 0 ? R.starboard : R.port) : Math.max(R.port, R.starboard); hud.battle = !!(f && f.fought && f.rt.dist < 260); return hud;
     },

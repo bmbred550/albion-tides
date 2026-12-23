@@ -36,6 +36,19 @@ minke: { field: 'nature',        // the study that recognises it
 The third level is the true name and lore in the data file of the find itself. **Common things get low ranks, rare things high ones.**
 `null` as a name means that everybody knows the name and only the description changes.
 
+## Stars: how hard a find is
+
+`stars.js` has a line for every find: `minke: [3, { found: ['porpoise'] }]`. The number is the stars, the rest is what the page takes besides its own
+field. One star: `at: [0, 0]` in `names.js` and nothing else. Two: a rank in the field. Three: and one earlier page. Four: at least two studies and two
+pages. Five: a long quest with a place to solve (`tales.js`, `sites.js`). `npm test` says which find breaks the ladder, or needs a find that is harder than itself.
+**Only five-star finds need riddles, drawings and a landing place.** Everything else is a line in the data files and a shape.
+
+## Sickness, scars and ways to die
+
+`js/game/data/life.js`: an illness is one entry in `ILLS` (when it comes near, how hard it is to shake off, what a bad day costs, words), a scar one in `SCARS`,
+a cause of death one in `CAUSES`. A choice in `events.js` or `adventures.js` can hurt with `hurt: 6` (the die) and `cause: 'fall'`.
+A picture for an illness goes in the art slot `ill-<id>`, for a cause `edge-<cause>`.
+
 ## Prerequisites: `needs`
 
 The same words work for relics, letters, tools and options:

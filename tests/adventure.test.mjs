@@ -8,6 +8,7 @@ import { createBus } from '../js/core/bus.js';
 import { toWorld } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { ENTRIES, entryById } from '../js/game/discoveries.js';
+import { STARS } from '../js/game/data/stars.js';
 import { NAMES, LOOKS } from '../js/game/data/names.js';
 import { FIELDS, LESSONS, PAST_NOTES } from '../js/game/data/fields.js';
 import { CATEGORIES } from '../js/game/data/catalog.js';
@@ -45,12 +46,33 @@ test('what you know decides the name, the words and the pay of a page, and learn
   const t = rig(4), { game } = t, s = game.state, G = game.G; s.captain.study.nature = 0; s.captain.skills.craft = s.captain.skills.tongue = -20;
   game.spotWild('minke'); const p = t.panels[0]; assert.equal(p.sight.name, 'A Breath and a Black Back'); assert.equal(p.sight.lore, null); assert.equal(p.sight.when, null); assert.ok(!JSON.stringify(p.page).includes('Minke')); assert.equal(p.looks.length, 2); const full = p.reward.full; assert.ok(p.reward.report < full); t.drain();
   const e = game.entry('minke'); assert.equal(e.tier, 0); assert.ok(e.need.rank > 0); assert.ok(game.submitReports().gold < full); assert.equal(game.unreported().length, 0);
-  G.learn('nature', 3); assert.equal(game.tierOf('minke'), 1); assert.equal(game.nameOf('minke'), 'A Whale'); G.learn('nature', 30); assert.equal(game.nameOf('minke'), 'Minke Whale'); assert.ok(game.entry('minke').lore);
+  G.learn('nature', 3); assert.equal(game.tierOf('minke'), 1); assert.equal(game.nameOf('minke'), 'A Whale'); G.learn('nature', 30); assert.equal(game.nameOf('minke'), 'A Whale', 'there is nothing to compare it with'); assert.match(game.entry('minke').need.also[0].text, /blank page/i);
+  s.ident.porpoise = 1; s.wild.porpoise = 1; G.checkNames(); assert.equal(game.nameOf('minke'), 'Minke Whale'); assert.ok(game.entry('minke').lore); delete s.wild.porpoise; delete s.ident.porpoise;
   const rest = game.unreported(); assert.equal(rest.length, 1); assert.ok(rest[0].again); const g = s.player.gold; game.submitReports(); assert.ok(s.player.gold > g); assert.equal(game.unreported().length, 0); t.drain();
   // places keep their names, but not their stories
   s.captain.study.globe = 0; game.discoverAt('race'); const q = t.panels.find((x) => x.type === 'discovery'); assert.equal(q.sight.name, entryById.race.name); assert.equal(q.sight.lore, null); assert.match(q.sight.short, /boiling/); t.drain();
   // a common thing needs hardly anything
   assert.ok(NAMES.gull.at[1] <= 1); G.learn('nature', 1); game.spotWild('gull'); assert.equal(game.tierOf('gull'), 2); t.drain();
+});
+
+test('every discovery keeps to the ladder of stars', () => {
+  const tales = new Set(SEEKS.filter((x) => TALES[x.tale]).map((x) => x.find)), before = {}, count = [0, 0, 0, 0, 0, 0]; assert.deepEqual(Object.keys(STARS).sort(), ENTRIES.map((e) => e.id).sort());
+  for (const e of ENTRIES) {
+    const [stars, more = {}] = STARS[e.id], N = NAMES[e.id], seek = tales.has(e.id) ? SEEKS.find((x) => x.find === e.id).needs : {}, all = [more, e.def.needs || {}, seek]; count[stars]++;
+    const skills = new Set([...(N.at[1] > 0 ? [N.field] : []), ...all.flatMap((n) => [...Object.keys(n.study || {}), ...Object.keys(n.skill || {})])]), pages = new Set(all.flatMap((n) => n.found || []).map((x) => [].concat(x)[0])); before[e.id] = [...pages];
+    const [k, p] = [skills.size, pages.size], rule = { 1: k === 0 && p === 0, 2: k === 1 && p === 0, 3: k >= 1 && p >= 1 && !(k > 1 && p > 1), 4: k > 1 && p > 1, 5: k > 1 && p > 1 }[stars];
+    assert.ok(rule, `${e.id}: ${stars} stars, ${k} studies, ${p} pages`); assert.equal(stars === 5, tales.has(e.id), `${e.id}: a place to solve is for five stars, and only for them`); if (stars === 1) assert.deepEqual(N.at, [0, 0]);
+  }
+  const walk = (id, way = []) => { assert.ok(!way.includes(id), `${[...way, id].join(' > ')} goes round in a circle`); for (const x of before[id]) { assert.ok(entryById[x].stars <= entryById[id].stars, `${x} is harder than ${id}`); walk(x, [...way, id]); } }; for (const e of ENTRIES) walk(e.id);
+  assert.ok(count[1] >= 6 && count[2] >= count[4] && count[4] >= 5 && count[5] >= 1, count.join()); console.log(`  stars: ${count.slice(1).join(', ')}`);
+});
+
+test('stars are told only of what has been found, or of what a letter asks for', () => {
+  const t = rig(4), { game } = t, s = game.state, G = game.G; for (const f in s.captain.study) s.captain.study[f] = 40; assert.equal(game.starsOf('tilbury'), null); s.known.tilbury = 1; assert.equal(game.entry('tilbury').stars, null); assert.ok(!game.searchAreas().some((a) => 'stars' in a));
+  game.discoverAt('tilbury'); t.drain(); assert.equal(game.starsOf('tilbury'), 1); assert.equal(game.tierOf('tilbury'), 2); assert.equal(game.starsOf('porpoise'), null); const r = game.takeSeek('puffing'); assert.ok(r.ok); assert.equal(game.starsOf('porpoise'), 2); assert.equal(game.seekView(r.quest.id).stars, 2);
+  // a page that lacks an earlier one stays half understood, however much is known, and no die and no doctor changes that
+  s.captain.skills.craft = s.captain.skills.tongue = 40; game.spotWild('shark'); const p = t.panels.find((x) => x.type === 'discovery'); assert.equal(p.page.tier, 1); assert.equal(p.looks.length, 0); assert.equal(p.page.need.also.length, 2); assert.equal(game.namePrice('shark'), null); t.drain();
+  game.spotWild('seafire'); t.drain(); assert.equal(game.tierOf('shark'), 1); game.spotWild('porpoise'); t.drain(); assert.equal(game.tierOf('shark'), 2, 'now there is something to compare it with');
 });
 
 test('knowing the people who tell stories about a creature makes it easier to name', () => {
@@ -111,7 +133,7 @@ test('lessons: one a day, dearer as you know more, and they teach', () => {
 
 test('the tale of the sea-clock: from the burnt leaf to the last choice, solved as a player would', () => {
   const t = rig(11), { game, bus, storage } = t, s = game.state, G = game.G, seen = [], opened = []; for (const n of ['site', 'site:enter', 'site:leave']) bus.on(n, (d) => seen.push([n, d])); bus.on('open', (d) => opened.push(d));
-  assert.ok(!game.seekOffers().some((o) => o.id === 'seaclock' && !o.locked)); for (const id of ['tilbury', 'reculver', 'dover']) { s.discoveries[id] = 1; s.ident[id] = 1; } s.player.gold = 200;
+  assert.ok(!game.seekOffers().some((o) => o.id === 'seaclock' && !o.locked)); for (const id of ['tilbury', 'reculver', 'dover']) { s.discoveries[id] = 1; s.ident[id] = 1; } s.secrets.pharos = { clues: 3, found: 1 }; s.ident.pharos = 1; Object.assign(s.captain.study, { relics: 5, globe: 3 }); s.player.gold = 200;
   const r = game.takeSeek('seaclock'); assert.ok(r.ok); const id = r.quest.id; t.drain(); assert.equal(opened.at(-1).id, id); assert.equal(s.quests.tracked, id); const T = TALES.seaclock;
   assert.ok(!game.answerRiddle(id, 'dover').ok); assert.ok(!game.answerRiddle(id, 'lyme').ok, 'only with a page that you have'); for (let i = 0; i < 3; i++) { let n = 0; while (game.seekView(id).hints.length <= i) { assert.ok(++n < 12); game.think(id); t.drain(); } } assert.equal(game.thinkOdds(id), null); assert.ok(game.answerRiddle(id, 'reculver').ok);
   s.mode = 'sea'; const at = toWorld(entryById.reculver.def.lon, entryById.reculver.def.lat); assert.ok(game.objective().target); G.rt.wx = { weather: 'clear', wind: 0.5 }; const o = game.secretsNow(at).find((x) => x.id === `tale:${id}`); assert.ok(o.ready && o.look); game.openSecret(o.id); t.drain((p) => (p.story ? 0 : -1)); assert.ok(r.quest.pages.includes('table'));

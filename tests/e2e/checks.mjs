@@ -46,6 +46,20 @@ await check('London on the chart takes the ship home', async (go) => {
   for (let i = 0; i < 30 && await p.st(() => window.__game.mode === 'sea' && !window.__game.switching); i++) { await p.step(5, false); await p.st(() => { const G = window.__game; if (G.mode === 'sea' && !G.switching) { G.ui.closeAll(); G.scenes.sea.debug.fleet.clear(); if (!G.scenes.sea.hudInfo().helm) G.ctx.bus.emit('course', { to: 'london' }); } }); }
   await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 });
 });
+await check('a tapped point on the chart is sailed to', async (go) => {
+  const p = await go({ state: atSea(1.45, 51.05) }), tap = async (dx, dy) => { await p.st(() => window.__game.ui.openHere()); await p.wait(700); const b = await p.page.locator('.chart canvas').boundingBox(); await p.page.touchscreen.tap(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy); await p.wait(700); };
+  await p.st(() => { window.__game.game.G.rng = () => 0.5; }); const from = await p.st(() => { const { x, z } = window.__game.scenes.sea.hudInfo(); return { x, z }; });
+  await tap(20, 70); ok(/min/.test((await p.sheet()).text), 'no time is given'); await p.shot('point-tapped'); await press(p, '[data-k="sail"]'); await p.step(1); ok(await p.st(() => window.__game.scenes.sea.hudInfo().helm), 'nobody at the wheel'); await p.shot('point-sailing');
+  const goal = await p.st(() => window.__game.game.state.course); ok(Math.hypot(goal.x - from.x, goal.z - from.z) > 100, 'the point is where the ship is');
+  await p.st(() => window.__game.ctx.input.move.x = 1); await p.step(0.2); await p.st(() => window.__game.ctx.input.move.x = 0); 
+  for (let i = 0; i < 24 && await p.st(() => !!window.__game.game.state.course); i++) { await p.st(() => { const G = window.__game; G.ui.closeAll(); G.scenes.sea.debug.fleet.clear(); const c = G.game.state.course; if (c && !G.scenes.sea.hudInfo().helm) G.ctx.bus.emit('course', { to: c }); }); await p.step(5, false); }
+  const end = await p.st(() => { const { x, z, sail } = window.__game.scenes.sea.hudInfo(); return { x, z, sail }; }); ok(Math.hypot(end.x - goal.x, end.z - goal.z) < 60, `stopped ${Math.round(Math.hypot(end.x - goal.x, end.z - goal.z))} away`); ok(end.sail === 0, 'the sails are still up');
+});
+await check('a course set in London is steered after casting off', async (go) => {
+  const p = await go({ state: save((t, s) => { s.story.step = 3; s.ship.food = s.ship.water = 9; s.player.gold = 200; }) }); await p.st(() => { window.__game.game.G.rng = () => 0.5; window.__game.ui.closeAll(); window.__game.ui.openMap(); }); await p.wait(900);
+  const b = await p.page.locator('.chart canvas').boundingBox(); await p.page.touchscreen.tap(b.x + b.width * 0.93, b.y + b.height * 0.5); await p.wait(600); await p.shot('course-in-london'); await press(p, '[data-k="set"]'); ok(await p.st(() => !!window.__game.game.state.course), 'no course');
+  await p.st(() => { window.__game.ui.closeAll(); window.__game.ui.castOff(); }); await p.page.waitForFunction(() => window.__game.mode === 'sea' && !window.__game.switching, null, { timeout: 60000 }); await p.wait(1500); await p.step(1, false); ok(await p.st(() => window.__game.scenes.sea.hudInfo().helm), 'nobody at the wheel');
+});
 await check('the stick takes the wheel back', async (go) => { const p = await go({ state: atSea(1.45, 51.05) }); await p.st(() => window.__game.ctx.bus.emit('course', { to: 'london' })); await p.step(1); await p.st(() => window.__game.ctx.input.setStick(1, 0)); await p.step(0.3); ok(!(await p.st(() => window.__game.scenes.sea.hudInfo().helm)), 'still steering'); });
 await check('the corner map changes with the place, and shows the way', async (go) => {
   let p = await go({ state: atSea(1.45, 51.05) }); await p.page.tap('.rosebox'); await p.wait(300); ok((await p.sheet())?.title === 'These Waters', 'no sea map'); await p.ctx.close();
@@ -56,7 +70,7 @@ await check('the calendar opens, and keeps the secrets of nature', async (go) =>
   await p.st(() => window.__game.ui.closeAll()); const d = await p.st(() => window.__game.game.state.day); await p.step(6); ok(await p.st(() => window.__game.game.state.day) > d + 0.01, 'the city clock stands still');
 });
 await check('a creature in season is found with the spyglass, and not out of season', async (go) => {
-  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; }) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
+  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; s.wild.porpoise = s.ident.porpoise = 1; }) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
   ok(!(await near(20.4)), 'a whale in April'); ok(await near(140.4), 'no whale in August'); await p.step(0.5); await p.st(() => window.__game.ctx.input.press('spyglass')); await p.step(3.5); ok(/Minke Whale/.test((await p.sheet())?.text), 'not found'); await p.shot('minke');
 });
 await check('towed home, reload: can be hit again', async (go) => {
@@ -151,7 +165,7 @@ await check('a shy creature is searched for, found, and then seen', async (go) =
   await p.st(() => { window.__game.game.G.rng = () => 0.02; }); await p.key('e'); await p.step(0.1); await press(p, '[data-k="c0"]'); await p.step(1.4); const b = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.wild.list.find((q) => q.o.key === window.__o.key); return { act: D.act?.label, shown: e?.mesh?.visible }; }); ok(b.shown && /spyglass/.test(b.act), JSON.stringify(b));
 });
 await check('a sealed page: noticed, met, revealed, and kept over a reload', async (go) => {
-  const p = await go({ state: atSea(0.545, 53.03, (s) => { s.day = 260.4; s.captain.skills = { eyes: 6 }; s.captain.study.relics = 999; s.secrets = { ring: { clues: 3 } }; }) }); await p.st(() => { const D = window.__game.scenes.sea.debug; D.setWeather('clear'); D.quiet = -1e6; window.__game.game.G.rng = () => 0.5; D.player.sail = 0; const e = D.secrets.get('ring'); window.__e = !!e; }); await p.step(1.5);
+  const p = await go({ state: atSea(0.545, 53.03, (s) => { s.day = 260.4; s.captain.skills = { eyes: 6 }; Object.assign(s.captain.study, { relics: 999, folk: 99 }); for (const id of ['dunwich', 'orford']) s.discoveries[id] = s.ident[id] = 1; s.secrets = { ring: { clues: 3 } }; }) }); await p.st(() => { const D = window.__game.scenes.sea.debug; D.setWeather('clear'); D.quiet = -1e6; window.__game.game.G.rng = () => 0.5; D.player.sail = 0; const e = D.secrets.get('ring'); window.__e = !!e; }); await p.step(1.5);
   const act = await p.st(() => { const D = window.__game.scenes.sea.debug, e = D.secrets.get('ring'); if (e) D.teleport(e.x, e.z - 40); return !!e; }); ok(act, 'nothing is there'); await p.step(1.5); ok(await p.st(() => window.__game.scenes.sea.debug.act?.label) === 'Land beside the black ring', await p.st(() => window.__game.scenes.sea.debug.act?.label));
   await p.st(() => { window.__game.game.G.rng = () => 0.02; }); await p.key('e'); await p.step(0.1); await p.wait(450); await p.shot('sealed-scene'); await press(p, '[data-k="c0"]'); await p.wait(1100); await press(p, '[data-k="c0"]'); await p.step(1.5); await p.wait(700); await p.shot('sealed-view'); await p.step(2); await p.wait(500); const s = await p.sheet(); ok(/Ring of Trees/.test(s?.title + s?.text) && /sealed page is open/i.test(s.text), s?.title); await p.shot('sealed-card');
   ok(await p.st(() => window.__game.game.state.secrets.ring.found != null && !window.__game.game.state.pending.some((q) => q.type === 'secret')), 'not kept'); await press(p, '[data-k="go"]'); await p.reload(); ok(await p.st(() => window.__game.game.state.secrets.ring.found != null), 'lost on reload');
@@ -198,7 +212,7 @@ for (const stop of STOPS) await check(`review mode opens "${stop.id}" and leaves
     ok(site ? stop.ways[i].free : s && !/review/.test(s.cls), `${t}: nothing opened`);
     if (site) { await p.page.tap('.review-tab'); await p.wait(500); await p.page.click('[data-k="rw-0"]'); await p.page.waitForURL(/&way=1$/); await p.page.waitForSelector('.sheet .choices, .sheet-foot .btn', { timeout: 60000 }); await p.page.goto(p.page.url().replace('&way=1', '')); continue; }
     if (stop.id === 'links') { await p.st(() => window.__game.ui.closeAll()); await p.page.waitForFunction(() => /out of the ordinary/i.test(document.querySelector('.sheet')?.innerText), null, { timeout: 9000 }); await p.wait(200); }
-    await p.st(() => window.__game.ui.closeAll());
+    await p.st(() => window.__game.ui.closeAll()); if (stop.ways[i].free) { await p.wait(900); await p.page.click('.review-tab'); }
   }
   await card(); ok(await p.st(() => localStorage.getItem('albion-tides-save')) === mine, 'the saved voyage was changed');
 });

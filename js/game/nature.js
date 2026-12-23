@@ -45,7 +45,7 @@ export function installNature(G) {
     const s = S(), m = monthOf(s.day), was = s.flags.month; if (was === m) return; s.flags.month = m; if (was == null) return;
     G.toast(`${MONTHS[m]}.${stirs(m) ? ' Something on the coast is not where it was last month.' : ''}`, 'place');
   };
-  G.cityTick = (seconds) => { const s = S(); if (!(seconds > 0) || !s) return; s.day += Math.min(seconds, 1) / CITY_DAY; const m = Math.floor(s.day * 4); if (m !== last) { last = m; G.turnMonth(); } };
+  G.cityTick = (seconds) => { const s = S(); if (!(seconds > 0) || !s) return; s.day += Math.min(seconds, 1) / CITY_DAY; G.flushEdge(); const m = Math.floor(s.day * 4); if (m !== last) { last = m; G.turnMonth(); G.live(); G.flushEdge(); } };
 
   // ---- lodgings: a cheap way to see another season ------------------------------------
   const price = (days) => Math.ceil(S().ship.crew * 0.28 * days + 4);
@@ -56,7 +56,7 @@ export function installNature(G) {
   G.lodge = (id) => {
     const p = G.lodgePlans().find((x) => x.id === id), s = S(); if (!p) return { ok: false };
     if (!p.ok) return { ok: false, msg: `Bed and board for everybody would cost ${p.cost} crowns.` };
-    s.player.gold -= p.cost; s.day = Math.floor(s.day) + p.days + 0.33; s.ship.fatigue = 0; G.calm(3); G.addMorale(10); G.refreshMarket(true); G.refreshBoards(true); G.log(`Lodged at the Mermaid's Elbow for ${p.days} days.`); G.turnMonth(); G.autosave();
-    return { ok: true, days: p.days };
+    s.player.gold -= p.cost; s.day = Math.floor(s.day) + p.days + 0.33; s.ship.fatigue = 0; G.calm(3); G.addMorale(10); G.refreshMarket(true); G.refreshBoards(true); G.log(`Lodged at the Mermaid's Elbow for ${p.days} days.`); G.turnMonth(); const text = G.spell(); G.autosave(); G.flushEdge();
+    return { ok: true, days: p.days, text };
   };
 }

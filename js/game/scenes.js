@@ -16,15 +16,15 @@ export function installScenes(G) {
     const step = (node, marks) => {
       const n = a.nodes[node], done = G.pend({ type: 'scene', id, node, marks }), mate = C().mate;
       const end = (out) => () => { if (out.go) return step(out.go, out.mark ? [...marks, out.mark] : marks); after?.(); };
-      const close = (out) => { if (out.go) return; C().scenes[id] = S().day; G.log(`${a.title}.`); };
+      const close = (out) => { if (out.go) return; C().scenes[id] = S().day; G.log(`${a.title}.`, a.icon); };
       const pay = (c) => { const k = c.cost || 0; if (k) G.addGold(-k); return k ? [`-${k} crowns`] : []; };
       const look = { pic: `tale-${a.id}`, theme: a.place ? 'shore' : 'sea' };
       G.panel({ type: 'event', icon: a.icon, ...look, title: a.title, story: true, text: n.text, say: mate && n.say?.[mate] ? { who: mate, name: MATES[mate].name, text: n.say[mate] } : null, choices: n.choices.filter((c) => !c.needs || G.meets(c.needs).ok).map((c) => {
         const check = c.skill ? { skill: c.skill, study: c.study, speech: c.speech, dc: c.dc, past: c.past, mate: c.mate, mods: marks, ashore: !!a.place } : null;
-        return { label: c.label, hint: c.cost ? `Costs ${c.cost} crowns` : c.hint, opened: G.openedBy(c.needs), lean: c.lean, check: check && G.odds(check), disabled: (c.cost || 0) > S().player.gold, run() {
+        return { label: c.label, hint: c.cost ? `Costs ${c.cost} crowns` : c.hint, opened: G.openedBy(c.needs), lean: c.lean, check: check && G.odds(check), risk: check ? G.riskOf(c) : 0, disabled: (c.cost || 0) > S().player.gold, run() {
           if (c.lean) G.lean(c.lean); const cost = pay(c);
           if (!check) { done(); G.spoke(c.needs); close(c.out); const rewards = [...cost, ...G.applyGain(c.out.gain)]; return G.panel({ type: 'event', icon: a.icon, ...look, title: a.title, text: c.out.text, rewards, good: true, outcome: true, choices: [{ label: c.out.go ? 'Go on' : 'Carry on', cancel: true, run: end(c.out) }] }); }
-          G.attempt({ title: a.title, icon: a.icon, check, done, settle: (r) => { const out = r.ok ? c.win : (r.near && c.near) || c.lose; close(out); return { text: out.text, rewards: [...cost, ...(r.crit === 'high' ? (G.addFortune(1) ? ['Fortune +1'] : []) : []), ...G.applyGain(out.gain)], label: out.go ? 'Go on' : 'Carry on', then: end(out) }; } });
+          G.attempt({ title: a.title, icon: a.icon, check, done, settle: (r) => { const out = r.ok ? c.win : (r.near && c.near) || c.lose; close(out); return { text: `${out.text}${G.pain({ cause: a.place ? 'mishap' : 'storm', ...c }, r)}`, rewards: [...cost, ...(r.crit === 'high' ? (G.addFortune(1) ? ['Fortune +1'] : []) : []), ...G.applyGain(out.gain)], label: out.go ? 'Go on' : 'Carry on', then: end(out) }; } });
         } };
       }) });
     };

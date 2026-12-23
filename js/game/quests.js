@@ -39,7 +39,7 @@ export function installQuests(G) {
     for (const id of r.know || []) G.know(id);
     if (r.know?.length) out.push('new marks on your chart');
     if ((r.areas || []).filter((id) => G.openArea(id, 'story')).length) out.push('water to search on your chart');
-    if (r.ending) { s.flags.ending = true; if (s.bank.debt > 0) s.bank.debt = 0; else { G.addGold(500); out.push('500 crowns, refunded'); } G.log('The Albion Rutter is safe, and Barnaby\'s debt is settled.'); }
+    if (r.ending) { s.flags.ending = true; if (s.bank.debt > 0) s.bank.debt = 0; else { G.addGold(500); out.push('500 crowns, refunded'); } G.log('The Albion Rutter is safe, and Barnaby\'s debt is settled.', 'book'); }
     return out;
   };
   G.storyEvent = (e, p) => {
@@ -48,7 +48,7 @@ export function installQuests(G) {
     const early = e === 'check';
     S().story.step++;
     if (st.sight && S().quests.tracked === `area:${st.sight}`) S().quests.tracked = null;
-    G.log(`Story: ${st.title}.`);
+    G.log(`Story: ${st.title}.`, 'quest');
     if (st.after) {
       G.panel({ type: 'letter', who: st.after.who || null, title: st.after.title, pages: (early && st.after.early) || st.after.pages, rewards: G.giveReward(st.reward), choices: [{ label: 'Go on', cancel: true, run() {} }] });
     } else {
@@ -157,7 +157,7 @@ export function installQuests(G) {
     if (!q?.ready) return { ok: false, msg: 'That is not finished yet.' };
     if (q.type === 'deliver') { if (G.takeCargo(q.good, q.qty) < q.qty) return { ok: false }; S().flags.seaSales += q.reward.gold; }
     if (q.type === 'fish') q.have = 0;
-    if (q.type === 'seek') G.log(`Answered a sealed letter: ${q.title}.`);
+    if (q.type === 'seek') G.log(`Answered a sealed letter: ${q.title}.`, 'letter');
     Q.active = Q.active.filter((x) => x !== q);
     if (q.key) Q.done.push(q.key); 
     if (Q.tracked === id) Q.tracked = null;

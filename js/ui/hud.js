@@ -32,14 +32,14 @@ export function createHud(ui) {
   const roseBtn = press(h('button.rosebox', { 'aria-label': 'Open the map of this place' }, mini, ring), () => ui.openHere());
 
   const objT = h('strong'), objX = h('span'), obj = press(h('button.objective', { 'aria-label': 'Open the goal' }, objT, objX), () => { const id = ui.game.objective().sheet; if (id) ui.openQuest(id); else ui.openJournal(); });
-  const gold = h('span.chip.gold'), place = h('span.chip.place'), speed = h('span.chip.speed'), windT = h('span.chip.windt');
-  const infoRow = h('div.inforow', null, speed, windT, gold, place);
+  const gold = h('span.chip.gold'), place = h('span.chip.place'), well = h('span.chip.well', { hidden: true }), speed = h('span.chip.speed'), windT = h('span.chip.windt');
+  const infoRow = h('div.inforow', null, speed, windT, gold, well, place);
   // the clock and calendar, always in sight
   const face = h('span.face'), when = h('b'), day = h('small'), clock = press(h('button.clock', { 'aria-label': 'Open the calendar' }, face, h('span', null, when, day)), () => ui.openCalendar()); let faceAt = -1;
   // who has the wheel, or which house the trail leads to
-  const way = press(h('button.way', { hidden: true, 'aria-label': 'Stop' }, icon('home'), h('span'), icon('close')), () => { if (mode === 'sea') ui.bus.emit('course', {}); else ui.bus.emit('way', {}); });
+  const way = press(h('button.way', { hidden: true, 'aria-label': 'Stop' }, icon('anchor'), h('span'), icon('close')), () => { if (mode === 'sea') ui.bus.emit('course', ui.info?.offer ? { to: ui.info.offer } : {}); else ui.bus.emit('way', {}); });
   const vit = {};
-  const vitals = h('div.vitals', { role: 'group', 'aria-label': 'Ship condition' }, [['hull', 'Hull'], ['crew', 'Crew'], ['food', 'Food'], ['water', 'Water'], ['morale', 'Morale']].map(([k, n]) => {
+  const vitals = h('div.vitals', { role: 'group', 'aria-label': 'Ship condition' }, [['health', 'Your health'], ['hull', 'Hull'], ['crew', 'Crew'], ['food', 'Food'], ['water', 'Water'], ['morale', 'Morale']].map(([k, n]) => {
     const v = h('b'), bar = h('i'); vit[k] = { v, bar, el: h(`div.vit.v-${k}`, { title: n }, icon(k), h('span.vt', null, v, h('em', null, bar)), h('span.sr', null, n)) }; return vit[k].el;
   }));
   const foes = h('div.foes');
@@ -94,7 +94,7 @@ export function createHud(ui) {
       || (info.targets?.some((t) => t.kind === 'sight') && ui.hint('spyglass', input.isTouch ? 'Something is in sight. Sail near and tap the spyglass.' : 'Something is in sight. Sail near and press F for the spyglass.'))
       || (info.targets?.some((t) => t.kind === 'merchant') && s.story.step >= 4 && ui.hint('hail', 'That is a merchant ship. Come close and hail her to trade.'))
       || (info.targets?.some((t) => t.kind === 'pirate' || t.kind === 'villain') && ui.hint('pirate', 'A pirate! Your guns are on your sides, so turn side-on, then fire. Or show him your stern and run.'))
-      || (Object.keys(s.discoveries).length > 0 && ui.hint('homeward', 'When you are done, open the chart and choose Sail to London. The helmsman will take you home.'));
+      || (Object.keys(s.discoveries).length > 0 && ui.hint('homeward', 'Open the chart and tap any place, London too. Choose Sail here, and the helmsman takes you there.'));
   };
 
   return {
@@ -120,15 +120,18 @@ export function createHud(ui) {
       if (acc < 0.12) return; acc = 0;
       const o = game.objective(), d = dateText(s.day);
       set(objT, o.title || ''); set(objX, o.text || '');
-      chip(gold, 'coin', fmt(s.player.gold)); set(when, d.time); set(day, `${d.date.replace(/^(\d+ \w{3})\w*/, '$1')}, ${d.season.toLowerCase()}`);
+      chip(gold, 'coin', fmt(s.player.gold)); const me = s.life, top = game.G.maxHealth(), hp = me.hp ?? top, ail = !sea && (hp < top || !!me.ill);
+      well.hidden = !ail; if (ail) { chip(well, 'health', `${hp} of ${top}`); well.classList.toggle('bad', !!me.ill || hp <= top / 3); } set(when, d.time); set(day, `${d.date.replace(/^(\d+ \w{3})\w*/, '$1')}, ${d.season.toLowerCase()}`);
       const hr = Math.floor((s.day % 1) * 48) / 2; if (hr !== faceAt) { faceAt = hr; face.textContent = ''; face.append(dial(hr)); }
-      const to = sea ? info.helm : info.way && (info.markers || []).find((m) => m.id === info.way); way.hidden = !to; if (to) { way.setAttribute('aria-label', sea ? 'Take the wheel' : 'Stop showing the way'); const mins = sea ? Math.max(1, Math.round(to.seconds / 60)) : 0; set(way.children[1], sea ? `Homeward, ${mins} min` : `To ${to.name.replace("The Mermaid's Elbow", 'the tavern')}`); }
+      const on = sea && !info.helm && info.offer, to = sea ? info.helm || on : info.way && (info.markers || []).find((m) => m.id === info.way); way.hidden = !to; way.classList.toggle('offer', !!on);
+      if (to) { way.setAttribute('aria-label', on ? `Sail on to ${on.name}` : sea ? 'Take the wheel' : 'Stop showing the way'); const secs = to.seconds || 0; set(way.children[1], on ? `Sail on to ${on.name}` : sea ? `${secs < 50 ? 'Soon' : `${Math.max(1, Math.round(secs / 60))} min`} ${to.home ? 'home' : `to ${to.to.replace(/^The /, 'the ')}`}` : `To ${to.name.replace("The Mermaid's Elbow", 'the tavern')}`); }
       const target = o.target && { ...toWorld(o.target.lon, o.target.lat), radius: o.target.radius };
       if (sea) {
         const st = game.shipStats(), days = game.supplyDays(), sh = s.ship, lv = Math.round(sail01(info.sail) * 4);
         chip(speed, 'speed', `${((info.speed || 0) * 0.3).toFixed(1)} kn`); speed.title = SAILS[lv];
         chip(windT, 'wind', `${info.windSpeed > 0.92 ? 'Gale' : info.windSpeed > 0.72 ? 'Strong wind' : info.windSpeed > 0.4 ? 'Fair wind' : 'Light wind'}`);
         chip(place, 'pin', `${game.regionName(info.x, info.z).replace(/^The /, '')} ${formatGeo(info.x, info.z)}`);
+        vital('health', String(hp), hp / top, hp <= top / 3 || me.ill); vit.health.el.classList.toggle('ill', !!me.ill);
         vital('hull', String(Math.ceil(sh.hull)), sh.hull / st.maxHull, sh.hull < st.maxHull * 0.35);
         vital('crew', String(sh.crew), sh.crew / st.crewMax, sh.crew < st.crewMin);
         vital('food', `${Math.floor(days.food)}d`, days.food / 14, days.food < 3); vital('water', `${Math.floor(days.water)}d`, days.water / 14, days.water < 3);

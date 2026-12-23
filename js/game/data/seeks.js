@@ -30,7 +30,7 @@ export const SEEKS = [
   { id: 'below', find: 'lyonesse', field: 'folk', title: 'A Rent Unpaid', giver: 'The Duchy of Cornwall', needs: { found: ['landsend'], study: { folk: 2 } }, reward: { gold: 260, fame: 24, xp: ['adventure', 130] },
     text: '"In the rolls of the Duchy there are one hundred and forty parishes that have paid no rent for five hundred years. We have written to them. Kindly find out why there has been no answer."',
     hints: ['Its bells are quiet and its fields are wet. One man rode out of it, on a white horse, and did not look round.', 'Ask at Tintagel, ask at Land\'s End, ask in Scilly. Each of them has a third of the truth, and does not know it.', 'On a calm day, look straight down into the water between the Isles of Scilly.'] },
-  { id: 'seaclock', find: 'seaclock', field: 'relics', title: 'The Abbot\'s Sea-Clock', giver: 'Dr Lucian Bewick', tale: 'seaclock', needs: { found: ['reculver'], count: 3 }, reward: { gold: 320, fame: 40, xp: ['adventure', 180] },
+  { id: 'seaclock', find: 'seaclock', field: 'relics', title: 'The Abbot\'s Sea-Clock', giver: 'Dr Lucian Bewick', tale: 'seaclock', needs: { found: ['reculver', 'pharos'], study: { relics: 3, globe: 2 } }, reward: { gold: 320, fame: 40, xp: ['adventure', 180] },
     text: '"Half a page, Captain, out of a fire. It speaks of a machine that told the sea what to do. If any of it still exists, it is in the dark, and it is waiting for somebody who can count. It will need patience and a good head rather than guns."',
     hints: ['', '', ''] },
 ];

@@ -7,6 +7,7 @@ import { departFoot } from './buildings.js';
 import { checkEl, tags, rollSheet, traitSheet } from './dice.js';
 import { vignette } from './vignette.js';
 import { discoverySheet, linkSheet } from './discovery.js';
+import { dyingSheet, lifeSheet, seasonSheet } from './life.js';
 
 export const oddsWord = (p) => (p > 0.85 ? 'Almost certain' : p > 0.68 ? 'Likely' : p > 0.5 ? 'Better than even' : p > 0.35 ? 'Doubtful' : p > 0.15 ? 'Unlikely' : 'A prayer');
 const oddsEl = (p) => h('span.odds', { class: p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo' }, `${oddsWord(p)}, ${pct(p)}`);
@@ -17,7 +18,7 @@ export function choices(ui, list) {
 const cancelOf = (ui, p) => { const c = p.choices?.find((x) => x.cancel && !x.disabled); return c ? () => ui.choose(c.run) : null; };
 const bar = (label, v, max, cls = '') => h('div.meter', { class: cls }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)}${max ? ` / ${fmt(max)}` : ''}`)), h('em', null, h('i', { style: { width: `${Math.max(0, Math.min(1, v / (max || 1))) * 100}%` } })));
 export const rewardRow = (items) => h('ul.rewards', null, items.filter(Boolean).map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))));
-const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : /^Fortune/.test(t) ? 'coin' : /^Clue|^It shows/.test(t) ? 'spyglass' : /^Fame/.test(t) ? 'fame' : /^Hull/.test(t) ? 'hull' : /^Crew/.test(t) ? 'crew' : /^Food/.test(t) ? 'food' : /^Fatigue/.test(t) ? 'fatigue' : 'morale');
+const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : /^Fortune/.test(t) ? 'coin' : /^Clue|^It shows/.test(t) ? 'spyglass' : /^Fame/.test(t) ? 'fame' : /^Hull/.test(t) ? 'hull' : /^Crew/.test(t) ? 'crew' : /^Food/.test(t) ? 'food' : /^Fatigue/.test(t) ? 'fatigue' : /ealth/.test(t) ? 'health' : 'morale');
 export const rewardList = (arr) => (arr?.length ? rewardRow(arr.map((t) => [REWARD_ICON(t), t])) : null);
 
 /** Quantity picker with slider, steppers and a live quote. */
@@ -79,7 +80,7 @@ function arrival(ui, p) {
     build({ refresh }) {
       const n = plan.length - off.size;
       return { body: [
-        h('p.story', null, `${p.found ? `You found ${p.found} new ${p.found === 1 ? 'sight' : 'sights'}. ` : ''}The crew's wages came to ${fmt(p.wages)} crowns.${p.short ? ' You could not pay them in full, and they noticed.' : ''}`),
+        h('p.story', null, `${p.found ? `You found ${p.found} new ${p.found === 1 ? 'sight' : 'sights'}. ` : ''}The crew's wages came to ${fmt(p.wages)} crowns.${p.short ? ' You could not pay them in full, and they noticed.' : ''}${p.dock ? ` The ship lay in dock for ${p.dock} days. ${p.spell || ''}` : ''}`),
         said ? h('p.callout', null, icon('check'), ` All done. Your purse is ${fmt(Math.abs(said.gold))} crowns ${said.gold >= 0 ? 'heavier' : 'lighter'}, and the clerks have gone back to their tea.`)
           : plan.length ? [h('h3', null, 'Clerks on the quay', h('button.linky', { data: { k: 'lines' }, onClick: () => { lines = !lines; if (!lines) off.clear(); refresh(); } }, lines ? 'Do all' : 'Line by line')),
             h('ul.settle', { class: lines ? 'pick' : '' }, plan.map((l) => { const inner = [h('span.gicon', null, icon(l.icon)), h('span.gname', null, h('b', null, l.label), h('small', null, l.note)), signed(l.gold)], on = !off.has(l.id); return h('li', { class: on ? '' : 'off' }, lines ? h('button', { 'aria-pressed': String(on), data: { k: `l-${l.id}` }, onClick: () => { on ? off.add(l.id) : off.delete(l.id); refresh(); } }, h('span.tick', null, on ? icon('check') : null), inner) : inner); }))] : h('p.note', null, 'Nothing to sell, nothing to mend, nothing to claim. The clerks are a little hurt.'),
@@ -114,7 +115,8 @@ function nextSheet(ui, p) {
           h('span.w-top', null, icon(c.seek ? 'letter' : c.career), h('b', null, c.seek ? 'Seek' : NAME[c.career]), h('small', null, c.tag)), h('strong', null, c.title), h('span.w-hook', null, c.hook), facts(c), c.warn ? h('span.w-warn', null, c.warn) : null))),
         side.length ? h('div.aside', { role: 'radiogroup', 'aria-label': 'On the side' }, h('h3', null, 'On the side', h('span.h-note', null, 'For the purse')), side.map((c, i) => h('button.sideway', { ...radio(c, i, 's'), class: `w-${c.career}`, onClick: choose(c, refresh) }, icon(c.career), h('span.gname', null, h('b', null, c.title), h('small', null, c.warn || `${c.days} days. ${c.riskText}${c.advance ? `. The guild lends you ${c.advance}` : ''}`)), money(c.pay)))) : null,
         goods.length ? tick('ware', !st.noload, `Load ${goods.map((l) => `${l.n} ${l.name}`).join(' and ')}`, 'Foreign ships there pay well for it', goods.reduce((n, l) => n + l.cost, 0), refresh) : null, hands ? tick('hands', !st.nohands, `Hire ${hands.n} more hands`, 'Boarding is won by numbers', hands.cost, refresh) : null,
-        h('button.linky', { data: { k: 'work' }, onClick: () => { st.work = true; refresh(); } }, icon('letter'), 'See all the work on the boards')],
+        h('button.linky', { data: { k: 'work' }, onClick: () => { st.work = true; refresh(); } }, icon('letter'), 'See all the work on the boards'),
+        game.lifeInfo().tender ? null : h('button.linky', { data: { k: 'season' }, onClick: () => { settle(); leave(() => ui.open(seasonSheet(ui, { then: () => ui.game.openNext() }))); } }, icon('home'), 'Stay ashore for a season')],
         foot: departFoot(ui, st, refresh, { days, before: stow, extra: ware().reduce((n, l) => n + l.cost, 0) + (crew()?.cost || 0), room: ware().reduce((n, l) => n + l.n, 0), after: () => p.done?.(), other: h('button.btn', { data: { k: 'go' }, onClick: () => { settle(); leave(); } }, 'Walk in London') }) };
     } };
 }
@@ -143,6 +145,8 @@ export function panelSheet(ui, p) {
         choices(ui, p.choices)] };
     } };
   if (p.type === 'roll') return rollSheet(ui, p, { choices, rewardList });
+  if (p.type === 'dying') return dyingSheet(ui, p, { choices });
+  if (p.type === 'life') return lifeSheet(ui, p.life);
   if (p.type === 'trait') return traitSheet(ui, p);
   if (p.type === 'boarding') return { kind: 'event', cls: 'event boarding narrow', icon: 'swords', title: p.title, closable: false, cancel: cancelOf(ui, p),
     build: () => ({ body: [vignette(ui, p), h('div.versus', null, bar(p.us.name, p.us.now, p.us.max, 'us'), h('b.vs', null, 'v'), bar(p.them.name, p.them.now, p.them.max, 'them')), h('p.story', null, p.text), choices(ui, p.choices)] }) };

@@ -45,12 +45,12 @@ export function installVoyage(G) {
   };
   G.seaTick = (dt, info = {}) => {
     const s = S(), sh = s.ship;
-    if (!s || !(dt > 0) || s.flags.towed) return;
-    dt = Math.min(dt, 1);
+    if (!s || !(dt > 0) || s.flags.towed || s.life.ended) return;
+    G.flushEdge(); dt = Math.min(dt, 1);
     const weather = String(info.weather?.name ?? info.weather ?? 'clear'), storm = /storm|gale/i.test(weather);
     info = { ...info, weather, storm, windSpeed: num(info.windSpeed) }; G.rt.wx = { weather, wind: info.windSpeed || 0.6 };
     if (Number.isFinite(info.x)) { s.pos.x = info.x; s.pos.z = info.z; s.pos.heading = num(info.heading, s.pos.heading); }
-    G.passDays(dt, info); G.turnMonth();
+    G.passDays(dt, info); G.turnMonth(); G.live(); G.flushEdge(); if (s.life.dying) return;
     if (storm) {
       const k = 1 - Math.min(0.7, G.fx('storm')), sail = num(info.sail, 0.5);
       sh.hull = Math.max(8, sh.hull - G.shipStats().maxHull * 0.045 * (0.4 + sail) * k * (1 + 0.6 * G.roughFor(regionAt(s.pos.x, s.pos.z))) * dt);
@@ -85,6 +85,7 @@ export function installVoyage(G) {
   G.savedPanel = (type, id, def) => { const done = G.pend({ type, id }); G.eventPanel(def, null, done); };
   /** Called once by the UI when a saved game goes on. */
   G.resume = () => {
+    if (G.resumeLife() && S().life.ended) { S().pending = []; return; }
     const list = S().pending || []; S().pending = [];
     for (const p of list) {
       if (p.type === 'event') { const e = SEA_EVENTS.find((x) => x.id === p.id); if (e?.panel && S().mode === 'sea') G.savedPanel('event', e.id, { ...e.panel, pic: `event-${e.id}`, theme: 'sea' }); }
@@ -119,8 +120,8 @@ export function installVoyage(G) {
     G.panel({ type: 'event', icon: p.icon, pic: p.pic, theme: p.theme, title: p.title, text: p.text, choices: p.choices.filter((c) => !c.needs || G.meets(c.needs).ok).map((c) => {
       const cost = c.cost?.(G) || 0;
       const check = c.p ? { skill: c.skill, study: c.study, speech: c.speech, p: c.p, past: c.past, mate: c.mate, outdoors: c.outdoors } : null;
-      return { label: c.label, hint: c.hint, opened: G.openedBy(c.needs), check: check && G.odds(check), lean: c.lean, disabled: cost > S().player.gold,
-        run() { if (c.lean) G.lean(c.lean); if (check) return G.attempt({ title: p.title, icon: p.icon, check, done: answered, settle: (r) => ({ text: said(r.ok ? c.win : c.lose, r), then: onDone }) }); answered?.(); G.spoke(c.needs); outcome(c.run(G), true); } };
+      return { label: c.label, hint: c.hint, opened: G.openedBy(c.needs), check: check && G.odds(check), risk: G.riskOf(c), lean: c.lean, disabled: cost > S().player.gold,
+        run() { if (c.lean) G.lean(c.lean); if (check) return G.attempt({ title: p.title, icon: p.icon, check, done: answered, settle: (r) => ({ text: `${said(r.ok ? c.win : c.lose, r)}${G.pain(c, r)}`, then: onDone }) }); answered?.(); G.spoke(c.needs); outcome(c.run(G), true); } };
     }) });
   };
 
@@ -250,18 +251,18 @@ export function installVoyage(G) {
   };
   G.arriveLondon = () => {
     const s = S(), days = Math.max(0, s.day - (s.flags.departDay ?? s.day));
-    G.rt.battle = null; G.rt.region = null;
-    s.mode = 'city'; s.flags.voyages++;
+    G.rt.battle = null; G.rt.region = null; if (!s.flags.towed) G.live({ sea: true, quiet: true });   // the last days, or all of them when a pilot brought her
+    s.mode = 'city'; s.course = null; s.flags.voyages++;
     const bill = Math.round(s.ship.crew * days * TUNE.sea.wage * (1 - G.fx('wage'))), paid = Math.min(bill, s.player.gold);
     if (paid) s.player.gold -= paid;
     if (paid < bill) G.addMorale(-15);
     s.ship.fatigue = 0; G.addMorale(12);
-    s.flags.hullPct = s.ship.hull / G.shipStats().maxHull;
+    s.flags.hullPct = s.ship.hull / G.shipStats().maxHull; const dock = G.refit(days); G.flushEdge();
     s.bank.deposit = Math.min(s.bank.deposit * 1.002 ** days, s.bank.deposit + 100);
     G.refreshMarket(); G.checkDeliver(); G.refreshBoards();
     const n = Math.max(1, Math.round(days));
     G.log(`Came home to London after ${plural(n, 'day')}.`);
-    const a = { type: 'arrival', days: n, wages: paid, short: paid < bill, found: Math.max(0, G.countFound() - (s.flags.departFound || 0)), towed: s.flags.towed || null };
+    const a = { type: 'arrival', days: n, wages: paid, short: paid < bill, found: Math.max(0, G.countFound() - (s.flags.departFound || 0)), towed: s.flags.towed || null, dock: dock.days, spell: dock.text };
     s.flags.towed = null; s.pending = [a];
     G.panel(G.arrivalPanel(a)); G.matesAshore(); G.seeksHome();
     G.storyEvent('arrive', {});
@@ -324,8 +325,8 @@ export function installVoyage(G) {
   };
   G.openNext = () => { const done = G.pend({ type: 'next' }); G.panel({ type: 'next', done }); };
   /** Losing never ends the game: the ship is towed home at a price. */
-  G.towHome = (text) => {
-    const s = S(); if (s.flags.towed) return;
+  G.towHome = (text, hurt = 0, cause = 'shot') => {
+    const s = S(); if (s.flags.towed) return; const wound = hurt ? G.wound(hurt, cause) : '';
     const safe = s.bank.insured ? 0.5 : 1;
     const gold = Math.round(s.player.gold * 0.25 * safe);
     s.player.gold -= gold;
@@ -340,7 +341,7 @@ export function installVoyage(G) {
     G.log('Towed home to London, poorer and wiser.');
     G.rt.battle = null; G.autosave();
     G.emit('gameover', { text });
-    G.panel({ type: 'event', icon: 'wreck', title: 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.`, choices: [{ label: 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
+    G.panel({ type: 'event', icon: 'wreck', title: 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.${wound}`, choices: [{ label: 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
   };
   /** A pilot takes the ship home while you sleep: costs a fee, supplies and the chance to trade on the way. */
   G.pilotQuote = () => {

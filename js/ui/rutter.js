@@ -7,7 +7,7 @@ import { CATEGORIES, CATEGORY_IDS } from '../game/data/catalog.js';
 import { FIELDS } from '../game/data/fields.js';
 import { sightPlate, pagePlate } from './plates.js';
 import { pips } from './panels.js';
-import { needLine, tierDots } from './discovery.js';
+import { needLine, starRow, tierDots } from './discovery.js';
 
 const SHOW = 12; // open pages shown before "Show more"
 const SKY = { clear: 'under a clear sky', breeze: 'in a fresh wind', fog: 'in fog', rain: 'in the rain', storm: 'in a storm' };
@@ -21,7 +21,7 @@ export function rutter(ui, st, refresh) {
   if (st.cat === 'chapters') return [chips, chapters(game, go)];
   const list = game.rutter(cat), of = (...s) => list.filter((e) => s.includes(e.status)), found = of('found'), hints = of('clue', 'lead', 'rumour'), blank = of('blank').length, some = st.all ? found : found.slice(0, SHOW);
   return [chips, cat ? h('p.note', null, CATEGORIES[cat].text) : null,
-    found.length ? h('ul.pages', null, some.map((e) => h('li', null, h('button.plate-btn', { data: { k: `p-${e.id}` }, onClick: go({ page: e.id }) }, pagePlate(e.def, e.tier), tierDots(e.tier), h('span', null, e.name), e.nags ? h('em.nag', null, 'There is more here') : null)))) : h('p.empty', null, 'Nothing is drawn here yet.'),
+    found.length ? h('ul.pages', null, some.map((e) => h('li', null, h('button.plate-btn', { data: { k: `p-${e.id}` }, onClick: go({ page: e.id }) }, pagePlate(e.def, e.tier), starRow(e.stars), tierDots(e.tier), h('span', null, e.name), e.nags ? h('em.nag', null, 'There is more here') : null)))) : h('p.empty', null, 'Nothing is drawn here yet.'),
     found.length > some.length ? h('button.linky', { data: { k: 'all' }, onClick: go({ all: true }) }, `Show ${found.length - some.length} more`) : null,
     hints.length ? [h('h3', null, 'Not drawn yet', h('span.h-note', null, 'What you have heard so far')), h('ul.hints', null, hints.map((e) => h('li', null, e.status === 'lead' ? sightPlate(e.def, 'outline') : h('span.wax', { 'aria-hidden': 'true' }, icon(CATEGORIES[e.cat].icon)), h('div', null, h('b', null, e.status === 'lead' ? e.name : e.status === 'clue' ? (e.kind === 'relic' ? 'Where the pages point' : 'A sealed page') : 'Something people talk about'), (e.clues || [e.text]).map((t) => h('small', null, t)), e.left ? h('small.left', null, `${e.left} more ${e.left === 1 ? 'clue' : 'clues'} to find`) : null), e.track ? follow(ui, e.track, refresh) : null)))] : null,
     blank ? h('p.blanks', null, h('span.leaves', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(5, blank) }, () => h('i'))), `${blank} ${blank === 1 ? 'page is' : 'pages are'} still blank.`) : null];
@@ -31,7 +31,7 @@ export function rutter(ui, st, refresh) {
 function page(ui, st, refresh, go) {
   const { game } = ui, e = game.entry(st.page), full = e.tier >= 2, day = dateText(e.found), n = e.note, field = FIELDS[e.field];
   return [h('button.linky.backto', { data: { k: 'shut' }, onClick: go({ page: null }) }, icon('back'), 'All pages'),
-    h('article.entry', { class: `tier-${e.tier}` }, h('div', null, pagePlate(e.def, e.tier), tierDots(e.tier)), h('div', null, h('p.kicker', null, e.sort), h('h3.plain', null, e.name), h('p', null, full ? e.lore : e.text), e.when ? h('p.note.when', null, icon('sun'), ` ${e.when}`) : null,
+    h('article.entry', { class: `tier-${e.tier}` }, h('div', null, pagePlate(e.def, e.tier), tierDots(e.tier)), h('div', null, h('p.kicker', null, e.sort), h('h3.plain', null, e.name), starRow(e.stars, { words: true }), h('p', null, full ? e.lore : e.text), e.when ? h('p.note.when', null, icon('sun'), ` ${e.when}`) : null,
       h('p.fieldnote', null, `Drawn on ${day.date} ${day.year}${n?.sea ? `, in ${n.sea.replace(/^The /, 'the ')}` : ''}${SKY[n?.sky] ? `, ${SKY[n.sky]}` : ''}.`), h('p.fieldtag', null, icon(field.icon), field.name),
       needLine(e.need), e.nags ? h('p.callout.cluebox', null, icon('rope'), h('span', null, 'This page belongs with something else. You would see it, if you understood the page better.')) : null,
       e.opens.length ? h('div.opens', null, h('b', null, 'It led you to'), e.opens.map((id) => { const o = game.entry(id); return h('button.linky', { data: { k: `op-${id}` }, onClick: go({ page: o.status === 'found' ? id : null, cat: o.cat }) }, icon('rope'), o.status === 'found' ? o.name : 'Something you have not found yet'); })) : null))];

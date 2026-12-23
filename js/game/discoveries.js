@@ -4,6 +4,7 @@
  *   links   linked finds and sealed letters open by themselves when their needs are met: G.checkLinks()
  *   names   what the captain makes of a thing: G.tierOf(id) 0 seen, 1 half known, 2 rightly known. It decides the name and the text of
  *           the page (G.describe), what the Library pays, and whether the page is good enough for what follows from it (needs.found)
+ *   stars   how hard it is, 1 to 5 (data/stars.js): what a page takes besides its own field. G.starsOf(id) is null until it is found or a letter speaks of it
  * To add a kind of discovery, add a line to KINDS.
  */
 import { toWorld } from '../core/geo.js';
@@ -13,6 +14,7 @@ import { SECRETS } from './data/secrets.js';
 import { RELICS } from './data/relics.js';
 import { sightCat, CATEGORIES } from './data/catalog.js';
 import { NAMES, NAMELESS, LOOKS, LOOK_SAYS, TIERS } from './data/names.js';
+import { STARS } from './data/stars.js';
 import { FIELDS } from './data/fields.js';
 import { SKILLS } from './data/skills.js';
 import { CAREERS } from './data/careers.js';
@@ -29,12 +31,12 @@ const KINDS = {
   relic: { list: RELICS, cat: (x) => x.cat, day: (s, id) => s.secrets[id]?.found },
 };
 /** { id, kind, cat, field, name, def } for every discovery in the game. */
-export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((def) => ({ id: def.id, kind, cat: K.cat(def), field: NAMES[def.id].field, name: def.name, def })));
+export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((def) => ({ id: def.id, kind, cat: K.cat(def), field: NAMES[def.id].field, name: def.name, stars: STARS[def.id][0], def })));
 export const entryById = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 const low = (t) => t.replace(/^(The|A|An) /, (m) => m.toLowerCase());
 
 export function installDiscoveries(G) {
-  G.public.push('isFound', 'countFound', 'total', 'meets', 'rutter', 'entry', 'nameOf', 'tierOf', 'describe', 'nameNeed', 'askName', 'namePrice', 'unreported');
+  G.public.push('isFound', 'countFound', 'total', 'meets', 'rutter', 'entry', 'nameOf', 'tierOf', 'describe', 'nameNeed', 'askName', 'namePrice', 'unreported', 'starsOf');
   const S = () => G.state;
   G.foundOn = (id) => { const e = entryById[id]; return e ? KINDS[e.kind].day(S(), id) ?? null : null; };
   G.isFound = (id) => G.foundOn(id) != null;
@@ -69,15 +71,20 @@ export function installDiscoveries(G) {
   // ---- what the captain makes of it ---------------------------------------------------------
   const less = (N) => (N.folk ? Math.min(N.folk.less, G.study('folk').rank) : 0);
   const knows = (f) => G.study(f).rank + G.toolDice(f, true);
-  /** What it takes to know more: { field, name, rank, now, folk } or null when there is nothing more to know. */
-  G.nameNeed = (id, tier = G.tierOf(id)) => { const N = NAMES[id]; return tier >= 2 ? null : { field: N.field, name: FIELDS[N.field].name, icon: FIELDS[N.field].icon, rank: Math.max(0, N.at[tier] - less(N)), now: knows(N.field), folk: !!N.folk && less(N) < N.folk.less }; };
+  /** What the page takes besides its field, to be fully understood: earlier pages, a second study. */
+  const besides = (id) => G.meets(STARS[id][1]);
+  /** As far as looking closer and asking people can bring it: they do not stand in for an earlier page. */
+  const cap = (id) => (besides(id).ok ? 2 : 1);
+  G.starsOf = (id) => (G.isFound(id) || S().quests.active.some((q) => q.type === 'seek' && G.seekFind(q) === id) ? entryById[id].stars : null);
+  /** What it takes to know more: { field, name, rank, now, folk, also } or null when there is nothing more to know. also: what else is missing. */
+  G.nameNeed = (id, tier = G.tierOf(id)) => { const N = NAMES[id]; return tier >= 2 ? null : { field: N.field, name: FIELDS[N.field].name, icon: FIELDS[N.field].icon, rank: Math.max(0, N.at[tier] - less(N)), now: knows(N.field), folk: !!N.folk && less(N) < N.folk.less, also: tier === 1 ? besides(id).list.filter((n) => !n.ok) : [] }; };
   /** How much the captain would know of it at sight. */
-  const judge = (id) => { let t = 0; while (t < 2 && knows(NAMES[id].field) >= G.nameNeed(id, t).rank) t++; return t; };
+  const judge = (id) => { let t = 0; while (t < 2 && knows(NAMES[id].field) >= G.nameNeed(id, t).rank) t++; return Math.min(t, cap(id)); };
   G.tierOf = (id) => Math.max(S().ident[id] ?? 0, G.isFound(id) ? 0 : judge(id));
   const face = (id, tier) => { const e = entryById[id], [name, text] = tier >= 2 ? [e.name, e.def.short] : NAMES[id][tier ? 'kind' : 'seen']; return { name: name || e.name, text: text || e.def.short }; };
   G.nameOf = (id) => (entryById[id] ? face(id, G.tierOf(id)).name : '');
   /** Everything a page may show, and nothing that the captain does not know. */
-  G.describe = (id, tier = G.tierOf(id)) => { const e = entryById[id], full = tier >= 2, w = TIERS[e.cat === 'living' ? 'living' : 'other']; return { id, kind: e.kind, cat: e.cat, field: e.field, ...face(id, tier), sort: full ? e.def.kind || CATEGORIES[e.cat].name : w[tier], lore: full ? e.def.lore : null, when: full ? e.def.when || (e.def.fits ? `Seen ${e.def.fits}` : null) : null, tier, need: G.nameNeed(id, tier) }; };
+  G.describe = (id, tier = G.tierOf(id)) => { const e = entryById[id], full = tier >= 2, w = TIERS[e.cat === 'living' ? 'living' : 'other']; return { id, kind: e.kind, cat: e.cat, field: e.field, ...face(id, tier), sort: full ? e.def.kind || CATEGORIES[e.cat].name : w[tier], lore: full ? e.def.lore : null, when: full ? e.def.when || (e.def.fits ? `Seen ${e.def.fits}` : null) : null, tier, stars: G.starsOf(id), need: G.nameNeed(id, tier) }; };
   /** Keeps the best that has been known of a found thing. */
   const setTier = (id, tier) => { const s = S(), was = s.ident[id] ?? 0; s.ident[id] = clamp(Math.max(was, tier), 0, 2); if (s.ident[id] > was) G.questEvent('named', id); return s.ident[id]; };
   /** After learning something: old drawings may suddenly make sense. */
@@ -85,17 +92,17 @@ export function installDiscoveries(G) {
     for (const e of ENTRIES) { if (!G.isFound(e.id)) continue; const was = G.nameOf(e.id), t = judge(e.id); if (t <= G.tierOf(e.id)) continue; setTier(e.id, t); const now = G.nameOf(e.id);
       G.toast(was === now ? `You read your page on ${low(now)} again, and ${t >= 2 ? 'now it all makes sense' : 'see more in it than before'}.` : `You look again at "${was}". Now you know better: ${now}.`, 'good'); G.log(was === now ? `Understood more of ${low(now)}.` : `Named an old drawing: ${now}.`); }
   };
-  G.namePrice = (id) => { const N = NAMES[id], T = TUNE.study.namer, t = G.tierOf(id); return t < 2 && N.at[1] <= T.rank ? T.gold * N.at[1] + 10 : null; };
+  G.namePrice = (id) => { const N = NAMES[id], T = TUNE.study.namer, t = G.tierOf(id); return t < 2 && N.at[1] <= T.rank && cap(id) === 2 ? T.gold * N.at[1] + 10 : null; };
   /** Dr Bewick explains a page, for a fee. */
   G.askName = (id) => { const c = G.isFound(id) ? G.namePrice(id) : null; if (c == null) return { ok: false, msg: 'He turns the page round, and round again, and shakes his head.' }; if (S().player.gold < c) return { ok: false, msg: 'Dr Bewick has expenses, Captain.' }; G.addGold(-c); setTier(id, 2); G.log(`Dr Bewick explained ${low(entryById[id].name)}.`); G.checkLinks(); return { ok: true, name: entryById[id].name }; };
 
   // ---- the page of a new find ---------------------------------------------------------------
   /** Ways to understand it better while it is in front of you: the eye that knows, and the people who tell stories. One try for each find. */
   const looks = (id, card, again) => {
-    const e = entryById[id], N = NAMES[id], L = LOOKS[e.cat], tier = G.tierOf(id); if (tier >= 2 || !L || e.kind === 'secret' || e.kind === 'relic') return [];
+    const e = entryById[id], N = NAMES[id], L = LOOKS[e.cat], tier = G.tierOf(id); if (tier >= cap(id) || !L || e.kind === 'secret' || e.kind === 'relic') return [];
     const gap = Math.max(1, G.nameNeed(id, tier).rank - knows(N.field)), eye = { skill: L.look.skill, study: N.field, dc: Math.min(19, 10 + 2 * gap), past: L.look.past, mate: L.look.mate };
     const ear = N.folk && { skill: L.folk.skill, study: 'folk', speech: e.cat === 'living' ? null : G.speechOf(e.def), dc: 15 - N.folk.less, past: L.folk.past, mate: L.folk.mate };
-    const go = (o, check, win, lose) => ({ label: o.label, hint: o.hint, check: G.odds(check), run: () => G.attempt({ title: o.label, icon: L.icon, check, settle: (r) => { if (r.ok) setTier(id, tier + (r.crit ? 2 : 1)); return { text: r.ok ? win : G.oneOf(lose), label: r.ok ? 'Write it down' : 'Leave it at that', then: () => again(r.ok) }; } }) });
+    const go = (o, check, win, lose) => ({ label: o.label, hint: o.hint, check: G.odds(check), run: () => G.attempt({ title: o.label, icon: L.icon, check, settle: (r) => { if (r.ok) setTier(id, Math.min(cap(id), tier + (r.crit ? 2 : 1))); return { text: r.ok ? win : G.oneOf(lose), label: r.ok ? 'Write it down' : 'Leave it at that', then: () => again(r.ok) }; } }) });
     return [go(L.look, eye, LOOK_SAYS.win[e.cat], LOOK_SAYS.lose[e.cat]), ...(ear ? [go(L.folk, ear, N.folk.say, LOOK_SAYS.nofolk)] : [])];
   };
   /** Shows the page. more: { lead, set, extra, fame, xp, quick }. */
@@ -106,7 +113,7 @@ export function installDiscoveries(G) {
       reward: { fame: more.fame || 0, xp: more.xp || 0, report: G.duePay(id), full: G.fullPay(id) }, count: G.countFound(e.cat), total: G.total(e.cat), done: end });
   };
   /** What the Library gives for a page depends on how much is in it. The rest is paid when you understand more. */
-  G.fullPay = (id) => { const e = entryById[id]; return Math.round((e.kind === 'sight' ? TUNE.find[e.def.rank].gold : e.def.pay) * (1 + G.fx('reward'))); };
+  G.fullPay = (id) => { const e = entryById[id]; return Math.round((e.kind === 'sight' ? TUNE.find[e.def.rank].gold : e.def.pay) * TUNE.stars.pay[e.stars] * (1 + G.fx('reward'))); };
   G.duePay = (id) => Math.max(0, Math.round(G.fullPay(id) * (TUNE.study.paid[G.tierOf(id)] - (S().paid[id] || 0))));
   G.unreported = () => ENTRIES.filter((e) => G.isFound(e.id) && G.duePay(e.id) > 0).map((e) => ({ ...e.def, id: e.id, name: G.nameOf(e.id), pay: G.duePay(e.id), again: !!S().paid[e.id] }));
   G.markPaid = (id) => { S().paid[id] = TUNE.study.paid[G.tierOf(id)]; };
@@ -118,7 +125,7 @@ export function installDiscoveries(G) {
     s.notes[id] = { day: s.day, sky: w?.weather || null, sea: e.def.quest || !s.pos ? null : REGIONS[regionAt(s.pos.x, s.pos.z)].name };
     if (s.quests.tracked === `secret:${id}`) s.quests.tracked = null;
     s.ident[id] = 0; G.learn(NAMES[id].field, e.kind === 'secret' || e.kind === 'relic' ? TUNE.study.great : TUNE.study.find, true);
-    s.ident[id] = clamp(judge(id) + boost, 0, 2); G.questEvent('found', id);
+    s.ident[id] = clamp(judge(id) + boost, 0, Math.max(judge(id), cap(id))); G.questEvent('found', id);
   };
   /** Opens whatever has just become possible: linked finds with a card, sealed letters with a word. */
   G.checkLinks = (quiet) => {
@@ -135,7 +142,7 @@ export function installDiscoveries(G) {
   // ---- the Rutter ---------------------------------------------------------------------------------
   /** What the book knows of one entry. status: found | lead (its name is known) | clue | rumour | blank */
   G.entry = (id) => {
-    const e = entryById[id], s = S(), day = G.foundOn(id), base = { id, kind: e.kind, cat: e.cat, field: e.field, def: e.def, found: day, note: s.notes[id] || null };
+    const e = entryById[id], s = S(), day = G.foundOn(id), base = { id, kind: e.kind, cat: e.cat, field: e.field, stars: G.starsOf(id), def: e.def, found: day, note: s.notes[id] || null };
     const links = RELICS.filter((x) => x.from?.includes(id));
     if (day != null) return { ...base, status: 'found', ...G.describe(id), kind: e.kind, opens: links.filter((x) => s.secrets[x.id]?.open != null).map((x) => x.id), // `nags`: something would follow from this page, if it were understood
       nags: links.some((x) => s.secrets[x.id]?.open == null && s.secrets[x.id]?.found == null && G.meets({ found: x.needs.found }).list.some((n) => n.id === id && n.shallow)) };

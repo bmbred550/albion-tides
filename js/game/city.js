@@ -54,7 +54,7 @@ export function installCity(G) {
     if (p.building) choices.push({ label: 'Go inside', run() { G.openBuilding(p.building); } });
     choices.push({ label: 'Tell me more', run() { G.talkTo(id); } }, { label: 'Good day', cancel: true, quiet: true, run() {} });
     G.panel({ type: 'talk', person: p, text, choices });
-    if (!s.flags.knowsAll && PEOPLE.every((o) => seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
+    if (!s.flags.knowsAll && PEOPLE.every((o) => seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.', 'crew'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
   };
   /** Free or bought news. Puts something on the chart when it can. */
   G.rumour = () => {
@@ -101,7 +101,7 @@ export function installCity(G) {
     s.ship.classId = id; s.ship.upgrades = { sails: 0, hull: 0, guns: 0, hold: 0 }; s.ship.sails = 1; s.ship.hull = G.shipStats().maxHull; s.ship.crew = Math.min(s.ship.crew, c.crewMax);
     const room = Math.max(0, G.shipStats().cargo - goods); s.ship.food = Math.min(s.ship.food, Math.floor(room / 2)); s.ship.water = Math.min(s.ship.water, Math.floor(room / 2));
     s.bank.insured = 0;
-    G.log(`Bought a ${c.name}.`); G.emit('shipchange', s.ship); return { ok: true };
+    G.log(`Bought a ${c.name}.`, 'ship'); G.emit('shipchange', s.ship); return { ok: true };
   };
   G.public.push('tradeIn');
   G.upgradeCost = (k) => { const g = S().ship.upgrades[k] || 0; return g >= 3 ? null : gradeCost(S().ship.classId, k, g + 1); };
@@ -140,6 +140,6 @@ export function installCity(G) {
   G.readTales = () => { if (!G.canReadTales()) return; S().flags.study = S().day; G.attempt({ title: 'The old tales', icon: 'book', check: TALES, settle: (r) => (r.ok ? { text: 'Between a recipe for ink and a sermon on hats, somebody has written down something that they could not explain.', rewards: [G.secretClue(), ...(r.crit ? [G.secretClue()] : [])].filter(Boolean) } : { text: 'You read four hundred pages about the kings of Troy, who are all said to be buried in Croydon. You learn nothing, at length.' }) }); };
   G.public.push('canReadTales', 'readTalesOdds', 'readTales');
   G.titleInfo = () => { const p = S().player, next = TITLES[p.titleIdx + 1]; return { now: TITLES[p.titleIdx], next: next || null, ready: !!next && p.fame >= next.fame }; };
-  G.claimTitle = () => { const t = G.titleInfo(), p = S().player; if (!t.ready) return { ok: false }; p.titleIdx++; p.title = t.next.name; G.addGold(t.next.gift); G.log(`Named ${t.next.name}.`); return { ok: true, title: t.next }; };
+  G.claimTitle = () => { const t = G.titleInfo(), p = S().player; if (!t.ready) return { ok: false }; p.titleIdx++; p.title = t.next.name; G.addGold(t.next.gift); G.log(`Named ${t.next.name}.`, 'fame'); return { ok: true, title: t.next }; };
   G.setAvatar = (a) => { Object.assign(S().player.avatar, a); G.emit('outfit', S().player.avatar); };
 }

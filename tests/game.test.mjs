@@ -150,7 +150,7 @@ test('sea events come at most once in 45 seconds and every choice works', () => 
   const times = []; let day0 = s.day;
   for (let i = 0; i < 6000; i++) { s.ship.food = s.ship.water = 9; s.ship.hull = 90; s.ship.crew = 9; const last = game.G.rt.lastEvent; game.seaTick(0.004, { x: 2100, z: 1900, sail: 0.7, weather: 'clear', windSpeed: 0.6 }); if (game.G.rt.lastEvent !== last) times.push(s.day); t.drain((p) => Math.floor(t.rng() * p.choices.length)); }
   for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 0.89); const every = ((s.day - day0) / times.length) * 50; console.log(`  one event every ${Math.round(every)} s`); assert.ok(every > 50 && every < 130);
-  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); u.game.state.captain.study.nature = 40; G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); u.stand(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
+  for (const e of SEA_EVENTS.filter((x) => x.panel)) for (let c = 0; c < e.panel.choices.length; c++) for (let k = 0; k < 6; k++) { const u = rig(k * 7 + c), G = u.game.G; u.game.state.player.gold = 300; G.addCargo('wine', 1, 1); Object.assign(u.game.state.captain.study, { nature: 40, globe: 40 }); G.eventPanel(e.panel); const p = u.panels.shift(); p.choices[c].run(); u.stand(); assert.ok(u.panels[0].text && !/undefined|NaN/.test(u.panels[0].text), e.id); u.drain(); }
 });
 
 test('landings, fishing, talk and every commission type', () => {
@@ -307,14 +307,30 @@ test('words: the opening is short, and errands reach real people', () => {
   assert.ok(errands >= 6);
 });
 
+/** Lets the helmsman steer from one place to another. Returns the seconds it took and how often she touched the ground. */
+function steer(way, x, z, { near = 14, most = 4500 } = {}) {
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), first = way.aim(x, z), dt = 0.2; if (shoreDist(x, z) < 5) ({ x, z } = first); let head = Math.atan2(first.x - x, -(first.z - z)), n = 0, aground = 0;
+  while (Math.hypot(way.x - x, way.z - z) > near && n++ < most) { const a = way.aim(x, z), e = wrap(Math.atan2(a.x - x, -(a.z - z)) - head); head += Math.max(-1, Math.min(1, e * 2.4)) * 0.5 * dt; const v = 22 * (1 - 0.6 * Math.min(1, Math.abs(e))); x += Math.sin(head) * v * dt; z -= Math.cos(head) * v * dt; if (shoreDist(x, z) < 0 && n > 60) aground++; }
+  return { n, aground, there: n < most };
+}
+const EVERYWHERE = [...SIGHTS, ...LANDINGS, ...FISHING, ...WILDLIFE.flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })))];
 test('the helmsman finds a way home by water from every place on the chart', async () => {
-  await coast(); const helm = createHelm([]), L = toWorld(LONDON.lon, LONDON.lat), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  for (const o of [...SIGHTS, ...LANDINGS, ...FISHING, ...WILDLIFE.flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })))]) {
-    let { x, z } = toWorld(o.lon, o.lat); assert.ok(helm.left(x, z) < 20000, `${o.id} has no way home`);
-    const first = helm.aim(x, z); if (shoreDist(x, z) < 5) ({ x, z } = first); let head = Math.atan2(first.x - x, -(first.z - z)), n = 0, aground = 0; const dt = 0.2;
-    while (Math.hypot(L.x - x, L.z - z) > LONDON.dockRadius - 3 && n++ < 4500) { const a = helm.aim(x, z), e = wrap(Math.atan2(a.x - x, -(a.z - z)) - head); head += Math.max(-1, Math.min(1, e * 2.4)) * 0.5 * dt; const v = 22 * (1 - 0.6 * Math.min(1, Math.abs(e))); x += Math.sin(head) * v * dt; z -= Math.cos(head) * v * dt; if (shoreDist(x, z) < 0 && n > 60) aground++; }
-    assert.ok(n < 4500, `${o.id} never arrives`); assert.ok(aground < 5, `${o.id} runs aground`);
+  await coast(); const helm = createHelm([]);
+  for (const o of EVERYWHERE) {
+    const { x, z } = toWorld(o.lon, o.lat); assert.ok(helm.home.left(x, z) < 20000, `${o.id} has no way home`);
+    const r = steer(helm.home, x, z, { near: LONDON.dockRadius - 3 }); assert.ok(r.there, `${o.id} never arrives`); assert.ok(r.aground < 5, `${o.id} runs aground`);
   }
+});
+test('the helmsman sails to any point that is tapped, and lies off the coast when it is on land', async () => {
+  await coast(); const helm = createHelm([]), L = toWorld(LONDON.lon, LONDON.lat);
+  for (const o of EVERYWHERE.filter((_, i) => i % 4 === 0)) {
+    const p = toWorld(o.lon, o.lat), way = helm.to(p.x, p.z, L); assert.ok(way, o.id); assert.ok(shoreDist(way.x, way.z) >= 5 || way === helm.home, `${o.id}: lies too near the shore`);
+    assert.ok(Math.hypot(way.x - p.x, way.z - p.z) <= (o.radius || 60) + 30, `${o.id}: lies ${Math.round(Math.hypot(way.x - p.x, way.z - p.z))} away`);
+    const r = steer(way, L.x, L.z); assert.ok(r.there, `${o.id} never arrives`); assert.ok(r.aground < 5, `${o.id} runs aground`);
+    const line = way.path(L.x, L.z); assert.ok(line.length > 100 && line.length < 14000 && line.points.length > 5, `${o.id}: ${Math.round(line.length)}`);
+  }
+  const town = toWorld(-1.9, 52.48), land = helm.to(town.x, town.z); assert.ok(land && shoreDist(land.x, land.z) > 5, 'Birmingham is reached as nearly as a ship can');
+  assert.ok(helm.to(L.x, L.z) === helm.home, 'London is London'); const up = toWorld(-0.6, 51.48); assert.ok(helm.to(up.x, up.z).x > 1012, 'nothing with a mast goes above the bridge');
 });
 
 test('a pilot never leaves a poor or hungry captain at sea', () => {
@@ -444,7 +460,7 @@ test('the very first roll of a captain has two dice, and only that one', () => {
 test('clues come a piece at a time, and lead to a goal on the chart', () => {
   const t = rig(12), { game } = t, s = game.state, G = game.G, got = []; for (let i = 0; i < 30; i++) { const c = G.secretClue(); if (c) got.push(c); } assert.equal(got.length, SECRETS.length * 3); assert.equal(new Set(got).size, got.length); assert.equal(G.secretClue(), null);
   for (const p of game.rutter('wonders')) { assert.equal(p.name, undefined, 'the name stays hidden'); assert.ok(p.track); game.track(p.track); for (const mode of ['city', 'sea']) { s.mode = mode; const o = game.objective(); assert.ok(o.text && !/undefined/.test(o.text), o.text); if (mode === 'sea' && !p.def.anywhere) assert.ok(o.target); } }
-  s.captain.study.relics = 40; game.findSecret('ring'); assert.equal(game.rutter('wonders').find((p) => p.id === 'ring').name, 'The Ring of Trees'); t.drain();
+  Object.assign(s.captain.study, { relics: 40, folk: 10 }); for (const id of ['dunwich', 'orford']) { s.discoveries[id] = 1; s.ident[id] = 1; } game.findSecret('ring'); assert.equal(game.rutter('wonders').find((p) => p.id === 'ring').name, 'The Ring of Trees'); t.drain();
 });
 
 test('shy creatures hide from a poor lookout and show themselves to a good one', () => {

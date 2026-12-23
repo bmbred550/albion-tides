@@ -23,6 +23,8 @@ It works on phones and computers, needs no installation, and keeps your voyage i
 | Fire a broadside | Cannon button | Space |
 | Chart, journal, Rutter, menu | Buttons at the top | M, J, B, Esc |
 
+Tap any point on the chart and the helmsman sails there. The game lasts as long as the captain does: at the end it writes the story of the life.
+
 ## For developers
 
 Plain JavaScript modules and three.js (in `vendor/`), with no build step.

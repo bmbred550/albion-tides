@@ -140,11 +140,31 @@ on the page: the name, the description, the picture (a dotted outline, a half-dr
   when lost. Dr Bewick sells the first two levels of Latin and of any language that the captain has heard; the rest comes from talking. The level goes on
   the dice: haggling with foreign masters, asking the people beside a Cornish or Welsh find, old books, some adventures. From level 2 a foreign master
   tells the news. Griet interprets four languages. Each rank in Linguistics makes every language grow 10% faster, and does not speak a word of any.
-- **How much it takes depends on how rare the thing is.** A gull needs rank 0 and 1; a minke whale 2 and 7. Where a creature or place lives in
+- **How much it takes depends on how rare the thing is.** A gull is known at a glance; a minke whale takes 2 and 7. Where a creature or place lives in
   people's stories, *Peoples and customs* lowers the ranks: a sailor's name for a bird is a way in.
 - At the find itself, two or three choices are one try each at knowing more: look for the marks that matter (the field), ask the oldest hand (people).
 - Study later corrects the old page. The Library then pays the difference.
 - A half-known page counts for most prerequisites. A few ask for the right name.
+
+### Stars (version 0.6)
+
+Every discovery has one to five stars (`js/game/data/stars.js`), and the stars say what it takes to understand it:
+
+| Stars | What it takes | How many | Example |
+|---|---|---|---|
+| 1 | Nothing: known at a glance | 9 | The White Cliffs of Dover, a herring gull |
+| 2 | A study. Without it you draw "some black birds" | 20 | A puffin, Natural history 3 |
+| 3 | A study, and an earlier page to compare it with | 18 | A minke whale, Natural history 7 and a porpoise |
+| 4 | Several studies and several earlier pages | 9 | A basking shark, Natural history 7, Geography 2, sea-fire and a porpoise |
+| 5 | The same, and a place to solve | 1 | The Abbot's Sea-Clock |
+
+- An earlier page is good enough when it is half understood. "A black and white bird" is not enough, "a kind of auk" is.
+- Without the earlier page the best that can be had is "half understood": no roll and no doctor stands in for it. When the missing page
+  is drawn, the old one makes sense by itself, and the Library pays the difference.
+- The page says what is still missing, but a page that has not been found stays "a blank page: living things".
+- Stars are shown only on what has been found, and in letters that ask for a find. The chart never shows them.
+- The Library pays by the stars: 80% for one, 100%, 120%, 145% and 160% for five.
+- Riddles, drawings and a landing place of their own belong to five stars only. The tests hold every discovery to this ladder.
 
 **Nature keeps its secrets.** The game no longer says where or when anything lives. The calendar shows only what the captain has seen, the
 Rutter has blank pages, and people talk: gossip in the tavern, a shipmate's remark, a turn of the month.
@@ -163,7 +183,7 @@ draw the conclusion.
 | The Walls of Lyonesse | Tintagel, Land's End, Scilly, Peoples 4 | Field walls under the shallows between the Isles of Scilly |
 | The Garefowl | Peel, a puffin, Natural history 4 | The great auk. A drawing of one on the Isle of Man was made by Daniel King in the 1650s |
 | The Land under the German Ocean | The wood, the ring of trees, a long dredge | Doggerland |
-| The Abbot's Sea-Clock | A long quest | Richard of Wallingford's clock at St Albans, from 1327, which showed the tide at London Bridge. That a second one stands under Binham is invented |
+| The Abbot's Sea-Clock | A long quest: Reculver, the Roman light, Antiquities 3, Geography 2 | Richard of Wallingford's clock at St Albans, from 1327, which showed the tide at London Bridge. That a second one stands under Binham is invented |
 
 ## Sealed letters
 
@@ -287,6 +307,36 @@ A hostile pirate first comes close and speaks: fight, pay, a bluff with odds, or
 more than one about. Boarding is one panel with the odds, then the result.
 
 The Magpie is tier 3 with 230 hull: come in an armed barque, or be very good in a pinnace.
+
+## A life (version 0.6)
+
+The game goes on until the captain dies. Rules: `js/game/life.js`. Everything that can be changed: `js/game/data/life.js` and `TUNE.life`.
+
+- **Age.** The captain begins at 20 to 25, by past. Time passes on every voyage; the ship then lies in dock (35 days, and 3 for each day at sea,
+  at most 80); a season ashore takes three months. Years add to some skills and later take from others. From 45 every birthday is a save.
+- **Health.** 10, more for some pasts and with levels, less for each scar. It comes back slowly: a point in ten days at sea, one in a week
+  ashore, one a day with the sisters of St Bartholomew's for 3 crowns.
+- **Wounds.** Splinters in a fight, boarding, lost fights, storms, falls. A choice that can cost health says how much before you take it.
+- **Sickness.** Scurvy, ship's fever, the flux, marsh ague, lung fever, plague, wound fever. Each comes from something that the player can do
+  something about: old food, a tired ship, stale water, the marshes in summer, winter storms, the city in a plague year (1592, 1593, 1603, 1609, 1625 and 1636, which are
+  history), a deep wound. First a save to keep it off, then one save a day: so many good days and it is over, each bad day costs health.
+- **Between life and death.** At no health: a d20 against 10, three good rolls before three bad ones. A 20 is up at once, a 1 counts twice.
+  Fortune can be spent once. A shipmate aboard gives +2. Who comes back keeps a scar, which changes a skill or two and takes a point of health.
+- **The last page.** Who the captain was, how the end came, eight numbers, the hardest find, every find and event year by year, and what was
+  left undone. It is kept in the browser under "Past captains" (the last twelve). A new captain starts from nothing.
+- Until the third chapter of the story nobody falls ill and nobody dies.
+- Settings has a button that ends the life at once, for testing. `TUNE.life.testEnd = false` takes it away.
+
+**How long is a life?** 120 simulated captains of each kind of play (`N` = 40 each): careful 57 voyages (about 9 hours), usual 72 (12 hours), bold 33 (5 hours) in the middle
+of the field; one in ten lives twice as long. Fights kill about a third, ship's fever a third, old age 3 to 23%.
+**And the far places?** They are not in the game. With the same rules a captain of middling skill would come home from the New World 6 times in 10, and from the
+Antarctic ice or from a voyage round the world about once in 25 to 100: hard to do in one lifetime, and not impossible for one who prepares.
+
+## Tap and sail (version 0.6)
+
+A tap on the chart sets a flag and draws the way there round the land. *Sail here* gives the wheel to the helmsman, who keeps to deep water, and stops at
+the flag. Touching the stick takes the wheel back, and "Sail on to ..." gives it away again. In London the course is set before casting off.
+The way is found on the grid of depths that the ship uses (`js/world/helm.js`), so there is a way to every piece of water. A point on land means the nearest water.
 
 ## Life at sea
 

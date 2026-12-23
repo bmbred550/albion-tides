@@ -4,6 +4,7 @@ import { drawPortrait } from './portrait.js';
 import { avatarForm } from './buildings.js';
 import { pastPicker, skillBoard, draftSkills } from './dice.js';
 import { DEFAULT_LOOK } from '../game/data/people.js';
+import { livesSheet } from './life.js';
 
 const NAMES = ['Robin Thorne', 'Alex Thorne', 'Francis Thorne', 'Marian Thorne', 'Kit Thorne', 'Bess Thorne', 'Jocelyn Thorne'];
 export function createTitle(ui) {
@@ -13,7 +14,7 @@ export function createTitle(ui) {
   for (const [r, w, off] of [[52, 7, 22.5], [70, 9, 45], [92, 12, 0]]) for (let i = 0; i < (r === 52 ? 8 : 4); i++) { const a = r === 52 ? off + i * 45 : off + i * 90; rose.append(svg('path', { d: `M0 0L${-w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'dark' }), svg('path', { d: `M0 0L${w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'light' })); }
   const el = h('div.title', null, h('div.title-card', null, rose, h('h1', null, h('span', null, 'Albion'), h('span', null, 'Tides')), h('p.sub', null, 'London and the seas of England, 1588'), menu));
   const start = () => {
-    const a = { ...DEFAULT_LOOK }, form = { past: 'fisher', points: [], name: '', ship: 'Patient Griselda', sure: !game.hasSave() }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
+    const a = { ...DEFAULT_LOOK }, form = { past: 'fisher', points: [], name: '', ship: 'Patient Griselda', sure: !game.hasSave() || !!game.peekSave()?.ended }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
     ui.open({ kind: 'menu', cls: 'newgame', icon: 'ship', title: 'A new voyage',
       build({ refresh }) {
         const go = () => { ui.closeAll(); game.newGame({ past: form.past, points: form.points, name: form.name.trim() || sug, avatar: a, shipName: form.ship.trim() || undefined }); ui.audio.unlock(); bus.emit('game:start', {}); };
@@ -28,9 +29,11 @@ export function createTitle(ui) {
   };
   const item = (label, note, fn, cls = '') => h('button.t-item', { class: cls, onClick: () => { ui.audio.unlock(); fn(); } }, h('b', null, label), note ? h('small', null, note) : null);
   return { el, refresh() {
-    menu.textContent = ''; const p = game.peekSave();
+    menu.textContent = ''; const s = game.peekSave(), p = s?.ended ? null : s, past = game.pastLives();
     if (p) menu.append(item('Continue', `${p.name}, ${p.title}. ${p.found} ${p.found === 1 ? 'sight' : 'sights'}, ${fmt(p.gold)} crowns`, () => { if (game.load()) bus.emit('game:start', { resume: true }); else ui.setMode('title'); }, 'main'));
-    menu.append(item('New voyage', null, start, p ? '' : 'main'));
+    menu.append(item(s?.ended ? 'A new life' : 'New voyage', null, start, p ? '' : 'main'));
+    if (past.length) menu.append(item('Past captains', `${past[0].name}, died aged ${past[0].age}${past.length > 1 ? `, and ${past.length - 1} more` : ''}`, () => ui.open(livesSheet(ui))));
+    try { if (sessionStorage.getItem('albion-new-life')) { sessionStorage.removeItem('albion-new-life'); start(); } } catch { /* blocked */ }
     const T = { blocked: 'This browser will not let the game save. Your voyage lasts until you close the page.', old: 'Your last voyage was made with an older version of the game and cannot go on. Its log is kept in this browser.', unreadable: 'Your saved voyage is damaged and cannot be read. A copy is kept in this browser.' }[game.saveTrouble];
     if (T) menu.prepend(h('p.t-note', { role: 'status' }, T));
     menu.append(h('div.t-row2', null, h('button.t-small', { onClick: () => ui.openSettings() }, icon('settings'), 'Settings'), h('button.t-small', { onClick: () => ui.openHelp() }, icon('help'), 'How to play')));

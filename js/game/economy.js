@@ -162,7 +162,7 @@ export function installEconomy(G) {
   G.payDebt = () => {
     const b = G.state.bank;
     if (b.debt <= 0 || G.state.player.gold < b.debt) return { ok: false, msg: 'You need 500 crowns to clear your uncle\'s debt.' };
-    G.addGold(-b.debt); b.debt = 0; G.addFame(40); G.log('Paid Barnaby\'s debt to Jasper Crale.'); G.toast('The debt is paid. Fame +40', 'good');
+    G.addGold(-b.debt); b.debt = 0; G.addFame(40); G.log('Paid Barnaby\'s debt to Jasper Crale.', 'coin'); G.toast('The debt is paid. Fame +40', 'good');
     return { ok: true };
   };
   G.buyInsurance = () => {

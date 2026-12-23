@@ -3,15 +3,17 @@ import { h, svg, icon, pct } from './dom.js';
 import { portrait } from './portrait.js';
 import { SKILLS, SKILL_IDS, PASTS, LEANS, MAX_RANK } from '../game/data/skills.js';
 import { SPEECH } from '../game/data/speech.js';
+import { lifeCard } from './life.js';
 
-const sign = (n) => (n >= 0 ? `+${n}` : `\u2212${-n}`);
+export const sign = (n) => (n >= 0 ? `+${n}` : `\u2212${-n}`);
 export const tone = (p) => (p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo');
 /** Right side of a choice: the chance, and what it is made of. */
 export const checkEl = (c) => h('span.odds.check', { class: tone(c.p), 'aria-label': `${c.skillName} ${sign(c.mod)} against ${c.dc}, ${pct(c.p)}${c.adv ? ', two dice' : ''}` }, h('strong', null, pct(c.p)), h('small', null, icon(c.icon), c.study ? icon(c.studyIcon) : null, `${c.skillName} ${sign(c.mod)}`), h('small', null, `${c.word}, ${c.dc}`));
 /** Under the label: what opened this choice, the temper it shows, the study that helps, and why there are two dice. */
-export const tags = (c) => (c.lean || c.opened || c.check?.study || c.check?.speech || c.check?.adv ? h('span.tags', null, c.opened ? h('i.opened', null, icon('check'), c.opened) : null, c.check?.study ? h('i.study', null, icon(c.check.studyIcon), c.check.studyName) : null, c.check?.speech ? h('i.study', null, icon('speech'), c.check.speechName) : null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
+export const tags = (c) => (c.lean || c.opened || c.risk || c.check?.study || c.check?.speech || c.check?.adv ? h('span.tags', null, c.risk ? h('i.risk', null, icon('health'), `Risk: up to ${c.risk} health`) : null, c.opened ? h('i.opened', null, icon('check'), c.opened) : null, c.check?.study ? h('i.study', null, icon(c.check.studyIcon), c.check.studyName) : null, c.check?.speech ? h('i.study', null, icon('speech'), c.check.speechName) : null, c.lean ? h('i', { class: 'lean' }, LEANS[c.lean].name) : null, c.check?.adv ? h('i', { class: 'adv' }, `Two dice: ${c.check.adv}`) : null) : null);
 
 const HEX = 'M50 3 91 26.500V73.500L50 97 9 73.500V26.500Z', TRI = 'M50 21 78 69H22Z', RIB = 'M50 3V21M91 26.500 78 69M91 26.500 50 21M9 26.500 50 21M9 26.500 22 69M91 73.500 78 69M9 73.500 22 69M50 97 22 69M50 97 78 69';
+export const dieFace = (n, cls) => die(n, cls);
 function die(n, cls) {
   const t = svg('text', { x: 50, y: 60, 'text-anchor': 'middle', class: 'd-n' }, String(n));
   return { el: svg('svg', { viewBox: '0 0 100 100', class: `d20 ${cls}`, 'aria-hidden': 'true' }, svg('path', { d: HEX, class: 'd-body' }), svg('path', { d: TRI, class: 'd-face' }), svg('path', { d: RIB, class: 'd-rib' }), t), t };
@@ -58,7 +60,7 @@ export function captainPage(ui, refresh) {
   const { game } = ui, c = game.captainInfo(), aboard = game.mateInfo().filter((m) => m.met || m.aboard);
   const slider = (t) => h('li', null, h('span', { class: t.trait === t.ends[0].id ? 'on' : '' }, t.ends[0].name), h('span.track', { 'aria-hidden': 'true' }, h('i', { style: { left: `${50 - (t.at / 6) * 50}%` } })), h('span', { class: t.trait === t.ends[1].id ? 'on' : '' }, t.ends[1].name));
   const held = c.tempers.filter((t) => t.trait).map((t) => LEANS[t.trait]);
-  return [h('div.fortune', null, icon('coin'), h('div', null, h('b', null, 'Fortune'), h('small', null, 'Each one rolls a failed die again')), dots(c.fortune, c.maxFortune, 'big')),
+  return [lifeCard(ui), h('div.fortune', null, icon('coin'), h('div', null, h('b', null, 'Fortune'), h('small', null, 'Each one rolls a failed die again')), dots(c.fortune, c.maxFortune, 'big')),
     c.uneasy ? h('p.callout.uneasy', null, h('b', null, `Uneasy: ${sign(-c.uneasy)} on every roll`), h('span', null, 'You acted against your own nature. A discovery eases it, and so does a night at the tavern.')) : null,
     h('h3', null, 'Skills', h('span.h-note', { class: c.points ? 'hot' : '' }, c.points ? `${c.points} ${c.points === 1 ? 'point' : 'points'} to place` : 'A point for every two levels')), skillBoard(c.skills, c.points, (id) => { game.spendPoint(id); ui.audio.play('page'); refresh(); }),
     h('h3', null, 'Temper'), h('ul.tempers', null, c.tempers.map(slider)), h('p.note', null, held.length ? held.map((t) => `${t.name}: ${SKILLS[t.skill].name} +${t.n}.`).join(' ') : 'Your choices move these. Go far enough one way, and people will have a word for you.'),

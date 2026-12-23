@@ -8,6 +8,12 @@ import { buildingSheet } from './buildings.js';
 import { ENTRIES, entryById } from '../game/discoveries.js';
 import { RELICS } from '../game/data/relics.js';
 import { SEEKS } from '../game/data/seeks.js';
+import { STARS } from '../game/data/stars.js';
+import { SEA_EVENTS } from '../game/data/events.js';
+import { freshLife } from '../game/life.js';
+import { TITLES } from '../game/data/careers.js';
+import { dayOf } from '../game/calendar.js';
+import { seasonSheet } from './life.js';
 import { FIELD_IDS } from '../game/data/fields.js';
 import { SITES } from '../game/data/sites.js';
 import { TUNE } from '../game/data/tuning.js';
@@ -19,12 +25,16 @@ export const forgetful = () => { const m = new Map(); return { getItem: (k) => m
 const ranks = (s, o = {}) => { for (const f of FIELD_IDS) s.captain.study[f] = TUNE.study.ranks[o[f] ?? 0]; };
 const quietly = (G, fn) => { const { panel, toast } = G; G.panel = G.toast = () => {}; try { return fn(); } finally { G.panel = panel; G.toast = toast; } };
 const know = (s, ids, tier = 2) => { for (const id of ids) { const e = entryById[id]; if (e.kind === 'sight') s.discoveries[id] = 1; else if (e.kind === 'wild') s.wild[id] = 1; else s.secrets[id] = { clues: 3, found: 1 }; s.ident[id] = tier; } };
+/** What the long quest asks for. */
+const ready = (s) => { know(s, ['dover', 'reculver', 'pharos']); ranks(s, { relics: 4, globe: 2 }); };
 const forget = (s, id) => { delete s.discoveries[id]; delete s.wild[id]; delete s.secrets[id]; delete s.ident[id]; delete s.paid[id]; };
-const creature = (id, study) => ({ G, s }) => { ranks(s, study); forget(s, id); G.spotWild(id); };
-const place = (id, study) => ({ game, G, s }) => { ranks(s, study); forget(s, id); G.rt.lastFind = -9; /* or a second find on one day gets no card */ game.discoverAt(id); };
+/** The earlier pages that a hard find takes, gone except for those named. */
+const only = (s, id, pages) => { for (const x of STARS[id][1]?.found || []) forget(s, x); know(s, pages, 1); };
+const creature = (id, study, pages = []) => ({ G, s }) => { ranks(s, study); forget(s, id); only(s, id, pages); G.spotWild(id); };
+const place = (id, study, pages = []) => ({ game, G, s }) => { ranks(s, study); forget(s, id); only(s, id, pages); G.rt.lastFind = -9; /* or a second find on one day gets no card */ game.discoverAt(id); };
 /** The long quest, as it stands at a step. */
 const tale = (step, pages, then) => (x) => {
-  const { game, G, s } = x; s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); ranks(s, { relics: 4 });
+  const { game, G, s } = x; s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); ready(s);
   const q = quietly(G, () => game.takeSeek('seaclock')).quest; q.step = step; q.pages = ['leaf', ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
 };
 const below = (at, got, done, open = {}) => (q, { G }) => { const T = SITES.binham.things; q.site = { at, got, open, dial: { moon: T.moon.start, tide: T.tide.start }, rung: [], think: {}, bad: 0, done }; G.enterSite(q.id); };
@@ -32,13 +42,45 @@ const deck = (flag, name, speech) => ({ game, G, s }) => { s.captain.speech = { 
 const letter = (tier) => ({ G, s }) => { ranks(s, { nature: 3 }); forget(s, 'garefowl'); s.quests.active = []; s.quests.done = SEEKS.filter((x) => x.id !== 'elder').map((x) => `seek:${x.id}`); know(s, ['puffin'], tier); G.openBuilding('adventurers'); };
 const scene = (id, node, study, speech, mate = null) => ({ G, s }) => { ranks(s, study); s.captain.speech = { ...speech }; s.captain.mate = mate; if (mate) s.captain.mates[mate] = 1; delete s.captain.scenes[id]; s.pending = []; G.openScene(id, null, { node, marks: [] }); };
 
+/** A captain in good health, with an empty past. */
+const reborn = (s, G, hp) => { s.life = { ...freshLife(), day: Math.floor(s.day) }; s.pending = []; s.captain.fortune = 2; G.maxHealth(); G.childhood(); if (hp) s.life.hp = hp; };
+const event = (id, study) => ({ G, s }) => { reborn(s, G); ranks(s, study); G.eventPanel(SEA_EVENTS.find((e) => e.id === id).panel); };
+/** A life of so many years, made up from the Rutter. */
+const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
+  const day = s.day, all = ENTRIES.slice().sort((a, b) => a.stars - b.stars).slice(0, pages); reborn(s, G); for (const e of ENTRIES) forget(s, e.id); know(s, all.map((e) => e.id)); s.day = years * 365 + 40.5;
+  for (const a of [30, 40, 50, 60]) { const b = s.life.born, d = dayOf(b.y + a, b.m, b.d); if (d < s.day) s.life.story.push({ day: d, text: `Turned ${a}.`, icon: 'sun' }); }
+  all.forEach((e, i) => { const at = 3 + ((i + 1) / (pages + 1)) * (s.day - 9) + (i % 3) * 7; if (e.kind === 'sight') s.discoveries[e.id] = at; else if (e.kind === 'wild') s.wild[e.id] = at; else s.secrets[e.id].found = at; });
+  const was = { player: { fame: s.player.fame, gold: s.player.gold, title: s.player.title }, voyages: s.flags.voyages, wins: s.flags.wins }; s.life.day = Math.floor(s.day); more(s, G); s.player.title = TITLES.filter((t) => t.fame <= s.player.fame).at(-1).name; game.die(cause); Object.assign(s.player, was.player); s.flags.voyages = was.voyages; s.flags.wins = was.wins; s.day = day; for (const e of ENTRIES) forget(s, e.id); ui.rebirth = () => reborn(s, G);
+};
+
 export const STOPS = [
+  { id: 'chart', icon: 'chart', title: 'Tap the chart, and sail there', at: 'sea', pos: [1.36, 51.1],
+    text: 'Tap any point on the chart. A dotted line shows the way round the land, and the helmsman takes the ship there. Tap London to go home. Touching the steering wheel gives you the ship back at any time.',
+    ways: [{ label: 'Open the chart', note: 'Then tap a point, and "Sail here"', free: true, run: ({ ui }) => ui.openMap() }] },
+  { id: 'life', icon: 'health', title: 'A captain can die', at: 'sea', pos: [1.36, 51.1],
+    text: 'Wounds and sickness take health, and it comes back slowly. At nothing, the dice decide: three good rolls before three bad ones.',
+    ways: [{ label: 'A choice that can cost health', run: event('bigsea', { globe: 2 }) }, { label: 'Somebody has to go up the mast', run: event('topmast', {}) }, { label: 'Ship\'s fever', note: 'With herbs, for a captain who knows plants', run: ({ G, s }) => { reborn(s, G); ranks(s, { nature: 3 }); G.fallIll('fever'); } },
+      { label: 'Between life and death', note: 'Roll it out: you may live, or see the last page', run: ({ game, G, s }) => { reborn(s, G); game.hurt(99, 'board'); G.flushEdge(); } },
+      { label: 'The last page of a short life', run: lived(1, 6, 'storm', (s, G) => { s.player.fame = 60; s.flags.voyages = 8; s.flags.wins = 1; G.maxHealth(); s.life.sea = 71; s.life.story.push({ day: 130, text: 'Fell ill: ship\'s fever.', icon: 'flame' }, { day: 137, text: 'Got over ship\'s fever.', icon: 'health' }); }) },
+      { label: 'The last page of a long life', run: lived(38, 41, 'age', (s) => { s.player.fame = 2300; s.player.gold = 6400; s.flags.voyages = 131; s.flags.wins = 24; s.life.sea = 1460; s.life.scars = [{ id: 'eye', day: 900 }, { id: 'chest', day: 9000 }]; ranks(s, { nature: 9, relics: 6, globe: 7, folk: 5 }); s.captain.speech = { french: 21, flemish: 13 };
+        for (const [day, text, icon] of [[24, 'Fell ill: ship\'s fever.', 'flame'], [31, 'Got over ship\'s fever.', 'health'], [300, 'Bought a Thames Hoy.', 'ship'], [900, 'Nearly died of a wound, in a fight at sea, and kept one eye.', 'health'], [1500, 'Read natural history at Gresham College for a season.', 'book'], [4100, 'Captured the Black Joan.', 'pirate'], [9000, 'Nearly died of a fever on the lungs, and kept a short breath.', 'health']]) s.life.story.push({ day, text, icon }); }) }] },
+  { id: 'years', icon: 'sun', title: 'Years go by', at: 'city',
+    text: 'Time is part of the price of everything. The ship lies in dock after a voyage, a season ashore takes three months, and the calendar keeps your diary.',
+    ways: [{ label: 'A season ashore', run: ({ s, G, ui }) => { reborn(s, G, 5); ranks(s, { nature: 2, relics: 1 }); ui.open(seasonSheet(ui)); } }, { label: 'A bed with the sisters', note: 'At St Paul\'s, when you are hurt or ill', run: ({ s, G }) => { reborn(s, G, 3); G.openBuilding('church'); } },
+      { label: 'The calendar and the diary', run: ({ s, G, ui }) => { reborn(s, G); half(s); const d = Math.floor(s.day); s.discoveries.beachy = d - 9; s.wild.porpoise = d - 6; s.life.story.push({ day: d - 14, text: 'Fell ill: marsh ague.', icon: 'rat' }, { day: d - 10, text: 'Got over marsh ague.', icon: 'health' }); ui.openCalendar(); } },
+      { label: 'Your health, in the journal', run: ({ s, G, ui }) => { reborn(s, G, 6); s.life.scars = [{ id: 'eye', day: 30 }, { id: 'rib', day: 90 }]; ui.openJournal('captain'); } }] },
+  { id: 'stars', icon: 'star', title: 'Stars: how hard a discovery is', at: 'sea', pos: [1.3, 50.85],
+    text: 'One star is known at a glance. Two take a study. Three take a study and an earlier page. Four take several of both. Five add a place to solve. The stars stay hidden until you find the thing, or a letter asks for it.',
+    ways: [{ label: '1 star: a gull, no studies', run: creature('gull', {}) }, { label: '2 stars: a puffin, no studies', run: creature('puffin', {}) }, { label: '2 stars: the same, Natural history 3', run: creature('puffin', { nature: 3 }) },
+      { label: '3 stars: a dolphin, with the study', note: 'But nothing to compare it with', run: creature('dolphin', { nature: 5 }) }, { label: '3 stars: the same, with an earlier page', run: creature('dolphin', { nature: 5 }, ['porpoise']) },
+      { label: '4 stars: one of two studies and pages', run: creature('shark', { nature: 7 }, ['porpoise']) }, { label: '4 stars: everything it takes', run: creature('shark', { nature: 7, globe: 2 }, ['porpoise', 'seafire']) },
+      { label: '5 stars: the letter that asks for it', run: tale(0, []) }] },
   { id: 'names', icon: 'leaf', title: 'What you know changes what you see', at: 'sea', pos: [1.3, 50.85],
     text: 'The same discovery, seen by captains who know different things. The name, the description, the pay and the hint about what to study all change.',
     ways: [
-      { label: 'A whale: no studies at all', run: creature('minke', {}) }, { label: 'A whale: Natural history 3', run: creature('minke', { nature: 3 }) }, { label: 'A whale: Natural history 10', run: creature('minke', { nature: 10 }) },
+      { label: 'A whale: no studies at all', run: creature('minke', {}) }, { label: 'A whale: Natural history 3', run: creature('minke', { nature: 3 }) }, { label: 'A whale: Natural history 10', note: 'And a page on a porpoise to compare it with', run: creature('minke', { nature: 10 }, ['porpoise']) },
       { label: 'A goose: Natural history 1', run: creature('brent', { nature: 1 }) }, { label: 'The same goose: customs 3 as well', note: 'Knowing the stories lowers what you need', run: creature('brent', { nature: 1, folk: 3 }) },
-      { label: 'A castle: no studies at all', run: place('tintagel', {}) }, { label: 'The same castle: Antiquities 5', run: place('tintagel', { relics: 5 }) }] },
+      { label: 'A castle: no studies at all', run: place('tintagel', {}) }, { label: 'The same castle: Antiquities 5, customs 3', note: 'And two other castles of the west in the Rutter', run: place('tintagel', { relics: 5, folk: 3 }, ['mount', 'caernarfon']) }] },
   { id: 'letters', icon: 'letter', title: 'Sealed letters, and what counts as a prerequisite', at: 'city',
     text: 'The letter about the garefowl needs a puffin in your Rutter. A bird that you could not name does not count. A bird that you half know does.',
     ways: [{ label: 'You drew "something", and cannot say what', run: letter(0) }, { label: 'You know roughly what it is', run: letter(1) }, { label: 'All the letters at the guild', run: ({ G, s }) => { s.quests.active = []; s.quests.done = []; ranks(s, { nature: 3, folk: 2, relics: 2 }); G.openBuilding('adventurers'); } }] },
@@ -48,7 +90,7 @@ export const STOPS = [
   { id: 'riddle', icon: 'letter', title: 'The riddle quest, step by step', at: 'sea', pos: [0.95, 53.03],
     text: 'The Abbot\'s Sea-Clock. Start at the beginning, or jump to a step. The answers are below.',
     ways: [
-      { label: 'The start: Dr Bewick\'s story', run: ({ game, s }) => { s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); game.takeSeek('seaclock'); } },
+      { label: 'The start: Dr Bewick\'s story', run: ({ game, s }) => { s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); ready(s); game.takeSeek('seaclock'); } },
       { label: '1. Two sisters', run: tale(0, []) }, { label: '2. What hangs with the sisters', run: tale(1, [], (q, { G }) => G.openTaleSearch(q.id)) }, { label: '3. Which harbour?', run: tale(2, ['table', 'worked']) },
       { label: '4. Under Binham Priory', free: true, run: tale(3, ['table', 'worked'], below('stair', {}, {})) },
       { label: '4b. The gate is open: the two ways', free: true, run: tale(3, ['table', 'worked', 'slab', 'painting'], below('fork', { slab: true, painting: true }, { bells: true }, { tunnel: true })) },
@@ -75,15 +117,16 @@ export const STOPS = [
     ways: [{ label: 'A pirate comes alongside', run: ({ game, G }) => game.challenged(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null, greeted: false, fought: false, done: false })) }] },
 ];
 function library(tab) { return ({ ui, s }) => { for (const e of ENTRIES) forget(s, e.id); ranks(s, { nature: 1, relics: 2, globe: 2 }); half(s); ui.open(buildingSheet(ui, 'library', tab)); }; }
-function half(s) { know(s, ['dover', 'tilbury', 'reculver', 'gull', 'porpoise'], 2); know(s, ['beachy', 'minke', 'brent', 'orford'], 1); know(s, ['puffin', 'goodwin', 'dunwich'], 0); }
+function half(s) { know(s, ['dover', 'tilbury', 'beachy', 'reculver', 'gull', 'porpoise'], 2); know(s, ['minke', 'brent', 'orford'], 1); know(s, ['puffin', 'goodwin', 'dunwich'], 0); }
 
 const link = (id) => `?review${id ? `=${id}` : ''}`;
 export function startReview(ctx, id, way) {
   const { ui, game, bus } = ctx, G = game.G, stop = STOPS.find((x) => x.id === id);
   if (!stop) return ui.open({ kind: 'menu', cls: 'review', icon: 'book', kicker: 'For looking, not for playing', title: 'Gameplay review', closable: false, cancel() {},
     build: () => ({ body: [h('p.note', null, 'Each button opens one part of the game at once, with a made-up captain. Your own saved voyage is not touched.'), h('ul.stops', null, STOPS.map((x) => h('li', null, h('a.btn.wide', { href: link(x.id), data: { k: `rv-${x.id}` } }, icon(x.icon), h('b', null, x.title)))))], foot: h('a.btn.wide', { href: './' }, 'Go to the real game') }) });
-  const s = game.newGame({ name: 'Robin Thorne', past: 'fisher' }); s.story.step = 5; s.player.gold = 2000; s.captain.rolls = 1; s.day = 150.5; s.mode = stop.at; Object.assign(s.flags, { letterRead: true, voyages: 3 }); s.settings.hints = false; s.ship.food = s.ship.water = 12; know(s, ['tilbury', 'beachy', 'reculver']); s.pending = [];
+  const s = game.newGame({ name: 'Robin Thorne', past: 'fisher' }); s.story.step = 5; s.player.gold = 2000; s.captain.rolls = 1; s.day = 150.5; s.life.day = 150; s.mode = stop.at; Object.assign(s.flags, { letterRead: true, voyages: 3 }); s.settings.hints = false; s.ship.food = s.ship.water = 12; know(s, ['tilbury', 'beachy', 'reculver']); s.pending = [];
   if (stop.pos) Object.assign(s.pos, toWorld(...stop.pos));
+  ui.review = true; ui.erase = () => { (ui.rebirth || (() => reborn(s, G)))(); ui.rebirth = null; ui.closeAll(); }; // the last page leads back to the list, not to a new game
   let open = false, wait = null, next = null, free = false, t = 0;
   const pick = (i) => {
     const w = stop.ways[i]; if (!w) return card();

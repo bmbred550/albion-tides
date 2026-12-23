@@ -261,3 +261,19 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - Bus `site` ({ what: 'ring'|'open'|'wrong'|'take'|'turn'|'wind'|'clunk'|'run', ... }) moves the picture and makes the sound. `site:pick` (key) is a touch.
 - New panel types: `link` (two pages that belong together) and `letter` with `told: true` (narration, printed without quotation marks).
 - State: `state.ident[id]` = level 0-2, `state.captain.study[field]` = notes, `state.captain.speech[language]` = points (no entry: never heard), `state.tools[id]`; linked finds share `state.secrets[id]` with the sealed pages. Older saves are repaired on load: what was found before counts as known.
+
+## Version 0.6 additions
+
+| File | What |
+|---|---|
+| `js/world/helm.js` | `createHelm(rocks)`: `to(x, z)` gives the way to any point as a field of directions, `home` the way to London |
+| `js/game/life.js`, `data/life.js` | Age, health, sickness, wounds, the rolls at the edge, the last page |
+| `js/ui/life.js`, `css/life.css` | Their screens: `lifeCard`, `dyingSheet`, `seasonSheet`, `lifeSheet`, `livesSheet`, `endLifeTest` |
+| `js/game/data/stars.js` | One to five stars for each find, and what it takes besides its field |
+
+- Bus: `course` ({ to: { x, z, name } | 'london' | null }) sets or clears a course; `hurt` ({ n }) flashes the screen; `died` (the record of the life).
+- Panels: `dying` ({ good, bad, turns, roll, odds, text, choices }), `life` ({ life }). After `life` nothing else is shown until a new game.
+- State: `state.course`, `state.life` (see `freshLife`). `G.live()` lives through the days that have passed since it was last called; call it after every jump in time.
+  `G.hurt(n, cause)` takes health; `G.panel` shows the rolls at the edge after the panel that tells how it happened.
+- `G.log(text, icon)`: with an icon the line is kept for the life story as well. `G.chronicle()` is the diary: finds and events in order of day.
+- `localStorage['albion-tides-lives']` keeps the past captains. The saved voyage of a dead captain stays until the next one begins.

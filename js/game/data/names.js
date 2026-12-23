@@ -1,5 +1,5 @@
 /**
- * What a captain makes of a thing depends on what the captain knows. Three steps: seen, half known, rightly known.
+ * What a captain makes of a thing depends on what the captain knows. (What else a hard find takes, and its stars: stars.js.) Three steps: seen, half known, rightly known.
  * It holds for every discovery: a gull, a castle, a tide race or a king's grave.
  *   at: [rank in `field` to know what kind of thing it is, rank to know exactly what it is]. Common things need little, rare ones a lot.
  *   folk: where a creature has a place in people's lives, knowing them helps: every rank of Peoples and customs takes one off both numbers,
@@ -8,7 +8,7 @@
  *         A place on the chart has a name that everybody uses, so there the name is null and only the understanding grows.
  */
 export const NAMES = {
-  gull: { field: 'nature', at: [0, 1], seen: ['A White Bird', ''], kind: ['A Seagull', 'It is a gull. Everybody knows a gull. There are a dozen sorts, and they all look at your dinner in the same way.'] },
+  gull: { field: 'nature', at: [0, 0], seen: ['A White Bird', ''], kind: ['A Seagull', 'It is a gull. Everybody knows a gull. There are a dozen sorts, and they all look at your dinner in the same way.'] },
   porpoise: { field: 'nature', at: [1, 3], folk: { less: 2, say: '"That is the puffing pig, Captain. My mother had one every Lent, with vinegar."' },
     seen: ['A Small Dark Back', 'Something dark rolls over, puffs, and is gone. You write "log", and cross it out. Logs do not breathe.'], kind: ['A Small Whale', 'It breathes, so it is not a fish. It is no longer than a man. You did not know that whales came in that size.'] },
   puffin: { field: 'nature', at: [1, 3], folk: { less: 1, say: '"Sea parrot, we call him. In Wales the monks counted him as a fish. He has never forgiven them."' },
@@ -30,25 +30,25 @@ export const NAMES = {
   dolphin: { field: 'nature', at: [1, 5], folk: { less: 2, say: '"They bring luck, Captain, and they like music. The Greeks said that they were sailors once."' },
     seen: ['Horses in the Water', 'A hundred shining things leap out of the sea in front of the ship, all together, like cavalry.'], kind: ['A School of Dolphins', 'Dolphins, then. You had thought that there was only one kind. These have a mark on the side like a sand-glass, in yellow.'] },
   // ---- places on the chart, and what is built on them
-  tilbury: { field: 'relics', at: [0, 2],
+  tilbury: { field: 'relics', at: [0, 0],
     seen: [null, 'A low wall, some guns, and a great deal of mud. You draw the mud rather well.'],
     kind: [null, 'A blockhouse from King Harry\'s time. He built a chain of them along the coast, the year that he was frightened of France.'] },
   reculver: { field: 'relics', at: [1, 3],
     seen: [null, 'Two church towers, much too close to the edge. A sailor would call them useful, and leave it at that.'],
     kind: [null, 'The towers are Norman. The church between them is far older than they are, and the wall round the field is older still.'] },
-  dover: { field: 'globe', at: [0, 1],
+  dover: { field: 'globe', at: [0, 0],
     seen: [null, 'It is white, it is high, and it goes on for miles. You use up all your white.'],
     kind: [null, 'Chalk, from top to bottom, with lines of black flint ruled across it like a ledger.'] },
   goodwin: { field: 'globe', at: [1, 3], folk: { less: 1, say: '"That was an island, and it had an earl", says the old hand. "He spent the money for the sea wall on a steeple."' },
     seen: [null, 'A beach in the middle of the sea. You look at the chart. The chart says nothing about it.'],
     kind: [null, 'A bank of sand that dries at low water and swallows ships at high. It is never in quite the same place.'] },
-  beachy: { field: 'globe', at: [0, 2],
+  beachy: { field: 'globe', at: [0, 0],
     seen: [null, 'More white cliff, and higher. You lie down on your front to look over the edge.'],
     kind: [null, 'The end of the long chalk hills, cut off by the sea like a loaf. A slice came down last winter. The next one is loose.'] },
   catherine: { field: 'relics', at: [1, 3], folk: { less: 1, say: '"A man stole wine from a wreck", says the old hand, "and it was church wine. The Pope made him build that. He was sorrier about the wine."' },
     seen: [null, 'A stone pepper-pot on the top of a hill. It has eight sides, and no pepper.'],
     kind: [null, 'A tower for a light, with the place of a chapel beside it. The top is black with old smoke. A priest must have kept it.'] },
-  needles: { field: 'globe', at: [1, 3],
+  needles: { field: 'globe', at: [0, 0],
     seen: [null, 'White teeth, standing in the sea. One of them is tall and thin, and leans.'],
     kind: [null, 'The end of a long hill of chalk. It goes down under the water here, and comes up again on the other side of the bay.'] },
   harry: { field: 'globe', at: [1, 3], folk: { less: 1, say: '"Harry is the Devil", says the old hand. "He slept up there one night. That one was his wife."' },
@@ -63,7 +63,7 @@ export const NAMES = {
   chesil: { field: 'globe', at: [1, 4], folk: { less: 1, say: '"Land here blind drunk at midnight", says the old hand, "and pick up a stone, and you know which parish you are in."' },
     seen: [null, 'A beach of stones that goes on until you stop looking.'],
     kind: [null, 'A bank of shingle, miles long, with a still lake behind it. Somebody has sorted the stones by size. It can only have been the sea.'] },
-  halcyon: { field: 'relics', at: [0, 2],
+  halcyon: { field: 'relics', at: [0, 0],
     seen: [null, 'A wreck, with weed on her. You take off your hat.'],
     kind: [null, 'An English merchant ship, and not long down. There is something too tidy about her.'] },
   lyme: { field: 'nature', at: [1, 3], folk: { less: 2, say: '"Those are snakes, Captain. Saint Hilda turned them to stone, up in Whitby. I do not know how they walked here."' },
@@ -78,7 +78,7 @@ export const NAMES = {
   mount: { field: 'folk', at: [1, 3],
     seen: [null, 'An island with a castle on top, or a castle with an island underneath.'],
     kind: [null, 'A house of monks, turned into a fort. They had another just like it across the water in France, and the same saint for both.'] },
-  landsend: { field: 'globe', at: [0, 2], folk: { less: 1, say: '"It is not the end", says a Cornishman. "It only looks like the end since the rest went under."' },
+  landsend: { field: 'globe', at: [0, 0], folk: { less: 1, say: '"It is not the end", says a Cornishman. "It only looks like the end since the rest went under."' },
     seen: [null, 'The land stops. You stand on the last piece of it for a while.'],
     kind: [null, 'Granite, split into blocks like a giant\'s wall. To the west there is nothing else until the New World.'] },
   scilly: { field: 'globe', at: [2, 4],
@@ -87,7 +87,7 @@ export const NAMES = {
   tintagel: { field: 'relics', at: [2, 5], folk: { less: 3, say: '"Arthur\'s castle", says every Cornishman aboard, at the same moment, and then they all tell it at once.' },
     seen: [null, 'Broken walls on a rock that is very nearly an island. The bridge is out.'],
     kind: [null, 'A castle, about three hundred and fifty years old. It guards nothing, and nothing goes past it. Somebody wanted to be on this rock for some other reason.'] },
-  lundy: { field: 'globe', at: [1, 3],
+  lundy: { field: 'globe', at: [0, 0],
     seen: [null, 'A long, flat, steep island, with a great many birds on it who would like you to leave.'],
     kind: [null, 'Granite, three miles long, and a cliff all the way round. There is one good place to land. The pirates know it too.'] },
   caernarfon: { field: 'relics', at: [1, 4], folk: { less: 1, say: '"There was a prince who dreamed of a fort at the mouth of a river", says a Welshman. "He had the dream first. The English had the stone."' },
@@ -114,7 +114,7 @@ export const NAMES = {
   farne: { field: 'folk', at: [1, 3],
     seen: [null, 'Low black rocks, with a stone hut on one of them, and seals on all the rest.'],
     kind: [null, 'A hermit\'s island. There is a chapel, a wall too high to see over, and a well with sweet water in it, which there ought not to be.'] },
-  bamburgh: { field: 'relics', at: [1, 3],
+  bamburgh: { field: 'relics', at: [0, 0],
     seen: [null, 'A castle on a black rock. It looks as if it had been here first, and England had been put round it.'],
     kind: [null, 'The keep is Norman. But this rock was a fort long before there were Normans. There are older stones, laid in an older way, at the bottom.'] },
   lindisfarne: { field: 'folk', at: [1, 4], folk: { less: 1, say: '"The Danes came here first", says the old hand. "Of all the places in England. The monks had left the gate open. They always did."' },

@@ -10,6 +10,7 @@ import { CATS } from '../game/data/goods.js';
 import { CAREERS, xpForLevel, PERKS, MAX_LEVEL } from '../game/data/careers.js';
 import { PRICE } from '../game/city.js';
 import { SEA_WORD } from '../game/data/ships.js';
+import { plural } from '../game/util.js';
 
 export const PLACE = { harbour: 'The Harbour', market: 'Leadenhall Market', shipyard: 'Ketteridge\'s Yard', tavern: 'The Mermaid\'s Elbow', adventurers: 'Adventurers\' Guild', merchants: 'Merchants\' Guild', admiralty: 'The Admiralty', bank: 'Crale & Company', church: 'St Paul\'s', library: 'The Library', palace: 'Whitehall Palace', tailor: 'Marchand, Tailor' };
 const SAY = {
@@ -35,6 +36,12 @@ export function departFoot(ui, st, refresh, { days, before, after, other, extra 
   };
   return [why.length ? h('div.reasons', { role: 'alert' }, why.map((t) => h('p', null, t)), fix.length ? h('div.fixes', null, fix.map((l) => h('button.btn.small', { data: { k: `fix-${l.id}` }, onClick: () => { const r = game.settle([l.id]); done({ ok: r.did.length > 0, msg: 'You cannot afford it.' }); } }, l.label, ' ', money(-l.gold)))) : null) : short ? h('p.note.tight', null, short) : null,
     h('div.row', null, h('button.btn.primary.grow.sail', { disabled: why.length > 0, data: { k: 'sail' }, onClick: go }, icon('sailUp'), h('span', null, plan.casks ? `Provision for ${plan.days} days and sail` : 'Set sail', h('small', null, plan.casks ? `${fmt(plan.cost)} crowns` : `Stocked for ${have} days`))), other || null)];
+}
+
+/** A bed with the sisters, for a captain who is hurt or ill. */
+function nursing(game, done) {
+  const q = game.nursePlan(), L = game.lifeInfo(); if (!q.needed) return null;
+  return h('li.card', null, h('div.card-main', null, h('b', null, 'A bed at St Bartholomew\'s'), h('small', null, `${L.ill ? `${L.ill.name}. ` : ''}Health ${L.hp} of ${L.max}. The sisters nurse you until you are well: about ${plural(q.days, 'day')}`)), h('button.btn', { disabled: !q.ok, data: { k: 'nurse' }, onClick: () => done(game.nurse()) }, 'About ', money(q.cost)));
 }
 
 /** What still stands between the captain and a ship. */
@@ -98,7 +105,7 @@ const B = {
         h('li.card', null, h('div.card-main', null, h('b', null, 'Buy a rumour'), h('small', null, 'Water to search, a tip on trade, or something odd that somebody saw')), h('button.btn', { data: { k: 'rum' }, onClick: () => { const r = game.buyRumour(); if (r.ok) st.said = r.text; done(r); } }, money(game.rumourPrice()))),
         h('li.card', null, h('div.card-main', null, h('b', null, 'Stay the night'), h('small', null, 'A day passes. Prices and commissions change')), h('button.btn', { data: { k: 'rest' }, onClick: () => done(game.restNight(), 'Morning. Somebody has moved the floor') }, money(Math.ceil(sh.crew * PRICE.room + 4)))),
         h('li.card', null, h('div.card-main', null, h('b', null, 'Take lodgings'), h('small', null, 'Wait for another month, with bed and board for all')), h('button.btn', { 'aria-expanded': String(!!st.lodge), data: { k: 'lodge' }, onClick: () => { st.lodge = !st.lodge; refresh(); } }, st.lodge ? 'Not now' : 'How long?'))),
-      st.lodge ? h('ul.lodge', null, game.lodgePlans().map((p) => h('li', null, h('button.btn.wide', { disabled: !p.ok, data: { k: `lo-${p.id}` }, onClick: () => { const r = game.lodge(p.id); st.lodge = false; done(r, r.ok ? `It is ${dateText(s.day).date}. The crew are rested and rounder` : null); } }, p.label, money(p.cost))))) : null], said: st.said };
+      st.lodge ? h('ul.lodge', null, game.lodgePlans().map((p) => h('li', null, h('button.btn.wide', { disabled: !p.ok, data: { k: `lo-${p.id}` }, onClick: () => { const r = game.lodge(p.id); st.lodge = false; done(r, r.ok ? `It is ${dateText(s.day).date}. The crew are rested and rounder.${r.text ? ` ${r.text}` : ''}` : null); } }, p.label, money(p.cost))))) : null], said: st.said };
   },
   adventurers: (ui, o) => guild(ui, o, 'adventurers', 'adventure'), merchants: (ui, o) => guild(ui, o, 'merchants', 'trade'), admiralty: (ui, o) => guild(ui, o, 'admiralty', 'battle'),
   bank(ui, { refresh, st }) {
@@ -114,6 +121,7 @@ const B = {
   church(ui, { refresh }) {
     const { game } = ui, s = game.state, done = act(ui, refresh), left = Math.max(0, Math.ceil((s.flags.blessed || 0) - s.day));
     return { body: [h('ul.cards', null, h('li.card', null, h('div.card-main', null, h('b', null, 'Light a candle for the voyage'), h('small', null, left ? `Burning for another ${left} days` : 'Morale +10, and better luck for 12 days')), h('button.btn', { disabled: left > 0, data: { k: 'pray' }, onClick: () => done(game.pray(), 'The candle catches at the first try. A good sign') }, money(PRICE.candle))),
+      nursing(game, done),
       h('li.card', null, h('div.card-main', null, h('b', null, 'Ask for the poor box'), h('small', null, game.canHaveCharity() ? '40 crowns, food, water, a patched hull and enough hands to sail' : 'For captains who have nothing left')), h('button.btn', { disabled: !game.canHaveCharity(), data: { k: 'char' }, onClick: () => done(game.charity(), 'The parish sets you on your feet') }, 'Accept')))] };
   },
   library(ui, { refresh, st }) {

@@ -118,7 +118,8 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (spec) ui.open(spec); else pump();
   };
   bus.on('panel', (p) => {
-    if (banner(p)) return;
+    if (p.type === 'life') { queue.length = 0; ui.closeAll(); away = false; ui.show(p); return; }   // nothing comes after the last page
+    if (game.state.life.ended || banner(p)) return;
     const top = stack[stack.length - 1];
     if (away || later(p) || top && (top.spec.kind !== 'place' || p.type === 'building')) queue.push(p); else ui.show(p);
   });
@@ -235,6 +236,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.erase = () => { location.reload(); };
   ui.openHelp = () => ui.open(helpSheet(ui));
 
+  bus.on('hurt', ({ n }) => { if (!n) return; hud.flash.style.opacity = 0.75; setTimeout(() => { hud.flash.style.opacity = 0; }, 320); audio.play('hit'); });
   bus.on('shake', (a) => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const f = hud.flash; f.style.opacity = Math.min(0.5, 0.15 + a * 0.4); setTimeout(() => { f.style.opacity = 0; }, 90); });
   return ui;
 }

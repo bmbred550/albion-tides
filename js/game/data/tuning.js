@@ -20,6 +20,7 @@ export const TUNE = {
   /** What a find is worth, by how far away it is (the rank of the sight). */
   find: [null, { fame: 8, xp: 30, gold: 40 }, { fame: 14, xp: 55, gold: 95 }, { fame: 22, xp: 85, gold: 170 }, { fame: 36, xp: 130, gold: 290 }],
   search: { radius: [0, 155, 185, 215, 245], creature: 130 },
+  stars: { pay: [0, 0.8, 1, 1.2, 1.45, 1.6] },   // what the Library pays for a page, by its stars (stars.js)
   hidden: { hold: 0.7, night: 0.16, retry: 0.8, again: 0.3, clue: 2, clues: 3 },   // see secrets.js
   study: {
     ranks: [0, 1, 3, 5, 8, 11, 15, 19, 24, 29, 35],   // notes needed for each rank, 0 to 10
@@ -40,6 +41,24 @@ export const TUNE = {
     seeks: 2,                                   // sealed letters on the adventurers' board at one time
   },
   pirates: { base: 0.09, danger: 0.03, rest: 2.4, restLater: 1.1, bigAt: 3, hugeAt: 7 },
+  /** How hard a captain is to kill. See life.js and data/life.js. */
+  life: {
+    from: 3,                                    // the step of the opening story from which a captain can fall ill, or die
+    health: 10, perLevels: 4, leastHealth: 4,   // most health at the start, a point more for so many career levels, and never less than this
+    mend: { sea: 0.1, shore: 0.15, nursed: 1 }, // health that comes back in a day
+    bold: 4, badly: 5,                          // a bold deed that fails by so much costs a die of health
+    splinter: 0.1, splinterDie: 4,              // for each ball that strikes the ship: chance and die
+    boardDie: 6, wonBoard: 0.4, lostDie: 8,     // leading boarders: die when thrown back, chance of a scratch when not; and a lost battle
+    rot: { from: 5, p: 0.25 },                  // a wound of so much health may turn bad
+    save: 10, turns: 3, mateHelps: 2, abed: 3,  // the rolls at the edge: difficulty, successes or failures that end it, a shipmate's help, days below deck after it
+    sickly: 1,                               // all chances of falling ill are multiplied by this
+    maxScars: 5, immune: 3,                     // what a sickness that was lived through gives against the next one
+    old: { from: 45, dc: 7, each: 2 },          // from this birthday on, a save every year: difficulty, and one more for so many years
+    refit: { least: 35, perDay: 3, most: 80 }, // days in dock after a voyage
+    season: { days: 90, price: 40, notes: 6 },
+    nurse: { price: 3, most: 60 },              // crowns a day at St Bartholomew's
+    testEnd: true,                              // the button in Settings that ends a life at once, for testing. Set to false to take it away
+  },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

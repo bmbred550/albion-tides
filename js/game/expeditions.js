@@ -23,7 +23,7 @@ export function installExpeditions(G) {
   const left = () => SEEKS.filter((x) => !Q().done.includes(`seek:${x.id}`) && !active(x.id) && !(G.isFound(x.find) && !x.tale));
   /** The letters that can be taken now, the long quest first, and one that still has to wait. */
   G.seekOffers = () => {
-    const all = left().map((x) => ({ ...x, need: G.meets(x.needs) })), ready = all.filter((x) => x.need.ok).sort((a, b) => !!b.tale - !!a.tale).slice(0, TUNE.work.seeks), later = all.find((x) => !x.need.ok);
+    const all = left().map((x) => ({ ...x, stars: entryById[x.find].stars, need: G.meets(x.needs) })), ready = all.filter((x) => x.need.ok).sort((a, b) => !!b.tale - !!a.tale).slice(0, TUNE.work.seeks), later = all.find((x) => !x.need.ok);
     return [...ready.map((x) => ({ ...x, locked: false })), ...(later ? [{ ...later, locked: true }] : [])];
   };
   /** Says so once when a new letter can be had. */
@@ -62,9 +62,11 @@ export function installExpeditions(G) {
     return { ...base, building: null };
   };
   /** Everything the notebook shows. */
+  /** The id of the discovery that a letter asks for. */
+  G.seekFind = (q) => seekById[q.seek]?.find;
   G.seekView = (id) => {
     const q = get(id); if (!q) return null; const x = seekById[q.seek], T = TALES[x.tale];
-    const base = { id, title: q.title, giver: q.giver, text: q.text, field: x.field, reward: q.reward, ready: q.ready, line: G.seekLine(q), tale: !!T, seen: G.isFound(x.find) };
+    const base = { id, title: q.title, giver: q.giver, text: q.text, field: x.field, reward: q.reward, ready: q.ready, line: G.seekLine(q), tale: !!T, stars: entryById[x.find].stars, seen: G.isFound(x.find) };
     if (!T) return { ...base, hints: x.hints.slice(0, q.hints), more: 3 - q.hints };
     const st = T.steps[q.step]; return { ...base, step: q.step, steps: T.steps.map((s) => s.title), now: { ...st, answer: undefined, options: st.options?.map((o) => o.label) }, pages: q.pages.map((p) => ({ id: p, ...PAGES[p] })), hints: st.hints.slice(0, q.think), more: st.hints.length - q.think };
   };
@@ -110,7 +112,7 @@ export function installExpeditions(G) {
     const T = TALES[seekById[q.seek].tale], st = G.taleStep(q.id);
     return { title: st.title, run: () => G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${q.seek}`, title: T.title, told: true, pages: st.pages, choices: st.choices.map((c, i) => ({ label: c.label, lean: c.lean, cancel: i === 0, run() {
       if (!Q().active.includes(q)) return; G.lean(c.lean); Q().active = Q().active.filter((o) => o !== q); Q().done.push(q.key); if (Q().tracked === q.id) Q().tracked = null; S().flags.commissions = (S().flags.commissions || 0) + 1; (S().flags.told ||= {})[q.seek] = i;
-      const rewards = [...G.applyGain(c.gain), ...G.giveReward(q.reward)]; G.log(`Finished: ${T.title}.`); G.autosave();
+      const rewards = [...G.applyGain(c.gain), ...G.giveReward(q.reward)]; G.log(`Finished: ${T.title}.`, 'letter'); G.autosave();
       G.panel({ type: 'talk', person: personById[T.person], text: c.text, rewards, choices: [{ label: 'Good day, Doctor', cancel: true, run() { G.checkLinks(); } }] });
     } })) }) };
   };

@@ -61,6 +61,8 @@ export function installBattle(G) {
     return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, NAVY_NAMES), flag: 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
   };
 
+  /** The enemy lose interest. */
+  G.breakOff = (npc) => leave(npc);
   const leave = (npc) => { npc.hostile = false; npc.mood = 'paid'; npc.fought = false; if (G.rt.battle === npc) G.rt.battle = null; G.rt.pirateDay = S().day; };
   /** What the lookout makes of her, next to our own ship. */
   G.sizeUp = (npc) => { const st = G.shipStats(), us = (S().ship.hull * st.cannons * st.gunDamage) / st.reload, them = (npc.hull * npc.guns * npc.gunDamage) / 5.6, k = us / Math.max(1, them); return k > 2.4 ? 'an easy fight' : k > 1.15 ? 'an even fight' : k > 0.6 ? 'a hard fight' : 'a fight you would lose'; };
@@ -124,6 +126,7 @@ export function installBattle(G) {
     if (G.rng() < 0.1 * (base / 7)) { if (G.loseCrew(1)) G.toast('A splinter takes one of your crew.', 'bad'); }
     if (G.rng() < 0.12) sh.sails = Math.max(0.3, sh.sails - 0.04);
     G.addMorale(-0.6);
+    if (!G.tender() && s.day >= s.life.abed && G.rng() < TUNE.life.splinter * (base / 7)) { const w = G.wound(TUNE.life.splinterDie + ((G.rt.battle?.tier || 1) > 2 ? 2 : 0), 'shot'); if (w) G.toast(`A splinter finds you.${w}`, 'bad'); }
     if (sh.hull <= 0) { sh.hull = 0; G.battleEnd({ npc: G.rt.battle, result: 'lost' }); return { hull: 0, lost: true }; }
     return { hull: sh.hull, damage: dmg };
   };
@@ -143,6 +146,7 @@ export function installBattle(G) {
   G.boardable = (npc) => !!npc && !npc.done && npc.hostile && npc.kind !== 'navy' && npc.hull > 0 && npc.hull <= npc.maxHull * BOARD_AT && S().ship.crew > 2 && !(S().day < (npc.repelled || 0));
   const strength = (n, morale, bonus) => n * (0.6 + morale / 160) * (1 + bonus);
   /** Chance to win the whole boarding fight, as shown to the player. */
+  const boardRisk = (npc, bonus) => (G.tender() ? 0 : bonus ? 4 : TUNE.life.boardDie + (npc.boss ? 2 : 0));
   const boardCheck = (npc, bonus = 0) => {
     const us = strength(S().ship.crew, S().ship.morale, G.fx('board')), them = strength(npc.crew, 60 + (npc.boss ? 15 : 0) - 40 * (1 - npc.hull / npc.maxHull / BOARD_AT), 0);
     return { skill: 'nerve', p: clamp(1 / (1 + (them / us) ** 2.2), 0.05, 0.96), past: 'privateer', mods: bonus ? [{ label: 'Pistols first', n: bonus }] : [] };
@@ -154,14 +158,14 @@ export function installBattle(G) {
     /** One decision, one result. */
     const storm = (extra, pre, before = 0) => G.attempt({ title: `Boarding the ${npc.name}`, icon: 'swords', check: boardCheck(npc, extra), settle: (r) => {
       const win = r.ok, p = r.p, loss = G.loseCrew(win ? Math.round(s.ship.crew * rand(G.rng, 0, 0.16) * (1.2 - p)) : Math.max(1, Math.round(s.ship.crew * rand(G.rng, 0.14, 0.28))));
-      if (win) return { text: r.crit ? 'You are over the rail before they have finished their sentence.' : 'Over the rail, and through them.', then: () => G.battleEnd({ npc, result: 'captured', lost: loss + before, note: pre }) };
+      if (win) return { text: r.crit ? 'You are over the rail before they have finished their sentence.' : `Over the rail, and through them.${!extra && G.rng() < TUNE.life.wonBoard ? G.wound(4, 'board') : ''}`, then: () => G.battleEnd({ npc, result: 'captured', lost: loss + before, note: pre }) };
       npc.crew = Math.max(2, Math.round(npc.crew * 0.72)); npc.repelled = s.day + 0.25; G.addMorale(-8);
-      return { label: 'Back to the guns', text: `${pre} Your boarders come back faster than they went. Crew -${loss + before}. The enemy have lost men too, so load the guns and try again.`.trim() };
+      return { label: 'Back to the guns', text: `${pre} Your boarders come back faster than they went. Crew -${loss + before}. The enemy have lost men too, so load the guns and try again.${G.wound(boardRisk(npc, extra), 'board')}`.trim() };
     } });
     G.panel({ type: 'boarding', npc, title: `Boarding the ${npc.name}`, text: npc.boss ? '"Come across, then, and wipe your feet!"' : 'The hooks bite and the two hulls grind together. Your crew look to you.',
       us: { now: s.ship.crew, max: G.shipStats().crewMax, name: s.ship.name }, them: { now: npc.crew, max: Math.max(npc.maxCrew, npc.crew), name: npc.name }, choices: [
-        { label: 'Charge!', hint: 'Straight over the rail', check: G.odds(boardCheck(npc)), run: () => storm(0, '') },
-        { label: 'Pistols and bows first', hint: 'Better odds, and it costs you a hand or two', check: G.odds(boardCheck(npc, bonus)), run() { const l = G.loseCrew(Math.max(1, Math.round(s.ship.crew * 0.09))); npc.crew = Math.max(2, npc.crew - Math.round(s.ship.crew * 0.1)); G.sfx('hit'); storm(bonus, 'Smoke, shouting, and a good deal of ducking.', l); } },
+        { label: 'Charge!', hint: 'Straight over the rail, and you go first', check: G.odds(boardCheck(npc)), risk: boardRisk(npc, 0), run: () => storm(0, '') },
+        { label: 'Pistols and bows first', hint: 'Better odds, and it costs you a hand or two', check: G.odds(boardCheck(npc, bonus)), risk: boardRisk(npc, bonus), run() { const l = G.loseCrew(Math.max(1, Math.round(s.ship.crew * 0.09))); npc.crew = Math.max(2, npc.crew - Math.round(s.ship.crew * 0.1)); G.sfx('hit'); storm(bonus, 'Smoke, shouting, and a good deal of ducking.', l); } },
         ...(!npc.asked ? [{ label: 'Call on them to yield', hint: 'No blood if it works. If not, you charge', check: G.odds(yieldC), run() { npc.asked = true; G.attempt({ title: 'Call on them to yield', icon: 'flag', check: yieldC, settle: (r) => (r.ok ? { text: 'A long pause. Then one cutlass goes down on the deck, and then all of them.', then: () => G.battleEnd({ npc, result: 'captured', lost: 0, yielded: true }) } : { text: '"Yield? We have only just started!" Something is thrown. It is a turnip.', label: 'Charge!', then: () => storm(0, '') }) }); } }] : []),
         { label: 'Cut the ropes and fall back', cancel: true, quiet: true, run() { npc.repelled = s.day + 0.15; } }] });
     return true;
@@ -170,7 +174,7 @@ export function installBattle(G) {
   // ---- the end of a fight --------------------------------------------------
   G.battleEnd = ({ npc, result, lost = 0, yielded, note } = {}) => {
     const s = S(); npc ||= G.rt.battle;
-    if (result === 'lost') { if (npc) npc.done = true; G.rt.battle = null; return G.towHome(npc ? 'Your ship can fight no more. The enemy take what they can carry, and a fishing fleet takes you in tow.' : 'She can take no more, and settles in the water. A fishing fleet takes you in tow.'); }
+    if (result === 'lost') { if (npc) npc.done = true; G.rt.battle = null; return npc ? G.towHome('Your ship can fight no more. The enemy take what they can carry, and a fishing fleet takes you in tow.', TUNE.life.lostDie, 'shot') : G.towHome('She can take no more, and settles in the water. A fishing fleet takes you in tow.', TUNE.life.lostDie, 'storm'); }
     if (!npc) { G.rt.battle = null; return; }
     if (G.rt.battle === npc) G.rt.battle = null;
     if (npc.done) return;
@@ -182,7 +186,7 @@ export function installBattle(G) {
     if (npc.villain) s.flags[`beat_${npc.villain}`] = true;
     if (pirate) s.flags.wins++;
     G.addFame(fame); G.addMorale(pirate ? 12 : -5);
-    G.log(`${result === 'captured' ? 'Captured' : 'Sank'} the ${npc.name}${npc.captain ? `, ship of ${npc.captain}` : ''}.`);
+    G.log(`${result === 'captured' ? 'Captured' : 'Sank'} the ${npc.name}${npc.captain ? `, ship of ${npc.captain}` : ''}.`, pirate && (npc.villain || tier > 2) ? 'swords' : null);
     const goods = (npc.goods || []).filter((g) => g.qty > 0).map((g) => ({ id: g.id, name: GOODS[g.id].name, qty: result === 'captured' ? g.qty : Math.ceil(g.qty * 0.35) }));
     // Experience, bounty and story count at once, so that closing the page cannot lose them.
     G.addXp('battle', xp); G.questEvent('win', npc);

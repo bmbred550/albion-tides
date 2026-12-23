@@ -43,7 +43,7 @@ export function installDice(G) {
     const c = C(), parts = [], add = (label, n) => { if (n) parts.push({ label, n }); };
     add(SKILLS[k].name, c.skills[k] || 0);
     for (const t of Object.values(c.traits)) if (LEANS[t].skill === k) add(LEANS[t].name, LEANS[t].n);
-    if (c.mate && MATES[c.mate].skill === k) add(MATES[c.mate].name, G.mateBonus());
+    if (c.mate && MATES[c.mate].skill === k) add(MATES[c.mate].name, G.mateBonus()); parts.push(...G.lifeParts(k));
     return { id: k, ...SKILLS[k], rank: c.skills[k] || 0, total: parts.reduce((n, p) => n + p.n, 0), parts };
   };
   /** Weather and hour as they bear on eyes, ears and small boats. `glow`: the dark helps. */
@@ -54,16 +54,17 @@ export function installDice(G) {
     if (k === 'hand' && w.weather === 'storm') add('Storm', -2);
     return out;
   };
-  /** Everything about a check before it is rolled. c: { skill, dc | p, study?, speech?, mods?, past?, mate?, adv?, glow?, outdoors?, ashore? } */
+  /** Everything about a check before it is rolled. c: { skill, dc | p, study?, speech?, mods?, past?, mate?, adv?, glow?, outdoors?, ashore? }
+   *  body: true for a save of the captain's own health, 'edge' for the rolls between life and death. */
   G.odds = (c) => {
     const cap = C(), parts = [], add = (label, n) => { if (n) parts.push({ label, n }); }, dc = c.dc ?? dcFor(c.p);
-    const sk = c.skill ? G.skill(c.skill) : null; if (sk) parts.push(...sk.parts);
+    const sk = c.body === 'edge' ? { name: 'Holding on', icon: 'health', parts: [] } : c.body ? G.body() : c.skill ? G.skill(c.skill) : null; if (sk) parts.push(...sk.parts);
     const st = c.study ? G.study(c.study) : null; if (st) add(st.name, st.bonus); const sp = c.speech ? G.language(c.speech) : null; if (sp) add(sp.helper ? `${sp.name}, by ${sp.helper}` : sp.name, sp.total); parts.push(...G.gear(c));
     if (c.outdoors) parts.push(...G.conditions(c.skill, c));
     add('Luck', Math.round((G.fx('luck') + (S().flags.luck || 0)) * 20)); if (S().flags.blessed > S().day) add('Candle at St Paul\'s', 2);
-    if (cap.uneasy) add('Uneasy', -cap.uneasy); if (cap.bad >= D.pityAfter) add('Due some luck', D.pity);
+    if (!c.body) { if (cap.uneasy) add('Uneasy', -cap.uneasy); if (cap.bad >= D.pityAfter) add('Due some luck', D.pity); const ill = G.illPart(); if (ill) add(ill.label, ill.n); }
     for (const m of c.mods || []) add(m.label, m.n);
-    const why = c.past && c.past === cap.past ? PASTS[c.past].name : c.mate && c.mate === cap.mate ? MATES[c.mate].name : c.adv || (cap.rolls ? null : 'Beginner\'s luck');
+    const why = c.past && c.past === cap.past ? PASTS[c.past].name : c.mate && c.mate === cap.mate ? MATES[c.mate].name : c.adv || (cap.rolls || c.body ? null : 'Beginner\'s luck');
     const mod = parts.reduce((n, p) => n + p.n, 0), one = clamp((21 - (dc - mod)) / 20, 0.05, 0.95);
     return { skill: c.skill || null, study: st ? c.study : null, studyName: st?.name || null, studyIcon: st ? FIELDS[c.study].icon : null, speech: sp ? c.speech : null, speechName: sp?.name || null, skillName: sk?.name || 'Luck', icon: sk?.icon || 'coin', dc, word: dcWord(dc), mod, parts, adv: why, p: why ? 1 - (1 - one) ** 2 : one };
   };
@@ -103,7 +104,7 @@ export function installDice(G) {
     else if (had === L.other) { c.uneasy = Math.min(MAX_UNEASY, c.uneasy + 1); G.toast(`That sat badly with a ${LEANS[had].name.toLowerCase()} captain. You are uneasy: -${c.uneasy} on every roll until you find something new, or rest at the tavern.`, 'bad'); }
     c.lean[L.axis] = clamp(c.lean[L.axis] + L.sign, -6, 6); const at = c.lean[L.axis] * L.sign;
     if (had && had !== word && c.lean[L.axis] === 0) { delete c.traits[L.axis]; G.log(`No longer known as ${LEANS[had].name.toLowerCase()}.`); G.toast(`Nobody calls you ${LEANS[had].name.toLowerCase()} now.`, 'info'); }
-    if (!c.traits[L.axis] && at >= TRAIT_AT) { c.traits[L.axis] = word; G.log(`Became known as ${L.name.toLowerCase()}.`); G.panel({ type: 'trait', word, name: L.name, text: L.text, bonus: `${SKILLS[L.skill].name} +${L.n}`, icon: SKILLS[L.skill].icon }); }
+    if (!c.traits[L.axis] && at >= TRAIT_AT) { c.traits[L.axis] = word; G.log(`Became known as ${L.name.toLowerCase()}.`, SKILLS[L.skill].icon); G.panel({ type: 'trait', word, name: L.name, text: L.text, bonus: `${SKILLS[L.skill].name} +${L.n}`, icon: SKILLS[L.skill].icon }); }
     if (c.mate) { const m = MATES[c.mate]; if (m.likes === word) G.mateFeels(1); else if (m.dislikes === word) G.mateFeels(-1); }
   };
 
@@ -113,7 +114,7 @@ export function installDice(G) {
   G.mateFeels = (n) => {
     const c = C(), id = c.mate, m = MATES[id]; if (!m) return; const was = c.mates[id] || 0, now = c.mates[id] = clamp(was + n, LEAVE, FULL);
     if (now === was) return; G.toast(`${m.name} ${n > 0 ? 'likes' : 'does not like'} that.`, n > 0 ? 'good' : 'bad');
-    if (now === FULL) { G.addFortune(1); G.log(`${m.name} has become a true friend.`); G.panel({ type: 'talk', person: personById[id], text: m.full, rewards: [`${SKILLS[m.skill].name} +3 with ${m.name} aboard`, 'Fortune +1'], choices: [{ label: 'You too', cancel: true, run() {} }] }); }
+    if (now === FULL) { G.addFortune(1); G.log(`${m.name} has become a true friend.`, 'crew'); G.panel({ type: 'talk', person: personById[id], text: m.full, rewards: [`${SKILLS[m.skill].name} +3 with ${m.name} aboard`, 'Fortune +1'], choices: [{ label: 'You too', cancel: true, run() {} }] }); }
   };
   /** Said when the ship comes home: a shipmate who has had enough goes ashore. */
   G.matesAshore = () => { const c = C(), id = c.mate; if (!id || (c.mates[id] || 0) > LEAVE) return; c.mate = null; c.mates[id] = 0; G.log(`${MATES[id].name} left the ship.`); G.panel({ type: 'talk', person: personById[id], text: MATES[id].leave, choices: [{ label: 'So be it', cancel: true, run() {} }] }); };
@@ -123,7 +124,7 @@ export function installDice(G) {
   G.mateInfo = () => MATE_IDS.map((id) => ({ id, ...MATES[id], person: personById[id], skillName: SKILLS[MATES[id].skill].name, aboard: C().mate === id, met: C().mates[id] != null, feels: C().mates[id] || 0, bonus: (C().mates[id] || 0) >= FULL ? D.friend : D.mate }));
 
   // ---- the captain's past, and points ---------------------------------------------------
-  G.setPast = (id) => { const c = C(), p = PASTS[id]; if (!p || c.past) return false; c.past = id; for (const [k, n] of Object.entries(p.skills)) c.skills[k] = Math.min(MAX_RANK, (c.skills[k] || 0) + n); if (p.fortune) G.addFortune(p.fortune); G.pastNotes(id); G.pastSpeech(); return true; };
+  G.setPast = (id) => { const c = C(), p = PASTS[id]; if (!p || c.past) return false; c.past = id; for (const [k, n] of Object.entries(p.skills)) c.skills[k] = Math.min(MAX_RANK, (c.skills[k] || 0) + n); if (p.fortune) G.addFortune(p.fortune); G.childhood(); G.pastNotes(id); G.pastSpeech(); return true; };
   G.spendPoint = (k) => { const c = C(); if (!SKILLS[k] || c.points < 1 || c.skills[k] >= MAX_RANK) return false; c.points--; c.skills[k]++; return true; };
   /** Called when a career level is gained. */
   G.levelPoint = () => { const gained = Object.values(S().player.lvl).reduce((a, b) => a + b, 0) - 3; if (gained % 2) return false; C().points++; return true; };
@@ -140,6 +141,7 @@ export function installDice(G) {
     if (g.tired) { G.tired(g.tired); out.push(`Fatigue +${g.tired}`); }
     if (g.hull) { if (g.hull < 0) G.hurtHull(-g.hull); else s.ship.hull = Math.min(G.shipStats().maxHull, s.ship.hull + g.hull); out.push(`Hull ${sg(g.hull)}`); }
     if (g.crew) { const n = g.crew < 0 ? -G.loseCrew(-g.crew) : Math.min(g.crew, G.shipStats().crewMax - s.ship.crew); if (n > 0) s.ship.crew += n; if (n) out.push(`Crew ${sg(n)}`); }
+    if (g.hurt) { const n = G.wound(v(g.hurt), g.cause || 'mishap'); if (n) out.push(n.trim()); }
     if (g.food) { const n = Math.min(g.food, G.cargoFree()); s.ship.food += n; s.flags.freshDay = s.day; if (n) out.push(`Food +${n}`); }
     if (g.cargo) { const n = G.addCargo(g.cargo[0], g.cargo[1], 0); if (n) out.push(`${n} ${G.goodName(g.cargo[0])}`); else { G.addGold(20); out.push('+20 crowns, for want of room'); } }
     if (g.fortune && G.addFortune(g.fortune)) out.push(`Fortune +${g.fortune}`);
