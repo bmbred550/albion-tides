@@ -26,9 +26,9 @@ export const SITES = {
     things: {
       painting: { kind: 'read', page: 'painting', near: ['stair', 'vault'], view: { from: [-1.6, 1.65, 0.6], at: [-4.85, 1.75, 0.6] }, label: 'The painted wall', text: 'A fiddler, a dog and a young moon. It is newer than the rest of the wall. Somebody painted this to remember somebody.' },
       slab: { kind: 'read', page: 'slab', near: ['stair', 'vault'], view: { from: [1.9, 1.7, 0.6], at: [4.8, 1.25, 0.6] }, label: 'The stone with holes', text: 'A gravestone, set upright in the wall. There is no name on it. There are five round holes, at three heights: low, high, middle, high, low. It is not a pattern. It is a tune.' },
-      bell0: { kind: 'pulls', group: 'bells', value: 1, near: ['gateway', 'vault'], label: 'Left rope', at: [-1, 1.3, -4.98] },
-      bell1: { kind: 'pulls', group: 'bells', value: 2, near: ['gateway', 'vault'], label: 'Middle rope', at: [0, 1.3, -4.98] },
-      bell2: { kind: 'pulls', group: 'bells', value: 0, near: ['gateway', 'vault'], label: 'Right rope', at: [1, 1.3, -4.98] },
+      bell0: { kind: 'pulls', group: 'bells', value: 1, near: ['gateway', 'vault'], label: 'Left', at: [-1, 1.3, -4.98] },
+      bell1: { kind: 'pulls', group: 'bells', value: 2, near: ['gateway', 'vault'], label: 'Middle', at: [0, 1.3, -4.98] },
+      bell2: { kind: 'pulls', group: 'bells', value: 0, near: ['gateway', 'vault'], label: 'Right', at: [1, 1.3, -4.98] },
       prints: { kind: 'read', page: 'prints', near: ['fork'], view: { from: [-1.1, 1.75, -18.4], at: [-2.3, 0, -19.6] }, label: 'Marks in the dust', text: 'A man and a dog went in on the left. The dog came out again, running.' },
       key: { kind: 'take', page: 'key', near: ['fiddler'], view: { from: [-7.9, 1.35, -22.3], at: [-9.2, 0.35, -23.3] }, label: 'The fiddler', text: 'He is sitting against the wall with his hat over his eyes, as if he were waiting for the rain to stop. The roof came down behind him. The fiddle is across his knees. Under his hand there is a great iron key.', gone: 'He is still waiting. You have taken the key, and left him the fiddle.' },
       wind: { kind: 'lever', needs: 'key', near: ['clock', 'door'], view: { from: [9.52, 1.5, -29.8], at: [10.51, 1.2, -31.54] }, label: 'Keyhole', act: 'Turn the key', no: 'A square hole, as big as your fist. Something was meant to go in here and be turned.', text: 'The key goes in as if it had been there yesterday. Forty turns. High above you a stone weight climbs up into the dark.' , again: 'It is wound as tight as it will go.' },
