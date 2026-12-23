@@ -19,11 +19,12 @@ import { createFleet, float, polar } from './fleet.js';
 import { PORTS, buildLondon, buildPort } from './towns.js';
 import { placeSight, buildSight, buildLanding, buildShoal } from './sights.js';
 import { clamp, lerp, wrapAngle, smooth } from './noise.js';
+import { CRUISE } from '../game/voyage.js';
 import { U, seaMaterial } from './shade.js';
 
 const DAY = 0.02;                                 // days per real second
 export const TUNING = {
-  cruise: 2.45,                                   // world speed = shipStats().speed x this when no enemy is near
+  cruise: CRUISE,                                  // world speed = shipStats().speed x this when no enemy is near
   battle: 1.2,                                    // the same during a fight, so guns and helm matter
   sail: [0, 0.42, 0.66, 0.85, 1],
   hailRange: 45, boardRange: 26, edge: 90, view: 2300, dayPerSecond: DAY,
