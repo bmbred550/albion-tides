@@ -19,7 +19,7 @@ export const FAR_BUILD = {
     for (let i = 0; i < 26; i++) { const a = r() * 6.28, q = Math.sqrt(r()); k.rock(Math.cos(a) * q * 13.5, 24.6, Math.sin(a) * q * 8.5, 0.9 + r() * 0.7, i % 2 ? '#3f7f33' : '#5a9a3c', i, 0.7, 0); }
   },
   pitons(k) {
-    for (const [x, z, q, h, seed] of [[-12, -3, 8.5, 34, 3], [12, 2, 7, 31, 8]]) { const N = 14; const at = (t, j) => { const a = t / N * 6.2832, w = [1.35, 0.86, 0.55, 0.3, 0.09][j] * q * (1 + 0.16 * Math.sin(a * 3 + seed + j)); return [x + Math.cos(a) * w, [-5, 0.2, 0.52, 0.8, 1][j] * (j ? h : 1), z + Math.sin(a) * w]; };
+    for (const [x, z, q, h, seed] of [[-12, -3, 8.5, 34, 3], [12, 2, 7, 31, 8]]) { const N = 14; const at = (t, j) => { const a = t / N * 6.2832, w = [1.35, 0.86, 0.55, 0.3, 0.09][j] * q * (1 + 0.16 * Math.sin(a * 3 + seed + j)); return [x + Math.cos(a) * w, [-26, 0.2, 0.52, 0.8, 1][j] * (j ? h : 1), z + Math.sin(a) * w]; };
       for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) k.quad(at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1), j > 1 && (i + seed) % 5 === 0 ? '#7f7a63' : i % 2 ? LUSH : '#4a8a39', ((i * 7 + j) % 5) * 0.03 - 0.06); for (let i = 0; i < N; i++) k.tri(at(i + 1, 4), at(i, 4), [x, h + 0.8, z], LUSH); }
     palms(k, [[-2, 7, 1.7], [1, 6, 2], [3, 8, 1.6]]);
   },
