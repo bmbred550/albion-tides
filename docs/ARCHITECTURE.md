@@ -160,3 +160,29 @@ Built-in procedural art is used until a file is listed in `art/manifest.json`.
 `PORT=<own port> node tools/serve.mjs`, then Playwright from `/opt/node-tools/node_modules/playwright`
 (or any install). `?manual` stops the frame loop; drive it with `__game.step(dt)`. `?q=low|high` forces quality.
 The city scene also has `titleUpdate(dt, t)`: a slow camera move behind the title screen.
+
+## Additions for the fun rounds (v0.2)
+
+Game API used by the sea scene (gameplay implements, engineer calls; always guard with `?.`):
+
+```js
+game.wantedNear({ x, z }) -> [{ key, lon, lat, npc: () => npc }]  // villains and hunt targets whose mark is within 600 units and
+                              // who are not beaten or abroad. The scene spawns them within ~80 units of the mark,
+                              // ignoring the fleet cap; they stay within 120 of it and chase from 350.
+                              // spawnNpc no longer returns them.
+game.searchAreas() -> [{ id, sight, lon, lat, radius, hint }]     // rumours: circle on chart/minimap, never the exact spot
+game.spyHint({ x, z }) -> { text } | null    // spyglass used and nothing found: warmer/colder within a search area
+game.challenged(npc) -> bool  // a hostile pirate first closes to ~130 units. true: a panel was opened (fight, pay, run).
+                              // Afterwards npc.mood is 'fight' | 'paid' | 'run'. 'paid': it leaves for good. 'run': player gets +10% speed until clear.
+game.nextDiversion({ x, z, heading, homeward }) -> { id, kind: 'flotsam'|'signal'|'race'|'castaway'|'chase', label } | null
+                              // asked after ~35 s with nothing to react to; the scene puts a marker/model ~250-350 ahead
+game.openDiversion(d)         // player reached it (prompt). 'race': scene runs it, then game.raceEnd({ won })
+game.strainSails(amount 0..1) // canvas wear from full sail in strong wind
+game.groundHull(damage)       // running aground: hull only, never crew, own text at 0 hull
+```
+
+`discoverAt(id)` is called at the END of a 2.5 s spyglass hold on the real 3D sight. During it the scene emits bus
+`spotting` ({ id, name, seconds }) and the UI shows only the name over the view; then the card opens as a half-height sheet.
+
+`hudInfo()` at sea adds `windFavour` 0..1 (best point of sail = 1), `enemy: { bearing, dist, onScreen }` with bearing in
+radians relative to the camera's view direction (clockwise), `escape` 0..1 while fleeing. Minimap/target kind `villain`.
