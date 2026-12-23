@@ -25,10 +25,14 @@
 
 /* How hard a find is, in stars. */
 .stars { display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; } .stars .ic { width: 17px; height: 17px; color: var(--ochre); opacity: .28; margin: 0; } .stars .ic.on { opacity: 1; color: #b8790f; } .stars small { margin-left: 8px; font-size: 16px; color: var(--ink-2); }
-.plate .stars, .plate-btn .stars { display: flex; justify-content: center; margin-top: 7px; } .plate-btn .stars .ic { width: 15px; height: 15px; } .entry .stars { margin: 2px 0 8px; } .quest.seek .stars { margin: 3px 0; } .notebook .sheet-body > .stars { display: flex; margin: 0 0 10px; }
+.plate .stars, .plate-btn .stars { display: flex; justify-content: center; margin-top: 7px; } .plate-btn .stars .ic { width: 15px; height: 15px; } .entry .stars { margin: 2px 0 8px; } .quest.seek .stars { display: flex; margin: 3px 0; } .notebook .sheet-body > .stars { display: flex; margin: 0 0 10px; }
 .low .plate .stars .ic { width: 13px; height: 13px; }
 /* Six things to watch at sea, on one line. */
 @media (max-width: 640px) { .vitals { gap: 3px; padding-inline: 8px; } .vit { gap: 4px; } .vit .ic { width: 18px; height: 18px; } .vit .vt { width: 33px; } }
 @media (max-width: 360px) { .vit .ic { width: 16px; height: 16px; } .vit { gap: 3px; } .vit .vt { width: 29px; } .vit b { font-size: 14.5px; } }
 @media (max-height: 500px) and (min-width: 641px) { .vitals { gap: 7px; } }
 .lifepage .host .marks { grid-column: 1 / -1; justify-content: flex-start; margin-top: 2px; }
+
+/* Rowen, the test captain. */
+.dial { padding: 9px 0 10px; border-top: 1px solid var(--line); } .dial > b { display: block; margin-bottom: 6px; font: 400 19px/1.2 var(--head); } .dial .picks { display: flex; flex-wrap: wrap; gap: 6px; } .dial .picks button { min-height: 44px; padding: 6px 13px; border: 1.5px solid var(--ink); background: var(--paper-3); color: var(--ink); font: 600 16px/1.2 var(--body); } .dial .picks button[aria-pressed=true] { background: var(--ink); color: var(--paper-3); }
+.tries { margin: 10px 0 0; padding-left: 24px; display: grid; gap: 8px; line-height: 1.4; } .tries li { list-style: decimal; } .rowen .stops [aria-current] { border-left: 6px solid var(--verm); }

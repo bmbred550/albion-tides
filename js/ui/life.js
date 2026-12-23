@@ -50,7 +50,7 @@ export function seasonSheet(ui, { then } = {}) {
 
 /** The last page. life: a record from game.lifeRecord(), which stands on its own. past: opened from the list of past captains. */
 export function lifeSheet(ui, life, { past = false } = {}) {
-  const fresh = () => { if (!ui.review) try { sessionStorage.setItem('albion-new-life', '1'); } catch { /* the title screen will do */ } ui.erase(); };
+  const fresh = () => { if (!ui.sandbox) try { sessionStorage.setItem('albion-new-life', '1'); } catch { /* the title screen will do */ } ui.erase(); };
   const born = life.years?.[0], year = (t) => String(t).split(' ').pop();
   return { kind: 'event', cls: 'lifepage', icon: 'book', kicker: `${year(life.born)} to ${year(life.died)}`, title: `The Life of ${life.name}`, closable: past, cancel: past ? () => ui.close() : () => {}, onOpen: () => { if (!past) ui.audio.play('bell'); },
     build: () => ({ side: h('div.host', null, portrait({ id: 'player', name: life.name, look: life.avatar }, null, 'large'), h('p.say', null, h('b', null, life.title), h('br'), `Master of the ${life.ship}`), life.scars?.length ? h('ul.marks', null, life.scars.map((x) => h('li', null, x))) : null),
@@ -66,6 +66,8 @@ export function livesSheet(ui) {
   return { kind: 'menu', cls: 'lives narrow', icon: 'book', kicker: 'Kept in this browser', title: 'Past captains',
     build: () => ({ body: h('div.menu-list', null, list.map((x, i) => h('button.choice', { data: { k: `li-${i}` }, onClick: () => ui.open(lifeSheet(ui, x, { past: true })) }, h('span.c-main', null, h('b', null, x.name), h('small', null, `${x.title}. Died ${x.cause}, aged ${x.age}. ${x.found} of ${x.total} pages`)))))}) };
 }
+/** The way to Rowen, the test captain, from the Settings. Taken away by setting TUNE.rowen to false. */
+export const rowenLink = (ui) => (TUNE.rowen && !ui.sandbox ? h('div.danger', null, h('a.btn', { href: '?rowen', data: { k: 'rowen' } }, 'Test the game as Rowen')) : null);
 /** For testing: ends the captain's life from the Settings. Taken away by setting TUNE.life.testEnd to false. */
 export function endLifeTest(ui, st, refresh) {
   if (!TUNE.life.testEnd || ui.mode === 'title' || ui.game.state.life.ended) return null;

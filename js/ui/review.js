@@ -126,7 +126,7 @@ export function startReview(ctx, id, way) {
     build: () => ({ body: [h('p.note', null, 'Each button opens one part of the game at once, with a made-up captain. Your own saved voyage is not touched.'), h('ul.stops', null, STOPS.map((x) => h('li', null, h('a.btn.wide', { href: link(x.id), data: { k: `rv-${x.id}` } }, icon(x.icon), h('b', null, x.title)))))], foot: h('a.btn.wide', { href: './' }, 'Go to the real game') }) });
   const s = game.newGame({ name: 'Robin Thorne', past: 'fisher' }); s.story.step = 5; s.player.gold = 2000; s.captain.rolls = 1; s.day = 150.5; s.life.day = 150; s.mode = stop.at; Object.assign(s.flags, { letterRead: true, voyages: 3 }); s.settings.hints = false; s.ship.food = s.ship.water = 12; know(s, ['tilbury', 'beachy', 'reculver']); s.pending = [];
   if (stop.pos) Object.assign(s.pos, toWorld(...stop.pos));
-  ui.review = true; ui.erase = () => { (ui.rebirth || (() => reborn(s, G)))(); ui.rebirth = null; ui.closeAll(); }; // the last page leads back to the list, not to a new game
+  ui.sandbox = true; ui.erase = () => { (ui.rebirth || (() => reborn(s, G)))(); ui.rebirth = null; ui.closeAll(); }; // the last page leads back to the list, not to a new game
   let open = false, wait = null, next = null, free = false, t = 0;
   const pick = (i) => {
     const w = stop.ways[i]; if (!w) return card();

@@ -68,6 +68,12 @@ So a page with "a penguin" opens the next page, and a page with "a black and whi
 An option in `adventures.js` or `events.js` may carry `needs: { study: { nature: 2 } }`. Only a captain who has what it takes sees it,
 and it wears a tag ("Natural history 2") that says why. Skills, tools, shipmates, pasts and earlier finds work in the same way.
 
+## A starting point for Rowen, the test captain
+
+Add an entry to `POINTS` in `data/rowen.js`. The comment at its top lists every key; only `id`, `title`, `tests`, `tries` and `at` are needed.
+`set(G, s)` runs last and may change the state freely. `npm test` starts every point, saves it, loads it again, and checks that a ship at sea is on water.
+It can then be opened with `?rowen=<id>`.
+
 ## Looks
 
 - Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.

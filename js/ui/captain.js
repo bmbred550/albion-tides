@@ -9,7 +9,7 @@ import { captainPage, pastLine } from './dice.js';
 import { GOODS } from '../game/data/goods.js';
 import { VILLAINS } from '../game/data/seas.js';
 import { SEA_WORD } from '../game/data/ships.js';
-import { endLifeTest } from './life.js';
+import { endLifeTest, rowenLink } from './life.js';
 
 const tabs = (st, refresh, list) => h('div.tabs', { role: 'tablist' }, list.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), data: { k: `t-${id}` }, onClick: () => { st.tab = id; refresh(); } }, t)));
 
@@ -67,7 +67,7 @@ export function settingsSheet(ui) {
         seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['high', 'High']], 'Applies the next time the game loads.'),
         st.reload ? h('button.btn', { data: { k: 'rl' }, onClick: () => { if (ui.mode !== 'title') game.save(); location.reload(); } }, 'Reload now') : null,
         seg('hints', 'Tips', [[true, 'On'], [false, 'Off']]),
-        game.hasSave() ? h('div.danger', null, st.sure ? [h('p', null, 'This deletes your captain and everything they have found. It cannot be undone.'), h('div.row', null, h('button.btn.primary', { data: { k: 'yes' }, onClick: () => { game.deleteSave(); ui.erase(); } }, 'Delete my voyage'), h('button.btn', { data: { k: 'no' }, onClick: () => { st.sure = false; refresh(); } }, 'Keep it'))] : h('button.btn', { data: { k: 'del' }, onClick: () => { st.sure = true; refresh(); } }, 'Delete saved voyage')) : null, endLifeTest(ui, st, refresh)] };
+        game.hasSave() ? h('div.danger', null, st.sure ? [h('p', null, 'This deletes your captain and everything they have found. It cannot be undone.'), h('div.row', null, h('button.btn.primary', { data: { k: 'yes' }, onClick: () => { game.deleteSave(); ui.erase(); } }, 'Delete my voyage'), h('button.btn', { data: { k: 'no' }, onClick: () => { st.sure = false; refresh(); } }, 'Keep it'))] : h('button.btn', { data: { k: 'del' }, onClick: () => { st.sure = true; refresh(); } }, 'Delete saved voyage')) : null, endLifeTest(ui, st, refresh), rowenLink(ui)] };
     } };
 }
 

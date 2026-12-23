@@ -20,6 +20,7 @@ export const TUNE = {
   /** What a find is worth, by how far away it is (the rank of the sight). */
   find: [null, { fame: 8, xp: 30, gold: 40 }, { fame: 14, xp: 55, gold: 95 }, { fame: 22, xp: 85, gold: 170 }, { fame: 36, xp: 130, gold: 290 }],
   search: { radius: [0, 155, 185, 215, 245], creature: 130 },
+  rowen: true,   // a link to the test captain in the Settings (data/rowen.js)
   stars: { pay: [0, 0.8, 1, 1.2, 1.45, 1.6] },   // what the Library pays for a page, by its stars (stars.js)
   hidden: { hold: 0.7, night: 0.16, retry: 0.8, again: 0.3, clue: 2, clues: 3 },   // see secrets.js
   study: {

@@ -1,0 +1,86 @@
+/** Sets up Rowen, the test captain, at one of the points of data/rowen.js, and changes him while he is played. No DOM. */
+import { ROWEN } from './data/rowen.js';
+import { STORY } from './data/story.js';
+import { SHIPS } from './data/ships.js';
+import { TOOLS } from './data/workshop.js';
+import { SKILL_IDS } from './data/skills.js';
+import { FIELD_IDS } from './data/fields.js';
+import { CAREERS, TITLES, xpForLevel } from './data/careers.js';
+import { REGIONS } from './data/seas.js';
+import { TUNE } from './data/tuning.js';
+import { ENTRIES, entryById } from './discoveries.js';
+import { dateOf, dayOf } from './calendar.js';
+import { toWorld, LONDON } from '../core/geo.js';
+import { clamp } from './util.js';
+
+/** A number for all of them, or { id: number }. */
+const each = (ids, v, put, rest = 0) => { for (const id of ids) put(id, typeof v === 'number' ? v : v?.[id] ?? rest); };
+/** Runs fn without cards, words and sounds. */
+export const quietly = (G, fn) => { const { panel, toast, sfx } = G; G.panel = G.toast = G.sfx = () => {}; try { return fn(); } finally { Object.assign(G, { panel, toast, sfx }); } };
+
+/** Puts a page into the Rutter, paid for, so that the Library does not pour gold over a test. */
+export function givePage(s, id, tier = 2, day = s.day - 30) {
+  const e = entryById[id]; if (e.kind === 'sight') s.discoveries[id] = day; else if (e.kind === 'wild') s.wild[id] = day; else s.secrets[id] = { clues: 3, found: day };
+  s.ident[id] = tier; s.paid[id] = TUNE.study.paid[tier]; delete s.areas[id];
+}
+export function takePage(s, id) { for (const m of [s.discoveries, s.wild, s.secrets, s.ident, s.paid, s.notes]) delete m[id]; }
+const upTo = (stars) => ENTRIES.filter((e) => e.stars <= stars).map((e) => e.id);
+
+const set = {
+  levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); }, 3); },
+  skills(s, v) { each(SKILL_IDS, v, (k, n) => { s.captain.skills[k] = n; }); },
+  study(s, v) { each(FIELD_IDS, v, (f, n) => { s.captain.study[f] = TUNE.study.ranks[n]; }); },
+  fame(s, n) { s.player.fame = n; s.player.titleIdx = TITLES.filter((t) => t.fame <= n).length - 1; s.player.title = TITLES[s.player.titleIdx].name; },
+  ship(G, s, id, up, days) {
+    const C = SHIPS[id], h = s.ship; h.classId = id; if (up != null) each(Object.keys(h.upgrades), up, (k, n) => { h.upgrades[k] = n; });
+    Object.assign(h, { crew: Math.round(C.crewMin + (C.crewMax - C.crewMin) * 0.6), sails: 1, fatigue: 0, morale: 85, food: 0, water: 0 }); h.hull = G.shipStats().maxHull; set.stores(G, s, days);
+  },
+  stores(G, s, days) { const n = Math.floor(Math.min(days * G.dailyUse(), G.shipStats().cargo * 0.45)); s.ship.food = s.ship.water = Math.max(4, n); },
+  /** Moves the clock without living through the days between. */
+  clock(G, s, day) { s.day = day; Object.assign(s.flags, { freshDay: day, departDay: day, month: dateOf(day).month }); s.life.day = Math.floor(day); G.rt.lastEvent = day; G.refreshMarket(true); G.refreshBoards(true); },
+  age(G, s, n) { G.maxHealth(); s.life.born.y -= n - G.age(); },
+  place(s, pos, heading = 1.2) { const p = toWorld(...pos); s.mode = 'sea'; Object.assign(s.pos, { x: p.x, z: p.z, heading }); },
+};
+
+/** Starts a new game as Rowen at a point of data/rowen.js. The saved game goes to whatever storage the game has. */
+export function setUp(game, P) {
+  const G = game.G;
+  return quietly(G, () => {
+    const s = game.newGame({ name: ROWEN.name, shipName: ROWEN.ship, avatar: ROWEN.look, past: P.past || 'fisher' }), c = s.captain;
+    s.story.step = P.step ?? STORY.length; if (P.step == null) { s.flags.ending = true; s.bank.debt = 0; }
+    Object.assign(s.flags, { letterRead: P.step !== 0, voyages: P.voyages ?? 12 }); c.rolls = P.step === 0 ? 0 : 1; c.points = P.step === 0 ? c.points : 0; s.settings.hints = P.step === 0;
+    const [y, m, d, hour] = P.date || (P.step === 0 ? [1588, 4, 1, 9] : [1589, 6, 1, 10]); set.clock(G, s, dayOf(y, m - 1, d) + hour / 24);
+    if (P.step !== 0) { set.skills(s, P.skills ?? 2); set.study(s, P.study ?? 2); set.levels(s, P.levels ?? 4); set.age(G, s, P.age ?? 24); set.fame(s, P.fame ?? 200); }
+    Object.assign(c.speech, P.speech); if (P.mate) { c.mate = P.mate; c.mates[P.mate] = 3; } for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
+    let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
+    if (P.step !== 0) { set.ship(G, s, P.ship || 'hoy', P.upgrades ?? 0, P.days ?? 14); s.player.gold = P.gold ?? 1500; }
+    G.checkLinks(true);
+    for (const id of P.letters || []) { const r = game.takeSeek(id); if (!r.ok) throw new Error(`Rowen cannot have the letter ${id}: ${r.msg}`); if (P.tale) { r.quest.step = P.tale.step; r.quest.pages.push(...(P.tale.pages || [])); } s.quests.tracked = r.quest.id; }
+    G.rt.pirateDay = s.day; /* no stranger spoils the first hours */
+    s.life.hp = P.hp ?? G.maxHealth(); if (P.ill) s.life.ill = { id: P.ill, good: 0, days: 1, care: 'bunk' };
+    if (P.at === 'sea') set.place(s, P.pos); s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
+  });
+}
+
+const next = (s, month) => { const t = dateOf(s.day), d = dayOf(t.year + (month < t.month || (month === t.month && t.d > 10) ? 1 : 0), month, 10) + 0.45; return d > s.day ? d : d + 365; };
+const hourTo = (s, h) => { const n = Math.floor(s.day) + h / 24; return n > s.day ? n : n + 1; };
+/** What can be changed while he is played. again: the scene has to be set up again, for a new place, ship or time. */
+export const CHANGES = [
+  { id: 'gold', label: 'Crowns', list: [[1000, '+1,000'], [10000, '+10,000'], [0, 'None']], run: (G, s, v) => { s.player.gold = v ? s.player.gold + v : 0; } },
+  { id: 'study', label: 'All studies', list: [0, 3, 6, 10].map((n) => [n, String(n)]), now: (G) => { const r = FIELD_IDS.map((f) => G.study(f).rank); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => { set.study(s, v); G.checkNames(); } },
+  { id: 'skills', label: 'All skills', list: [0, 2, 4, 6].map((n) => [n, String(n)]), now: (G, s) => { const r = SKILL_IDS.map((k) => s.captain.skills[k]); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.skills(s, v) },
+  { id: 'levels', label: 'Levels', list: [1, 5, 10, 15].map((n) => [n, String(n)]), now: (G, s) => { const r = Object.values(s.player.lvl); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.levels(s, v) },
+  { id: 'pages', label: 'Pages found', list: [[0, 'None'], [1, '1 star'], [2, 'To 2 stars'], [3, 'To 3 stars'], [4, 'To 4 stars']], again: true, run: (G, s, v) => { for (const e of ENTRIES) if (e.stars > v) takePage(s, e.id); else if (!G.isFound(e.id)) givePage(s, e.id); G.checkLinks(true); } },
+  { id: 'health', label: 'Health', list: [['full', 'Full'], ['low', '1 left'], ['ill', 'Ship\'s fever'], ['cut', 'Dying']], run: (G, s, v) => { const l = s.life; l.dying = l.ill = null; l.hp = v === 'full' ? G.maxHealth() : v === 'low' ? 1 : Math.max(1, l.hp || 1); return v === 'ill' ? () => G.fallIll('fever') : v === 'cut' ? () => { s.story.step = Math.max(s.story.step, TUNE.life.from); G.hurt(999, 'mishap'); G.flushEdge(); } : null; } },
+  { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },
+  { id: 'ship', label: 'Ship', list: Object.entries(SHIPS).map(([id, x]) => [id, x.name]), now: (G, s) => s.ship.classId, again: true, run: (G, s, v) => { s.ship.cargo = []; set.ship(G, s, v, null, 20); G.emit('shipchange', v); } },
+  { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
+  { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },
+  { id: 'hour', label: 'Time of day', list: [[6, 'Dawn'], [12, 'Noon'], [19, 'Dusk'], [23.5, 'Night']], again: true, run: (G, s, v) => set.clock(G, s, hourTo(s, v)) },
+  { id: 'place', label: 'Go to', list: [['london', 'London'], ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { s.course = null; if (v === 'london') { const p = toWorld(LONDON.lon, LONDON.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); } },
+];
+/** Applies a change. Returns what has to happen when the sheet is closed, or null. */
+export function change(game, id, value) {
+  const C = CHANGES.find((x) => x.id === id), G = game.G; if (!C || !G.state || G.state.life.ended) return null;
+  const then = quietly(G, () => C.run(G, G.state, value)); G.state.ship.hull = clamp(G.state.ship.hull, 1, G.shipStats().maxHull); game.save(); return then || null;
+}

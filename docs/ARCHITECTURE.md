@@ -227,6 +227,7 @@ game.searchHidden({ key, id, wild })  game.canSearch(key)
   `slots`: `{ holder, own, size, axis, foot, clip }`.
 - `js/ui/dice.js` holds every screen about dice and the captain. `.after` elements stay hidden until the die has landed (`.landed`).
 - `?review` opens the review list; `?review=riddle&way=5` presses the fifth button of one part. New parts go in `STOPS` in `js/ui/review.js`. The game runs on storage in memory there, so the saved voyage is never read or written. A browser check opens every button.
+- `?rowen` plays as Rowen, the test captain: real play from a prepared starting point, in a save slot of his own (`rowen:` before every storage key). `?rowen=fight` starts one point at once; a reload goes on from where he was. Points are data in `data/rowen.js`, the rules that set them up and the list of changes (`CHANGES`) are in `js/game/rowen.js`, the screens in `js/ui/rowen.js`. `ui.sandbox` is true in both modes. The link in the Settings goes away with `TUNE.rowen = false`.
 - `node tests/e2e/checks.mjs --part=1/3` runs a third of the browser checks, so that three can run side by side.
 
 ## Version 0.5 additions

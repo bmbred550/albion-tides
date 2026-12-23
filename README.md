@@ -35,6 +35,7 @@ Plain JavaScript modules and three.js (in `vendor/`), with no build step.
 - `docs/ART_BRIEF.md`: how to replace the built-in art with models and pictures
 - `npm test`: rules and balance tests
 - `?review` after the address: a list that opens each part of the game at once, with a made-up captain and without touching the saved voyage (`js/ui/review.js`)
+- `?rowen` after the address: play as Rowen, a test captain who starts ready for one part of the game (`js/game/data/rowen.js`)
 - `tests/e2e/`: a robot that plays the game in a browser at phone size (needs Playwright)
 
 Coastline from [Natural Earth](https://www.naturalearthdata.com/) (public domain). three.js is MIT licensed.
