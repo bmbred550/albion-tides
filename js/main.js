@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createBus } from './core/bus.js';
 import { createInput } from './core/input.js';
 import { loadArt } from './gfx/art.js';
+import { useGrade } from './gfx/style.js';
+import { createPace } from './gfx/pace.js';
 import { createGame } from './game/game.js';
 import { createUI } from './ui/ui.js';
 import { CHARTS, chartAt } from './core/geo.js';
@@ -14,7 +16,8 @@ function detectQuality(saved) {
   const forced = params.get('q') || (saved !== 'auto' && saved);
   const phone = matchMedia('(pointer: coarse)').matches;
   const level = forced === 'low' || forced === 'high' ? forced : phone ? 'low' : 'high';
-  return { level, shadows: level === 'high', pixelRatio: Math.min(devicePixelRatio || 1, level === 'high' ? 2 : 1.5) };
+  // shadows: things that stand still throw shadows everywhere; people only where there is power to spare
+  return { level, shadows: params.get('shadows') !== 'off', people: level === 'high', pixelRatio: Math.min(devicePixelRatio || 1, level === 'high' ? 2 : 1.5) };
 }
 
 async function start() {
@@ -31,7 +34,7 @@ async function start() {
   renderer.setPixelRatio(quality.pixelRatio);
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  useGrade(renderer);
 
   const ctx = { renderer, canvas, bus, input, art, game, quality, get state() { return game.state; } };
   const ui = ctx.ui = createUI({ bus, game, input, art, ctx });
@@ -101,6 +104,19 @@ async function start() {
   addEventListener('pagehide', () => { if (mode !== 'title') game.save(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'title') game.save(); });
 
+  // On a slow machine: a softer picture first, then no shadows.
+  const manual = params.has('manual'); // tests drive the clock with __game.step(dt)
+  const sharp = quality.pixelRatio;
+  let shade = quality.shadows;
+  const pace = createPace({
+    store: manual || params.has('q') ? null : browserStore(), floor: 0.7 / sharp,
+    apply({ scale, shadows }) {
+      quality.pixelRatio = sharp * scale; renderer.setPixelRatio(quality.pixelRatio);
+      if (shade && !shadows) { shade = quality.shadows = false; for (const s of Object.values(scenes)) dropShadows(s.scene); }
+      resize();
+    },
+  });
+
   // The title screen floats over London.
   current = await getScene('city');
   resize();
@@ -118,11 +134,11 @@ async function start() {
     renderer.render(current.scene, current.camera);
   };
   const seen = new Set();
-  const manual = params.has('manual'); // tests drive the clock with __game.step(dt)
   const frame = (now) => {
     requestAnimationFrame(frame); // first, so that one bad frame can never stop the game
     // A frame's timestamp can be earlier than the clock read at start-up, so never step backwards.
-    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+    const raw = now - last, dt = Math.max(0, Math.min(0.1, raw / 1000)); last = now;
+    if (switching || ui.paused || document.hidden) pace.rest(); else pace.frame(raw);
     try { step(dt); } catch (e) {
       const key = String(e?.message);
       if (!seen.has(key)) { seen.add(key); console.error('[frame]', e); }
@@ -130,9 +146,12 @@ async function start() {
   };
   if (manual) step(0.016); else requestAnimationFrame(frame);
 
-  window.__game = { ctx, game, ui, scenes, step, get mode() { return mode; }, get switching() { return switching; } };
+  window.__game = { ctx, game, ui, scenes, step, pace, get mode() { return mode; }, get switching() { return switching; } };
   review?.startReview(ctx, params.get('review'), +params.get('way')); rowen?.startRowen(ctx, params.get('rowen'));
 }
+
+const browserStore = () => { try { return globalThis.localStorage; } catch { return null; } }; // blocked by the browser
+const dropShadows = (scene) => scene.traverse((o) => { if (o.isLight) o.castShadow = false; });
 
 function fail(e) {
   console.error(e);

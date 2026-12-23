@@ -28,6 +28,9 @@ film or book, and do not name one in a prompt. No writing, watermarks or signatu
 | Thames | deep green `#1c3b36`, golden highlights |
 | Night | sky `#0b1535`, moonlight `#9db8ff`, lamplight `#ffa552` |
 
+The game's own picture is graded towards warm light and cool blue shade (`js/gfx/style.js`), so paint textures
+in plain, slightly soft colours: a picture that is already strongly tinted will come out too yellow.
+
 ## 2. How to install a file
 
 1. Save the file in the `art/` folder, named after its slot (`tavern.glb`, `tex-roof.webp`).

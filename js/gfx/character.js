@@ -18,14 +18,15 @@ const BONES = [ // name, parent, rest position
 const B = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 
 class Skin { // vertex accumulator with bone weights
-  constructor() { this.p = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.n = 0; }
+  constructor() { this.p = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.g = []; this.n = 0; this.part = 0; }
   v(x, y, z, c, w) {
     this.p.push(x, y, z); this.c.push(c[0], c[1], c[2]);
     const [a, wa, b = 0, wb = 0, d = 0, wd = 0] = typeof w === 'number' ? [w, 1] : w;
-    this.si.push(a, b, d, 0); this.sw.push(wa, wb, wd, 0); return this.n++;
+    this.si.push(a, b, d, 0); this.sw.push(wa, wb, wd, 0); this.g.push(this.part); return this.n++;
   }
   /** Tube through rings { y, rx, rz, x, z, c, w }. c may be a function of the angle (0 = front). */
   loft(rings, seg, { cap0 = false, cap1 = false, wave = 0 } = {}) {
+    this.part++; if (rings.some((q) => q.c?.crisp)) return this.panes(rings, seg);
     const base = this.n;
     for (const q of rings) for (let k = 0; k < seg; k++) {
       const a = k / seg * Math.PI * 2, f = 1 + (wave ? (k % 2 ? wave : -wave) : 0), sn = Math.sin(a), cs = Math.cos(a);
@@ -41,6 +42,20 @@ class Skin { // vertex accumulator with bone weights
     };
     if (cap0) cap(0, false); if (cap1) cap(rings.length - 1, true);
   }
+  /** The same tube, cut so that each strip of cloth keeps its own colour up to the seam. */
+  panes(rings, seg) {
+    const w = (q, sn) => (typeof q.w === 'function' ? q.w(sn) : q.w), at = (q, k) => { const a = k / seg * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a); return [(q.x || 0) + sn * q.rx, q.y, (q.z || 0) + cs * (cs > 0 && q.front ? q.front : q.rz), sn]; };
+    for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < seg; k++) {
+      const a = (k + 0.5) / seg * Math.PI * 2, m = a > Math.PI ? a - Math.PI * 2 : a, ids = [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]].map(([j, e]) => { const q = rings[j], p = at(q, e); return this.v(p[0], p[1], p[2], typeof q.c === 'function' ? q.c(m, k) : col(q.c), w(q, p[3])); });
+      this.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
+    }
+  }
+  /** Round stick between two points: sword, scabbard, straps. */
+  stick(a, b, r0, r1, c, w, seg = 6) {
+    this.part++; const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new THREE.Vector3(0.31, 0.2, 0.93).cross(d).normalize(), v = d.clone().cross(u), base = this.n, C = col(c);
+    for (const [p, r] of [[a, r0], [b, r1]]) for (let k = 0; k < seg; k++) { const t = k / seg * Math.PI * 2, x = Math.cos(t) * r, y = Math.sin(t) * r; this.v(p[0] + u.x * x + v.x * y, p[1] + u.y * x + v.y * y, p[2] + u.z * x + v.z * y, C, w); }
+    for (let k = 0; k < seg; k++) { const e = (k + 1) % seg; this.i.push(base + k, base + e, base + seg + e, base + k, base + seg + e, base + seg + k); }
+  }
   ball(x, y, z, rx, ry, rz, c, w, seg = 7, rings = 5, c2 = c) {
     if (this.coarse) { if (rx < 0.006) return; seg = Math.min(seg, 5); rings = Math.min(rings, 3); }
     const rs = []; for (let i = 0; i <= rings; i++) { const p = i / rings * Math.PI, s = Math.max(0.02, Math.sin(p)); rs.push({ y: y - Math.cos(p) * ry, rx: rx * s, rz: rz * s, x, z, c: mix(c, c2, i / rings), w }); }
@@ -48,6 +63,7 @@ class Skin { // vertex accumulator with bone weights
   }
   /** Open sheet: rows of points, both faces are drawn by the material. */
   sheet(rows, color, w) {
+    this.part++;
     const base = this.n, m = rows[0].length;
     rows.forEach((row, i) => row.forEach((p, k) => this.v(p[0], p[1], p[2], typeof color === 'function' ? color(i / (rows.length - 1), k / (m - 1)) : col(color), typeof w === 'function' ? w(i / (rows.length - 1), p[0]) : w)));
     for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < m - 1; k++) { const a = base + i * m + k; this.i.push(a, a + 1, a + m + 1, a, a + m + 1, a + m); }
@@ -56,7 +72,12 @@ class Skin { // vertex accumulator with bone weights
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
-    g.setIndex(this.i); g.computeVertexNormals(); return g;
+    g.setIndex(this.i); g.computeVertexNormals();
+    // strips that were cut along a seam are lit as one smooth surface
+    const m = g.attributes.normal, sum = new Map(), key = (i) => `${this.g[i]}|${Math.round(this.p[i * 3] * 2e4)}|${Math.round(this.p[i * 3 + 1] * 2e4)}|${Math.round(this.p[i * 3 + 2] * 2e4)}`, ks = [];
+    for (let i = 0; i < this.n; i++) { const k = ks[i] = key(i), q = sum.get(k); if (q) { q[0] += m.getX(i); q[1] += m.getY(i); q[2] += m.getZ(i); } else sum.set(k, [m.getX(i), m.getY(i), m.getZ(i)]); }
+    for (let i = 0; i < this.n; i++) { const q = sum.get(ks[i]), l = Math.hypot(...q) || 1; m.setXYZ(i, q[0] / l, q[1] / l, q[2] / l); }
+    return g;
   }
 }
 
@@ -70,12 +91,14 @@ export function readLook(l = {}) {
   return {
     build: l.build || 'slim', skin: hex(l.skin, '#e0b48c'), hair: hex(l.hair ?? l.hairColor, '#4a3222'), hairStyle: l.hairStyle || 'short', beard: l.beard === true ? 'full' : l.beard || 'none',
     coat: hex(l.coat ?? l.color, '#6b4a2f'), trim: hex(l.trim, '#d9c08a'), hose: hex(l.hose, '#3a3230'), dress: hex(dress, null), apron: hex(l.apron, null), cloak: hex(l.cloak, null),
-    hat: hex(l.hat, '#2b2622'), hatStyle: typeof l.hatStyle === 'string' ? l.hatStyle : l.hat ? 'flat' : 'none', ruff: !!l.ruff, boots: !!l.boots, item: l.item || null, tabard: hex(l.tabard, null),
+    hat: hex(l.hat, '#2b2622'), hatStyle: typeof l.hatStyle === 'string' ? l.hatStyle : l.hat ? 'flat' : 'none', ruff: !!l.ruff, boots: !!l.boots, item: l.item || null, tabard: hex(l.tabard, null), captain: !!l.captain,
   };
 }
 
+const crisp = (f) => { f.crisp = true; return f; };
+
 function buildGeometry(look, hi) {
-  const L = readLook(look), S = new Skin(), broad = L.build === 'broad', W = broad ? 1.17 : 1, seg = hi ? 14 : 8, lim = hi ? 8 : 5;
+  const L = readLook(look), S = new Skin(), broad = L.build === 'broad', cap = L.captain && !L.dress, W = broad ? 1.17 : 1, seg = hi ? 18 : 8, lim = hi ? 10 : 5;
   const coat = col(L.coat), trim = col(L.trim), skin = col(L.skin), hose = col(L.hose), hair = col(L.hair), dk = mul(coat, 0.55), gown = L.dress ? col(L.dress) : null, apron = L.apron ? col(L.apron) : null;
   S.coarse = !hi;
   /* legs */
@@ -85,15 +108,16 @@ function buildGeometry(look, hi) {
       const boot = L.boots ? col('#4a3020') : null, low = boot || st;
       S.loft([{ y: 0.07, rx: 0.052, rz: 0.058, c: low, w: Q }, { y: 0.16, rx: 0.05, rz: 0.056, c: low, w: Q }, { y: 0.31, rx: 0.068, rz: 0.075, z: -0.012, c: low, w: Q }, { y: 0.42, rx: 0.062, rz: 0.068, c: boot ? mul(boot, 1.4) : st, w: Q }, { y: 0.48, rx: 0.066, rz: 0.07, c: st, w: knee }, { y: 0.56, rx: 0.075, rz: 0.08, c: st, w: T }, { y: 0.66, rx: 0.088, rz: 0.09, c: st, w: T }].map((q) => ({ ...q, x: s * 0.1 })), lim);
       // paned trunk hose
-      const pane = (a, k) => (k % 2 ? coat : mix(trim, coat, 0.15)), puff = { x: s * 0.1 * W };
-      S.loft([{ ...puff, y: 0.56, rx: 0.085, rz: 0.09, c: mul(coat, 0.6), w: T }, { ...puff, y: 0.6, rx: 0.135 * W, rz: 0.15 * W, c: pane, w: T }, { ...puff, y: 0.71, rx: 0.155 * W, rz: 0.18 * W, c: pane, w: T }, { ...puff, y: 0.84, rx: 0.14 * W, rz: 0.165 * W, c: pane, w: [T, 0.6, B.hips, 0.4] }, { ...puff, y: 0.95, rx: 0.1 * W, rz: 0.13 * W, c: mul(coat, 0.75), w: B.hips }], hi ? 12 : 7);
+      const pane = crisp((a, k) => (k % 3 ? mul(coat, k % 3 === 1 ? 1.06 : 0.9) : mix(trim, coat, 0.12))), puff = { x: s * 0.1 * W };
+      S.loft([{ ...puff, y: 0.56, rx: 0.085, rz: 0.09, c: mul(coat, 0.6), w: T }, { ...puff, y: 0.6, rx: 0.135 * W, rz: 0.15 * W, c: pane, w: T }, { ...puff, y: 0.71, rx: 0.155 * W, rz: 0.18 * W, c: pane, w: T }, { ...puff, y: 0.84, rx: 0.14 * W, rz: 0.165 * W, c: pane, w: [T, 0.6, B.hips, 0.4] }, { ...puff, y: 0.95, rx: 0.1 * W, rz: 0.13 * W, c: mul(coat, 0.75), w: B.hips }], hi ? 21 : 9);
+      if (L.boots) S.loft([{ x: s * 0.1, y: 0.42, rx: 0.074, rz: 0.08, c: mul(boot, 0.8), w: Q }, { x: s * 0.1, y: 0.435, rx: 0.098, rz: 0.104, c: mul(boot, 1.9), w: Q }, { x: s * 0.1, y: 0.52, rx: 0.106, rz: 0.112, c: mul(boot, 1.6), w: knee }, { x: s * 0.1, y: 0.525, rx: 0.082, rz: 0.088, c: mul(boot, 0.5), w: knee }], lim);
     } else S.loft([{ y: 0.05, rx: 0.045, rz: 0.05, c: '#cbbfa6', w: Q }, { y: 0.3, rx: 0.06, rz: 0.06, c: '#cbbfa6', w: Q }].map((q) => ({ ...q, x: s * 0.1 })), 6);
     // shoe
     const sh = col(L.boots ? '#3b2618' : '#3a281c');
     S.loft([{ y: 0.0, rx: 0.052, rz: 0.075, front: 0.165, c: mul(sh, 0.5), w: Q }, { y: 0.035, rx: 0.06, rz: 0.08, front: 0.175, c: sh, w: Q }, { y: 0.08, rx: 0.05, rz: 0.068, front: 0.1, c: mul(sh, 1.3), w: Q }, { y: 0.11, rx: 0.045, rz: 0.055, front: 0.05, c: sh, w: Q }].map((q) => ({ ...q, x: s * 0.1 })), 8, { cap0: true, cap1: true });
   }
   /* gown skirt, with the front in apron colour */
-  const front = (base, c, half) => (a) => (c && Math.abs(a) < half ? c : base);
+  const front = (base, c, half) => crisp((a) => (c && Math.abs(a) < half ? c : base));
   if (gown) {
     const wt = (k) => (sn) => (Math.abs(sn) < 0.25 ? [B.hips, 1 - k * 0.7, B.thighL, k * 0.35, B.thighR, k * 0.35] : [B.hips, 1 - k * 0.7, sn > 0 ? B.thighL : B.thighR, k * 0.7]);
     const f = (k) => front(mul(gown, k), apron && mul(apron, 0.75 + k * 0.25), 0.62), G = hi ? 20 : 11;
@@ -101,17 +125,33 @@ function buildGeometry(look, hi) {
   }
   /* body */
   const cy = gown || coat, belt = '#3b281a';
-  const btn = (c) => (a) => (Math.abs(a) < 0.24 ? trim : c);
+  const btn = (c) => c;
   if (!gown) S.loft([{ y: 0.86, rx: 0.2 * W, rz: 0.17 * W, front: 0.18 * W, c: trim, w: B.hips }, { y: 0.89, rx: 0.195 * W, rz: 0.16 * W, front: 0.175 * W, c: dk, w: B.hips }, { y: 0.985, rx: 0.155 * W, rz: 0.12 * W, front: 0.15 * W, c: coat, w: B.hips }], seg);
   const belly = broad ? 1.18 : 1;
   S.loft([{ y: 0.965, rx: 0.158 * W, rz: 0.125 * W, front: 0.148 * W * belly, c: belt, w: B.hips }, { y: 1.005, rx: 0.158 * W, rz: 0.125 * W, front: 0.15 * W * belly, c: belt, w: B.hips }, { y: 1.01, rx: 0.15 * W, rz: 0.12 * W, front: 0.145 * W * belly, c: btn(mul(cy, 0.8)), w: [B.hips, 0.6, B.chest, 0.4] }, { y: 1.1, rx: 0.162 * W, rz: 0.125 * W, front: 0.158 * W * belly, c: btn(cy), w: B.chest }, { y: 1.22, rx: 0.188 * W, rz: 0.13 * W, front: 0.158 * W, c: btn(mul(cy, 1.08)), w: B.chest }, { y: 1.33, rx: 0.2 * W, rz: 0.125, front: 0.135, c: btn(mul(cy, 1.1)), w: B.chest }, { y: 1.4, rx: 0.15 * W, rz: 0.1, front: 0.1, c: cy, w: B.chest }, { y: 1.44, rx: 0.075, rz: 0.075, c: trim, w: B.chest }], seg);
   S.ball(0, 0.985, 0.152 * W * belly, 0.026, 0.024, 0.012, '#d9a93f', B.hips, 6, 4);
+  // the front of the doublet at (x, y): what lies on the cloth is laid along it
+  const FR = [[0.965, 0.148 * belly, 0.158], [1.1, 0.158 * belly, 0.162], [1.22, 0.158, 0.188], [1.33, 0.135 / W, 0.2], [1.4, 0.1 / W, 0.15], [1.45, 0.075 / W, 0.1]], BK = [0.125, 0.125, 0.13, 0.125 / W, 0.1 / W, 0.075 / W];
+  const on = (x, y, lift = 0.004, back = false) => { let i = 0; while (i < FR.length - 2 && y > FR[i + 1][0]) i++; const k = (y - FR[i][0]) / (FR[i + 1][0] - FR[i][0]), z = (back ? BK[i] + (BK[i + 1] - BK[i]) * k : FR[i][1] + (FR[i + 1][1] - FR[i][1]) * k) * W + lift, rx = (FR[i][2] + (FR[i + 1][2] - FR[i][2]) * k) * W + lift, q = Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)); return [x, y, z * q * (back ? -1 : 1)]; };
+  if (hi && !apron && !L.tabard) {
+    const ys = [1.015, 1.08, 1.15, 1.22, 1.29, 1.35, 1.41], strip = (x0, x1, c, lift = 0.004) => S.sheet(ys.map((y) => [on(x0(y), y, lift), on((x0(y) + x1(y)) / 2, y, lift), on(x1(y), y, lift)]), c, (v) => (v < 0.1 ? [B.hips, 0.6, B.chest, 0.4] : B.chest));
+    strip(() => -0.02, () => 0.02, mul(cy, 0.78)); for (let i = 0; i < 7; i++) { const p = on(0, 1.04 + i * 0.057, 0.008); S.ball(p[0], p[1], p[2], 0.0095, 0.0095, 0.007, '#d9a93f', i ? B.chest : B.hips, 6, 4); }
+    for (const s of [-1, 1]) strip((y) => s * (0.045 + (y - 1.0) * 0.2), (y) => s * (0.058 + (y - 1.0) * 0.2), trim, 0.005);
+  }
+  if (cap) { // sword belt over the shoulder, and the sword on the left hip
+    for (const back of [false, true]) { const rows = [0, 1].map((e) => Array.from({ length: 12 }, (_, i) => { const u = i / 11; return on((-0.115 + u * 0.265 + (e ? 0.022 : -0.022)) * W, 1.405 - u * 0.4 + (e ? 0.018 : -0.018), 0.011, back); })); S.sheet(rows, '#5a3820', B.chest); }
+    const bk = on(0.01, 1.2, 0.016); S.ball(bk[0], bk[1], bk[2], 0.022, 0.022, 0.006, '#d9a93f', B.chest, 8, 4);
+    const hx = 0.205 * W; S.stick([hx, 0.96, 0.05], [hx + 0.07, 0.36, -0.42], 0.017, 0.010, '#33211a', B.hips, 7); S.stick([hx + 0.066, 0.4, -0.39], [hx + 0.074, 0.335, -0.44], 0.013, 0.009, '#d9a93f', B.hips, 7);
+    S.stick([hx, 0.965, 0.055], [hx - 0.012, 1.06, 0.13], 0.011, 0.012, '#2b1a12', B.hips, 6); S.ball(hx - 0.014, 1.075, 0.142, 0.02, 0.02, 0.02, '#d9a93f', B.hips, 7, 5);
+    S.stick([hx - 0.075, 0.965, 0.075], [hx + 0.075, 0.99, 0.045], 0.008, 0.008, '#d9a93f', B.hips, 5); S.stick([hx - 0.02, 0.965, 0.085], [hx - 0.005, 1.02, 0.135], 0.006, 0.006, '#d9a93f', B.hips, 5); S.stick([hx - 0.005, 1.02, 0.135], [hx - 0.014, 1.07, 0.142], 0.006, 0.006, '#d9a93f', B.hips, 5);
+  }
   if (apron && !gown) S.sheet([1.28, 1.02, 0.8, 0.56].map((y, i) => [-1, -0.4, 0.4, 1].map((k) => [k * [0.1, 0.16, 0.19, 0.2][i] * W, y, ([0.165, 0.175, 0.2, 0.225][i] * W * (i < 2 ? belly : 1) - Math.abs(k) ** 3 * 0.05)])), (v) => mul(apron, 1 - v * 0.22), (v) => (v < 0.4 ? B.chest : [B.hips, 0.6, B.thighL, 0.2, B.thighR, 0.2]));
   if (L.tabard) S.sheet([1.36, 1.1, 0.85, 0.62].map((y, i) => [-1, -0.34, 0.34, 1].map((k) => [k * 0.17 * W, y, [0.15, 0.17, 0.2, 0.225][i] * W - Math.abs(k) ** 3 * 0.04])), (v, u) => (u > 0.3 && u < 0.7 ? trim : col(L.tabard)), (v) => (v < 0.5 ? B.chest : B.hips));
   /* arms: puffed shoulder, sleeve, cuff, mitten hand */
   for (const [s, A, F] of [[1, B.armL, B.foreL], [-1, B.armR, B.foreR]]) {
-    const ax = (y) => s * (0.205 * W + (1.37 - y) * 0.13), sl = gown ? mul(gown, 0.92) : mul(coat, 0.95), slash = (a, k) => (k % 2 ? sl : mix(trim, sl, 0.2)), el = [A, 0.5, F, 0.5];
-    S.loft([{ y: 0.9, rx: 0.036, rz: 0.04, c: WHITE, w: F }, { y: 0.945, rx: 0.05, rz: 0.054, c: WHITE, w: F }, { y: 0.95, rx: 0.044, rz: 0.048, c: trim, w: F }, { y: 1.03, rx: 0.052, rz: 0.056, c: sl, w: F }, { y: 1.1, rx: 0.055, rz: 0.06, c: mul(sl, 0.92), w: el }, { y: 1.19, rx: 0.06, rz: 0.066, c: sl, w: A }, { y: 1.27, rx: 0.068, rz: 0.074, c: sl, w: A }, { y: 1.28, rx: 0.088, rz: 0.092, c: slash, w: A }, { y: 1.34, rx: 0.1, rz: 0.102, c: slash, w: A }, { y: 1.395, rx: 0.075, rz: 0.08, x: ax(1.395) - s * 0.02, c: mul(sl, 1.05), w: [A, 0.6, B.chest, 0.4] }, { y: 1.415, rx: 0.02, rz: 0.03, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), lim, { cap1: true });
+    const ax = (y) => s * (0.205 * W + (1.37 - y) * 0.13), sl = gown ? mul(gown, 0.92) : mul(coat, 0.95), slash = crisp((a, k) => (k % 3 ? sl : mix(trim, sl, 0.15))), el = [A, 0.5, F, 0.5];
+    S.loft([{ y: 0.9, rx: 0.036, rz: 0.04, c: WHITE, w: F }, { y: 0.945, rx: 0.05, rz: 0.054, c: WHITE, w: F }, { y: 0.95, rx: 0.044, rz: 0.048, c: trim, w: F }, { y: 0.958, rx: 0.046, rz: 0.05, c: sl, w: F }, { y: 1.03, rx: 0.052, rz: 0.056, c: sl, w: F }, { y: 1.1, rx: 0.055, rz: 0.06, c: mul(sl, 0.92), w: el }, { y: 1.19, rx: 0.06, rz: 0.066, c: sl, w: A }, { y: 1.27, rx: 0.068, rz: 0.074, c: sl, w: A }, { y: 1.345, rx: 0.085, rz: 0.09, c: mul(sl, 0.7), w: A }, { y: 1.395, rx: 0.075, rz: 0.08, x: ax(1.395) - s * 0.02, c: mul(sl, 1.05), w: [A, 0.6, B.chest, 0.4] }, { y: 1.415, rx: 0.02, rz: 0.03, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), lim, { cap1: true });
+    S.loft([{ y: 1.262, rx: 0.066, rz: 0.07, c: mul(sl, 0.6), w: A }, { y: 1.285, rx: 0.092, rz: 0.096, c: slash, w: A }, { y: 1.34, rx: 0.103, rz: 0.106, c: slash, w: A }, { y: 1.385, rx: 0.086, rz: 0.092, x: ax(1.385) - s * 0.012, c: slash, w: [A, 0.7, B.chest, 0.3] }, { y: 1.415, rx: 0.03, rz: 0.04, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), hi ? 15 : 9);
     S.ball(ax(0.86), 0.86, 0.008, 0.036, 0.062, 0.046, mul(skin, 0.92), F, 7, 5, skin); S.ball(ax(0.88) - s * 0.008, 0.88, 0.05, 0.016, 0.034, 0.018, skin, F, 5, 4);
   }
   /* neck, ruff, collar */
@@ -123,11 +163,12 @@ function buildGeometry(look, hi) {
   S.loft([{ y: hy - 0.15, rx: 0.035, rz: 0.04, front: 0.066, z: 0.008, c: mul(skin, 0.8), w: H }, { y: hy - 0.135, rx: 0.062, rz: 0.075, front: 0.092, c: skin, w: H }, { y: hy - 0.09, rx: 0.1, rz: 0.108, front: 0.114, c: face(0.3), w: H }, { y: hy - 0.04, rx: 0.12, rz: 0.125, front: 0.127, c: face(1), w: H }, { y: hy + 0.01, rx: 0.127, rz: 0.13, front: 0.127, c: face(0.3), w: H }, { y: hy + 0.07, rx: 0.124, rz: 0.128, front: 0.124, c: skin, w: H }, { y: hy + 0.115, rx: 0.1, rz: 0.105, c: skin, w: H }, { y: hy + 0.145, rx: 0.05, rz: 0.055, c: skin, w: H }], hs, { cap0: true, cap1: true });
   const brow = mul(L.hairStyle === 'bald' && L.beard === 'none' ? '#6b5038' : hair, 0.75);
   for (const s of [-1, 1]) {
-    S.ball(s * 0.048, hy - 0.002, 0.1165, 0.021, 0.025, 0.012, '#fffaf0', H, 8, 5); S.ball(s * 0.047, hy - 0.004, 0.1255, 0.0125, 0.0175, 0.007, '#2a1c14', H, 7, 5); S.ball(s * 0.043, hy + 0.004, 0.132, 0.0042, 0.0048, 0.003, '#ffffff', H, 5, 3);
-    S.sheet([[[s * 0.074, hy + 0.03, 0.1125], [s * 0.05, hy + 0.042, 0.1255], [s * 0.022, hy + 0.036, 0.1325]], [[s * 0.074, hy + 0.041, 0.111], [s * 0.05, hy + 0.055, 0.1235], [s * 0.022, hy + 0.05, 0.1305]]], brow, H);
+    S.ball(s * 0.047, hy - 0.001, 0.1165, 0.0195, 0.0165, 0.012, '#f8f0e2', H, 8, 5); S.ball(s * 0.0455, hy - 0.002, 0.1262, 0.0098, 0.0118, 0.0052, '#3a2a1c', H, 7, 5); S.ball(s * 0.042, hy + 0.003, 0.1312, 0.003, 0.0034, 0.002, '#ffffff', H, 5, 3);
+    if (hi) { const lid = mix(skin, '#6d3a26', 0.32); S.sheet([[[s * 0.069, hy + 0.003, 0.1145], [s * 0.047, hy + 0.0115, 0.1285], [s * 0.026, hy + 0.004, 0.1265]], [[s * 0.071, hy + 0.021, 0.112], [s * 0.047, hy + 0.028, 0.1225], [s * 0.024, hy + 0.02, 0.1235]]], (v) => mix(lid, skin, v), H); S.sheet([[[s * 0.067, hy - 0.022, 0.1145], [s * 0.047, hy - 0.026, 0.121], [s * 0.027, hy - 0.021, 0.122]], [[s * 0.066, hy - 0.012, 0.1155], [s * 0.047, hy - 0.015, 0.1265], [s * 0.028, hy - 0.012, 0.1255]]], (v) => mix(skin, lid, v * 0.7), H); }
+    S.sheet([[[s * 0.077, hy + 0.028, 0.1125], [s * 0.052, hy + 0.04, 0.126], [s * 0.021, hy + 0.031, 0.1325]], [[s * 0.075, hy + 0.034, 0.1115], [s * 0.052, hy + 0.051, 0.1245], [s * 0.021, hy + 0.044, 0.131]]], brow, H);
     S.ball(s * 0.128, hy - 0.012, -0.004, 0.018, 0.034, 0.024, mix(skin, blush, 0.4), H, 6, 4);
   }
-  S.ball(0, hy - 0.032, 0.133, 0.0185, 0.021, 0.021, mix(skin, blush, 0.45), H, 7, 5); S.sheet([[[-0.009, hy - 0.03, 0.137], [0.009, hy - 0.03, 0.137]], [[-0.006, hy + 0.028, 0.127], [0.006, hy + 0.028, 0.127]]], mix(skin, '#ffffff', 0.08), H);
+  if (hi) { S.sheet([[[-0.019, hy - 0.034, 0.128], [0, hy - 0.03, 0.156], [0.019, hy - 0.034, 0.128]], [[-0.013, hy - 0.005, 0.1275], [0, hy - 0.002, 0.1455], [0.013, hy - 0.005, 0.1275]], [[-0.011, hy + 0.03, 0.1255], [0, hy + 0.032, 0.134], [0.011, hy + 0.03, 0.1255]]], (v, u) => (u === 0.5 ? mix(skin, '#ffffff', 0.1) : mul(skin, 0.86)), H); S.ball(0, hy - 0.035, 0.141, 0.0135, 0.0125, 0.014, mix(skin, blush, 0.35), H, 7, 5); for (const s of [-1, 1]) S.ball(s * 0.0135, hy - 0.037, 0.131, 0.0085, 0.009, 0.01, mix(skin, blush, 0.3), H, 6, 4); } else S.ball(0, hy - 0.032, 0.133, 0.0185, 0.021, 0.021, mix(skin, blush, 0.45), H, 7, 5); if (!hi) S.sheet([[[-0.009, hy - 0.03, 0.137], [0.009, hy - 0.03, 0.137]], [[-0.006, hy + 0.028, 0.127], [0.006, hy + 0.028, 0.127]]], mix(skin, '#ffffff', 0.08), H);
   if (L.beard !== 'full') S.sheet([[[-0.029, hy - 0.071, 0.1145], [0, hy - 0.079, 0.1225], [0.029, hy - 0.071, 0.1145]], [[-0.029, hy - 0.066, 0.115], [0, hy - 0.067, 0.1235], [0.029, hy - 0.066, 0.115]]], mix(skin, '#8d2f2a', 0.62), H);
   /* beard and moustache */
   if (L.beard !== 'none') {
@@ -143,15 +184,20 @@ function buildGeometry(look, hi) {
     if (L.hairStyle === 'bun') S.ball(0, hy + 0.02, -0.155, 0.06, 0.055, 0.05, mul(hair, 0.8), H, 8, 6, mul(hair, 1.2));
   }
   /* hats */
-  const hat = col(L.hat), hk = mul(hat, 0.7), hl = mul(hat, 1.25), Hs = hi ? 16 : 9, feather = () => { const m = [[0.1, 0.1, 0.02], [0.155, 0.19, -0.02], [0.15, 0.27, -0.09], [0.1, 0.3, -0.17], [0.05, 0.27, -0.22]]; S.sheet([m.map(([x, y, z]) => [x, hy + y, z]), m.map(([x, y, z], i) => [x + 0.012, hy + y + [0.02, 0.05, 0.065, 0.055, 0.01][i], z - 0.035])], (v, u) => mix('#fff8ea', trim, u * 0.4), H); };
+  const hat = col(L.hat), hk = mul(hat, 0.7), hl = mul(hat, 1.25), Hs = hi ? 16 : 9, feather = () => { // a soft plume, swept back from the band
+    const n = hi ? 9 : 5, m = Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return [0.128 + 0.045 * Math.sin(u * 2.6), 0.1 + 0.2 * Math.sin(u * 2.2), 0.05 - 0.36 * u * u - 0.02 * u, Math.sin(Math.min(1, u * 1.25 + 0.12) * Math.PI) * 0.045 + 0.012]; });
+    for (const e of [-1, 1]) S.sheet([m.map(([x, y, z]) => [x, hy + y, z]), m.map(([x, y, z, w], i) => [x + e * w * 0.35, hy + y + (e > 0 ? w : -w * 0.55) + (i % 2 ? 0.008 : 0), z - w * 0.4])], (v, u) => mix('#fff8ea', trim, u * 0.35 + v * 0.1), H);
+  };
   const ring = (y, r0, c, z = 0, k = 1) => ({ y: hy + y, rx: r0, rz: r0 * k, z, c, w: H });
   if (L.hatStyle === 'flat') { S.loft([ring(0.07, 0.135, hk), ring(0.066, 0.185, hk, 0.008), ring(0.078, 0.19, hl, 0.008), ring(0.092, 0.14, hat), ring(0.1, 0.16, trim), ring(0.112, 0.178, hat, -0.01), ring(0.15, 0.18, hl, -0.018), ring(0.178, 0.12, hl, -0.02), ring(0.186, 0.03, hat, -0.02)], Hs, { cap1: true }); if (L.ruff) feather(); }
-  if (L.hatStyle === 'brim') { S.loft([ring(0.075, 0.13, hk), ring(0.06, 0.235, hk, 0.01), ring(0.07, 0.24, hl, 0.01), ring(0.092, 0.137, hat), ring(0.096, 0.14, trim), ring(0.125, 0.136, trim), ring(0.128, 0.133, hat), ring(0.2, 0.118, hl), ring(0.232, 0.085, hl), ring(0.236, 0.02, hat)], Hs, { cap1: true }); feather(); }
+  if (L.hatStyle === 'brim') { const n0 = S.n; S.loft([ring(0.075, 0.13, hk), ring(0.062, 0.19, hk, 0.006), ring(0.06, 0.245, hk, 0.012), ring(0.07, 0.25, hl, 0.012), ring(0.078, 0.19, hat, 0.006), ring(0.092, 0.137, hat), ring(0.096, 0.14, trim), ring(0.125, 0.136, trim), ring(0.128, 0.133, hat), ring(0.2, 0.122, hl), ring(0.226, 0.1, hl), ring(0.23, 0.02, mul(hat, 0.9))], Hs, { cap1: true });
+    for (let i = n0; i < S.n; i++) { const x = S.p[i * 3], z = S.p[i * 3 + 2], q = Math.hypot(x, z); if (q > 0.16) S.p[i * 3 + 1] += (q - 0.16) * (x > 0 ? 0.95 * (x / q) ** 2 : 0.1) + (q - 0.16) * (z < 0 ? 0.2 : -0.12) * Math.abs(z / q); } feather(); }
   if (L.hatStyle === 'tall') { S.loft([ring(0.075, 0.13, hk), ring(0.07, 0.2, hk), ring(0.08, 0.203, hl), ring(0.092, 0.136, hat), ring(0.096, 0.139, trim), ring(0.13, 0.134, trim), ring(0.133, 0.131, hat), ring(0.3, 0.1, hl), ring(0.33, 0.075, hl), ring(0.334, 0.02, hat)], Hs, { cap1: true }); if (L.ruff) feather(); }
   if (L.hatStyle === 'helmet') S.loft([ring(0.06, 0.13, '#8d949b'), ring(0.045, 0.15, '#7b828a', 0, 1.45), ring(0.06, 0.155, '#c4ccd2', 0, 1.5), ring(0.085, 0.14, '#aab3ba', 0, 1.05), ring(0.17, 0.12, '#cdd5da', 0, 1.1), ring(0.22, 0.05, '#dfe6ea', 0, 1.8), ring(0.255, 0.008, '#aab3ba', 0, 8)], Hs, { cap1: true });
   if (L.hatStyle === 'coif' || L.hatStyle === 'hood') { const hood = L.hatStyle === 'hood', n = 12, rows = []; for (let i = 0; i <= 5; i++) { const v = i / 5, row = []; for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * (hood ? 5 : 4.5) + Math.PI, u = Math.abs(a - Math.PI) / 2.3, low = hood ? -0.15 : -0.1 + u * 0.05, y = 0.185 + (low - 0.185) * v, h = Math.min(1, (0.185 - y) / 0.14), R = 0.15 * Math.sqrt(1 - (1 - h) ** 2) + (hood ? 0.012 + (v > 0.8 ? 0.03 : 0) : 0); row.push([Math.sin(a) * R, hy + y, Math.cos(a) * R * 1.03 + (k === 0 || k === n ? 0.012 : 0) - 0.004]); } rows.push(row); } S.sheet(rows, (v, u) => (u < 0.06 || u > 0.94 ? mul(hat, 1.18) : mul(hat, 1.05 - v * 0.25)), H); S.loft([ring(0.155, 0.085, hat, -0.02), ring(0.186, 0.05, hl, -0.02), ring(0.19, 0.01, hl, -0.02)], 10, { cap1: true }); }
   if (L.hatStyle === 'crown') S.loft([ring(0.09, 0.13, '#b8862f'), ring(0.17, 0.145, '#ffd86b')], 12, { wave: 0.05 });
   /* cloak */
+  if (cap && !L.cloak) { const ck = mix(coat, '#1d1220', 0.62), n = hi ? 14 : 8, rows = [[1.445, 0.1, 0.095], [1.405, 0.19, 0.125], [1.33, 0.262, 0.165], [1.15, 0.285, 0.2], [0.96, 0.31, 0.235], [0.8, 0.335, 0.262], [0.785, 0.337, 0.264]]; S.sheet(rows.map(([y, rx, rz], i) => Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI - 0.12 + (k / n - 0.5) * [3.6, 3.5, 3.2, 2.9, 2.7, 2.6, 2.6][i], fold = i > 2 ? (k % 2 ? 0.011 : -0.011) * (i - 1.5) : 0; return [Math.sin(a) * (rx * W + fold), y, Math.cos(a) * (rz + fold) - 0.012]; })), (v, u) => (v > 0.9 || u < 0.04 || u > 0.96 ? trim : mul(ck, 1.25 - v * 0.4)), (v) => (v < 0.4 ? B.chest : [B.chest, 1 - v * 0.8, B.cloak, v * 0.8])); }
   if (L.cloak) { const ck = col(L.cloak), rows = [[1.42, 0.13, 0.1], [1.36, 0.225, 0.15], [1.15, 0.25, 0.19], [0.85, 0.29, 0.25], [0.52, 0.33, 0.3]], n = 10; S.sheet(rows.map(([y, rx, rz], i) => Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI + (k / n - 0.5) * [4, 3.7, 3.3, 3.0, 2.8][i], fold = i > 1 ? (k % 2 ? 0.014 : -0.014) * i : 0; return [Math.sin(a) * (rx * W + fold), y, Math.cos(a) * (rz + fold) - 0.01]; })), (v, u) => (v > 0.99 || u < 0.03 || u > 0.97 ? trim : mul(ck, 1.1 - v * 0.35)), (v) => (v < 0.3 ? B.chest : [B.chest, 1 - v, B.cloak, v])); }
   /* things in the hand */
   const ix = -0.262 * W;
@@ -164,7 +210,11 @@ function buildGeometry(look, hi) {
 const cache = new Map();
 let material;
 export function characterMaterial() {
-  if (!material) material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (!material) {
+    material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    // a soft edge of sky light lifts people off the street behind them
+    material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = 1.0 - abs(dot(normalize(vViewPosition), normal)); outgoingLight += (reflectedLight.indirectDiffuse * 0.55 + diffuseColor.rgb * 0.02) * rimK * rimK * rimK;\n#include <opaque_fragment>'); };
+  }
   return material;
 }
 

@@ -1,8 +1,8 @@
 /** The sea: Gerstner waves shared by GPU and CPU, shading, wakes. */
 import * as THREE from 'three';
-import { U, SKY_GLSL } from './shade.js';
+import { U, SKY_GLSL, rippleTexture } from './shade.js';
 import { getField, shoreDist } from './coast.js';
-import { rng, smooth } from './noise.js';
+import { smooth } from './noise.js';
 
 // direction (x, z), wavelength, amplitude at factor 1
 const WAVES = [[0.83, -0.56, 78, 0.52], [0.98, 0.2, 47, 0.36], [0.5, -0.87, 29, 0.24], [0.94, -0.34, 18.5, 0.13], [0.2, -0.98, 11.7, 0.075]]
@@ -47,7 +47,7 @@ export function createWater(scene, { quality, chart = 'home' }) {
   const wu = {
     ...U, uAmp: { value: 1 }, uShore: { value: shore },
     uShoreBox: { value: new THREE.Vector4(fld.x0 - fld.cell / 2, fld.z0 - fld.cell / 2, fld.w * fld.cell, fld.h * fld.cell) },
-    uNorm: { value: ripples() }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uShipDim: { value: new THREE.Vector3(6, 2, 0) }, uGust: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) },
+    uNorm: { value: rippleTexture() }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uShipDim: { value: new THREE.Vector3(6, 2, 0) }, uGust: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) },
     uGeoFade: { value: low ? 0.55 : 1 },
   };
   // Square grid, even near the ship and growing geometrically to the horizon
@@ -133,10 +133,12 @@ export function createWater(scene, { quality, chart = 'home' }) {
         col += uKeyCol * gl * smoothstep(0.0, 0.05, uKey.y) * mix(1.0, 1.35, uNight);
         // foam
         vec4 fn = texture2D(uNoise, vP * 0.045 + g * 0.05 + uTime * 0.004);
-        vec4 fm = texture2D(uNoise, vP * 0.17 - uTime * vec2(0.012, 0.006));
-        vec4 fs = texture2D(uNoise, vP * 0.43 + (fm.rg - 0.5) * 0.25 + uTime * vec2(0.01, 0.0));
-        float lace = 1.0 - smoothstep(0.05, 0.5, fm.b * 0.38 + fs.b * 0.42 + (fs.g - 0.5) * 0.3 + (fn.r - 0.45) * 0.35);
-        float caps = smoothstep(0.55, 1.15, uAmp) * smoothstep(0.13, 0.30, crest + (fn.r - 0.5) * 0.22) * (0.25 + 0.75 * lace);
+        vec2 fw2 = (fn.rg - 0.5) * 0.09;
+        float fa = texture2D(uNoise, vP * 0.085 + fw2 - uTime * vec2(0.006, 0.003)).r, fb = texture2D(uNoise, vP * 0.21 - fw2 + uTime * vec2(0.005, 0.002)).r;
+        // veins of foam: bright where two noises cross their middle, thick where the water is most broken
+        float vein = max(1.0 - abs(fa * 2.0 - 1.0) * 3.4, 0.0) * 0.75 + max(1.0 - abs(fb * 2.0 - 1.0) * 3.0, 0.0) * 0.55;
+        float lace = clamp(vein * 0.85 + smoothstep(0.52, 0.8, fa) * 0.55, 0.0, 1.0);
+        float caps = smoothstep(0.55, 1.15, uAmp) * smoothstep(0.12, 0.32, crest + (fn.r - 0.5) * 0.24) * (0.2 + 0.8 * lace);
         caps *= 1.0 - 0.55 * smoothstep(200.0, 900.0, dist);
         float swash = sin(sd * 0.55 + uTime * 0.9 + fn.r * 5.0) * 0.5 + 0.5;
         float surf = smoothstep(mix(15.0, 5.0, river), 1.0, sd) * smoothstep(0.35, 0.95, swash) * (0.3 + 0.7 * lace) + smoothstep(4.5, 0.6, sd + (fn.g - 0.5) * 3.0) * 0.9;
@@ -151,10 +153,12 @@ export function createWater(scene, { quality, chart = 'home' }) {
           float sp = uShip.w;
           col *= 1.0 - 0.55 * exp(-e * 0.8);
           float bow = exp(-pow(max(ac - hw - (uShipDim.x - al) * 0.17, 0.0) * 1.3, 2.0)) * smoothstep(uShipDim.x + 0.8, uShipDim.x - 1.2, al) * smoothstep(-uShipDim.x * 1.2, uShipDim.x * 0.6, al);
-          hullF = (bow * smoothstep(0.08, 0.7, sp) * 1.25 + exp(-e * 3.0) * (0.35 + 0.45 * sp)) * (0.25 + 0.9 * lace);
+          float near = exp(-e * 2.3) * (0.25 + 0.6 * sp), spread = bow * smoothstep(0.06, 0.6, sp);
+          hullF = clamp(near * (0.35 + 0.8 * lace) + spread * (0.04 + 0.92 * lace) * (0.35 + 0.65 * exp(-e * 0.4)), 0.0, 1.0);
         }
         float foam = clamp(caps + surf + hullF, 0.0, 1.0);
-        col = mix(col, (uAmb * 0.62 + uKeyCol * 0.26) * 0.95, foam * 0.92);
+        col += vec3(0.01, 0.07, 0.065) * (uKeyCol * 0.5 + uAmb * 0.4) * smoothstep(0.0, 0.5, hullF);
+        col = mix(col, (uAmb * 0.62 + uKeyCol * 0.26) * 0.98, foam * 0.93);
         float alpha = clamp(smoothstep(-1.0, 9.0, sd) + foam * 0.7, 0.0, 1.0);
         alpha = max(alpha, F * 0.8); alpha = max(alpha, smoothstep(500.0, 900.0, dist));
         col = seaFog(col, toP);
@@ -176,11 +180,13 @@ export function createWater(scene, { quality, chart = 'home' }) {
       varying vec3 vI; varying vec3 vTo; varying vec2 vP; ${SKY_GLSL}
       void main(){ // info: side -1..1, age 0..1, strength
         float s = abs(vI.x), age = vI.y;
-        float n = texture2D(uNoise, vP * 0.16).b * 0.45 + texture2D(uNoise, vP * 0.43).b * 0.45 + (texture2D(uNoise, vP * 0.07).r - 0.45) * 0.5;
-        float lace = 1.0 - smoothstep(0.05, 0.25 + 0.4 * (1.0 - age), n * (0.55 + age));
-        float arms = smoothstep(0.45, 0.88, s) * smoothstep(1.0, 0.86, s) * smoothstep(0.0, 0.10, age) * (0.45 + 0.55 * lace);
-        float mid = smoothstep(0.62, 0.0, s) * (1.0 - age * 0.75);
-        float a = (arms * 0.7 + mid * 0.95) * (0.10 + 0.90 * lace) * pow(1.0 - age, 1.5) * vI.z * 0.85;
+        vec2 wv = (texture2D(uNoise, vP * 0.05).rg - 0.5) * 0.1;
+        float na = texture2D(uNoise, vP * 0.09 + wv).r, nb = texture2D(uNoise, vP * 0.23 - wv).r;
+        float vein = max(1.0 - abs(na * 2.0 - 1.0) * 3.4, 0.0) * 0.8 + max(1.0 - abs(nb * 2.0 - 1.0) * 3.0, 0.0) * 0.6;
+        float lace = clamp(vein * (1.0 - age * 0.35) + smoothstep(0.45, 0.75, na) * (1.0 - age) * 0.8, 0.0, 1.0);
+        float arms = smoothstep(0.42, 0.84, s) * smoothstep(1.0, 0.88, s) * smoothstep(0.0, 0.08, age) * (0.35 + 0.65 * lace);
+        float mid = smoothstep(0.66, 0.0, s) * (1.0 - age * 0.7);
+        float a = (arms * 0.75 + mid * 0.9) * (0.14 + 0.86 * lace) * pow(1.0 - age, 1.1) * vI.z * 1.25;
         vec3 c = seaFog(uAmb * 0.62 + uKeyCol * 0.26, vTo);
         gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
         #include <tonemapping_fragment>
@@ -227,26 +233,4 @@ export function createWater(scene, { quality, chart = 'home' }) {
       if (ship) { wu.uShip.value.set(ship.x, ship.z, ship.heading, ship.speed01); wu.uShipDim.value.set(ship.half, ship.beam, 0); }
     },
   };
-}
-
-/** Tileable ripple slopes in RG. */
-function ripples(size = 256) {
-  const r = rng(31), h = new Float32Array(size * size), W = [];
-  for (let i = 0; i < 70; i++) {
-    const m = 3 + r() * r() * 26, a = -0.6 + (r() - 0.5) * 3.2; const kx = Math.round(Math.cos(a) * m), ky = Math.round(Math.sin(a) * m);
-    if (kx || ky) W.push([kx, ky, r() * 6.28, 1 / Math.pow(Math.hypot(kx, ky), 1.15)]);
-  }
-  for (const [kx, ky, p, a] of W) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const s = Math.sin((kx * x + ky * y) / size * Math.PI + p); h[y * size + x] -= a * Math.abs(s) * 1.6;
-  }
-  const d = new Uint8Array(size * size * 4); let mx = 0; const G = new Float32Array(size * size * 2);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const k = y * size + x, a = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size], b = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
-    G[k * 2] = a; G[k * 2 + 1] = b; mx += a * a + b * b;
-  }
-  mx = Math.sqrt(mx / (2 * size * size)) * 3.2; const q8 = (v) => Math.max(0, Math.min(255, 127.5 + v / mx * 127));
-  for (let k = 0; k < size * size; k++) { d[k * 4] = q8(G[k * 2]); d[k * 4 + 1] = q8(G[k * 2 + 1]); d[k * 4 + 3] = 255; }
-  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
-  return t;
 }

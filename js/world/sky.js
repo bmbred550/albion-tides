@@ -1,16 +1,18 @@
 /** Sky dome, sun, moon, stars, clouds, light rig, weather, rain and lightning. */
 import * as THREE from 'three';
 import { U, SKY_GLSL, noiseTexture } from './shade.js';
+import { CLOUD_GLSL } from '../gfx/style.js';
 import { smooth, lerp, clamp } from './noise.js';
 
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 // Keyed by the height of the sun: [height, zenith, horizon, glow, key light, ambient]
 const KEYS = [
-  [-0.30, C('#0b1a44', 1.0), C('#2a4470', 1.0), C('#000000'), C('#a8c4f4', 1.25), C('#6484c4', 1.1)],
-  [-0.10, C('#1c3268', 1.0), C('#6a6c98', 1.0), C('#c0603a', 0.6), C('#8ea8e0', 0.6), C('#6a80b8', 0.95)],
-  [0.03, C('#34549c', 0.85), C('#f59468', 0.95), C('#ff6418', 1.6), C('#ff8a44', 1.9), C('#9488b4', 1.05)],
-  [0.18, C('#3579c4', 0.95), C('#f6cd98', 0.95), C('#ffb060', 0.9), C('#ffcb8c', 2.7), C('#a6b8d0', 1.1)],
-  [0.45, C('#2673c4', 0.95), C('#b4dcee', 1.0), C('#fff0c8', 0.4), C('#fff0d6', 3.3), C('#a8c8e4', 1.15)],
+  [-0.30, C('#0c1a36', 1.0), C('#35506e', 1.0), C('#000000'), C('#b4c8ea', 1.3), C('#6c86b4', 1.1)],
+  [-0.10, C('#1d3260', 1.0), C('#6a6c98', 1.0), C('#c0603a', 0.6), C('#8ea8e0', 0.6), C('#6a80b8', 0.95)],
+  [0.03, C('#3a4f9c', 0.85), C('#f7834f', 0.98), C('#ff5a14', 1.7), C('#ff8040', 2.0), C('#9484b4', 1.05)],
+  [0.20, C('#3f72ba', 0.92), C('#f8b878', 0.98), C('#ff9440', 1.25), C('#ffb468', 2.7), C('#a8b0cc', 1.05)],
+  [0.36, C('#2f74c2', 0.92), C('#e6d8bc', 0.98), C('#ffcf90', 0.7), C('#ffe0b0', 3.1), C('#a8c0da', 1.1)],
+  [0.55, C('#1f6cc2', 0.92), C('#b2dcf0', 1.0), C('#fff0c8', 0.4), C('#fff0d6', 3.4), C('#a4c8e6', 1.15)],
 ];
 const GREY_Z = new THREE.Color('#5d6e80'), GREY_H = new THREE.Color('#a4b1ba');
 /** cover: cloud cover, fog: density, wind: strength 0..1, amp: wave height factor, dark: overcast, rain */
@@ -31,12 +33,7 @@ export function createSky(scene, { quality, bus }) {
     side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...cloud },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p; }',
     fragmentShader: /* glsl */`
-      varying vec3 vDir; uniform float uCover; uniform float uDark; uniform vec3 uMoon; ${SKY_GLSL}
-      float dens(vec2 p) {
-        float n = texture2D(uNoise, p * 0.035 + uTime * vec2(0.0006, 0.0003)).r * 0.62
-                + texture2D(uNoise, p * 0.13 - uTime * vec2(0.0005, 0.0)).r * 0.26 + texture2D(uNoise, p * 0.47).g * 0.12;
-        return smoothstep(0.78 - uCover * 0.52, 1.0 - uCover * 0.38, n);
-      }
+      varying vec3 vDir; uniform float uCover; uniform float uDark; uniform vec3 uMoon; ${SKY_GLSL} ${CLOUD_GLSL}
       void main() {
         vec3 d = normalize(vDir);
         vec3 c = skyBase(d);
@@ -59,17 +56,11 @@ export function createSky(scene, { quality, bus }) {
         // clouds on a curved ceiling
         float cl = 0.0; vec3 cc = vec3(1.0);
         if (d.y > 0.005) {
-          vec2 p = d.xz / (d.y + 0.16) * 6.0;
-          cl = dens(p);
-          vec2 toSun = normalize(uKey.xz + 0.0001) * 0.45 * (1.1 - uKey.y);
-          float shade = dens(p + toSun) * 0.6 + dens(p + toSun * 2.4) * 0.4;
-          float lit = exp(-shade * 1.7);
-          vec3 base = mix(uHorizon, uZenith, 0.35) * 0.62 + uAmb * 0.18;
-          cc = base * (1.0 - uDark * 0.35) + uKeyCol * lit * 0.27 * (1.0 - uDark * 0.8) + uGlow * lit * pow(max(mu, 0.0), 3.0) * 0.6;
-          cc += uFlash * vec3(0.9, 0.95, 1.2) * (0.4 + lit);
-          cl *= smoothstep(0.01, 0.16, d.y) * 0.95;
-          float rim = cl * (1.0 - cl) * 4.0;
-          cc += uKeyCol * rim * pow(max(dot(d, uKey), 0.0), 8.0) * 0.35;
+          vec3 k = clouds(d, normalize(uKey.xz + 0.0001), uKey.y, uCover); cl = k.x * 0.96;
+          vec3 base = mix(uHorizon, uZenith, 0.42) * 0.80 + uAmb * 0.10;
+          cc = base * (1.0 - uDark * 0.35) + uKeyCol * k.y * 0.22 * (1.0 - uDark * 0.8) + uGlow * (0.25 + k.y) * pow(max(mu, 0.0), 3.0) * 0.55;
+          cc += uFlash * vec3(0.9, 0.95, 1.2) * (0.4 + k.y);
+          cc += uKeyCol * k.z * pow(max(dot(d, uKey), 0.0), 8.0) * 0.35;
         }
         c += disc * (1.0 - cl * 0.96);
         c = mix(c, cc, cl);
@@ -83,7 +74,7 @@ export function createSky(scene, { quality, bus }) {
 
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = quality.shadows;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.setScalar(low ? 768 : 2048); sun.shadow.radius = 1.6;
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 120 });
   sun.shadow.bias = -0.002; sun.shadow.normalBias = 0.05;
   const hemi = new THREE.HemisphereLight(0xffffff, 0x445566, 1);

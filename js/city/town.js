@@ -5,6 +5,7 @@
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture, SIGNS } from '../gfx/textures.js';
 import { createWorks, house, gableRoof, lampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
+import { gull } from './dressing.js';
 import { BUILDINGS, sign, stPauls, palace, towerOfLondon, playhouse } from './landmarks.js';
 import * as K from './props.js';
 import { LONDON_FOLK } from './londoners.js';
@@ -152,6 +153,7 @@ export function buildTown(ctx, high) {
     [[-19.4, 57.2, 1.1], [-18, 57.4, 0.9], [18.6, 57.2, 1.2], [20.1, 57.3, 1], [46, 57.1, 1], [47.2, 57.3, 0.8], [-61, 57, 1.1], [-59.7, 57.2, 0.9]].forEach(([x, z, s]) => K.crate(W, x, z, s, 0, (r() - 0.5) * 0.5)); K.crate(W, 18.7, 57.2, 0.8, 1.2, 0.5); K.crate(W, -19.3, 57.2, 0.75, 1.1, 0.2);
     for (const [x, z] of [[-16, 57.4], [-15.4, 56.9], [22, 57.4], [22.6, 56.9], [-57, 57.3]]) K.sack(W, x, z);
     K.crane(W, -8.5, 54.8, 0); K.crane(W, 50.5, 55, 0); K.netRack(W, -70, 56.6, 0.05); K.netRack(W, 87.5, 57, 0); K.ropeCoil(W, 12.2, 58.2); K.ropeCoil(W, -34, 57.4); K.ropeCoil(W, 31, 58.3); K.ropeCoil(W, 71, 57.2); K.anchorProp(W, -53, 56.6, 0.4); K.cannon(W, 101, 57, 0); K.cannon(W, 106, 57, 0); K.cannon(W, 117, 57, 0);
+    for (const [x, y, z, a] of [[-61, 1.12, 57, 0.5], [20.1, 1.02, 57.3, 2.6], [47.2, 0.82, 57.3, -1], [-8.5, 5.02, 54.6, 1.2]]) gull(b, x, y, z, a);
     // fish-wife table by the bridge foot
     K.stall(W, -33.5, 48.2, -0.4, 3); K.stall(W, 11.6, 45.6, 0.35, 2);
     // the slip: a hull in frame
@@ -228,12 +230,14 @@ export function buildTown(ctx, high) {
     W.mill = { x: x + Math.sin(0.7) * 2.9, y: 10, z: z + Math.cos(0.7) * 2.9, yaw: 0.7 };
   }
   function harbourLife() {
-    // moored and passing shipping; hulls sit at the river level
-    const sh = (x, z, ry, o) => b.at(x, WATER_Y, z, ry, () => K.ship(W, { hi: high, ...o }));
-    sh(-23.3, 77, 0, { L: 28, B: 3.7, D: 3.6, aft: 2.4, fore: 1.3, paint: ['#2d5c46', '#e3c06a'], colors: ['#d9812f', '#f3ead0'] });
-    sh(82, 66.5, -P2, { L: 34, B: 4.6, D: 4.2, aft: 3.4, fore: 1.8, masts: [[0.77, 17], [0.5, 21], [0.24, 14], [0.1, 9]], paint: ['#8c1f28', '#e8c266'], guns: 8 });
-    sh(40, 112, 1.9, { L: 30, B: 4, D: 3.6, sails: true, paint: ['#24506e', '#e0bd62'] }); sh(110, 128, -1.2, { L: 24, B: 3.4, D: 3, aft: 1.6, masts: [[0.7, 14], [0.3, 11]], guns: 3, sails: true, paint: ['#7a5a2c', '#e8dcb0'] });
-    sh(-88, 66, P2, { L: 20, B: 3.2, D: 2.6, aft: 1.2, fore: 0.6, masts: [[0.62, 13], [0.22, 9]], guns: 0, paint: ['#6b4a2c', '#c9a869'] }); sh(-92, 118, -1.3, { L: 26, B: 3.6, D: 3, masts: [[0.7, 14], [0.42, 17], [0.15, 10]], sails: true, paint: ['#5f2f45', '#e6cf96'] });
+    // moored and passing shipping: the models of js/world/ship.js, set afloat by city.js. ry: 0 = bow to the south (+z)
+    W.ships = [
+      { x: -23.3, z: 77, ry: 0, cls: 'barque', length: 28, flag: 'dutch', colors: ['#2d5c46', '#d9bf78'] },
+      { x: 82, z: 66.8, ry: -P2, cls: 'galleon', length: 34, flag: 'navy', colors: ['#8c1f28', '#dcb862'], near: true },
+      { x: 40, z: 112, ry: 1.9, cls: 'merchantman', length: 30, flag: 'england', sail: 2 }, { x: 110, z: 128, ry: -1.2, cls: 'balinger', length: 23, flag: 'england', sail: 3 },
+      { x: -88, z: 66.4, ry: P2, cls: 'hoy', length: 18, flag: 'england', look: 'fisher' }, { x: -92, z: 118, ry: -1.3, cls: 'caravel', length: 26, flag: 'france', colors: ['#5f2f45', '#dcc68e'], sail: 2 },
+    ];
+    for (const s of W.ships) W.lamps.push({ x: s.x - Math.sin(s.ry) * s.length * 0.5, y: 2.6, z: s.z - Math.cos(s.ry) * s.length * 0.5, size: 0.8, pool: 0 });
   }
   return { W, swapped };
 }

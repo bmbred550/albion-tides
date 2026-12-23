@@ -1,4 +1,5 @@
 /** The twelve buildings the player can enter, and the great sights. Front is +Z, origin on the ground. */
+import { dressTavern, dressMarket, dressShipyard, dressHarbour } from './dressing.js';
 import { mul, col } from '../gfx/batch.js';
 import { wall, panel, windowAt, door, framed, gableRoof, gableRoofZ, hipRoof, chimney, dormer, timberGable, ivy, battlements, flagPole, flag, lantern, goods, awning, lampPost } from './kit.js';
 import { barrel, crate, bench, cannon, anchorProp, topiary, sack, clothBolts, fenceRun } from './props.js';
@@ -115,7 +116,7 @@ export const BUILDINGS = {
     for (const x of [-4.4, 4.4]) dormer(W, x, 8, d / 2 - 1.2, { w: 1.8, h: 1.3, plaster: pl, timber: tm, depth: 2.4 });
     chimney(W, -5.5, -1.5, 8.2, 3.4, { smoke: true }); chimney(W, 5.5, -1.5, 8.2, 3.2);
     cupola(W, 0, 10.5, 0, 1.05, { c: '#f3f6f2', roofC: '#a9d1cf' }); flagPole(W, 0, 14.6, 0, 3, '#f7f0e0', '#b3272d', { len: 2.2, tall: 1.3 });
-    anchorProp(W, 7.3, d / 2 + 2, 0.5); barrel(W, -7.7, d / 2 + 1.5); barrel(W, -6.9, d / 2 + 1.7);
+    anchorProp(W, 7.3, d / 2 + 2, 0.5); barrel(W, -7.7, d / 2 + 1.5); barrel(W, -6.9, d / 2 + 1.7); dressHarbour(W, d);
   }, sign: { x: -8.2, y: 4.1, z: 0.6, bz: 0.05, bx: 0, by: 2.88 } },
 
   tavern: { w: 15, d: 12, h: 13, build(W) {
@@ -140,7 +141,7 @@ export const BUILDINGS = {
     });
     b.at(0, 0, d / 2, 0, () => { ivy(W, -6.6, 0, 2.2, 5.2, 22); ivy(W, 6.9, 0, 1.2, 4, 12); });
     for (const x of [-5.2, 5.2]) { bench(W, x, d / 2 + 2.3, true); }
-    barrel(W, 2.9, d / 2 + 0.75); barrel(W, 3.6, d / 2 + 0.8); barrel(W, 3.25, d / 2 + 0.75, 0.93);
+    barrel(W, 2.9, d / 2 + 0.75); barrel(W, 3.6, d / 2 + 0.8); barrel(W, 3.25, d / 2 + 0.75, 0.93); dressTavern(W, d);
   }, sign: { x: 2.0, y: 4.75, z: 1.05, bx: 0, by: 2.62, board: false, scale: 1.12 } },
 
   shipyard: { w: 18, d: 12, h: 11, build(W) {
@@ -155,16 +156,16 @@ export const BUILDINGS = {
       b.box('timber', 0, 5.2, 0.02, w + 0.3, 0.5, 0.44, tm, { turn: true, skip: '' });
       for (const [x, s] of [[-8.8, 1], [-3.4, -1], [-3.4, 1], [2.2, -1]]) b.beam('timber', x, 3.6, x + s * 1.5, 5.3, 0.26, 0.26, tm, -0.13);
     });
-    b.quad('planks', [2.2, 0, -d / 2 + 0.1], [2.2, 0, d / 2], [2.2, 5.5, d / 2], [2.2, 5.5, -d / 2 + 0.1].slice(), mul(wd, 0.5));
-    b.quad('planks', [2.21, 0, d / 2], [2.21, 0, -d / 2 + 0.1], [2.21, 5.5, -d / 2 + 0.1], [2.21, 5.5, d / 2], mul(wd, 0.5));
-    for (const s of [-1, 1]) wall(b, s < 0 ? 'l' : 'r', w - 0.3, d - 0.3, (q) => b.quad('planks', [q / 2, 0, 0], [-q / 2, 0, 0], [-q / 2, 5.5, 0], [q / 2, 5.5, 0], mul(wd, 0.4)));
-    b.quad('planks', [-w / 2, 0, -d / 2 + 0.12], [w / 2, 0, -d / 2 + 0.12], [w / 2, 5.5, -d / 2 + 0.12], [-w / 2, 5.5, -d / 2 + 0.12], mul(wd, 0.42));
+    b.quad('planks', [2.2, 0, -d / 2 + 0.1], [2.2, 0, d / 2], [2.2, 5.5, d / 2], [2.2, 5.5, -d / 2 + 0.1].slice(), mul(wd, 0.7));
+    b.quad('planks', [2.21, 0, d / 2], [2.21, 0, -d / 2 + 0.1], [2.21, 5.5, -d / 2 + 0.1], [2.21, 5.5, d / 2], mul(wd, 0.7));
+    for (const s of [-1, 1]) wall(b, s < 0 ? 'l' : 'r', w - 0.3, d - 0.3, (q) => b.quad('planks', [q / 2, 0, 0], [-q / 2, 0, 0], [-q / 2, 5.5, 0], [q / 2, 5.5, 0], mul(wd, 0.62)));
+    b.quad('planks', [-w / 2, 0, -d / 2 + 0.12], [w / 2, 0, -d / 2 + 0.12], [w / 2, 5.5, -d / 2 + 0.12], [-w / 2, 5.5, -d / 2 + 0.12], mul(wd, 0.66));
     for (let i = 0; i < 4; i++) b.box('planks', -6.5, 0.5 + i * 0.24, -1 + i * 0.1, 3.6, 0.2, 2.4 - i * 0.3, '#dcb988', { skip: '' }); // timber stack
     b.box('planks', -0.6, 0.85, 1.5, 1.2, 0.12, 3.4, '#a87c4d', { skip: '' }); for (const z of [0.2, 2.8]) b.box('timber', -0.6, 0, z, 1, 0.85, 0.2, tm); goods(W, -0.6, 0.97, 1.4, 0.8, 0.4, 2);
     lantern(W, -3.4, 4, 5.2); gableRoof(W, w, d, 5.6, 4.6, { c: '#d8cbbf', over: 0.8, eave: 0.8, sag: 0.3, n: 6, barge: tm, gable: (gw, gh) => { b.tri('planks', [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], wd); windowAt(W, 0, 1, 1.6, 1.4, { frame: tm }); } });
     b.at(-5.8, 5.6, d / 2 + 0.1, 0, () => { gableRoofZ(W, 4.4, 5.4, 0, 2.5, { c: '#d8cbbf', over: 0.3, eave: 0.3, sag: 0, n: 1, barge: tm, gable: (gw, gh) => { b.tri('planks', [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], '#d5b489'); b.box('flat', 0, 0.2, 0.05, 1.1, 1.1, 0.06, '#2b1d14', { skip: 'bd' }); b.box('timber', 0, 1.5, 0.9, 0.22, 0.22, 2, tm, { skip: '' }); } }); });
     b.rope([-5.8, 7.2, d / 2 + 4], [-5.8, 2, d / 2 + 4], 0, '#8a6f49', 0.03, 1); b.box('flat', -5.8, 1.6, d / 2 + 4, 0.3, 0.42, 0.12, '#2b2421', { skip: '' });
-    b.box('timber', -5.8, 6.95, d / 2 + 3.2, 0.22, 0.25, 2, tm, { skip: '' });
+    b.box('timber', -5.8, 6.95, d / 2 + 3.2, 0.22, 0.25, 2, tm, { skip: '' }); dressShipyard(W, d);
   }, door: 4.4, sign: { x: -8.8, y: 4.9, bx: 4.4, by: 2.75, scale: 1.05 } },
 
   market: { w: 24, d: 12, h: 15, solid: 'posts', build(W) {
@@ -193,7 +194,7 @@ export const BUILDINGS = {
       for (const x of [-1, 1]) chimney(W, x * 10, -2, 4.6, 4, { smoke: x > 0 });
     });
     for (const [x, z] of [[-8.6, 0], [8.6, 0]]) { b.box('planks', x, 0.1, z, 4, 0.9, 1.4, '#b98d5b', { grad: 0.7 }); goods(W, x, 1, z, 3.6, 0.6, 8); W.solid(x, z, 4, 1.4, 1.2, 0, false); lantern(W, x, 3.2, z); }
-    sack(W, -10.4, 2.5); sack(W, -9.8, 2.9); barrel(W, 10.4, 2.8); crate(W, 9.6, -3.2, 0.9);
+    sack(W, -10.4, 2.5); sack(W, -9.8, 2.9); barrel(W, 10.4, 2.8); crate(W, 9.6, -3.2, 0.9); dressMarket(W, d);
   }, sign: { x: 3.1, y: 4.05, z: 0.25, bx: 0, by: 2.62, scale: 1.05, board: false }, doorZ: -0.3 },
 
   adventurers: { w: 15, d: 11, h: 14, build(W) {

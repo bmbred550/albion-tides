@@ -294,3 +294,13 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - Scenes: `main.js` looks for `city:indies` and `sea:indies` when the ship is abroad. `G.arrivePort` and `G.departPort` stand for London or Santiago.
 - Bus: `castoff` leaves the town, `west` opens the journal at that page, `ocean` ({ text }) changes the sea.
 - Categories with `far: true` are neither shown nor counted before the chapter opens.
+
+## Version 0.8 additions: the shared look
+
+- `js/gfx/style.js` is where the look is decided: `PALETTE`, `useGrade(renderer)` (tone and colour of the whole picture, inside three's tone mapping, so it costs no extra pass) and `CLOUD_GLSL` (the same clouds over town and sea).
+- `js/gfx/pace.js` watches the time between frames. When the picture stays slower than about 28 a second it lowers the resolution in steps, and takes shadows away last. If less resolution does not help, sharpness comes back and only the shadows go. The choice is kept in the browser under `albion-pace`. `?q=low`, `?q=high` and `?manual` switch it off.
+- `ctx.quality`: `shadows` (houses, ships and trees cast them, phones too), `people` (people cast them, computers only). `?shadows=off` for comparing.
+- One ship model everywhere: `buildShip` in `js/world/ship.js` draws the ships at sea and those moored in a town (`W.ships` in the town's plan, `lendLight` in `js/city/env.js` gives them the town's light). `fine: 2` is the player's own ship. `railAt(t, side)` tells where a rope or gangplank meets the rail.
+- `js/city/dressing.js` holds what makes a building look lived in, each piece in the frame of its building with dice of its own. It is called from `BUILDINGS` in `landmarks.js`.
+- A new town: plan it as `js/city/santiago.js` does. Walls, roofs, lamps and awnings come from `kit.js`, small things from `props.js`, water from `makeRiver` through `plan.water` (colours per town). Never set lights, fog or tone mapping in a town: `makeSky` does it.
+- The captain is `createCharacter({ boots: true, ...avatar, captain: true })`.

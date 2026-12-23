@@ -43,46 +43,73 @@ function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-// Atlas (1024 x 512). Top half: hull side. Lower half: deck, stern gallery, plain swatches.
-const SW = { white: [900, 300], wood: [900, 340], dark: [900, 380], gold: [900, 420], paint: [900, 460], trim: [900, 495], glass: [980, 300], iron: [980, 340], red: [980, 380], rope: [980, 420] };
+/*
+ * Atlas (1024 x 512 units, drawn finer for the player's own ship). Top half: the hull side, stern at the left. y 0-100 castles above the sheer,
+ * 100-206 the side down to the water line, 206-256 the bottom. Lower half: deck, stern gallery, plain swatches.
+ */
+const SHEER_PX = 100, WATER_PX = 206, WATER = 0.15;
+const SW = { glass: [985, 300] };
+['white', 'wood', 'dark', 'gold', 'paint', 'trim', 'iron', 'red', 'rope', 'oak', 'skin', 'linen', 'blue', 'green', 'russet', 'hat', 'straw', 'mast'].forEach((n, i) => { SW[n] = [884 + (i % 4) * 34, 344 + ((i / 4) | 0) * 34]; });
 const swUV = (n) => [SW[n][0] / 1024, 1 - SW[n][1] / 512];
-function hullAtlas(spec, key, paint) {
-  return cached(`hull|${key}|${paint}`, () => canvasTex(1024, 512, (g, W) => {
-    const r = rng(hashStr(key)), [main, trim] = paint;
-    // hull side: v up = girth from keel (y 256) to rail (y 0)
-    g.fillStyle = '#946340'; g.fillRect(0, 0, W, 256);
-    for (let y = 0; y < 256; y += 8) for (let x = -(r() * 90); x < W;) {
-      const l = 70 + r() * 90, v = r(); g.fillStyle = `rgba(${v > 0.5 ? '255,214,150' : '20,8,0'},${0.03 + r() * 0.11})`; g.fillRect(x, y, l, 7);
-      g.fillStyle = 'rgba(15,6,0,.5)'; g.fillRect(x, y, 1.2, 7); x += l;
+function hullAtlas(spec, key, paint, fine = 1) {
+  return cached(`hull|${key}|${paint}|${fine}`, () => canvasTex(1024 * fine, 512 * fine, (g) => {
+    g.scale(fine, fine); const W = 1024;
+    const r = rng(hashStr(key)), [main, trim] = paint, GOLD = '#bd8b33';
+    const planks = (y0, y1, base, h = 8) => {
+      g.fillStyle = base; g.fillRect(0, y0, W, y1 - y0);
+      for (let y = y0; y < y1; y += h) for (let x = -(r() * 90); x < W;) {
+        const l = 70 + r() * 90, v = r(); g.fillStyle = `rgba(${v > 0.5 ? '255,206,140' : '24,9,0'},${0.04 + r() * 0.13})`; g.fillRect(x, y, l, h - 1);
+        g.fillStyle = 'rgba(255,226,176,.16)'; g.fillRect(x, y, l, 1); g.fillStyle = 'rgba(18,8,0,.55)'; g.fillRect(x, y, 1, h - 1);
+        g.fillStyle = 'rgba(20,10,4,.6)'; g.fillRect(x + 3, y + 2, 1, 1); g.fillRect(x + 3, y + h - 4, 1, 1); x += l;
+      }
+      g.fillStyle = 'rgba(18,8,2,.6)'; for (let y = y0 + h - 1; y < y1; y += h) g.fillRect(0, y, W, 1);
+      for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '30,14,4' : '255,214,160'},${r() * 0.1})`; g.fillRect(r() * W, y0 + r() * (y1 - y0), 20 + r() * 70, 0.7); }
+    };
+    // the side: tarred oak, darker towards the water, and a tallowed bottom
+    planks(SHEER_PX, WATER_PX, '#9a673f');
+    const wet = g.createLinearGradient(0, 128, 0, WATER_PX); wet.addColorStop(0, 'rgba(30,14,6,0)'); wet.addColorStop(1, 'rgba(24,14,8,.55)'); g.fillStyle = wet; g.fillRect(0, 128, W, WATER_PX - 128);
+    planks(WATER_PX, 256, '#c9bc9f', 7);
+    for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(52,78,48,${r() * 0.3})`; g.fillRect(r() * W, 203 + r() * 26, 14 + r() * 50, 2 + r() * 6); }
+    g.fillStyle = '#20160e'; g.fillRect(0, WATER_PX - 8, W, 9);
+    // painted strake under the rail
+    g.fillStyle = main; g.fillRect(0, 103, W, 24); g.fillStyle = trim;
+    for (let x = 0; x < W; x += 24) { g.beginPath(); g.moveTo(x, 124); g.lineTo(x + 12, 108); g.lineTo(x + 24, 124); g.lineTo(x + 19, 124); g.lineTo(x + 12, 115); g.lineTo(x + 5, 124); g.fill(); }
+    for (const y of [SHEER_PX, 127]) { g.fillStyle = GOLD; g.fillRect(0, y, W, 3.5); g.fillStyle = 'rgba(60,30,0,.5)'; g.fillRect(0, y + 3.5, W, 1.2); }
+    // the castles: two painted storeys between gilded mouldings
+    g.fillStyle = main; g.fillRect(0, 0, W, SHEER_PX);
+    const lozenge = (x, y, w, h, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + w, y); g.lineTo(x, y + h); g.lineTo(x - w, y); g.fill(); };
+    for (let x = 14; x < W; x += 28) { lozenge(x, 27, 13, 15, trim); lozenge(x, 27, 8.5, 10, main); lozenge(x, 27, 3.5, 4, GOLD); }
+    for (let x = 0; x < W; x += 28) { // blind arcade
+      g.fillStyle = trim; g.fillRect(x + 1, 55, 26, 41); g.fillStyle = '#4a2c18'; g.beginPath(); g.moveTo(x + 5, 96); g.lineTo(x + 5, 70); g.arc(x + 14, 70, 9, Math.PI, 0); g.lineTo(x + 23, 96); g.fill();
+      g.fillStyle = main; g.beginPath(); g.moveTo(x + 7, 96); g.lineTo(x + 7, 71); g.arc(x + 14, 71, 7, Math.PI, 0); g.lineTo(x + 21, 96); g.fill();
     }
-    g.fillStyle = 'rgba(22,10,3,.5)'; for (let y = 7; y < 256; y += 8) g.fillRect(0, y, W, 1);
-    g.fillStyle = '#d9cdb4'; g.fillRect(0, 196, W, 60);                    // tallowed bottom
-    for (let i = 0; i < 220; i++) { g.fillStyle = `rgba(60,80,50,${r() * 0.25})`; g.fillRect(r() * W, 196 + r() * 40, 20 + r() * 60, 2 + r() * 5); }
-    g.fillStyle = '#241910'; g.fillRect(0, 186, W, 12);
-    for (const y of [150, 112]) { g.fillStyle = '#2c1c10'; g.fillRect(0, y, W, 8); g.fillStyle = 'rgba(255,220,160,.25)'; g.fillRect(0, y, W, 1.5); }
-    // painted topsides: Tudor geometric bands
-    g.fillStyle = main; g.fillRect(0, 20, W, 52);
-    g.fillStyle = trim;
-    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 16, 26); g.lineTo(x + 32, 46); g.lineTo(x + 16, 66); g.fill(); }
-    g.fillStyle = main; for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x + 8, 46); g.lineTo(x + 16, 36); g.lineTo(x + 24, 46); g.lineTo(x + 16, 56); g.fill(); }
-    g.fillStyle = trim; g.fillRect(0, 16, W, 4); g.fillRect(0, 72, W, 4); g.fillStyle = '#d9a640'; g.fillRect(0, 0, W, 7); g.fillStyle = '#33200f'; g.fillRect(0, 7, W, 9);
-    for (let i = 0; i < spec.guns; i++) {                                 // gunports, lids open
-      const x = gunT(spec, i) * W; g.fillStyle = '#8f2a1e'; g.fillRect(x - 12, 84, 24, 7); g.fillStyle = '#d9a640'; g.fillRect(x - 13, 90, 26, 23); g.fillStyle = '#0a0705'; g.fillRect(x - 10, 93, 20, 18);
+    for (const y of [4, 47, 95]) { g.fillStyle = GOLD; g.fillRect(0, y, W, 5); g.fillStyle = 'rgba(255,246,200,.6)'; g.fillRect(0, y, W, 1.2); g.fillStyle = 'rgba(50,24,0,.55)'; g.fillRect(0, y + 5, W, 1.6); }
+    for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(30,16,6,${r() * 0.16})`; g.fillRect(r() * W, r() * 130, 1 + r() * 2, 8 + r() * 28); }   // weather
+    for (let i = 0; i < spec.guns; i++) {                                 // gunports
+      const x = gunT(spec, i) * W; g.fillStyle = '#8f2a1e'; g.fillRect(x - 13, PORT_PX - 12, 26, 24); g.fillStyle = '#0b0705'; g.fillRect(x - 10, PORT_PX - 9, 20, 18);
+      g.fillStyle = 'rgba(20,8,2,.35)'; g.fillRect(x - 9, PORT_PX + 12, 3, 22); g.fillRect(x + 5, PORT_PX + 12, 2, 16);
     }
-    const sh = g.createLinearGradient(0, 0, 0, 256); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = sh; g.fillRect(0, 0, W, 256);
-    // deck
-    g.fillStyle = '#b18a5a'; g.fillRect(0, 256, 512, 256);
-    for (let x = 0; x < 512; x += 10) { g.fillStyle = `rgba(${r() > 0.5 ? '255,230,180' : '60,30,10'},${r() * 0.18})`; g.fillRect(x, 256, 9, 256); g.fillStyle = 'rgba(40,22,8,.75)'; g.fillRect(x + 9, 256, 1, 256); }
+    // deck: scrubbed pine, darker at the sides
+    g.save(); g.beginPath(); g.rect(0, 256, 512, 256); g.clip(); g.fillStyle = '#c39c69'; g.fillRect(0, 256, 512, 256);
+    for (let x = 0; x < 512; x += 11) {
+      g.fillStyle = `rgba(${r() > 0.5 ? '255,232,186' : '70,36,12'},${r() * 0.2})`; g.fillRect(x, 256, 10, 256); g.fillStyle = 'rgba(40,22,8,.8)'; g.fillRect(x + 10, 256, 1, 256);
+      const y = 256 + r() * 256; g.fillRect(x, y, 10, 1.4); g.fillRect(x + 2, y - 4, 1.2, 1.2); g.fillRect(x + 7, y - 4, 1.2, 1.2);
+    }
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '90,54,24' : '255,240,205'},${r() * 0.16})`; g.fillRect(r() * 512, 256 + r() * 256, 1, 10 + r() * 50); }
+    g.restore();
     // stern gallery
-    g.fillStyle = main; g.fillRect(512, 256, 350, 256); g.fillStyle = trim;
-    for (let y = 256; y < 512; y += 76) { g.fillStyle = '#d9a640'; g.fillRect(512, y, 350, 7); g.fillStyle = trim; for (let x = 512; x < 862; x += 25) { g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + 12, y + 8); g.lineTo(x + 25, y + 14); g.fill(); } }
-    g.fillStyle = '#6b452a'; g.fillRect(512, 424, 350, 88); g.fillStyle = '#d9a640'; g.fillRect(512, 420, 350, 6);
-    for (const y of WIN_Y) for (let i = 0; i < 4; i++) { const x = 547 + i * 75; g.fillStyle = '#d9a640'; g.fillRect(x - 5, y - 5, 64, 60); g.fillStyle = '#c98f3e'; g.fillRect(x, y, 54, 50); g.fillStyle = '#4a2e14'; for (let k = 1; k < 3; k++) g.fillRect(x + k * 18 - 1.5, y, 3, 50); g.fillRect(x, y + 24, 54, 3); }
-    const sq = (n, c) => { g.fillStyle = c; g.fillRect(SW[n][0] - 34, SW[n][1] - 18, 74, 40); };
-    sq('white', '#ffffff'); sq('wood', '#8a5e37'); sq('dark', '#3a2616'); sq('gold', '#d9a640'); sq('paint', main); sq('trim', trim); sq('glass', '#ffd98a'); sq('iron', '#2b2d30'); sq('red', '#8f2a1e'); sq('rope', '#5a4a34');
+    g.fillStyle = main; g.fillRect(512, 256, 350, 256);
+    for (let y = 256; y < 440; y += 76) { g.fillStyle = trim; for (let x = 512; x < 862; x += 25) { g.beginPath(); g.moveTo(x, y + 16); g.lineTo(x + 12.5, y + 8); g.lineTo(x + 25, y + 16); g.fill(); } g.fillStyle = GOLD; g.fillRect(512, y, 350, 7); g.fillStyle = 'rgba(40,20,0,.5)'; g.fillRect(512, y + 7, 350, 1.5); }
+    g.fillStyle = '#7d5230'; g.fillRect(512, 424, 350, 88); g.fillStyle = 'rgba(20,8,0,.5)'; for (let y = 432; y < 512; y += 9) g.fillRect(512, y, 350, 1); g.fillStyle = GOLD; g.fillRect(512, 418, 350, 7);
+    for (const y of WIN_Y) for (let i = 0; i < 4; i++) {
+      const x = 547 + i * 75; g.fillStyle = GOLD; g.fillRect(x - 5, y - 5, 64, 60); g.fillStyle = 'rgba(60,30,0,.5)'; g.fillRect(x - 2, y - 2, 58, 54); const q = g.createLinearGradient(x, y, x + 40, y + 50); q.addColorStop(0, '#e9c77c'); q.addColorStop(1, '#a8702c'); g.fillStyle = q; g.fillRect(x, y, 54, 50);
+      g.strokeStyle = '#4a2e14'; g.lineWidth = 1.4; g.beginPath(); for (let k = -50; k < 60; k += 11) { g.moveTo(x + Math.max(0, k), y + Math.max(0, -k)); g.lineTo(x + Math.min(54, k + 50), y + Math.min(50, 54 - k)); g.moveTo(x + Math.min(54, k + 50), y + Math.max(0, k - 4)); g.lineTo(x + Math.max(0, k), y + Math.min(50, k + 50)); } g.stroke(); g.fillStyle = '#4a2e14'; g.fillRect(x + 25, y, 4, 50);
+    }
+    const sq = (n, c) => { g.fillStyle = c; const big = n === 'glass'; g.fillRect(SW[n][0] - (big ? 36 : 15), SW[n][1] - (big ? 18 : 15), big ? 74 : 30, big ? 40 : 30); };
+    for (const [n, c] of Object.entries({ white: '#f4ecd8', wood: '#8a5e37', dark: '#3a2616', gold: GOLD, paint: main, trim, glass: '#b28a48', iron: '#2f3236', red: '#8f2a1e', rope: '#a88a5c', oak: '#6e4627', skin: '#d59b72', linen: '#e9dfc6', blue: '#35597c', green: '#55703a', russet: '#9a4a2a', hat: '#3b2a1e', straw: '#d8b25a', mast: '#8a5a33' })) sq(n, c);
   }));
 }
-const WIN_Y = [276, 352];
+const WIN_Y = [276, 352], PORT_PX = 152;
 const gunT = (s, i) => 0.2 + 0.58 * (s.guns === 1 ? 0.5 : i / (s.guns - 1));
 
 // Cloth atlas (512 x 256): left half sail canvas, right half flag
@@ -101,18 +128,21 @@ const FLAG = {
 };
 const FLAG_ALIAS = { english: 'england', st_george: 'england', spanish: 'spain', french: 'france', netherlands: 'dutch', holland: 'dutch', flanders: 'dutch', flemish: 'dutch', scots: 'scotland', scottish: 'scotland', irish: 'ireland', hansa: 'hanse', hanseatic: 'hanse', royal: 'navy', tudor: 'navy', black: 'pirate', dunkirk: 'pirate', dunkirker: 'pirate', barbary: 'pirate' };
 const flagKey = (f) => { f = String(f || 'england').toLowerCase(); return FLAG[f] ? f : FLAG_ALIAS[f] || 'england'; };
-function clothAtlas(flag, tint, emblem) {
-  return cached(`cloth|${flag}|${tint}|${emblem}`, () => canvasTex(512, 256, (g) => {
-    const r = rng(9); g.fillStyle = tint; g.fillRect(0, 0, 256, 256);
-    for (let x = 0; x < 256; x += 32) { g.fillStyle = `rgba(90,60,20,${0.03 + r() * 0.1})`; g.fillRect(x, 0, 32, 256); g.fillStyle = 'rgba(90,64,34,.35)'; g.fillRect(x, 0, 2, 256); }
-    g.fillStyle = 'rgba(90,64,34,.3)'; for (const y of [48, 60]) for (let x = 6; x < 256; x += 12) g.fillRect(x, y, 2, 9);
-    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(110,80,40,${r() * 0.07})`; g.beginPath(); g.ellipse(r() * 256, r() * 256, 10 + r() * 40, 6 + r() * 20, r() * 3, 0, 7); g.fill(); }
-    if (emblem === 'cross') { g.fillStyle = 'rgba(176,34,40,.9)'; g.fillRect(112, 62, 32, 140); g.fillRect(58, 114, 140, 32); }
+function clothAtlas(flag, tint, emblem, fine = 1) {
+  return cached(`cloth|${flag}|${tint}|${emblem}|${fine}`, () => canvasTex(512 * fine, 256 * fine, (g) => {
+    g.scale(fine, fine); const r = rng(9); g.save(); g.beginPath(); g.rect(0, 0, 256, 256); g.clip(); g.fillStyle = tint; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 46; i++) { const x = r() * 256, y = r() * 256, R = 14 + r() * 46, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, r() < 0.5 ? 'rgba(255,250,232,.22)' : 'rgba(120,88,44,.13)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - R, y - R, R * 2, R * 2); }
+    if (emblem === 'cross') { g.fillStyle = 'rgba(178,30,38,.92)'; g.fillRect(110, 58, 36, 146); g.fillRect(54, 112, 148, 36); g.strokeStyle = 'rgba(120,14,20,.5)'; g.lineWidth = 2; g.strokeRect(110, 58, 36, 146); g.strokeRect(54, 112, 148, 36); }
     if (emblem === 'rose') { for (const [c, rr, n] of [['#a9232b', 46, 5], ['#efe3c4', 26, 5], ['#d9a640', 10, 1]]) { g.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * 6.283 - 1.57, o = n > 1 ? rr * 0.55 : 0; g.beginPath(); g.arc(128 + Math.cos(a) * o, 130 + Math.sin(a) * o, n > 1 ? rr * 0.62 : rr, 0, 7); g.fill(); } } }
     if (emblem === 'saltire') { g.strokeStyle = 'rgba(160,34,30,.85)'; g.lineWidth = 24; g.beginPath(); g.moveTo(60, 60); g.lineTo(196, 200); g.moveTo(196, 60); g.lineTo(60, 200); g.stroke(); }
     if (emblem === 'skull') { g.fillStyle = 'rgba(233,226,207,.95)'; g.beginPath(); g.arc(128, 112, 44, 0, 7); g.fill(); g.fillRect(102, 138, 52, 30); g.fillStyle = tint; for (const x of [111, 145]) { g.beginPath(); g.arc(x, 114, 13, 0, 7); g.fill(); } g.fillRect(124, 146, 8, 22); g.strokeStyle = 'rgba(233,226,207,.95)'; g.lineWidth = 15; g.beginPath(); g.moveTo(52, 176); g.lineTo(204, 222); g.moveTo(204, 176); g.lineTo(52, 222); g.stroke(); }
     if (emblem === 'stripes') { g.fillStyle = 'rgba(150,36,30,.75)'; for (let x = 32; x < 256; x += 64) g.fillRect(x, 0, 32, 256); }
-    g.save(); g.translate(256, 0); g.beginPath(); g.rect(0, 0, 256, 256); g.clip(); FLAG[flag](g); g.restore();
+    // the weave, the seams between the cloths, reef points and the tabling round the edge lie over the paint
+    for (let x = 0; x < 256; x += 25.6) { g.fillStyle = `rgba(${r() < 0.5 ? '255,248,226' : '90,60,20'},${0.03 + r() * 0.08})`; g.fillRect(x, 0, 25.6, 256); g.fillStyle = 'rgba(84,58,28,.42)'; g.fillRect(x, 0, 1.3, 256); g.fillStyle = 'rgba(255,250,232,.35)'; g.fillRect(x + 1.3, 0, 1, 256); }
+    for (let y = 0; y < 256; y += 2) { g.fillStyle = `rgba(${r() < 0.5 ? '255,250,235' : '80,54,24'},${r() * 0.05})`; g.fillRect(0, y, 256, 1); }
+    for (const y of [46, 72]) { g.fillStyle = 'rgba(96,68,36,.28)'; g.fillRect(0, y - 1, 256, 3); g.fillStyle = 'rgba(70,46,22,.55)'; for (let x = 6; x < 256; x += 12.8) g.fillRect(x, y, 1.4, 9); }
+    g.restore();
+    g.save(); g.translate(256, 0); g.beginPath(); g.rect(0, 0, 256, 256); g.clip(); FLAG[flag](g); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(40,24,10,${r() * 0.05})`; g.fillRect(0, r() * 256, 256, 1 + r() * 3); } g.restore();
   }));
 }
 
@@ -134,97 +164,138 @@ function gridGeo(nu, nv, fn) {                                  // fn(u, v) -> [
 }
 
 const hullCache = new Map();
-/** Lofted hull, decks, castles, masts and rigging for a class. Shared by every ship of that class. */
+/** Lofted hull, decks, castles, masts, rigging and crew for a class. Shared by every ship of that class. */
 function hullGeometry(id, s, detail) {
   const key = `${id}|${detail}`; if (hullCache.has(key)) return hullCache.get(key);
-  const { L, B, D } = s, H = L / 2, parts = [], lines = [];
+  const { L, B, D } = s, H = L / 2, parts = [], lines = [], r = rng(hashStr(id) + 5);
   const zAt = (t) => H - t * L;                                  // t = 0 stern (+z), 1 bow (-z)
   // plan shape: full amidships, tapered stern, rounded then pinched bow
-  const plan = (t) => t < 0.45 ? lerp(0.66, 1, smooth(0, 1, t / 0.45)) : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 2.6)));
-  // rail height: sheer plus stepped castles
-  const step = (t, a, b) => smooth(a, b, t);
-  const rail = (t) => D + 0.42 * D * Math.pow(Math.abs(t - 0.52) / 0.5, 2) + s.aft * (0.55 * step(t, 0.37, 0.35) + 0.45 * step(t, 0.2, 0.18)) + s.fore * step(t, 0.7, 0.72);
+  const plan = (t) => t < 0.45 ? lerp(0.70, 1, smooth(0, 1, t / 0.45)) : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 2.7)));
+  // the sheer is the long curve of the side. The castles stand on it in level steps.
+  const Q1 = 0.19, Q2 = 0.36, F1 = 0.71;
+  const sheer = (t) => D + 0.40 * D * Math.pow(Math.abs(t - 0.52) / 0.5, 2);
+  const castle = (t) => (t < Q1 ? s.aft : t < Q2 ? s.aft * 0.55 : t > F1 ? s.fore : 0), CH = Math.max(s.aft, s.fore, 0.6) + 0.02;
+  const rail = (t) => sheer(t) + castle(t) + 0.04;
   const keel = (t) => -(0.62 + 0.10 * B) * (1 - 0.85 * smooth(0.82, 1, t)) * (0.75 + 0.25 * smooth(0, 0.2, t));
-  // half breadth at height fraction v of section t. Tumblehome above the wale.
-  const half = (t, v) => {
-    const belly = v < 0.42 ? Math.pow(Math.sin(v / 0.42 * Math.PI / 2), 0.62) : 1 - 0.24 * Math.pow((v - 0.42) / 0.58, 1.5) * (t < 0.9 ? 1 : 0.5);
-    const flare = lerp(1, 0.55 + 0.6 * v, smooth(0.6, 1, t));      // bow sections are V shaped and flare out
-    const tuck = lerp(0.35 + 0.65 * smooth(0, 0.5, v), 1, smooth(0, 0.22, t));
-    return B * plan(t) * belly * flare * tuck;
+  const hAt = (t, y) => (y - keel(t)) / (sheer(t) - keel(t));    // height as a share of the side
+  /** Half breadth at height y: full at the wale, then leaning in, the castles most of all. */
+  const half = (t, y) => {
+    const u = Math.max(0, hAt(t, y)), belly = u < 0.42 ? Math.pow(Math.sin(u / 0.42 * Math.PI / 2), 0.62) : u < 1 ? 1 - 0.13 * Math.pow((u - 0.42) / 0.58, 1.5) : Math.max(0.55, 0.87 - 0.13 * (u - 1));
+    return B * plan(t) * belly * lerp(1, 0.55 + 0.6 * Math.min(u, 1.15), smooth(0.6, 1, t)) * lerp(0.35 + 0.65 * smooth(0, 0.5, u), 1, smooth(0, 0.22, t));
   };
-  const rake = (t, v) => -(v - 0.35) * 1.5 * smooth(0.75, 1, t) + (v - 0.3) * 0.55 * smooth(0.14, 0, t); // stem and stern lean out
-  const NU = detail ? 44 : 22, NV = detail ? 12 : 7;
-  const side = (sg) => gridGeo(NU, NV, (a, v) => {
-    const t = a, y = lerp(keel(t), rail(t), v), x = half(t, v) * sg;
-    // texture v: the bottom covers water line to keel, bands follow the rail
-    const rv = rail(t), fromTop = rv - y, tv = 1 - clamp(fromTop / (rv + 0.001) * 0.36 * Math.min(1.6, rv / D * 1.0), 0, 0.5);
-    const tvv = y < 0.25 ? lerp(0.5, 0.63, clamp((y - keel(t)) / (0.25 - keel(t)), 0, 1)) : Math.max(0.63, tv);
-    return [x, y, zAt(t) + rake(t, v), t, tvv];
-  });
-  const L1 = side(-1), R1 = side(1); L1.index.array.reverse(); L1.computeVertexNormals();
-  // which one faces outwards depends on winding: fix by testing a normal
-  for (const [g, sg] of [[L1, -1], [R1, 1]]) { const n = g.attributes.normal, m = ((NV >> 1) * (NU + 1) + (NU >> 1)); if (n.getX(m) * sg < 0) { g.index.array.reverse(); g.computeVertexNormals(); } parts.push(strip(g)); }
-  // inner bulwark so the rail has a visible inside
-  const deckY = (t) => D * 0.72 + 0.3 * D * Math.pow(Math.abs(t - 0.52) / 0.5, 2) + s.aft * (0.55 * (t < 0.36 ? 1 : 0) + 0.45 * (t < 0.19 ? 1 : 0)) + s.fore * (t > 0.71 ? 1 : 0);
-  // transom
-  const tn = 8; parts.push(strip(gridGeo(tn, 6, (a, b) => { const y = lerp(keel(0), rail(0), b), x = half(0, b) * (a * 2 - 1); return [x, y, zAt(0) + rake(0, b), (512 + 350 * a) / 1024, Math.max(0.004, 0.498 - (1 - b) / 0.62 * 0.5)]; })));
-  // decks in level steps
-  const deck = (t0, t1, n) => {
-    const g = gridGeo(4, n, (a, b) => { const t = lerp(t0, t1, b), y = deckY((t0 + t1) / 2) + (deckY(t) - deckY((t0 + t1) / 2)) * 0.6; const v = (y - keel(t)) / (rail(t) - keel(t)); const x = half(t, clamp(v, 0, 1)) * 0.985 * (a * 2 - 1); return [x, y, zAt(t) + rake(t, v), (x / 5 + 0.5) * 0.5, 0.02 + 0.46 * ((b * n * 0.3) % 1)]; });
-    if (g.attributes.normal.getY(5) < 0) { g.index.array.reverse(); g.computeVertexNormals(); }
-    parts.push(strip(g));
-  };
-  deck(0.005, 0.19, 3); deck(0.19, 0.36, 3); deck(0.36, 0.71, 5); deck(0.71, 0.97, 4);
-  // bulkheads at the steps, with doors and a lit window row
-  const bulk = (t, y0, y1, face) => {
-    const v = clamp(((y0 + y1) / 2 - keel(t)) / (rail(t) - keel(t)), 0, 1), w = half(t, v) * 0.97, h = y1 - y0; if (h < 0.12) return;
-    parts.push(box(w * 2, h, 0.09, 0, (y0 + y1) / 2, zAt(t), 'paint')); parts.push(box(w * 2, 0.09, 0.16, 0, y1, zAt(t), 'gold'));
-    if (h > 0.5) { parts.push(box(0.42, h * 0.8, 0.12, 0, y0 + h * 0.4, zAt(t) + face * 0.02, 'dark')); for (const x of [-0.55, 0.55]) parts.push(box(w * 0.36, h * 0.3, 0.13, x * w, y0 + h * 0.6, zAt(t) + face * 0.02, 'glass')); }
-  };
-  bulk(0.36, deckY(0.4), deckY(0.3), -1); bulk(0.19, deckY(0.3), deckY(0.1), -1); bulk(0.71, deckY(0.6), deckY(0.8), 1);
-  if (detail) {
-    // gilded rail cap and a balustrade
-    for (const sg of [-1, 1]) for (let i = 0; i < 26; i++) { const a = i / 26, b = (i + 1) / 26 * 0.995; parts.push(pole(0.055, 0.055, V(half(a, 1) * sg, rail(a) + 0.02, zAt(a) + rake(a, 1)), V(half(b, 1) * sg, rail(b) + 0.02, zAt(b) + rake(b, 1)), 'gold', 4)); }
-    parts.push(box(0.9, 0.1, 0.8, 0, deckY(0.5) + 0.08, zAt(0.62), 'dark'), box(0.8, 0.12, 0.7, 0, deckY(0.5) + 0.1, zAt(0.42), 'dark'));       // hatches
-    parts.push(box(0.55, 0.22, 1.5, 0.35, deckY(0.5) + 0.24, zAt(0.56), 'trim'));                                                          // ship's boat
+  const rakeY = (t, y) => { const u = clamp(hAt(t, y), 0, 1.7); return -(u - 0.35) * 1.4 * smooth(0.75, 1, t) + (u - 0.3) * 0.5 * smooth(0.14, 0, t); }; // stem and stern lean out
+  const at = (t, y, sg = 1, out = 0) => V((half(t, y) + out) * sg, y, zAt(t) + rakeY(t, y));
+  const px = (t, y) => 1 - (y > sheer(t) ? SHEER_PX - (y - sheer(t)) / CH * SHEER_PX : y > WATER ? lerp(WATER_PX, SHEER_PX, (y - WATER) / (sheer(t) - WATER)) : lerp(256, WATER_PX, (y - keel(t)) / (WATER - keel(t)))) / 512;
+  const ts = []; for (let i = 0, n = detail ? 34 : 16; i <= n; i++) { const t = i / n; if (![Q1, Q2, F1].some((q) => Math.abs(q - t) < 0.012)) ts.push(t); } for (const q of [Q1, Q2, F1]) ts.push(q - 0.002, q + 0.002); ts.sort((a, b) => a - b);
+  const N1 = detail ? 3 : 2, N2 = detail ? 5 : 2, N3 = detail ? 2 : 1, NV = N1 + N2 + N3;
+  const rowY = (t, j) => (j <= N1 ? lerp(keel(t), WATER, j / N1) : j <= N1 + N2 ? lerp(WATER, sheer(t), (j - N1) / N2) : lerp(sheer(t), rail(t), (j - N1 - N2) / N3));
+  const turn = (g, ok) => { if (!ok(g)) { g.index.array.reverse(); g.computeVertexNormals(); } return strip(g); };
+  const nu = ts.length - 1, mid = (g, n) => (NV >> 1) * (n + 1) + (n >> 1);
+  for (const sg of [-1, 1]) {
+    parts.push(turn(gridGeo(nu, NV, (a, b) => { const t = ts[Math.round(a * nu)], y = rowY(t, Math.round(b * NV)), p = at(t, y, sg); return [p.x, p.y, p.z, t, px(t, y)]; }), (g) => g.attributes.normal.getX(mid(g, nu)) * sg > 0));
+    if (detail) { // the inside of the bulwark, one plank thick, and a cap on top of it
+      const inn = gridGeo(nu, 1, (a, b) => { const t = Math.min(0.985, ts[Math.round(a * nu)]), y = b ? rail(t) : Math.min(rail(t), deckY(t)), p = at(t, y, sg, -0.09); return [Math.max(0, p.x * sg) * sg, p.y, p.z, ...swUV('oak')]; });
+      parts.push(turn(inn, (g) => g.attributes.normal.getX(nu + 1 + (nu >> 1)) * sg < 0));
+    }
   }
-  // beakhead and bowsprit
-  const by = rail(1) - 0.15 - s.fore * 0.45, bz = zAt(1) + rake(1, 0.8);
-  parts.push(pole(0.2, 0.06, V(0, by - 0.15, bz + 0.6), V(0, by + 0.35, bz - L * 0.12), 'gold', 5));
-  parts.push(pole(0.15, 0.07, V(0, rail(1) - 0.1, bz + 1.4), V(0, rail(1) + L * 0.12, bz - L * 0.22), 'wood', 6));
-  const sprit = V(0, rail(1) + L * 0.12, bz - L * 0.22);
-  // rudder, stern lantern
+  /** A moulding along the side at height y(t), standing out by `out`, h high. */
+  const band = (t0, t1, y, h, out, sw, n = detail ? 26 : 10) => { for (const sg of [-1, 1]) parts.push(turn(gridGeo(n, 3, (a, b) => { const t = lerp(t0, t1, a), j = Math.round(b * 3), yy = y(t) + (j < 2 ? h / 2 : -h / 2), p = at(t, yy, sg, j === 1 || j === 2 ? out : -0.1); return [p.x, p.y, p.z, ...swUV(sw)]; }), (g) => g.attributes.normal.getX((n + 1) + (n >> 1)) * sg > 0)); };
+  function deckY(t) { const c = t < Q1 ? Q1 / 2 : t < Q2 ? (Q1 + Q2) / 2 : t < F1 ? 0.53 : 0.84; return sheer(c) + castle(t) - (t > Q2 && t < F1 ? Math.min(0.52, D * 0.42) : 0.36) + (sheer(t) - sheer(c)) * 0.35; }
+  if (detail) {
+    band(0.0, 0.97, (t) => lerp(WATER, sheer(t), 0.66), 0.10, 0.06, 'dark'); band(0.0, 0.97, (t) => lerp(WATER, sheer(t), 0.30), 0.12, 0.08, 'dark');
+    for (const [a, b] of [[0, Q1 - 0.002], [Q1 + 0.002, Q2 - 0.002], [Q2 + 0.002, F1 - 0.002], [F1 + 0.002, 0.99]]) band(a, b, (t) => rail(t) + 0.02, 0.08, 0.07, 'gold', 8);
+  }
+  // transom
+  parts.push(turn(gridGeo(8, 6, (a, b) => { const y = lerp(keel(0), rail(0), b), p = at(0, y); return [p.x * (a * 2 - 1), y, p.z, (512 + 350 * a) / 1024, Math.max(0.004, 0.498 - (1 - b) / 0.62 * 0.5)]; }), (g) => g.attributes.normal.getZ(30) > 0));
+  if (detail && s.aft > 0.7) { // a gallery to walk on under the great cabin's windows
+    const y = lerp(sheer(0), rail(0), 0.12), p = at(0, y), w = p.x * 2 + 0.1; parts.push(box(w, 0.09, 0.5, 0, y, p.z + 0.2, 'gold'), box(w, 0.07, 0.07, 0, y + 0.42, p.z + 0.42, 'gold'));
+    for (let i = 0; i <= 12; i++) parts.push(box(0.045, 0.4, 0.045, (i / 12 - 0.5) * (w - 0.08), y + 0.2, p.z + 0.42, i % 2 ? 'trim' : 'gold'));
+    for (const sg of [-1, 1]) { parts.push(pole(0.1, 0.02, V(sg * w * 0.42, y - 0.05, p.z + 0.36), V(sg * w * 0.4, y - 0.5, p.z - 0.02), 'gold', 5)); const q = at(0.07, sheer(0.07) + s.aft * 0.3, sg); parts.push(box(0.2, s.aft * 0.42, L * 0.085, q.x + sg * 0.02, q.y, q.z, 'paint'), box(0.22, s.aft * 0.22, L * 0.05, q.x + sg * 0.03, q.y, q.z, 'glass'), box(0.28, 0.06, L * 0.092, q.x + sg * 0.03, q.y + s.aft * 0.23, q.z, 'gold'), box(0.28, 0.06, L * 0.092, q.x + sg * 0.03, q.y - s.aft * 0.23, q.z, 'gold')); }
+  }
+  // decks in level steps
+  const deck = (t0, t1, n) => parts.push(turn(gridGeo(4, n, (a, b) => { const t = lerp(t0, t1, b), y = deckY(clamp(t, t0 + 0.001, t1 - 0.001)), p = at(t, y, a * 2 - 1, -0.03); return [Math.abs(p.x) * Math.sign(a * 2 - 1), y, p.z, (p.x / 5 + 0.5) * 0.5, 0.02 + 0.46 * ((b * n * 0.3) % 1)]; }), (g) => g.attributes.normal.getY(7) > 0));
+  deck(0.004, Q1, 3); deck(Q1, Q2, 3); deck(Q2, F1, 5); deck(F1, 0.97, 5);
+  // bulkheads at the steps, with a door and lit windows, a balustrade above and a ladder
+  const bulk = (t, y0, y1, face) => {
+    const w = half(t, (y0 + y1) / 2) * 0.97, h = y1 - y0, z = zAt(t); if (h < 0.1) return;
+    parts.push(box(w * 2, h, 0.09, 0, (y0 + y1) / 2, z, 'paint'), box(w * 2, 0.09, 0.18, 0, y1, z, 'gold'));
+    if (h > 0.45) { parts.push(box(0.4, h * 0.82, 0.12, 0, y0 + h * 0.41, z + face * 0.02, 'dark')); for (const x of [-0.6, 0.6]) parts.push(box(w * 0.34, h * 0.36, 0.12, x * w, y0 + h * 0.58, z + face * 0.015, 'gold'), box(w * 0.28, h * 0.28, 0.14, x * w, y0 + h * 0.58, z + face * 0.02, 'glass')); }
+    if (!detail) return;
+    const n = Math.max(5, Math.round(w * 6)); parts.push(box(w * 2, 0.05, 0.08, 0, y1 + 0.36, z, 'gold')); for (let i = 0; i <= n; i++) if (Math.abs(i / n - 0.82) > 0.08) parts.push(box(0.045, 0.34, 0.045, (i / n * 2 - 1) * w * 0.98, y1 + 0.19, z, i % 2 ? 'trim' : 'gold'));
+    if (h > 0.3) for (let i = 0, k = Math.ceil(h / 0.16); i < k; i++) parts.push(box(0.4, 0.05, 0.13, w * 0.64, y0 + h * (i + 0.6) / k, z + face * (0.1 + (k - 1 - i) * 0.1), 'wood'));
+  };
+  bulk(Q2, deckY(Q2 + 0.01), deckY(Q2 - 0.01), -1); bulk(Q1, deckY(Q1 + 0.01), deckY(Q1 - 0.01), -1); bulk(F1, deckY(F1 - 0.01), deckY(F1 + 0.01), 1);
+  if (detail) {
+    const y = deckY(0.53);
+    for (const [t, w, l] of [[0.64, 0.8, 0.6], [0.41, 0.7, 0.6]]) { parts.push(box(w, 0.14, l, 0, y + 0.05, zAt(t), 'oak')); for (let i = 0; i < 5; i++) parts.push(box(w * 0.86, 0.03, 0.05, 0, y + 0.13, zAt(t) + (i / 4 - 0.5) * l * 0.8, 'dark')); }   // hatches with gratings
+    // the ship's boat on her chocks
+    const bl = L * 0.1, bz = zAt(0.56), bw = 0.3, bx = B > 1.9 ? 0.42 : 0.36; for (const sg of [-1, 1]) parts.push(turn(gridGeo(8, 3, (a, b) => { const q = Math.pow(Math.sin(Math.PI * clamp(a * 0.86 + 0.1, 0, 1)), 0.7) * bw * Math.sin(b * Math.PI / 2 + 0.05); return [bx + sg * q, y + 0.12 + b * 0.27 + (a - 0.5) ** 2 * 0.2, bz + (a - 0.5) * bl * 2, ...swUV(b > 0.6 ? 'trim' : 'wood')]; }), (g) => g.attributes.normal.getX(22) * sg > 0));
+    for (let i = -1; i < 2; i++) parts.push(box(bw * 1.7, 0.04, 0.12, bx, y + 0.34, bz + i * bl * 0.45, 'straw')); parts.push(box(bw * 1.2, 0.05, bl * 1.6, bx, y + 0.2, bz, 'oak'));
+    parts.push(pole(0.19, 0.14, V(0, deckY(0.28), zAt(0.24)), V(0, deckY(0.28) + 0.42, zAt(0.24)), 'oak', 8), pole(0.24, 0.24, V(0, deckY(0.28) + 0.42, zAt(0.24)), V(0, deckY(0.28) + 0.5, zAt(0.24)), 'dark', 8));                  // capstan
+    for (const [x, t] of [[-0.62, 0.46], [-0.62, 0.5], [-0.42, 0.48]]) { const z = zAt(t), X = x * half(0.48, y) / 1.1; parts.push(pole(0.11, 0.13, V(X, y, z), V(X, y + 0.18, z), 'wood', 7), pole(0.13, 0.1, V(X, y + 0.18, z), V(X, y + 0.36, z), 'wood', 7)); }
+    for (const [x, t] of [[0.6, 0.76], [-0.5, 0.8], [0.7, 0.3]]) { const q = deckY(t); parts.push(pole(0.2, 0.17, V(x * half(t, q), q, zAt(t)), V(x * half(t, q), q + 0.09, zAt(t)), 'rope', 8)); }                                           // coils of rope
+    for (const sg of [-1, 1]) { // anchors at the cat-heads
+      const p = at(0.86, rail(0.86) - 0.05, sg, 0.1); parts.push(pole(0.07, 0.07, at(0.87, rail(0.87), sg, -0.3), at(0.87, rail(0.87) + 0.08, sg, 0.36), 'oak', 4), pole(0.035, 0.035, V(p.x + sg * 0.14, p.y, p.z), V(p.x + sg * 0.02, p.y - 0.8, p.z), 'iron', 5), box(0.07, 0.07, 0.75, p.x + sg * 0.13, p.y - 0.06, p.z, 'oak'));
+      for (const f of [-1, 1]) parts.push(pole(0.045, 0.03, V(p.x + sg * 0.02, p.y - 0.8, p.z), V(p.x + sg * 0.04, p.y - 0.58, p.z + f * 0.32), 'iron', 4));
+    }
+  }
+  // beakhead, figurehead and bowsprit
+  const nose = at(1, sheer(1)), by = sheer(1) - 0.1, bz = nose.z, tip = V(0, by + 0.38, bz - L * 0.13), sprit = V(0, rail(1) + L * 0.12, bz - L * 0.22);
+  if (detail) {
+    for (const sg of [-1, 1]) { const a = at(0.93, by - 0.12, sg), b = at(0.93, by + 0.34, sg); parts.push(pole(0.07, 0.05, a, tip, 'gold', 5), pole(0.05, 0.04, b, V(0, tip.y + 0.22, tip.z), 'gold', 5)); for (let i = 1; i < 5; i++) parts.push(pole(0.025, 0.025, a.clone().lerp(tip, i / 5), b.clone().lerp(V(0, tip.y + 0.22, tip.z), i / 5), 'trim', 4)); }
+    const w = half(0.94, by); parts.push(strip(gridGeo(2, 3, (a, b) => [(a * 2 - 1) * w * (1 - b * 0.96), lerp(by - 0.08, tip.y, b), lerp(at(0.94, by).z, tip.z, b), ...swUV('wood')])));
+    const f = new THREE.SphereGeometry(0.15, 7, 5); f.scale(0.8, 1.1, 1.5); f.translate(0, tip.y + 0.14, tip.z - 0.08); parts.push(strip(setUV(f, 'gold')), pole(0.13, 0.03, V(0, tip.y + 0.12, tip.z - 0.1), V(0, tip.y + 0.3, tip.z - 0.42), 'gold', 5));
+  }
+  parts.push(pole(0.2, 0.06, V(0, by - 0.35, bz + 0.5), tip, 'oak', 5), pole(0.15, 0.07, V(0, rail(1) - 0.1, bz + 1.4), sprit, 'mast', 6));
+  // rudder, stern lanterns
   parts.push(box(0.12, D * 0.9 + 0.8, 0.5, 0, 0.1, zAt(0) + 0.2, 'dark'));
-  const lamps = [V(0, rail(0) + 0.75, zAt(0) + 0.45)]; if (s.aft > 1.5) lamps.push(V(-half(0, 1) * 0.8, rail(0) + 0.6, zAt(0) + 0.4), V(half(0, 1) * 0.8, rail(0) + 0.6, zAt(0) + 0.4));
+  const zs = at(0, rail(0)).z, w0 = half(0, rail(0)), lamps = [V(0, rail(0) + 0.75, zs + 0.2)]; if (s.aft > 1.5) lamps.push(V(-w0 * 0.85, rail(0) + 0.6, zs + 0.15), V(w0 * 0.85, rail(0) + 0.6, zs + 0.15));
   for (const p of lamps) parts.push(pole(0.04, 0.04, V(p.x, p.y - 0.75, p.z - 0.25), V(p.x, p.y - 0.15, p.z), 'gold', 4), pole(0.16, 0.04, V(p.x, p.y + 0.17, p.z), V(p.x, p.y + 0.36, p.z), 'gold', 6), pole(0.09, 0.15, V(p.x, p.y - 0.22, p.z), V(p.x, p.y - 0.14, p.z), 'gold', 6));
-  // guns
+  // guns run out under their open lids
   const guns = [];
   for (const sg of [-1, 1]) for (let i = 0; i < s.guns; i++) {
-    const t = gunT(s, i), y = rail(t) * 0.62 + 0.05, v = (y - keel(t)) / (rail(t) - keel(t)), x = half(t, v) * sg, z = zAt(t);
-    if (detail) parts.push(pole(0.11, 0.085, V(x * 0.8, y, z), V(x + sg * 0.32, y + 0.02, z), 'iron', 6));
+    const t = gunT(s, i), k = (WATER_PX - PORT_PX) / (WATER_PX - SHEER_PX), y = lerp(WATER, sheer(t), k), x = half(t, y) * sg, z = zAt(t);
+    if (detail) { parts.push(pole(0.11, 0.085, V(x * 0.8, y, z), V(x + sg * 0.32, y + 0.02, z), 'iron', 7), pole(0.105, 0.105, V(x + sg * 0.29, y + 0.02, z), V(x + sg * 0.35, y + 0.02, z), 'iron', 7)); const lid = new THREE.BoxGeometry(0.26, 0.03, 0.3); lid.rotateZ(sg * 0.35); lid.translate(x + sg * 0.12, y + 0.23, z); parts.push(strip(setUV(lid, 'red'))); }
     guns.push({ side: sg, x: x + sg * 0.4, y, z });
   }
-  // masts, tops, shrouds
+  // masts with their bands, tops, shrouds down to the channels
   const top = [];
   for (const [t, h, kind, yards] of s.masts) {
-    const z = zAt(t), y0 = deckY(t) - 0.1, yT = y0 + h, r = 0.07 + h * 0.0095;
-    parts.push(pole(r, r * 0.4, V(0, y0, z), V(0, yT, z + h * 0.02), 'wood', detail ? 7 : 5));
-    if (kind === 'sq' && h > 7) { const g = new THREE.CylinderGeometry(0.42, 0.24, 0.32, 8, 1); g.translate(0, y0 + h * 0.6, z); parts.push(strip(setUV(g, 'wood'))); }
-    const w = half(t, 1);
+    const z = zAt(t), y0 = deckY(t) - 0.1, yT = y0 + h, m = 0.07 + h * 0.0095, big = h > 7;
+    parts.push(pole(m, m * 0.4, V(0, y0, z), V(0, yT, z + h * 0.02), 'mast', detail ? 8 : 5));
+    if (detail) for (let k = 1; k < 6; k++) { const q = m * (1 - 0.6 * k * 0.09) + 0.012, y = y0 + h * k * 0.09; parts.push(pole(q, q, V(0, y, z + h * 0.02 * k * 0.09), V(0, y + 0.09, z + h * 0.02 * k * 0.09), 'rope', 7)); }
+    if (kind === 'sq' && big) {
+      const g = new THREE.CylinderGeometry(0.42, 0.22, 0.22, 10, 1); g.translate(0, y0 + h * 0.6, z); parts.push(strip(setUV(g, 'oak')));
+      if (detail) { const q = new THREE.CylinderGeometry(0.44, 0.42, 0.16, 10, 1, true); q.translate(0, y0 + h * 0.6 + 0.19, z); parts.push(strip(setUV(q, 'trim'))); }
+    }
+    const yc = sheer(t) + (castle(t) ? castle(t) * 0.45 : -0.05), n = big ? 5 : 3, foot0 = at(t, yc, 1, 0.24).x;
     for (const sg of [-1, 1]) {
-      const n = h > 7 ? 5 : 3, foot = [];
-      for (let k = 0; k < n; k++) { const f = V(w * sg, rail(t) - 0.05, z + 0.25 + k * 0.32), q = V(0, y0 + h * (h > 7 ? 0.6 : 0.8), z); foot.push([f, q]); lines.push(f, q); }
-      if (detail) for (let k = 1; k < 9; k++) { const a = k / 9.5; lines.push(foot[0][0].clone().lerp(foot[0][1], a), foot[n - 1][0].clone().lerp(foot[n - 1][1], a)); }
-      if (h > 7) lines.push(V(0.4 * sg, y0 + h * 0.62, z), V(0, y0 + h * 0.93, z));
+      const foot = [];
+      if (detail) parts.push(box(0.26, 0.05, 0.32 * n, (foot0 - 0.1) * sg, yc - 0.03, z + 0.25 + 0.16 * (n - 1), 'oak'));
+      for (let k = 0; k < n; k++) { const f = V(foot0 * sg, yc + 0.12, z + 0.25 + k * 0.32), q = V(0, y0 + h * (big ? 0.6 : 0.8), z); foot.push([f, q]); lines.push(f, q); if (detail) parts.push(box(0.07, 0.13, 0.07, f.x, yc + 0.07, f.z, 'dark')); }
+      if (detail) for (let k = 1; k < 14; k++) { const a = k / 14.5; lines.push(foot[0][0].clone().lerp(foot[0][1], a), foot[n - 1][0].clone().lerp(foot[n - 1][1], a)); }
+      if (big) { const f = V(0.42 * sg, y0 + h * 0.63, z), q = V(0, y0 + h * 0.93, z); lines.push(f, q, V(0.42 * sg, f.y, z + 0.3), q); }
     }
     top.push({ t, z, y0, h, yT, kind, yards });
   }
   for (let i = 0; i < top.length; i++) { const a = top[i], b = top[i - 1]; const to = b ? V(0, b.y0 + b.h * 0.25, b.z) : sprit; lines.push(V(0, a.y0 + a.h * 0.93, a.z), b ? V(0, b.y0 + b.h * 0.6, b.z) : sprit, V(0, a.y0 + a.h * 0.6, a.z), to); }
-  lines.push(sprit, V(0, by, bz)); lines.push(V(0, top.at(-1).yT, top.at(-1).z), V(0, rail(0), zAt(0) + 0.4));
+  lines.push(sprit, V(0, by, bz)); lines.push(V(0, top.at(-1).yT, top.at(-1).z), V(0, rail(0), zs));
+  if (detail) { // the crew, about as tall against the ship as people are
+    const man = (x, t, yaw, shirt, hat, arm = 0) => {
+      const y = deckY(t), g = [], put = (q) => g.push(q), leg = r() < 0.5 ? 'linen' : 'hat'; for (const sg of [-1, 1]) { put(box(0.1, 0.36, 0.11, sg * 0.065, 0.18, 0, leg)); put(pole(0.045, 0.035, V(sg * 0.15, 0.64, 0), sg > 0 && arm ? V(0.24, 0.62 + arm * 0.3, 0.2) : V(sg * 0.2, 0.36, 0.06), shirt, 5)); }
+      put(pole(0.11, 0.14, V(0, 0.34, 0), V(0, 0.66, 0), shirt, 7)); put(box(0.23, 0.04, 0.2, 0, 0.37, 0, 'dark')); const h = new THREE.SphereGeometry(0.09, 7, 5); h.translate(0, 0.77, 0); put(strip(setUV(h, 'skin')));
+      if (hat === 'red') put(pole(0.095, 0.05, V(0, 0.80, -0.01), V(0, 0.89, -0.03), hat, 7)); else { put(pole(0.17, 0.17, V(0, 0.82, 0), V(0, 0.835, 0), hat, 8)); put(pole(0.09, 0.07, V(0, 0.83, 0), V(0, 0.92, 0), hat, 7)); }
+      const G = mergeGeometries(g); G.rotateY(yaw); G.translate(x * half(t, y), y, zAt(t)); parts.push(G);
+    };
+    man(0, 0.12, Math.PI, 'blue', 'hat', 0.3); man(-0.45, 0.27, 2.2, 'linen', 'straw'); man(-0.62, 0.56, -1.3, 'russet', 'red', 0.5); man(0.5, 0.68, 1.2, 'linen', 'red'); man(0.1, 0.83, Math.PI, 'green', 'straw', 0.7);
+    if (L > 11.4) { man(0.55, 0.3, -2, 'green', 'red'); man(-0.5, 0.66, 0.4, 'blue', 'straw', 0.4); } if (L > 13) { man(0.45, 0.1, 2.6, 'russet', 'hat'); man(-0.4, 0.77, 1.5, 'linen', 'red'); }
+  }
   const hull = mergeGeometries(parts); hull.computeBoundingSphere();
   const rig = new THREE.BufferGeometry().setFromPoints(lines);
   const lampG = mergeGeometries(lamps.map((p) => { const g = new THREE.CylinderGeometry(0.13, 0.1, 0.34, 6); g.translate(p.x, p.y, p.z); return strip(g); }));
-  const res = { hull, rig, lampG, guns, top, sprit, lamps, rail0: rail(0), zStern: zAt(0) + 0.3, bz };
+  /** Rail at t (0 stern, 1 bow) in ship space, for gangplanks and mooring ropes. */
+  const railAt = (t, sg = 1) => at(t, rail(t), sg);
+  const res = { hull, rig, lampG, guns, top, sprit, lamps, rail0: rail(0), zStern: zs - 0.05, bz, railAt };
   hullCache.set(key, res); return res;
 }
 
@@ -242,7 +313,7 @@ function clothGeometry(id, s, H, detail) {
       geo.computeVertexNormals(); geo.setAttribute('position', c);
     }
     const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, u = g.attributes.uv, m = g.attributes.normal;
-    for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); UV.push(u.getX(i), u.getY(i)); PV.push(piv, furl, order, kind); const b = bw ? bw(p.getX(i), p.getY(i), p.getZ(i), i) : 0; BW.push(b); C.push(shade); N.push(m.getX(i), m.getY(i), m.getZ(i)); }
+    for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); UV.push(u.getX(i), u.getY(i)); PV.push(piv, typeof furl === 'function' ? furl(p.getZ(i)) : furl, order, kind); const b = bw ? bw(p.getX(i), p.getY(i), p.getZ(i), i) : 0; BW.push(b); C.push(shade); N.push(m.getX(i), m.getY(i), m.getZ(i)); }
   };
   const woodUV = (g) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, 0.45, 0.02); return g; };
   const NU = detail ? 10 : 5, NV = detail ? 8 : 4;
@@ -267,8 +338,8 @@ function clothGeometry(id, s, H, detail) {
         const yb = m.y0 + m.h * (k ? 0.78 : 0.2), len = m.h * (k ? 0.4 : 1.02), a0 = V(0, yb, m.z - len * 0.36), a1 = V(0, yb + len * (k ? 0.5 : 0.72), m.z + len * 0.42), clew = V(0, yb + (k ? 0 : 0.1), m.z + len * 0.52);
         push(woodUV(pole(0.07, 0.04, a0, a1, 'wood', 5)), m.z, 0, 0, 0, null, 0.33);
         const g = gridGeo(NU, NV, (a, b) => { const p = a0.clone().lerp(a1, a), q = a0.clone().lerp(clew, a), r = q.lerp(p, b); return [0, r.y - 0.03, r.z, a * 0.5, 0.86 + b * 0.13]; });
-        const o = orderOf(mi, k), yM = yb + len * 0.36;
-        push(g, m.z, yM, o, 1.2, (x, y, z) => { const a = clamp((z - a0.z) / (a1.z - a0.z), 0, 1); return -Math.sin(a * Math.PI) * len * 0.13; });
+        const o = orderOf(mi, k);
+        push(g, m.z, (z) => lerp(a0.y, a1.y, clamp((z - a0.z) / (a1.z - a0.z), 0, 1)) + 0.1, o, 1.2, (x, y, z) => { const a = clamp((z - a0.z) / (a1.z - a0.z), 0, 1); return -Math.sin(a * Math.PI) * len * 0.13; });
       }
     }
   });
@@ -278,8 +349,8 @@ function clothGeometry(id, s, H, detail) {
     push(gridGeo(NU, NV, (a, b) => [(a * 2 - 1) * w * 0.93, y - h + b * h, z - 0.08, a * 0.5, 0.86 + b * 0.13]), z, y, 1 - 1 / total, 1, (x, yy) => { const b = (yy - y + h) / h, a = x / w; return (1 - a * a) * Math.sin(clamp(b * 0.85 + 0.15, 0, 1) * Math.PI) * h * 0.4; }); }
   // flags: pennants at mast heads, ensign at the stern
   const flag = (y, z, l, h, taper) => push(gridGeo(detail ? 10 : 6, 2, (a, b) => [0, y + (b - 0.5) * h * (1 - a * taper), z + a * l, 0.505 + a * 0.49, 0.01 + b * 0.98]), z, l, 0, 2, (x, yy, zz) => (zz - z) / l);
-  H.top.forEach((m, i) => flag(m.yT + 0.1, m.z + m.h * 0.02, i === 1 || H.top.length === 1 ? 3.5 : 2.3, 0.95, 0.75));
-  flag(H.rail0 + 2.1, H.zStern + 0.1, 2.6, 1.75, 0);
+  H.top.forEach((m, i) => flag(m.yT + 0.1, m.z + m.h * 0.02, i === 1 || H.top.length === 1 ? 3.1 : 2.0, 0.7, 0.7));
+  flag(H.rail0 + 2.1, H.zStern + 0.1, 2.15, 1.4, 0);
   push(woodUV(pole(0.05, 0.03, V(0, H.rail0 - 0.1, H.zStern - 0.1), V(0, H.rail0 + 3.1, H.zStern + 0.1), 'wood', 4)), 1e5, 0, 0, 3, null, 0.33);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -298,9 +369,11 @@ const CLOTH_V = {
     if (kind < 1.5) {
       if (kind > 0.5) {
         float s = clamp((uSet - aPiv.z) * 3.2, 0.0, 1.0);
-        q.y = mix(aPiv.y - 0.12 - (aPiv.y - q.y) * 0.05, q.y, s);
+        // taken in, the canvas is rolled up under the yard and lashed with gaskets
+        float an = min((aPiv.y - q.y) * 3.0, 6.0) + 0.6, th = 0.15 - 0.045 * abs(sin((q.x + (kind > 1.1 ? q.z : 0.0)) * 3.4)); vec2 roll = vec2(1.0 - cos(an), sin(an)) * th;
+        q.y = mix(aPiv.y - 0.06 - roll.x, q.y, s); if (kind > 1.1) q.x += roll.y * (1.0 - s); else q.z -= roll.y * (1.0 - s);
         float flut = sin(q.y * 2.3 + q.x * 1.7 + q.z * 1.3 + uTime * 9.0 + uPhase) * uLuff * 0.17;
-        float bil = aB * (uBillow + flut) * s + (1.0 - s) * 0.10 * sin(q.x * 5.0);
+        float bil = aB * (uBillow + flut) * s;
         if (kind > 1.1) q.x += bil * uSideF; else q.z -= bil;
       }
       float c = cos(uBrace), n = sin(uBrace); vec2 r = vec2(q.x, q.z - aPiv.x);
@@ -312,14 +385,20 @@ const CLOTH_V = {
     }
     transformed = q;`,
 };
+/** The same moving sails, seen from the sun. */
+function clothDepth(cu) {
+  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, cu, { uTime: U.uTime }); sh.vertexShader = `${CLOTH_V.head}\nuniform float uSideF; uniform float uFlap;\n${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>\n${CLOTH_V.begin}`); };
+  m.customProgramCacheKey = () => 'cloth-depth'; return m;
+}
 const hullMats = new Map();
 let rigMat, lampMat, glowTex;
 
-export function buildShip({ classId = 'balinger', flag = 'england', colors, scale = 1, length, detail = 1, emblem, look, shadows = false } = {}) {
+export function buildShip({ classId = 'balinger', flag = 'england', colors, scale = 1, length, detail = 1, emblem, look, shadows = false, fine = 1 } = {}) {
   const s = classSpec(classId), id = Object.keys(CLASSES).find((k) => CLASSES[k] === s), H = hullGeometry(id, s, detail);
   const villain = look === 'villain', fk = flagKey(flag), paint = colors?.length >= 2 ? colors : villain ? ['#1b1718', '#b8892f'] : fk === 'pirate' ? ['#2a2422', '#8f2a1e'] : fk === 'navy' ? ['#1f7a4a', '#f3ead0'] : s.paint;
-  const mk = `${id}|${paint}`;
-  if (!hullMats.has(mk)) hullMats.set(mk, seaMaterial(new THREE.MeshLambertMaterial({ map: hullAtlas(s, id, paint), side: THREE.DoubleSide }), {
+  const mk = `${id}|${paint}|${fine}`;
+  if (!hullMats.has(mk)) hullMats.set(mk, seaMaterial(new THREE.MeshLambertMaterial({ map: hullAtlas(s, id, paint, fine), side: THREE.DoubleSide }), {
     key: 'hull', fHead: 'varying vec2 vUvG;', vHead: 'varying vec2 vUvG;', vBegin: 'vUvG = uv;',
     // windows glow at night
     fEmissive: `vec2 px = vec2(vUvG.x * 1024.0, (1.0 - vUvG.y) * 512.0); float win = step(946.0, px.x) * step(282.0, px.y) * step(px.y, 320.0);
@@ -333,7 +412,7 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
   // canvas tells friend from foe a long way off: oxblood for pirates, black for a named villain, tan bark for fishermen
   const tint = villain ? '#262225' : fk === 'pirate' ? '#6b3029' : look === 'fisher' ? '#b26d40' : SAILS[fk] || '#efe4c8';
   const cu = { uSet: { value: 1 }, uBrace: { value: 0 }, uBillow: { value: 1 }, uFlagA: { value: 0 }, uLuff: { value: 0 }, uPhase: { value: Math.random() * 6 }, uSideF: { value: 1 }, uFlap: { value: 1 } };
-  const clothMat = seaMaterial(new THREE.MeshLambertMaterial({ map: clothAtlas(fk, tint, emblem), side: THREE.DoubleSide }), {
+  const clothMat = seaMaterial(new THREE.MeshLambertMaterial({ map: clothAtlas(fk, tint, emblem, fine), side: THREE.DoubleSide }), {
     key: 'cloth', uniforms: cu, vHead: CLOTH_V.head + 'uniform float uSideF; uniform float uFlap;', vNormal: 'if (aPiv.w > 0.5 && aPiv.w < 1.5) { vec3 m = objectNormal; if (aPiv.w > 1.1) m.x *= uSideF; float c = cos(uBrace), n = sin(uBrace); objectNormal = vec3(c * m.x + n * m.z, m.y, -n * m.x + c * m.z); }', vBegin: CLOTH_V.begin + ' ',
     fHead: 'varying float vShade; varying float vCloth;', fColor: 'if (vShade < 0.5) diffuseColor.rgb = vec3(0.16, 0.085, 0.04);',
     // light shines through the canvas
@@ -341,7 +420,7 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
   });
   const object = new THREE.Group(), body = new THREE.Group(); object.add(body);
   const hull = new THREE.Mesh(H.hull, hullMats.get(mk)), cloth = new THREE.Mesh(clothCache.get(ck), clothMat), lamp = new THREE.Mesh(H.lampG, lampMat);
-  hull.castShadow = hull.receiveShadow = shadows; cloth.receiveShadow = false; lamp.visible = false;
+  hull.castShadow = hull.receiveShadow = shadows; cloth.castShadow = shadows; cloth.customDepthMaterial = shadows ? clothDepth(cu) : undefined; lamp.visible = false;
   body.add(hull, cloth, lamp);
   let rig = null; if (detail) { rig = new THREE.LineSegments(H.rig, rigMat); body.add(rig); }
   // lantern halo
@@ -353,7 +432,7 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
   let set = 0.6, brace = 0, side = 1;
   return {
     object, body, hull, cloth, spec: s, classId: id, half: s.L / 2 * k, beam: s.B * k, height: (H.top[1] || H.top[0]).yT * k,
-    guns: H.guns, scale: k,
+    guns: H.guns, scale: k, railAt: H.railAt,
     setVisual(model) {                                         // art swap: replaces everything procedural
       const b = new THREE.Box3().setFromObject(model), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       const f = s.L * 1.15 / Math.max(sz.x, sz.z), g = new THREE.Group();
@@ -373,6 +452,6 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
       cu.uFlagA.value = Math.PI - w; cu.uFlap.value = clamp(windSpeed * 1.1, 0.3, 1);
       const on = night > 0.25; lamp.visible = on && !this.art; halo.visible = on; halo.material.opacity = clamp((night - 0.2) * 1.4, 0, 1) * (0.85 + 0.15 * Math.sin(t * 11 + cu.uPhase.value));
     },
-    dispose() { clothMat.dispose(); halo.material.dispose(); },
+    dispose() { clothMat.dispose(); cloth.customDepthMaterial?.dispose(); halo.material.dispose(); },
   };
 }
