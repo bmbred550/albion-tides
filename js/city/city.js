@@ -8,6 +8,7 @@ import { TREES, ship as drawShip, rowBoat } from './props.js';
 import { createWorks } from './kit.js';
 import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps, makeGulls } from './env.js';
 import { createCollider } from './collide.js';
+import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
@@ -68,14 +69,15 @@ export async function createCity(ctx) {
   const hit = createCollider(W.solids, WALK);
   const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, speed: 0, actor: null, stepN: 0, r: 0.36 };
   const holder = new THREE.Group(); scene.add(holder); let playerGlb = null;
+  let worn = '';
   function dress() {
-    if (playerGlb) return;
-    if (player.actor) holder.remove(player.actor.object);
+    if (playerGlb) return; const key = JSON.stringify(ctx.state?.player?.avatar || 0); if (key === worn) return; worn = key;
+    if (player.actor) { holder.remove(player.actor.object); player.actor.mesh?.skeleton.dispose(); player.actor.mesh?.geometry.dispose(); }
     player.actor = createCharacter(ctx.state?.player?.avatar || undefined, { detail: 1, shadow: ctx.quality.shadows }); holder.add(player.actor.object);
   }
   dress();
   const folk = createFolk({ ctx, scene, W, hit, high, shadows: ctx.quality.shadows, player });
-  const blobTex = T.glow;
+  const trail = createTrail(scene, hit), blobTex = T.glow;
 
   /* soft contact shadows, one draw call */
   const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 64); blobs.frustumCulled = false; blobs.renderOrder = 3; scene.add(blobs);
@@ -99,19 +101,28 @@ export async function createCity(ctx) {
   if (ctx.art.has('townsfolk')) swaps.push(loadPerson(ctx.art, 'townsfolk').then((m) => m && folk.useModel(m)));
 
   /* ------------------------------------------------------------ camera */
-  const cam = { yaw: 0, pitch: 0.24, dist: 6.6, cur: 6.6, idle: 9, target: new THREE.Vector3(), shake: 0 };
+  const cam = { yaw: 0, pitch: 0.24, dist: 6.6, cur: 6.6, idle: 9, target: new THREE.Vector3(), shake: 0, lift: 0 };
   const eye = new THREE.Vector3(), look = new THREE.Vector3(); let portrait = false;
   function placeCamera(dt, snap) {
     const ty = 1.72, k = snap ? 1 : 1 - Math.exp(-dt * 14); look.set(player.x, ty, player.z);
     if (snap) cam.target.copy(look); else cam.target.lerp(look, k);
-    const want = cam.dist * (portrait ? 1.12 : 1), cp = Math.cos(cam.pitch), sx = Math.sin(cam.yaw) * cp, sy = Math.sin(cam.pitch), sz = Math.cos(cam.yaw) * cp;
+    const want = cam.dist * (portrait ? 1.12 : 1), base = cam.pitch + (portrait ? 0.1 : 0), good = Math.min(want, 4.4);
+    // something close behind the captain: look over it from higher up rather than from inside a hat
+    let lift = 0, most = -1; for (let i = 0; i < 5; i++) { const q = Math.min(1.3, base + i * 0.2), c = Math.cos(q), f = hit.sweep(player.x, ty, player.z, Math.sin(cam.yaw) * c, Math.sin(q), Math.cos(cam.yaw) * c, want); if (f > most + 0.4) { most = f; lift = i * 0.2; } if (f >= good) break; }
+    if (most < 2.6 && (snap || cam.idle > 0.6)) { // back to a wall or a stall: come round to the open side
+      const c = Math.cos(base), sn = Math.sin(base); let to = 0, bf = most + 0.8;
+      for (let i = 1; i < 10; i++) { const a = (i & 1 ? 1 : -1) * ((i + 1) >> 1) * 0.42, f = hit.sweep(player.x, ty, player.z, Math.sin(cam.yaw + a) * c, sn, Math.cos(cam.yaw + a) * c, want); if (f > bf + 0.5) { bf = f; to = a; } if (f >= good) break; }
+      if (to) { cam.yaw += snap ? to : to * (1 - Math.exp(-dt * 3.5)); if (snap) lift = 0; }
+    }
+    cam.lift = snap ? lift : cam.lift + (lift - cam.lift) * (1 - Math.exp(-dt * (lift > cam.lift ? 6 : 1.6)));
+    const pitch = Math.min(1.3, base + cam.lift), cp = Math.cos(pitch), sx = Math.sin(cam.yaw) * cp, sy = Math.sin(pitch), sz = Math.cos(cam.yaw) * cp;
     const free = hit.sweep(player.x, ty, player.z, sx, sy, sz, want);
     cam.cur = snap || free < cam.cur ? (snap ? free : Math.min(free, cam.cur + (free - cam.cur) * Math.min(1, dt * 18))) : cam.cur + (free - cam.cur) * Math.min(1, dt * 3.2);
     if (cam.cur > free + 0.02) cam.cur = free;
     eye.set(cam.target.x + sx * cam.cur, Math.max(0.45, cam.target.y + sy * cam.cur), cam.target.z + sz * cam.cur);
     if (cam.shake > 0) { cam.shake -= dt; eye.x += (Math.random() - 0.5) * cam.shake * 0.15; eye.y += (Math.random() - 0.5) * cam.shake * 0.15; }
     camera.position.copy(eye); // look a little ahead of the walker's head so that signs and gables fill the frame
-    camera.lookAt(cam.target.x - sx * 1.5, cam.target.y + 0.35 + Math.max(0, 0.35 - cam.pitch) * 1.6, cam.target.z - sz * 1.5);
+    camera.lookAt(cam.target.x - sx * 1.5, cam.target.y + 0.35 + Math.max(0, 0.35 - pitch) * 1.6, cam.target.z - sz * 1.5);
     holder.visible = cam.cur > 0.95;
   }
 
@@ -139,9 +150,11 @@ export async function createCity(ctx) {
     const f = folk.nearest(player.x, player.z, 2.3); if (f && f.dist < bd - 0.1) best = { kind: 'talk', id: f.id, label: `Talk to ${f.name}` };
     const key = best ? best.kind + best.id : ''; if (key !== promptKey) { promptKey = key; prompt = best; ctx.ui?.setPrompt(best ? { label: best.label, kind: best.kind, id: best.id } : null); }
   }
+  let goal = null, lastDoor = null;
   function refreshObjective() {
-    let id = null; try { id = ctx.game.objective?.()?.building || null; } catch { /* not ready */ }
-    const d = id && W.doors[id]; beacon.visible = !!d && !inTitle; if (d) { beacon.position.set(d.x, 0, d.z); beacon.userData.top = d.top; }
+    let o = null; try { o = ctx.game.objective?.() || null; } catch { /* not ready */ }
+    const id = o?.building, who = o?.person || o?.npc, man = who && folk.named.find((q) => q.id === (who.id || who)), d = man ? { x: man.x, z: man.z, top: 3.4 } : id && W.doors[id];
+    if (!d) goal = null; else if (!goal || goal.x !== d.x || goal.z !== d.z) goal = { x: d.x, z: d.z }; beacon.visible = !!d && !inTitle; if (d) { beacon.position.set(d.x, 0, d.z); beacon.userData.top = d.top; }
   }
   function putPlayer(x, z, yaw) { [player.x, player.z] = hit.free(x, z, player.r); player.yaw = yaw; player.speed = 0; cam.yaw = yaw + Math.PI; cam.pitch = 0.24; holder.position.set(player.x, 0, player.z); holder.rotation.y = yaw; placeCamera(0, true); promptKey = '?'; refreshPrompt(); }
 
@@ -158,7 +171,8 @@ export async function createCity(ctx) {
       inTitle = false; scene.userData.active = true; holder.visible = true;
       dress(); folk.populate(); moorShip();
       const day = ctx.state?.day ?? 0.38; clock = ((day % 1) + 1) % 1; light(clock);
-      putPlayer(from === 'sea' ? SHIP_BERTH.x + 2 : SPAWN.x, from === 'sea' ? 52.6 : SPAWN.z, from === 'sea' ? Math.PI * 1.06 : SPAWN.yaw);
+      const door = from === 'load' && lastDoor && W.doors[lastDoor]; trail.prepare(); trail.reset();
+      if (door) putPlayer(door.x, door.z, door.yaw); else putPlayer(from === 'sea' ? SHIP_BERTH.x + 2 : SPAWN.x, from === 'sea' ? 52.6 : SPAWN.z, from === 'sea' ? Math.PI * 1.06 : SPAWN.yaw);
       objT = 0; refreshObjective();
     },
     exit() { scene.userData.active = false; ctx.ui?.setPrompt(null); promptKey = ''; prompt = null; },
@@ -186,20 +200,20 @@ export async function createCity(ctx) {
       placeCamera(dt); folk.update(dt, t, camera, sky.cur.n); refreshPrompt(); sky.follow(player, camera); lamps.update(dt, player, sky.cur.n, t);
       if ((objT -= dt) <= 0) { objT = 0.5; refreshObjective(); }
       if (beacon.visible) { arrow.position.y = beacon.userData.top + Math.sin(t * 2.4) * 0.28; arrow.rotation.y = t * 1.6; const s = 1 + 0.12 * Math.sin(t * 3); ringM.scale.set(s, 1, s); const far = Math.hypot(player.x - beacon.position.x, player.z - beacon.position.z); arrow.scale.setScalar(THREE.MathUtils.clamp(far / 26, 1, 2.6)); beam.material.opacity = THREE.MathUtils.clamp((far - 4) / 30, 0.05, 0.34); }
-      drawBlobs(); if ((gullT -= dt) < 0) { gullT = 14 + Math.random() * 26; if (player.z > 20) ctx.bus.emit('sfx', 'gull'); }
+      trail.update(dt, t, player, goal); drawBlobs(); if ((gullT -= dt) < 0) { gullT = 14 + Math.random() * 26; if (player.z > 20) ctx.bus.emit('sfx', 'gull'); }
       if (prompt && inp.pressed('interact')) {
-        if (prompt.kind === 'door') ctx.game.openBuilding(prompt.id); else { folk.greet(prompt.id); ctx.game.talkTo(prompt.id); }
+        if (prompt.kind === 'door') { lastDoor = prompt.id; ctx.game.openBuilding(prompt.id); } else { folk.greet(prompt.id); ctx.game.talkTo(prompt.id); }
       }
     },
     titleUpdate(dt, t) {
-      if (!inTitle) { inTitle = true; holder.visible = false; beacon.visible = false; folk.populate(); moorShip(); light(0.742); api.titleT = 0; }
+      if (!inTitle) { inTitle = true; holder.visible = false; beacon.visible = false; trail.mesh.visible = false; folk.populate(); moorShip(); light(0.742); api.titleT = 0; }
       common(dt, t); api.titleT += dt; const u = (api.titleT / 210) % 1; pathP.getPointAt(u, camera.position); pathL.getPointAt((u + 0.004) % 1, look); camera.position.y += Math.sin(t * 0.3) * 0.3; if (portrait) camera.position.y += 3; camera.lookAt(look);
       sky.follow({ x: look.x, z: look.z }, camera); folk.update(dt, t, camera, sky.cur.n, look); lamps.update(dt, look, sky.cur.n, t); drawBlobs();
     },
     resize(w, h) { portrait = h > w; camera.aspect = w / h; camera.fov = portrait ? 68 : 55; camera.updateProjectionMatrix(); pxScale = h * ctx.renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale; },
     hudInfo() { return { x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers() }; },
     debug: {
-      W, hit, player, cam, folk, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
+      W, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
       teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { clock = f; light(f); }, get prompt() { return prompt; }, get clock() { return clock; },
       gotoDoor(id) { const d = W.doors[id]; putPlayer(d.x, d.z, d.yaw + Math.PI); }, moorShip,
     },

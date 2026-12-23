@@ -110,7 +110,7 @@ export function stall(W, x, z, turn, i) {
     else if (kind === 3) for (let k = 0; k < 10; k++) { const c = '#a9bcc4'; b.blob('flat', -1.5 + (k % 5) * 0.72, 0.93, 0.3 + ((k / 5) | 0) * 0.5, 0.3, 0.07, 0.11, '#5d7682', c, r, 0, 7, 4); }
     else for (let k = 0; k < 8; k++) b.lathe('flat', -1.45 + (k % 4) * 0.95, 0.87, 0.3 + ((k / 4) | 0) * 0.5, [[0.1, 0], [0.2, 0.16], [0.09, 0.4], [0.12, 0.46]], 8, ['#b0683f', '#4f7f88', '#d6c393', '#7d8f56'][k % 4]);
     lantern(W, w / 2 - 0.35, 2.0, 1.3);
-    W.solid(0, 0.35, w + 0.1, 1.9, 1.1); W.folkSpots.push([...W.world(0, 0, -0.85), W.yaw()]);
+    Object.assign(W.solid(0, 0.35, w + 0.1, 1.9, 1.1, 0.45), { cam: 3.1 }); W.folkSpots.push([...W.world(0, 0, -0.85), W.yaw()]);
   });
 }
 export function conduit(W, x, z) { // little octagonal water house with basins

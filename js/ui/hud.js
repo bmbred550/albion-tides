@@ -1,5 +1,5 @@
 /** Heads-up display for the city and the sea, plus touch controls. */
-import { h, svg, icon, fmt, dateText } from './dom.js';
+import { h, svg, icon, fmt, dateText, press } from './dom.js';
 import { drawMini, loadChart } from './chart.js';
 import { formatGeo, toWorld } from '../core/geo.js';
 
@@ -21,15 +21,16 @@ export function createHud(ui) {
   // rose + minimap
   const mini = h('canvas.mini'), needle = svg('g'), windArrow = svg('g');
   const ring = svg('svg', { viewBox: '0 0 120 120', class: 'rose', 'aria-hidden': 'true' });
-  ring.append(svg('circle', { cx: 60, cy: 60, r: 57, class: 'r1' }), svg('circle', { cx: 60, cy: 60, r: 47, class: 'r2' }));
+  const fav = svg('circle', { cx: 60, cy: 60, r: 57.5, class: 'fav' });
+  ring.append(svg('circle', { cx: 60, cy: 60, r: 57, class: 'r1' }), fav, svg('circle', { cx: 60, cy: 60, r: 47, class: 'r2' }));
   for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 8 === 0 ? 49 : i % 4 === 0 ? 51 : 53.5; ring.append(svg('line', { x1: 60 + Math.sin(a) * r, y1: 60 - Math.cos(a) * r, x2: 60 + Math.sin(a) * 56, y2: 60 - Math.cos(a) * 56, class: 'tick' })); }
   ring.append(svg('path', { d: 'M60 1.500l4.500 9.500-4.500-2.500-4.500 2.500z', class: 'north' }));
   windArrow.append(svg('path', { d: 'M60 13.500 53.500 2.500 60 5l6.500-2.500z', class: 'wind' }));
   needle.append(svg('path', { d: 'M60 50l5.500 16-5.500-4-5.500 4z', class: 'me' }));
   ring.append(windArrow, needle);
-  const roseBtn = h('button.rosebox', { 'aria-label': 'Open the chart', onClick: () => ui.openMap() }, mini, ring);
+  const roseBtn = press(h('button.rosebox', { 'aria-label': 'Open the chart' }, mini, ring), () => ui.openMap());
 
-  const objT = h('strong'), objX = h('span'), obj = h('button.objective', { 'aria-label': 'Open the journal', onClick: () => ui.openJournal() }, objT, objX);
+  const objT = h('strong'), objX = h('span'), obj = press(h('button.objective', { 'aria-label': 'Open the journal' }, objT, objX), () => ui.openJournal());
   const gold = h('span.chip.gold'), date = h('span.chip.date'), place = h('span.chip.place'), speed = h('span.chip.speed'), windT = h('span.chip.windt');
   const infoRow = h('div.inforow', null, speed, windT, gold, date, place);
   const vit = {};
@@ -37,11 +38,12 @@ export function createHud(ui) {
     const v = h('b'), bar = h('i'); vit[k] = { v, bar, el: h(`div.vit.v-${k}`, { title: n }, icon(k), h('span.vt', null, v, h('em', null, bar)), h('span.sr', null, n)) }; return vit[k].el;
   }));
   const foes = h('div.foes');
-  const promptBtn = h('button.prompt', { hidden: true, onClick: () => input.press('interact') });
+  const promptBtn = press(h('button.prompt', { hidden: true }), () => input.press('interact'));
+  const foeArrow = h('div.foearrow', { hidden: true, 'aria-hidden': 'true' }, svg('svg', { viewBox: '0 0 44 44' }, svg('path', { d: 'M22 3 37 34 22 27 7 34z' })), h('b'));
   const tools = h('div.tools', null,
-    h('button.tool', { 'aria-label': 'Menu', title: 'Menu', onClick: () => ui.openMenu() }, icon('menu'), h('span.key', null, 'Esc')),
-    h('button.tool', { 'aria-label': 'Chart', title: 'Chart', onClick: () => ui.openMap() }, icon('chart'), h('span.key', null, 'M')),
-    h('button.tool.t-journal', { 'aria-label': 'Journal', title: 'Journal', onClick: () => ui.openJournal() }, icon('journal'), h('span.key', null, 'J')));
+    press(h('button.tool', { 'aria-label': 'Menu', title: 'Menu' }, icon('menu'), h('span.key', null, 'Esc')), () => ui.openMenu()),
+    press(h('button.tool', { 'aria-label': 'Chart', title: 'Chart' }, icon('chart'), h('span.key', null, 'M')), () => ui.openMap()),
+    press(h('button.tool.t-journal', { 'aria-label': 'Journal', title: 'Journal' }, icon('journal'), h('span.key', null, 'J')), () => ui.openJournal()));
   const fire = btn('fire', 'fire', 'Fire broadside', 'Space', 'big fire');
   const load = svg('svg', { viewBox: '0 0 72 72', class: 'reload', 'aria-hidden': 'true' }, svg('circle', { cx: 36, cy: 36, r: 33, pathLength: 100 })); fire.append(load);
   const spy = btn('spyglass', 'spyglass', 'Spyglass', 'F', 'spy');
@@ -50,7 +52,7 @@ export function createHud(ui) {
   const cityActs = h('div.acts.city', null, run, hand);
   const knob = h('i'), base = h('div.stick', null, knob), zone = h('div.stickzone', { 'aria-hidden': 'true' }, base);
   const flash = h('div.flash');
-  const el = h('div.hud', { hidden: true }, flash, h('div.topleft', null, roseBtn, h('div.cards', null, obj, infoRow)), tools, vitals, foes, zone, seaActs, cityActs, promptBtn);
+  const el = h('div.hud', { hidden: true }, flash, h('div.topleft', null, roseBtn, h('div.cards', null, obj, infoRow)), tools, vitals, foes, foeArrow, zone, seaActs, cityActs, promptBtn);
 
   // ---- joystick: starts wherever the thumb lands in the lower left -----------
   let id = null, ox = 0, oy = 0; const R = 46;
@@ -73,15 +75,18 @@ export function createHud(ui) {
     ui.hint('walk', input.isTouch ? 'Drag anywhere in the lower left to walk. Drag elsewhere to look around.' : 'Walk with W A S D or the arrow keys, hold Shift to run, and drag the mouse to look around.')
       || (s.story.step < 2 && ui.hint('goal', 'Follow the red marker on your map. It always shows where your story goes next.'))
       || (prompt && ui.hint('enter', input.isTouch ? 'Tap the button at the bottom to talk or go in.' : 'Press E to talk or go in.'))
-      || (s.story.step >= 2 && s.story.step < 4 && ui.hint('harbour', 'Buy food and water at the harbour, then set sail from there.'));
+      || (s.story.step >= 4 && ui.hint('town', 'The city is worth a walk. People with something to say will tell you rumours, ask favours and remember both.'))
+      || (s.story.step >= 5 && ui.hint('upgrades', 'The shipyard betters your ship from about 200 crowns. Canvas first if you like speed, guns if you do not.'));
   };
   const seaHints = (info) => {
     const s = game.state; if (ui.hintOpen()) return;
     ui.hint('steer', input.isTouch ? 'Drag in the lower left to steer. The sail buttons on the right set your speed.' : 'Steer with A and D. Press R for more sail and Q for less.')
-      || (sail01(info.sail) > 0.4 && ui.hint('windy', 'The red arrow on the ring is the wind. Sail across it or with it. Straight into it, you crawl.'))
+      || (sail01(info.sail) > 0.4 && ui.hint('windy', 'The pale blue arrow on the ring is the wind. Sail across it and the rim shines gold: that is her best speed. The red arrow is your goal.'))
+      || (game.objective().target?.radius && ui.hint('ring', input.isTouch ? 'Your goal is a ring on the chart. Sail into it and tap the spyglass: the lookout says warmer or colder.' : 'Your goal is a ring on the chart. Sail into it and press F: the lookout says warmer or colder.'))
+      || ((info.battle || info.strain > 0.05 || (sail01(info.sail) > 0.8 && info.windSpeed > 0.9)) && ui.hint('halfsail', 'Half sail turns faster and steadies the guns. Full sail in a strong wind is quick, but it wears the canvas.'))
       || (info.targets?.some((t) => t.kind === 'sight') && ui.hint('spyglass', input.isTouch ? 'Something is in sight. Sail near and tap the spyglass.' : 'Something is in sight. Sail near and press F for the spyglass.'))
       || (info.targets?.some((t) => t.kind === 'merchant') && s.story.step >= 4 && ui.hint('hail', 'That is a merchant ship. Come close and hail her to trade.'))
-      || (info.targets?.some((t) => t.kind === 'pirate') && ui.hint('pirate', 'A pirate! Your guns are on your sides, so turn side-on, then fire. Or show him your stern and run.'))
+      || (info.targets?.some((t) => t.kind === 'pirate' || t.kind === 'villain') && ui.hint('pirate', 'A pirate! Your guns are on your sides, so turn side-on, then fire. Or show him your stern and run.'))
       || (Object.keys(s.discoveries).length > 0 && ui.hint('homeward', 'Open the chart to see the coast. When you are done, you can sail home or pay a pilot to take you.'));
   };
 
@@ -99,6 +104,9 @@ export function createHud(ui) {
       needle.setAttribute('transform', `rotate(${((info.heading || 0) * 180) / Math.PI} 60 60)`);
       if (sea) {
         // windDir is where the wind blows TO; the arrow sits on the rim where it comes from and points inwards.
+        const best = Math.max(0, Math.min(1, info.windFavour ?? 0)); fav.style.opacity = best > 0.9 ? 1 : best * best * 0.55; fav.classList.toggle('full', best > 0.9);
+        const foe = info.enemy, off = foe && !foe.onScreen; foeArrow.hidden = !off;
+        if (off) { const W = innerWidth, H = innerHeight, sx = Math.sin(foe.bearing), cy = -Math.cos(foe.bearing), rx = W / 2 - 40, up = H < 500 ? 0.3 : 0.2, dn = H < 500 ? 0.22 : W < 641 ? 0.23 : 0.2; foeArrow.style.transform = `translate(${W / 2 + sx * rx}px,${H / 2 + cy * H * (cy < 0 ? up : dn)}px)`; foeArrow.firstChild.style.transform = `rotate(${foe.bearing}rad)`; set(foeArrow.lastChild, `${Math.round(foe.dist * 5)} yds`); }
         windArrow.setAttribute('transform', `rotate(${((info.windDir || 0) * 180) / Math.PI + 180} 60 60)`);
         const q = info.reload, r = q && typeof q === 'object' ? Math.max(q.port, q.starboard) : q; fire.style.setProperty('--r', Number.isFinite(r) ? Math.max(0, Math.min(1, r)) * 100 : 100); fire.classList.toggle('loading', Number.isFinite(r) && r < 1);
       }
@@ -106,7 +114,7 @@ export function createHud(ui) {
       const o = game.objective(), d = dateText(s.day);
       set(objT, o.title || ''); set(objX, o.text || '');
       chip(gold, 'coin', fmt(s.player.gold)); chip(date, 'sun', sea ? `${d.date}, ${d.time}` : `${d.date} ${d.year}`);
-      const target = o.target && toWorld(o.target.lon, o.target.lat);
+      const target = o.target && { ...toWorld(o.target.lon, o.target.lat), radius: o.target.radius };
       if (sea) {
         const st = game.shipStats(), days = game.supplyDays(), sh = s.ship, lv = Math.round(sail01(info.sail) * 4);
         chip(speed, 'speed', `${((info.speed || 0) * 0.3).toFixed(1)} kn`); speed.title = SAILS[lv];
@@ -118,7 +126,10 @@ export function createHud(ui) {
         vital('morale', String(Math.round(sh.morale)), sh.morale / 100, sh.morale < 30);
         seaActs.querySelector('.sailbar i').style.setProperty('--w', `${sail01(info.sail) * 100}%`);
         const near = (info.targets || []).filter((t) => t.hostile && t.hull01 != null && Math.hypot(t.x - info.x, t.z - info.z) < 280).slice(0, 2);
-        foes.textContent = ''; for (const f of near) foes.append(h('div.foe', null, h('span', null, f.name), h('em', null, h('i', { style: { width: `${Math.max(0, f.hull01) * 100}%` } }))));
+        const bars = near.map((f) => ['', f.name, f.hull01]); if (info.escape > 0.02) bars.push(['esc', info.escape > 0.98 ? 'Clear away' : 'Getting away', info.escape]);
+        if (info.race) bars.push(['esc', `You, ${Math.round(info.race.left)} to go`, info.race.you], ['', 'Your rival', info.race.rival]);
+        while (foes.children.length > bars.length) foes.lastChild.remove(); bars.forEach(([c, t, v], i) => { let n = foes.children[i]; if (!n) foes.append(n = h('div.foe', null, h('span'), h('em', null, h('i')))); n.classList.toggle('esc', !!c); set(n.firstChild, t); n.lastChild.firstChild.style.width = `${Math.max(0, Math.min(1, v)) * 100}%`; });
+        seaActs.firstChild.classList.toggle('strain', info.strain > 0.05);
         spy.classList.toggle('ready', !!info.targets?.some((t) => t.kind === 'sight' && (t.inRange ?? Math.hypot(t.x - info.x, t.z - info.z) < (t.radius || 60))));
       } else chip(place, 'pin', 'London');
       drawMini(mini, { mode, info, target, building: o.building, game });

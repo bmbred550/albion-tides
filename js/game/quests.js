@@ -5,6 +5,8 @@ import { SPECIALS, SURVEYS, RESCUES } from './data/commissions.js';
 import { SIGHTS } from './data/sights.js';
 import { GOODS } from './data/goods.js';
 import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
+import { routeLength } from './explore.js';
+import { FISHING } from './data/sights.js';
 import { personById } from './data/people.js';
 import { pick, rand, randInt, clamp } from './util.js';
 
@@ -14,7 +16,7 @@ const sightById = Object.fromEntries(SIGHTS.map((s) => [s.id, s]));
 const REGION_ORDER = ['estuary', 'dover', 'northsea', 'channel', 'west', 'bristol', 'irish', 'north'];
 
 export function installQuests(G) {
-  G.public.push('shipStats', 'objective', 'story', 'startStory', 'commissions', 'acceptQuest', 'claimQuest', 'dropQuest', 'trackQuest', 'chartMarks', 'questLine');
+  G.public.push('shipStats', 'objective', 'story', 'startStory', 'commissions', 'acceptQuest', 'claimQuest', 'dropQuest', 'trackQuest', 'chartMarks', 'questLine', 'storyGoal');
   const S = () => G.state;
 
   // ---- story -------------------------------------------------------------
@@ -35,16 +37,19 @@ export function installQuests(G) {
     if (r.luck) { s.flags.luck += r.luck; out.push('a little luck'); }
     for (const id of r.know || []) G.know(id);
     if (r.know?.length) out.push('new marks on your chart');
-    if (r.ending) { s.flags.ending = true; s.bank.debt = 0; G.log('The Albion Rutter is safe, and Barnaby\'s debt is paid.'); }
+    if ((r.areas || []).filter((id) => G.openArea(id, 'story')).length) out.push('water to search on your chart');
+    if (r.ending) { s.flags.ending = true; if (s.bank.debt > 0) s.bank.debt = 0; else { G.addGold(500); out.push('500 crowns, refunded'); } G.log('The Albion Rutter is safe, and Barnaby\'s debt is settled.'); }
     return out;
   };
   G.storyEvent = (e, p) => {
     const st = STORY[S().story.step];
     if (!st || !(st.check?.(S()) || st.done(e, p, S()))) return false;
+    const early = e === 'check';
     S().story.step++;
+    if (st.sight && S().quests.tracked === `area:${st.sight}`) S().quests.tracked = null;
     G.log(`Story: ${st.title}.`);
     if (st.after) {
-      G.panel({ type: 'letter', who: st.after.who || null, title: st.after.title, pages: st.after.pages, rewards: G.giveReward(st.reward), choices: [{ label: 'Go on', cancel: true, run() {} }] });
+      G.panel({ type: 'letter', who: st.after.who || null, title: st.after.title, pages: (early && st.after.early) || st.after.pages, rewards: G.giveReward(st.reward), choices: [{ label: 'Go on', cancel: true, run() {} }] });
     } else {
       const got = G.giveReward(st.reward);
       if (got.length) G.toast(`${st.title}: ${got.join(', ')}`, 'good');
@@ -60,7 +65,7 @@ export function installQuests(G) {
     const st = STORY[S().story.step];
     if (!st?.scene || st.building !== building) return null;
     const who = st.scene.who;
-    return { type: 'letter', who, person: personById[who], title: st.title, pages: st.scene.pages, choices: [{ label: st.scene.button, cancel: true, run() { G.storyEvent('scene', who); } }] };
+    return { type: 'letter', who, person: personById[who], title: st.title, pages: typeof st.scene.pages === 'function' ? st.scene.pages(S()) : st.scene.pages, choices: [{ label: st.scene.button, cancel: true, run() { G.storyEvent('scene', who); } }] };
   };
 
   // ---- commissions -------------------------------------------------------
@@ -68,38 +73,39 @@ export function installQuests(G) {
   const lvlOf = (g) => S().player.lvl[career(g)];
   const make = (o) => ({ id: `q${S().quests.serial++}`, ready: false, have: 0, ...o });
   const place = (lon, lat) => { const p = toWorld(lon, lat); return { lon, lat, x: p.x, z: p.z }; };
-  const regionsFor = (lvl) => REGION_ORDER.slice(0, clamp(2 + Math.floor(lvl * 0.8), 2, 8));
-  const distance = (lon, lat) => { const a = toWorld(lon, lat), b = toWorld(1.45, 51.45); return Math.hypot(a.x - b.x, a.z - b.z); };
-  const distPay = (lon, lat) => Math.round(distance(lon, lat) / 14);
+  const regionsFor = (lvl) => REGION_ORDER.slice(0, clamp(2 + Math.floor(lvl * 0.8), 2, 8)).filter((r) => REGIONS[r].rough <= G.seaRank() + 1);
+  const distPay = (lon, lat) => { const p = toWorld(lon, lat); return Math.round(routeLength(p.x, p.z) / 38); };
 
+  /** Work on offer stays within one step of what the ship can stand. */
+  const inReach = (x) => { const p = toWorld(x.lon, x.lat); return REGIONS[regionAt(p.x, p.z)].rough <= G.seaRank() + 1; };
   const generators = {
     adventurers(lvl) {
-      const rng = G.rng, left = SIGHTS.filter((x) => !S().discoveries[x.id] && x.id !== 'halcyon' && x.rank <= 1 + Math.ceil(lvl / 2) && !taken('sight', x.id));
+      const rng = G.rng, left = SIGHTS.filter((x) => !S().discoveries[x.id] && x.id !== 'halcyon' && x.rank <= 1 + Math.ceil(lvl / 2) && !taken('sight', x.id) && inReach(x));
       const roll = rng();
       if (left.length && roll < 0.5) {
         const x = pick(rng, left);
-        return make({ type: 'find', sight: x.id, title: `Find ${x.name.replace(/^The /, 'the ')}`, giver: 'Dame Philippa Quill', text: `The guild wants a true drawing of ${x.name.replace(/^The /, 'the ')}, ${x.hint}.`, target: { lon: x.lon, lat: x.lat }, reward: { gold: 60 + x.rank * 40 + distPay(x.lon, x.lat), fame: 4 + x.rank * 4, xp: ['adventure', 15 + x.rank * 15] } });
+        return make({ type: 'find', sight: x.id, title: `Find ${x.name.replace(/^The /, 'the ')}`, giver: 'Dame Philippa Quill', text: `The guild wants a true drawing of ${x.name.replace(/^The /, 'the ')}. It lies ${x.hint}.`, target: { lon: x.lon, lat: x.lat }, reward: { gold: Math.round((20 + x.rank * 25 + distPay(x.lon, x.lat)) * (0.9 + 0.08 * lvl)), fame: 4 + x.rank * 4, xp: ['adventure', 15 + x.rank * 15] } });
       }
       if (roll < 0.82) {
         const r = pick(rng, regionsFor(lvl)), pts = [...SURVEYS[r]].sort(() => rng() - 0.5).slice(0, 2 + (lvl > 3 ? 1 : 0)).map(([name, lon, lat]) => ({ name, ...place(lon, lat), done: false }));
-        const pay = 60 + pts.length * 25 + pts.reduce((n, p) => n + distPay(p.lon, p.lat), 0) / 2;
-        return make({ type: 'survey', region: r, points: pts, title: `Soundings in ${REGIONS[r].name.replace(/^The /, 'the ')}`, giver: 'The Trinity masters', text: `Sail through ${pts.map((p) => p.name).join(pts.length > 2 ? ', ' : ' and ')} and take the depth at each.`, target: { lon: pts[0].lon, lat: pts[0].lat }, reward: { gold: Math.round(pay * (1 + G.fx('survey'))), fame: 6 + pts.length * 2, xp: ['adventure', Math.round(20 + pay / 5)] } });
+        const pay = 40 + pts.length * 18 + pts.reduce((n, p) => n + distPay(p.lon, p.lat), 0) / 2;
+        return make({ type: 'survey', region: r, points: pts, title: `Soundings in ${REGIONS[r].name.replace(/^The /, 'the ')}`, giver: 'The Trinity masters', text: `Sail through ${pts.map((p) => p.name).join(pts.length > 2 ? ', ' : ' and ')} and take the depth at each.`, target: { lon: pts[0].lon, lat: pts[0].lat }, reward: { gold: Math.round(pay * (0.9 + 0.08 * lvl) * (1 + G.fx('survey'))), fame: 6 + pts.length * 2, xp: ['adventure', Math.round(20 + pay / 5)] } });
       }
       const r = pick(rng, regionsFor(lvl)), c = pick(rng, RESCUES), [lon, lat] = REGIONS[r].at, a = lon + rand(rng, -0.25, 0.25), b = lat + rand(rng, -0.08, 0.08);
-      return make({ type: 'rescue', region: r, scene: c.scene, who: c.who, point: place(a, b), target: { lon: a, lat: b }, title: `Lost: ${c.who}`, giver: 'Notice on the guild door', text: `${c.text} Last seen in ${REGIONS[r].name.replace(/^The /, 'the ')}.`, reward: { gold: 110 + distPay(a, b), fame: 10, xp: ['adventure', 35 + lvl * 4] } });
+      return make({ type: 'rescue', region: r, scene: c.scene, who: c.who, point: place(a, b), target: { lon: a, lat: b }, title: `Lost: ${c.who}`, giver: 'Notice on the guild door', text: `${c.text} Last seen in ${REGIONS[r].name.replace(/^The /, 'the ')}.`, reward: { gold: 70 + distPay(a, b), fame: 10, xp: ['adventure', 35 + lvl * 4] } });
     },
     merchants(lvl) {
       const rng = G.rng;
-      if (rng() < 0.18) { const n = randInt(rng, 6, 10) + lvl; return make({ type: 'fish', count: n, title: 'Fish for the City', giver: 'The Fishmongers\' Company', text: `Land ${n} barrels from any fishing ground.`, reward: { gold: 40 + n * 13, fame: 4, xp: ['trade', 15 + n * 2] } }); }
+      if (rng() < 0.18) { const n = randInt(rng, 6, 10) + lvl; const f = FISHING[lvl < 3 ? 1 : randInt(rng, 1, 2)]; return make({ type: 'fish', count: n, target: { lon: f.lon, lat: f.lat }, title: 'Fish for the City', giver: 'The Fishmongers\' Company', text: `Land ${n} barrels from any fishing ground.`, reward: { gold: 40 + n * 13, fame: 4, xp: ['trade', 15 + n * 2] } }); }
       const reach = regionsFor(lvl), pool = Object.keys(GOODS).filter((id) => GOODS[id].from?.some((r) => reach.includes(r)) && (!GOODS[id].lvl || lvl >= GOODS[id].lvl) && !taken('good', id));
-      const id = pick(rng, pool.length ? pool : ['coal']), g = GOODS[id];
-      const qty = Math.max(3, Math.round(g.depth * rand(rng, 0.09, 0.15) * (1 + lvl * 0.13)));
-      return make({ type: 'deliver', good: id, qty, title: `${qty} of ${g.name}`, giver: pick(rng, ['The Drapers\' Company', 'Tobias Fenn', 'A warehouse in Wapping', 'The Vintners\' Hall', 'An impatient alderman']), text: `Bring ${qty} units of ${g.name} to the guild. Merchants sell it in ${g.from.map((r) => REGIONS[r].name.replace(/^The /, 'the ')).join(' and ')}.`, reward: { gold: Math.round(qty * g.base * 1.18 + 30), fame: 4 + Math.round(lvl / 2), xp: ['trade', Math.round(18 + (qty * g.base) / 25)] } });
+      const id = pick(rng, pool.length ? pool : ['coal']), g = GOODS[id], near = reach.find((r) => g.from.includes(r)) || g.from[0];
+      const qty = clamp(Math.round(g.depth * rand(rng, 0.09, 0.15) * (1 + lvl * 0.13)), 2, Math.max(2, Math.floor((110 + 130 * lvl) / g.base)));
+      return make({ type: 'deliver', good: id, qty, target: { lon: REGIONS[near].at[0], lat: REGIONS[near].at[1] }, title: `${qty} of ${g.name}`, giver: pick(rng, ['The Drapers\' Company', 'Tobias Fenn', 'A warehouse in Wapping', 'The Vintners\' Hall', 'An impatient alderman']), text: `Bring ${qty} units of ${g.name} to the guild. Merchants sell it in ${g.from.map((r) => REGIONS[r].name.replace(/^The /, 'the ')).join(' and ')}.`, reward: { gold: Math.round(qty * g.base * 1.12 + 30), fame: 4 + Math.round(lvl / 2), xp: ['trade', Math.round(18 + (qty * g.base) / 25)] } });
     },
     admiralty(lvl) {
       const rng = G.rng, r = pick(rng, regionsFor(lvl)), tier = Math.min(4, Math.max(1, Math.min(REGIONS[r].danger, 1 + Math.floor(lvl / 3))));
-      const n = lvl > 3 && rng() < 0.4 ? 2 : 1, [lon, lat] = REGIONS[r].at;
-      const pay = [0, 110, 210, 420, 800][tier] * (n === 2 ? 1.8 : 1) + distPay(lon, lat) / 2;
+      const n = lvl > 3 && rng() < 0.4 ? 2 : 1, [lon, lat] = pick(rng, REGIONS[r].haunts);
+      const pay = [0, 70, 260, 520, 900][tier] * (0.95 + 0.05 * lvl) * (n === 2 ? 1.8 : 1) + distPay(lon, lat) / 2;
       return make({ type: 'hunt', region: r, count: n, tier, title: n === 1 ? `${pick(rng, ['A pirate in', 'Black sails in', 'A thief abroad in', 'Trouble in', 'No quarter in'])} ${REGIONS[r].name.replace(/^The /, 'the ')}` : `Clear ${REGIONS[r].name.replace(/^The /, 'the ')}`, giver: 'Captain Holloway', text: `Sink or take ${n === 1 ? 'one pirate' : 'two pirates'} in ${REGIONS[r].name.replace(/^The /, 'the ')}. Expect about ${[0, 4, 6, 10, 16][tier]} guns.`, target: { lon, lat }, reward: { gold: Math.round(pay * (1 + G.fx('bounty'))), fame: 5 + tier * 5, xp: ['battle', 20 + tier * 25] } });
     },
   };
@@ -110,7 +116,7 @@ export function installQuests(G) {
     if (!c) return null;
     const { gold, lvl = 1, ...rest } = c, v = VILLAINS[c.villain], x = sightById[c.sight];
     const tier = v?.tier || 1;
-    return make({ ...rest, count: c.count || 1, special: true, region: v?.region || null, tier, target: v ? { lon: v.at[0], lat: v.at[1] } : x ? { lon: x.lon, lat: x.lat } : null,
+    return make({ ...rest, count: c.count || 1, special: true, region: v?.region || null, tier, target: v ? { lon: v.at[0], lat: v.at[1] } : x ? { lon: x.lon, lat: x.lat } : c.good === 'oysters' ? { lon: 1.03, lat: 51.395 } : c.type === 'fish' ? { lon: FISHING[1].lon, lat: FISHING[1].lat } : c.good ? { lon: REGIONS[GOODS[c.good].from?.[0] || 'estuary'].at[0], lat: REGIONS[GOODS[c.good].from?.[0] || 'estuary'].at[1] } : null,
       reward: { gold, fame: Math.round(8 + gold / 40), xp: [career(guild), Math.round(25 + gold / 8)] } });
   };
   G.fillBoard = (guild) => {
@@ -128,14 +134,16 @@ export function installQuests(G) {
     Q.boardDay = S().day;
     for (const g of Object.keys(GUILD_CAREER)) { Q.board[g] = (Q.board[g] || []).filter((q) => q.special); G.fillBoard(g); }
   };
-  G.commissions = (guild) => { if (!S().quests.board[guild]?.length) G.fillBoard(guild); return S().quests.board[guild]; };
+  G.commissions = (guild) => {
+    const b = S().quests.board; if (b[guild]?.some((q) => q.sight && S().discoveries[q.sight] && !q.special)) { b[guild] = b[guild].filter((q) => q.special || !S().discoveries[q.sight]); G.fillBoard(guild); } // found in the meantime
+    if (!S().quests.board[guild]?.length) G.fillBoard(guild); return S().quests.board[guild]; };
   G.acceptQuest = (guild, id) => {
     const Q = S().quests, b = Q.board[guild] || [], i = b.findIndex((q) => q.id === id);
     if (i < 0) return { ok: false };
     if (Q.active.length >= MAX_ACTIVE) return { ok: false, msg: `You can hold ${MAX_ACTIVE} commissions at a time.` };
     const q = b.splice(i, 1)[0];
     q.guild = guild; Q.active.push(q);
-    if (q.sight) { G.know(q.sight); if (S().discoveries[q.sight]) q.ready = true; }
+    if (q.sight) { G.openArea(q.sight, 'quest'); if (S().discoveries[q.sight]) q.ready = true; }
     if (q.good) G.checkDeliver();
     return { ok: true, quest: q };
   };
@@ -154,7 +162,7 @@ export function installQuests(G) {
     S().flags.commissions = (S().flags.commissions || 0) + 1;
     const got = G.giveReward(q.reward);
     G.log(`Commission done: ${q.title}.`);
-    G.fillBoard(q.guild);
+    if (q.guild) G.fillBoard(q.guild);
     G.storyEvent('sold', {});
     return { ok: true, rewards: got, quest: q };
   };
@@ -164,7 +172,7 @@ export function installQuests(G) {
       if (q.ready && q.type !== 'deliver') continue;
       if (e === 'found' && q.type === 'find' && q.sight === p) ready(q);
       if (e === 'fish' && q.type === 'fish') { q.have = Math.min(q.count, q.have + p); if (q.have >= q.count) ready(q); }
-      if (e === 'win' && q.type === 'hunt' && (q.villain ? p.villain === q.villain : p.kind === 'pirate' && p.region === q.region)) { q.have++; if (q.have >= q.count) ready(q); }
+      if (e === 'win' && q.type === 'hunt' && (q.villain ? p.villain === q.villain : p.quest === q.id || (p.kind === 'pirate' && !p.quest && p.region === q.region))) { q.have++; if (q.have >= q.count) ready(q); }
       if (e === 'at') {
         if (q.type === 'survey') for (const pt of q.points) if (!pt.done && Math.hypot(pt.x - p.x, pt.z - p.z) < 32) {
           pt.done = true; q.have++; G.sfx('discover'); G.toast(`Sounding taken: ${pt.name}`, 'good');
@@ -188,6 +196,15 @@ export function installQuests(G) {
     return { find: 'Not yet spied', hunt: 'Still at large', rescue: 'Still missing' }[q.type];
   };
 
+  /** Text and target of a story step. A sight without an exact mark points to its search area. */
+  G.storyGoal = (st) => {
+    if (!st.sight) return { text: G.storyText(st), target: st.target || null };
+    const x = sightById[st.sight];
+    if (S().known[st.sight] || S().discoveries[st.sight]) return { text: G.storyText(st), target: { lon: x.lon, lat: x.lat } };
+    if (!S().areas[st.sight]) G.openArea(st.sight, 'story');
+    const a = G.areaGoal(st.sight, S().mode === 'sea');
+    return { text: S().mode === 'sea' ? a.text : G.storyText(st), target: a.target };
+  };
   // ---- what to do next ---------------------------------------------------
   G.objective = () => {
     const s = S(); if (!s) return { text: '', target: null, building: null };
@@ -195,13 +212,16 @@ export function installQuests(G) {
     const sea = s.mode === 'sea';
     if (q) {
       if (q.ready) return { title: q.title, text: sea ? 'Return to London to claim your reward' : 'Claim your reward at the guild', target: sea ? { lon: 0.05, lat: 51.5 } : null, building: q.guild };
-      return { title: q.title, text: q.type === 'deliver' ? `${GOODS[q.good].name}: ${G.questLine(q)}` : G.questLine(q), target: q.target || null, building: sea || !q.target ? null : 'harbour' };
+      if (q.sight && s.areas[q.sight]) { const a = G.areaGoal(q.sight, sea); return { title: q.title, text: sea ? a.text : `Set sail and look ${sightById[q.sight].hint}`, target: a.target, building: sea ? null : 'harbour' }; }
+      const text = q.type === 'deliver' ? `${GOODS[q.good].name}: ${G.questLine(q)}. Sold in ${REGIONS[regionAt(...Object.values(toWorld(q.target?.lon ?? 1.35, q.target?.lat ?? 51.6)))].name.replace(/^The /, 'the ')}` : q.type === 'hunt' ? `${G.questLine(q)}. Look where the chart is marked` : G.questLine(q);
+      return { title: q.title, text, target: q.target || null, building: sea ? null : 'harbour' };
     }
+    const goal = s.quests.tracked && G.goalObjective(s.quests.tracked, sea); if (goal) return goal;
     const st = STORY[s.story.step];
-    if (!st) return { title: 'The Blank Pages', ...FREE_PLAY(s, SIGHTS.length) };
-    const home = sea && st.building && !st.target && st.id !== 'cast';
+    if (!st) return { title: 'The Blank Pages', ...FREE_PLAY(s, SIGHTS.length), free: true };
+    const home = sea && st.building && !st.target && !st.sight && st.id !== 'cast';
     const hold = st.id === 'trade' && s.ship.cargo.some((c) => !GOODS[c.id].english);
-    let text = G.storyText(st), target = st.target || null, building = st.building || (st.target ? 'harbour' : null);
+    const go = G.storyGoal(st); let { text, target } = go, building = st.building || (target ? 'harbour' : null);
     if (st.id === 'trade') { building = hold ? 'market' : 'harbour'; if (sea && hold) { text = 'Bring your goods home to the London market'; target = { lon: 0.05, lat: 51.5 }; } else if (!sea && !hold) text = `Set sail, hail a merchant and buy goods to sell here (${st.progress(s)})`; else if (!sea) text = `Sell your goods at the market (${st.progress(s)})`; }
     else if (home) { text = `Return to London. ${text}`; target = { lon: 0.05, lat: 51.5 }; }
     return { title: st.title, text, target, building };
@@ -212,9 +232,8 @@ export function installQuests(G) {
     for (const x of SIGHTS) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
     for (const q of s.quests.active) {
       if (q.ready) continue;
-      if (q.type === 'survey') { for (const p of q.points) if (!p.done) out.push({ kind: 'quest', id: q.id, name: p.name, lon: p.lon, lat: p.lat }); } else if (q.target) out.push({ kind: q.type === 'hunt' ? 'pirate' : 'quest', id: q.id, name: q.title, lon: q.target.lon, lat: q.target.lat });
+      if (q.type === 'survey') { for (const p of q.points) if (!p.done) out.push({ kind: 'quest', id: q.id, name: p.name, lon: p.lon, lat: p.lat }); } else if (q.target && !q.sight && q.type !== 'deliver') out.push({ kind: q.type === 'hunt' ? 'pirate' : 'quest', id: q.id, name: q.title, lon: q.target.lon, lat: q.target.lat });
     }
-    for (const r of s.rumours) out.push({ kind: r.kind, name: r.name, lon: r.lon, lat: r.lat });
     return out;
   };
   G.regionName = (x, z) => REGIONS[regionAt(x, z)].name;

@@ -27,6 +27,8 @@ export function createTitle(ui) {
     menu.textContent = ''; const p = game.peekSave();
     if (p) menu.append(item('Continue', `${p.name}, ${p.title}. ${p.found} ${p.found === 1 ? 'sight' : 'sights'}, ${fmt(p.gold)} crowns`, () => { if (game.load()) bus.emit('game:start', { resume: true }); else ui.setMode('title'); }, 'main'));
     menu.append(item('New voyage', null, start, p ? '' : 'main'));
+    const T = { blocked: 'This browser will not let the game save. Your voyage lasts until you close the page.', old: 'Your last voyage was made with an older version of the game and cannot go on. Its log is kept in this browser.', unreadable: 'Your saved voyage is damaged and cannot be read. A copy is kept in this browser.' }[game.saveTrouble];
+    if (T) menu.prepend(h('p.t-note', { role: 'status' }, T));
     menu.append(h('div.t-row2', null, h('button.t-small', { onClick: () => ui.openSettings() }, icon('settings'), 'Settings'), h('button.t-small', { onClick: () => ui.openHelp() }, icon('help'), 'How to play')));
   } };
 }

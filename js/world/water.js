@@ -47,7 +47,7 @@ export function createWater(scene, { quality }) {
   const wu = {
     ...U, uAmp: { value: 1 }, uShore: { value: shore },
     uShoreBox: { value: new THREE.Vector4(fld.x0 - fld.cell / 2, fld.z0 - fld.cell / 2, fld.w * fld.cell, fld.h * fld.cell) },
-    uNorm: { value: ripples() }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uShipDim: { value: new THREE.Vector3(6, 2, 0) },
+    uNorm: { value: ripples() }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uShipDim: { value: new THREE.Vector3(6, 2, 0) }, uGust: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) },
     uGeoFade: { value: low ? 0.55 : 1 },
   };
   // Square grid, even near the ship and growing geometrically to the horizon
@@ -75,7 +75,7 @@ export function createWater(scene, { quality }) {
         vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      varying vec2 vP; varying vec3 vW; varying float vSd; uniform sampler2D uNorm; uniform vec4 uShip; uniform vec3 uShipDim;
+      varying vec2 vP; varying vec3 vW; varying float vSd; uniform sampler2D uNorm; uniform vec4 uShip; uniform vec3 uShipDim; uniform vec4 uGust[3];
       ${SKY_GLSL} ${WAVE_GLSL}
       void main() {
         vec3 toP = vW - cameraPosition; float dist = length(toP); vec3 V = -toP / dist;
@@ -96,6 +96,10 @@ export function createWater(scene, { quality }) {
         #endif
         float calm = mix(0.55, 1.0, smoothstep(5.0, 60.0, sd));
         g += d * rough * calm * mix(1.0, 0.42, smoothstep(150.0, 1500.0, dist));
+        // cat's paws: a gust roughens the water into a dark patch with torn edges
+        float gust = 0.0;
+        for (int i = 0; i < 3; i++) { vec2 e = (vP - uGust[i].xy) / uGust[i].z; float q = dot(e, e); if (q < 1.6) gust = max(gust, uGust[i].w * smoothstep(1.0, 0.45, q + (texture2D(uNoise, vP * 0.021).r - 0.5) * 1.3)); }
+        g += (n1.yx * 1.1 + n0 * 0.8) * gust * 0.5;
         vec3 N = normalize(vec3(g.x, 1.0, g.y));
         float nv = max(dot(N, V), 0.0);
         float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
@@ -116,6 +120,7 @@ export function createWater(scene, { quality }) {
         float back = pow(max(dot(-V, normalize(uKey + vec3(0.0, 0.25, 0.0))), 0.0), 3.0);
         body += vec3(0.02, 0.2, 0.17) * (uKeyCol * (0.10 + 0.5 * back) + uAmb * 0.12) * smoothstep(-0.02, 0.24, crest);
         vec3 col = mix(body, sky, F);
+        col *= 1.0 - gust * 0.42;
         // glitter
         vec3 H = normalize(uKey + V); float nh = max(dot(N, H), 0.0);
         float gl = pow(nh, 420.0) * 9.0 + pow(nh, 70.0) * 0.35;

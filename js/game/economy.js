@@ -5,7 +5,7 @@ import { clamp, pick, rand, randInt } from './util.js';
 export const SAT_MAX = 0.6;
 export function installEconomy(G) {
   G.public = [...(G.public || []), 'marketList', 'marketQuote', 'marketSell', 'marketBuy', 'npcBuy', 'npcSell', 'haggle', 'bankInfo', 'deposit', 'withdraw', 'borrow', 'repay', 'payDebt', 'buyInsurance', 'cargoUsed', 'cargoFree', 'cargoValue', 'dumpCargo'];
-  const M = () => G.state.market;
+  const M = () => G.state.market, S = () => G.state;
   const slot = (id) => (M().goods[id] ||= { drift: 1, sat: 0 });
 
   /** Advances prices to today. full = fresh start. */
@@ -76,14 +76,16 @@ export function installEconomy(G) {
   G.dumpCargo = (id, n) => { const t = G.takeCargo(id, n); if (t) G.sfx('splash'); return t; };
 
   /** Stock for a merchant of a region. */
-  G.stockFor = (rng, region, scale = 1) => {
+  G.stockFor = (rng, region, scale = 1, asked = false) => {
     const lvl = G.state.player.lvl.trade, out = [];
     const pool = Object.keys(GOODS).filter((id) => GOODS[id].from?.includes(region) && (!GOODS[id].lvl || lvl >= GOODS[id].lvl) && id !== 'oysters');
-    const n = Math.min(pool.length, randInt(rng, 2, 3) + (lvl >= 6 ? 1 : 0));
+    const n = Math.min(pool.length, scale < 0.2 ? 2 : randInt(rng, 2, 3) + (lvl >= 6 ? 1 : 0));
+    // Merchants tend to have what the player is looking for.
+    const want = asked ? pool.filter((id) => S().quests.active.some((q) => q.type === 'deliver' && q.good === id && G.have(id) < q.qty) || S().quests.tracked === `trade:${region}:${id}`) : [], start = Math.max(0, 5 - lvl) * 0.012;
     while (out.length < n) {
-      const id = pool.splice(Math.floor(rng() * pool.length), 1)[0], g = GOODS[id];
-      const qty = Math.max(3, Math.round(rand(rng, 0.16, 0.34) * g.depth * (1 + 0.09 * (lvl - 1)) * (1 + G.fx('stock')) * scale));
-      out.push({ id, qty, price: Math.max(2, Math.round(g.base * rand(rng, 0.6, 0.76))) });
+      const id = pool.splice(want.length && !out.length && rng() < 0.65 ? pool.indexOf(want[0]) : Math.floor(rng() * pool.length), 1)[0], g = GOODS[id];
+      const qty = Math.max(scale < 0.3 ? 1 : 3, Math.round(rand(rng, 0.17, 0.34) * g.depth * (1 + 0.09 * (lvl - 1)) * (1 + G.fx('stock')) * scale));
+      out.push({ id, qty, price: Math.max(2, Math.round(g.base * rand(rng, 0.6 - start, 0.76 - start))) });
     }
     return out;
   };

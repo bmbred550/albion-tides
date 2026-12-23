@@ -4,7 +4,9 @@
  * TOWARD (0 = north, clockwise); windSpeed is 0.15..1.1 (0.5 light air, 0.8 breeze, 1 gale);
  * sail is 0..4; speed is in world units per second; region is a sea name; reload is 0..1 (1 = loaded) for the side
  * facing the enemy and reloadSides has both; battle is true while an enemy is engaged. targets[].kind is one of
- * merchant, pirate, fisher, navy, london, sight (not yet discovered, has inRange), seen, landing, fishing, port.
+ * merchant, pirate, villain, fisher, navy, london, sight (not yet discovered, has inRange), seen, landing, fishing, port, diversion, finish.
+ * Ships looked at through the spyglass also carry known: true, flag, strength and label. Also in hudInfo(): windFavour, enemy
+ * { bearing, dist, onScreen, side, inArc, inRange }, escape 0..1, gust 0..1, strain 0..1 (canvas in danger), race { you, rival, left } | null.
  */
 import * as THREE from 'three';
 import { toWorld, toGeo, BOUNDS, LONDON } from '../core/geo.js';
@@ -16,6 +18,9 @@ import { createTerrain } from './terrain.js';
 import { buildShip } from './ship.js';
 import { createFx } from './fx.js';
 import { createFleet, float, polar } from './fleet.js';
+import { createAim, ARC } from './aim.js';
+import { createSpotting } from './spotting.js';
+import { createDiversions } from './diversions.js';
 import { PORTS, buildLondon, buildPort } from './towns.js';
 import { placeSight, buildSight, buildLanding, buildShoal } from './sights.js';
 import { clamp, lerp, wrapAngle, smooth } from './noise.js';
@@ -28,6 +33,9 @@ export const TUNING = {
   battle: 1.2,                                    // the same during a fight, so guns and helm matter
   sail: [0, 0.42, 0.66, 0.85, 1],
   hailRange: 45, boardRange: 26, edge: 90, view: 2300, dayPerSecond: DAY,
+  quiet: 35,                                      // seconds without an event before something turns up
+  spot: 2.5,                                      // seconds of the spyglass hold on a sight
+  gust: 0.26, strainFrom: 0.75, halfTurn: 1.25, run: 1.1,
 };
 
 export async function createSea(ctx) {
@@ -73,12 +81,17 @@ export async function createSea(ctx) {
     const token = ++artToken, ship = me;
     (async () => { const m = (id === 'balinger' && await ctx.art?.model?.('ship-small')) || await ctx.art?.model?.(`ship-${id}`); if (m && token === artToken) ship.setVisual(m); })();
   }
-  const fleet = createFleet({ scene, game, bus, quality, water, fx, player: pl });
+  const fleet = createFleet({ scene, game, bus, quality, water, fx, player: pl }), aim = createAim(scene, water), spotting = createSpotting();
+  const fun = createDiversions({ scene, game, bus, fx, material: terrain.material, quality, water, player: pl });
+  const range = (s) => s.r * (Number(game.sightRange?.()) || 1);           // how far off a sight can be made out
 
   // ---------- runtime
-  const wind = { dir: 0.9, speed: 0.5 }, cam = { yaw: 0, pitch: 0.27, dist: 28, idle: 9, heading: 0, x: 0, y: 0, z: 0, fov: 55, shake: 0, set: false }, spy = { t: 0, sight: null, done: false };
+  const wind = { dir: 0.9, speed: 0.5 }, cam = { yaw: 0, pitch: 0.27, dist: 28, idle: 9, heading: 0, x: 0, y: 0, z: 0, fov: 55, shake: 0, set: false, fight: 0, swing: 0 }, spy = { t: 0, sight: null, done: false, ship: null, far: null, back: 0, k: 0, name: '' };
   const g = { x: 0, z: 0 }, focus = new THREE.Vector3(), look = new THREE.Vector3();
-  let active = false, over = false, pace = TUNING.cruise, time = 0, promptKey = null, act = null, slow = 0, sailCd = 0, edgeTold = false, oldExposure = 1, aspect = 1.6, night = 0, region = '', queue = [], broadHint = false;
+  let active = false, over = false, pace = TUNING.cruise, time = 0, promptKey = null, act = null, slow = 0, sailCd = 0, edgeTold = false, oldExposure = 1, aspect = 1.6, night = 0, region = '', queue = [], broadHint = false, quiet = 0, askIn = 0, wantIn = 0, strainIn = 0, gustK = 0, strain = 0, homeD = 0, cue = null, cueIn = 0;
+  const met = new Set(), foeInfo = { bearing: 0, dist: 0, onScreen: false, side: 1, inArc: false, inRange: false };
+  const event = () => { quiet = 0; };
+  bus.on('panel', event); bus.on('dock', event);
   const E0 = toWorld(BOUNDS.west, BOUNDS.north), E1 = toWorld(BOUNDS.east, BOUNDS.south);
   bus.on('gameover', () => { over = true; fx.clear(); queue.length = 0; });
   bus.on('shipchange', () => { if (active) dressShip(); });
@@ -107,15 +120,19 @@ export async function createSea(ctx) {
     if (input.pressed('sailUp')) setSail(pl.sail + 1);
     if (input.pressed('sailDown')) setSail(pl.sail - 1);
     const my = input.move.y; if (Math.abs(my) > 0.62 && Math.abs(my) > Math.abs(input.move.x) * 0.8) { if ((sailCd -= dt) <= 0) { setSail(pl.sail + Math.sign(my)); sailCd = 0.55; } } else sailCd = 0;
-    const hostile = fleet.nearestHostile(), hot = !over && hostile && (hostile.fought ? hostile.rt.dist < 260 : hostile.rt.dist < 130);
+    const hostile = fleet.nearestHostile(), hot = !over && hostile && (hostile.fought || hostile.mood === 'run' ? hostile.rt.dist < 260 : hostile.rt.dist < 135);
     pace = lerp(pace, hot ? TUNING.battle : TUNING.cruise, 1 - Math.exp(-dt / (hot ? 1.1 : 2.5)));
     const vmax = stats.speed * pace, off = Math.abs(wrapAngle(wind.dir + Math.PI - pl.heading));
-    const goal = vmax * TUNING.sail[pl.sail] * polar(off) * (0.76 + 0.32 * wind.speed);
+    const goal = vmax * TUNING.sail[pl.sail] * polar(off) * (0.74 + 0.36 * wind.speed) * (1 + TUNING.gust * gustK) * (fleet.chased() ? TUNING.run : 1);
+    // a full press of canvas in a strong wind costs canvas
+    const hard = pl.sail === 4 ? clamp((wind.speed + gustK * 0.08 - TUNING.strainFrom) / 0.25, 0, 1) * (off > 0.6 ? 1 : 0.4) : 0; strain = lerp(strain, hard, 1 - Math.exp(-dt * 2));
+    if (hard > 0.02 && !over && (strainIn -= dt) <= 0) { strainIn = 1; game.strainSails?.(hard * 0.0045);   // a gale costs about a quarter of the canvas in a minute, a strong breeze a twentieth
+      if (Math.random() < 0.25) bus.emit('sfx', 'creak'); }
     pl.speed = lerp(pl.speed, goal, 1 - Math.exp(-dt / (goal > pl.speed ? 2.2 : 2.8)));
     const steer = Math.abs(input.move.x) > 0.12 ? input.move.x : 0;
     pl.rudder = lerp(pl.rudder, steer, 1 - Math.exp(-dt * (steer ? 3.2 : 4.5)));
     pl.speed *= 1 - Math.abs(pl.rudder) * 0.10 * dt;
-    pl.heading = wrapAngle(pl.heading + pl.rudder * stats.turn * (0.42 + 0.58 * clamp(pl.speed / (stats.speed * 0.8), 0, 1)) * dt);
+    pl.heading = wrapAngle(pl.heading + pl.rudder * stats.turn * (pl.sail === 2 ? TUNING.halfTurn : 1) * (0.42 + 0.58 * clamp(pl.speed / (stats.speed * 0.8), 0, 1)) * dt);
     pl.x += Math.sin(pl.heading) * pl.speed * dt; pl.z -= Math.cos(pl.heading) * pl.speed * dt;
     collide(dt); edges(dt);
   }
@@ -139,7 +156,7 @@ export async function createSea(ctx) {
     if (into <= 0) return;
     if (into > 6 && pl.hitCd <= 0) {
       pl.hitCd = 2.2; bus.emit('shake', Math.min(0.9, into / 22)); bus.emit('sfx', 'hit'); fx.splash(pl.x + fx0 * pl.half * where, 0.4, pl.z + fz * pl.half * where, 1.2);
-      if (!over) game.playerHit({ damage: Math.min(5, (into - 5) * 0.28) }); toast('She strikes the shore. Mind the lead line!', 'bad');
+      const harm = Math.min(5, (into - 5) * 0.28); if (!over) { if (game.groundHull) game.groundHull(harm); else { game.playerHit({ damage: harm }); toast('She strikes the shore. Mind the lead line!', 'bad'); } }
     }
     // slide: lose the inward part and swing the bow along the shore
     const slip = Math.sqrt(Math.max(0, 1 - (into / Math.max(pl.speed, 0.01)) ** 2)); pl.speed *= lerp(1, 0.25 + 0.75 * slip, clamp(dt * 7, 0, 1));
@@ -163,15 +180,15 @@ export async function createSea(ctx) {
     let side = 1, bear = 0;
     if (target) { bear = Math.atan2(target.rt.x - pl.x, -(target.rt.z - pl.z)); side = wrapAngle(bear - pl.heading) >= 0 ? 1 : -1; } else side = pl.reload[1] <= pl.reload[0] ? 1 : -1;
     const si = side > 0 ? 1 : 0; if (pl.reload[si] > 0) { if (!broadHint) { broadHint = true; toast('Still reloading that side. Turn her and use the other guns.', 'info'); } return; }
-    const off = target ? wrapAngle(bear - pl.heading - side * 1.571) : 0, aim = target && Math.abs(off) < 0.95 ? target : null, n = Math.max(1, Math.round(stats.cannons / 2)), guns = me.guns.filter((q) => q.side === side);
+    const off = target ? wrapAngle(bear - pl.heading - side * 1.571) : 0, aim = target && Math.abs(off) < ARC + 0.05 ? target : null, n = Math.max(1, Math.round(stats.cannons / 2)), guns = me.guns.filter((q) => q.side === side);
     pl.reload[si] = stats.reload; pl.kick = side * Math.min(0.11, 0.03 + n * 0.006);
-    for (let i = 0; i < n; i++) queue.push({ in: i * Math.min(0.09, 0.7 / n) + Math.random() * 0.04, gun: guns[i % Math.max(1, guns.length)] || { x: side * 1.7, y: 1, z: (i - n / 2) * 0.8 }, side, aim, range, off: clamp(off, -0.5, 0.5) });
+    for (let i = 0; i < n; i++) queue.push({ in: i * Math.min(0.09, 0.7 / n) + Math.random() * 0.04, gun: guns[i % Math.max(1, guns.length)] || { x: side * 1.7, y: 1, z: (i - n / 2) * 0.8 }, side, aim, range, tight: pl.sail <= 2 ? 0.62 : 1, off: clamp(off, -0.5, 0.5) });
   }
   function shootQueue(dt) {
     for (let i = queue.length - 1; i >= 0; i--) {
       const q = queue[i]; if ((q.in -= dt) > 0) continue; queue.splice(i, 1);
       const c = Math.cos(pl.heading), n = Math.sin(pl.heading), s = me.scale, x = pl.x + (q.gun.x * c - q.gun.z * n) * s, z = pl.z + (q.gun.x * n + q.gun.z * c) * s, y = pl.y + q.gun.y * s; let tx, tz;
-      if (q.aim) { const r = q.aim.rt, d = Math.min(r.dist, q.range * 1.12), k = d / Math.max(1, r.dist), T = d / 52, e = 0.05 + 0.0011 * d; tx = pl.x + (r.x - pl.x) * k + Math.sin(r.heading) * r.speed * T + (Math.random() - 0.5) * d * e * 2 + (x - pl.x) * 0.5; tz = pl.z + (r.z - pl.z) * k - Math.cos(r.heading) * r.speed * T + (Math.random() - 0.5) * d * e * 2 + (z - pl.z) * 0.5; }
+      if (q.aim) { const r = q.aim.rt, d = Math.min(r.dist, q.range * 1.12), k = d / Math.max(1, r.dist), T = d / 52, e = (0.05 + 0.0011 * d) * q.tight; tx = pl.x + (r.x - pl.x) * k + Math.sin(r.heading) * r.speed * T + (Math.random() - 0.5) * d * e * 2 + (x - pl.x) * 0.5; tz = pl.z + (r.z - pl.z) * k - Math.cos(r.heading) * r.speed * T + (Math.random() - 0.5) * d * e * 2 + (z - pl.z) * 0.5; }
       else { const a = pl.heading + q.side * 1.571 + q.off + (Math.random() - 0.5) * 0.08, d = q.range * (0.86 + Math.random() * 0.24); tx = pl.x + Math.sin(a) * d; tz = pl.z - Math.cos(a) * d; }
       fx.puff(x, y, z, c * q.side, n * q.side); fx.shoot(x, y, z, tx, tz, 'player', stats.gunDamage); bus.emit('sfx', 'cannon'); cam.shake = Math.max(cam.shake, 0.22);
     }
@@ -194,90 +211,185 @@ export async function createSea(ctx) {
     const foe = fleet.nearestHostile(), fight = foe && foe.fought && foe.rt.dist < 160;
     if (Math.hypot(home.x - pl.x, home.z - pl.z) < LONDON.dockRadius) return { key: 'dock', label: 'Dock at London', run: () => { over = true; bus.emit('dock'); } };
     if (fight) return null;
-    for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < s.r && d < bd) { best = s; bd = d; } }
+    for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < range(s) && d < bd) { best = s; bd = d; } }
     if (best) return { key: `s${best.s.id}`, label: 'Use the spyglass', run: () => startSpy(best) };
+    if (fun.ready()) return { key: `d${fun.cur.d.id}`, label: fun.cur.d.label || 'Take a closer look', run: () => { if (fun.cur?.kind !== 'race') pl.speed *= 0.35; fun.open(); } };
     for (const l of landings) { const d = near(l); if (d < l.r && d < bd) { best = l; bd = d; } }
     if (best) return { key: `l${best.l.id}`, label: `Land at ${best.l.name}`, run: () => { pl.speed *= 0.2; setSail(Math.min(1, pl.sail)); game.openLanding(best.l.id); } };
     for (const n of fleet.ships) if (!n.done && n.hull > 0 && n.rt.dist < TUNING.hailRange && n.rt.dist < bd) { best = n; bd = n.rt.dist; }
-    if (best) return { key: `h${best.id}`, label: best.kind === 'pirate' ? `Parley with the ${best.name}` : `Hail the ${best.name}`, run: () => { best.rt.waitT = 8; game.hailShip(best); } };
+    if (best) return { key: `h${best.id}`, label: best.kind === 'pirate' ? `Parley with the ${best.name}` : `Hail the ${best.name}`, run: () => { best.rt.waitT = 8; if (best.kind === 'pirate' && best.hostile) best.rt.challenged = true; game.hailShip(best); } };
     for (const f of fishing) { const d = near(f); if (d < f.r && d < bd) { best = f; bd = d; } }
     if (best) return { key: `f${best.f.id}`, label: `Cast nets: ${best.f.name}`, run: () => { pl.speed *= 0.3; game.fish(best.f.id); } };
     return null;
   }
-  function startSpy(s) { spy.t = 0.001; spy.sight = s || null; spy.done = false; bus.emit('sfx', 'click'); }
+  const FLAGS = { black: 'the black flag', pirate: 'the black flag', england: 'the flag of England', flanders: 'the flag of Flanders', france: 'the French flag', denmark: 'the Danish flag', hansa: 'the flag of the Hansa', ireland: 'the Irish flag', scotland: 'the Scottish flag', portugal: 'the Portuguese flag', spain: 'the Spanish flag', dutch: 'Dutch colours' };
+  function strengthOf(n) { // guns and timber against ours
+    if (!n.guns) return 'no guns'; const mine = Math.max(1, stats.cannons * stats.gunDamage) * Math.max(1, ctx.state.ship?.hull || stats.maxHull), q = n.guns * (n.gunDamage || 6) * n.hull / mine;
+    return q < 0.5 ? 'much weaker than you' : q < 0.85 ? 'weaker than you' : q < 1.25 ? 'a fair match' : q < 2.2 ? 'stronger than you' : 'far stronger than you';
+  }
+  function startSpy(s) {
+    spy.t = 0.001; spy.sight = s || null; spy.ship = spy.far = null; spy.done = false; bus.emit('sfx', 'click');
+    if (!s) return;
+    if (!s.mesh) { s.mesh = s.build(); scene.add(s.mesh); } s.mesh.visible = true; spotting.compose(s, pl, aspect); ctx.ui.setPrompt(null); promptKey = null; act = null;
+    bus.emit('spotting', { id: s.s.id, name: s.s.name, seconds: TUNING.spot });
+  }
+  function shipInView() { // the ship nearest to where the captain is looking
+    const face = cam.heading + cam.yaw; let best = null, bd = 0.34;
+    for (const n of fleet.ships) { if (n.done || n.hull <= 0 || n.rt.dist > 650) continue; const a = Math.abs(wrapAngle(Math.atan2(n.rt.x - pl.x, -(n.rt.z - pl.z)) - face)) + n.rt.dist * 0.0002; if (a < bd) { bd = a; best = n; } } return best;
+  }
   function spyglass(dt) {
-    if (input.pressed('spyglass') && !spy.t) {
-      let best = null, bd = 1e9; for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < s.r * 1.15 && d < bd) { best = s; bd = d; } }
+    if (input.pressed('spyglass') && !spy.t && !over) {
+      let best = null, bd = 1e9; for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < range(s) * 1.1 && d < bd) { best = s; bd = d; } }
+      const foe = fleet.nearestHostile(); if (foe && foe.fought && foe.rt.dist < 160) best = null;
       startSpy(best);
-      if (!best) { // a hint about something further off, in the direction of view
-        const face = pl.heading + cam.yaw; let far = null, fd = 1e9;
-        for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < Math.max(260, s.r * 4) && d < fd && Math.abs(wrapAngle(Math.atan2(s.x - pl.x, -(s.z - pl.z)) - face)) < 0.85) { far = s; fd = d; } }
-        spy.far = far;
-      } else spy.far = null;
+      if (!best) { // a ship in the direction of view, or a hint of something further off
+        spy.ship = shipInView(); if (!spy.ship) {
+          const face = cam.heading + cam.yaw; let fd = 1e9;
+          for (const s of sights) if (!ctx.state.discoveries?.[s.s.id]) { const d = near(s); if (d < Math.max(420, s.r * 6) && d < fd && Math.abs(wrapAngle(Math.atan2(s.x - pl.x, -(s.z - pl.z)) - face)) < 0.7) { spy.far = s; fd = d; } }
+        }
+      }
     }
-    if (!spy.t) return;
+    if (!spy.t) { spy.k = Math.max(0, spy.k - dt / 0.9); if (!spy.k) spy.sight = null; return; }
     spy.t += dt;
-    if (!spy.done && spy.t > 1.0) {
-      spy.done = true;
-      if (spy.sight) { game.discoverAt(spy.sight.s.id); spy.t = 1.7; }
-      else if (spy.far) { const b = Math.atan2(spy.far.x - pl.x, -(spy.far.z - pl.z)), c = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((b + 6.283) % 6.283) / 0.7854) % 8]; toast(`Something stands out to the ${c}. Sail closer.`, 'info'); } else toast('Water, sky and one gull with opinions.', 'info');
+    if (spy.sight) {
+      spy.k = Math.min(1, spy.k + dt / 1.15);
+      if (spy.t > 0.45 && (input.pressed('tap') || input.pressed('interact') || input.pressed('spyglass') || input.pressed('fire'))) spy.t = Math.max(spy.t, TUNING.spot), spy.k = 1;
+      if (spy.t >= TUNING.spot) { spy.t = 0; event(); game.discoverAt(spy.sight.s.id); }
+      return;
     }
-    if (spy.t > 2.1) { spy.t = 0; spy.sight = null; }
+    if (!spy.done && spy.t > 0.9) {
+      spy.done = true; const n = spy.ship;
+      if (n) {
+        const strong = (n.kind === 'pirate' && game.sizeUp?.(n)) || strengthOf(n); n.rt.known = { strength: strong, label: `${n.name}: ${FLAGS[n.flag] || 'a strange flag'}, ${n.guns ? `${n.guns} guns, ${strong}` : strong}` }; toast(`${n.captain ? `${n.captain} of the ` : 'The '}${n.rt.known.label}.`, n.hostile ? 'battle' : 'info');
+      } else {
+        const hint = game.spyHint?.({ x: pl.x, z: pl.z });
+        if (hint?.text) toast(hint.text, 'info');
+        else if (spy.far) { const b = Math.atan2(spy.far.x - pl.x, -(spy.far.z - pl.z)), c = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((b + 6.283) % 6.283) / 0.7854) % 8]; toast(`Something stands out to the ${c}. Sail closer.`, 'info'); } else toast('Water, sky and one gull with opinions.', 'info');
+      }
+    }
+    if (spy.t > 2.1) { spy.t = 0; spy.ship = spy.far = null; }
   }
 
   // ---------- camera
+  function battleFoe() { const f = over ? null : fleet.nearestHostile(); return f && (f.fought ? f.rt.dist < 230 : (f.rt.challenged || f.mood === 'run') && f.rt.dist < 170) ? f : null; }
   function moveCamera(dt) {
-    const zoomed = spy.t > 0;
+    const zoomed = spy.t > 0 && !spy.sight, foe = battleFoe(), pin = aspect < 0.8 ? 1.42 : aspect < 1.2 ? 1.15 : 1, vf = Math.tan((aspect < 0.8 ? 64 : 55) * Math.PI / 360), hf = Math.atan(vf * aspect);
     if (input.look.dx || input.look.dy) { cam.yaw = wrapAngle(cam.yaw - input.look.dx * 0.0052); cam.pitch = clamp(cam.pitch + input.look.dy * 0.0038, 0.045, 1.25); cam.idle = 0; } else cam.idle += dt;
     if (input.zoom) cam.dist = clamp(cam.dist * Math.exp(input.zoom * 0.0011), 17, 95);
     if (input.pressed('camera')) { cam.yaw = 0; cam.pitch = 0.27; cam.dist = 28; }
-    if (cam.idle > 3.2 && pl.speed > 2) { const k = 1 - Math.exp(-dt * 0.9); cam.yaw = lerp(cam.yaw, 0, k); cam.pitch = lerp(cam.pitch, 0.27, k * 0.5); }
+    if (foe && cam.idle > 2.4) {                                  // keep the enemy in the frame, by turning no more than that takes
+      const D = cam.dist * (me.half / 5.3) * pin * 1.35, d = Math.max(12, foe.rt.dist), rel = wrapAngle(Math.atan2(foe.rt.x - pl.x, -(foe.rt.z - pl.z)) - cam.heading), A = Math.min(1.25, hf * 1.3), slack = Math.min(Math.PI, A + (D * Math.sin(A) >= d ? 9 : Math.asin(D * Math.sin(A) / d)));
+      const like = Math.abs(rel) > 2.5 ? cam.yaw : Math.sign(rel) * Math.min(0.785, Math.abs(rel) * 0.6), want = rel + clamp(wrapAngle(like - rel), -slack, slack), k = 1 - Math.exp(-dt * 2.6 * Math.min(1, (cam.idle - 2.4) * 1.5));
+      cam.yaw = wrapAngle(cam.yaw + clamp(wrapAngle(want - cam.yaw) * k, -dt * 2.2, dt * 2.2)); cam.pitch = lerp(cam.pitch, 0.3, k * 0.4);
+    } else if (cam.idle > 3.2 && pl.speed > 2) { const k = 1 - Math.exp(-dt * 0.9); cam.yaw = lerp(cam.yaw, 0, k); cam.pitch = lerp(cam.pitch, 0.27, k * 0.5); }
+    cam.fight = lerp(cam.fight, foe ? 1 : 0, 1 - Math.exp(-dt * (foe ? 1.8 : 0.9)));
     cam.heading = wrapAngle(cam.heading + wrapAngle(pl.heading - cam.heading) * (1 - Math.exp(-dt * 2.1)));
-    let face = cam.heading + cam.yaw, dist = cam.dist * (me.half / 5.3) * (aspect < 0.8 ? 1.42 : aspect < 1.2 ? 1.15 : 1), pitch = cam.pitch;
+    let face = cam.heading + cam.yaw, dist = cam.dist * (me.half / 5.3) * pin * (1 + 0.35 * cam.fight), pitch = cam.pitch;
     const ty = me.height * 0.42 + pl.y * 0.5; let cx = pl.x - Math.sin(face) * Math.cos(pitch) * dist, cz = pl.z + Math.cos(face) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
     cy = Math.max(cy, waveHeight(cx, cz, time) + 1.6); if (shoreDist(cx, cz) < 6) cy = Math.max(cy, groundHeight(cx, cz) + 3.5, groundHeight((cx + pl.x) / 2, (cz + pl.z) / 2) + 2.5);
     const k = cam.set ? 1 - Math.exp(-dt * 9) : 1; cam.set = true; cam.y = lerp(cam.y || cy, cy, k); cam.shake *= Math.exp(-dt * 4.5);
     camera.position.set(cx, k === 1 ? cy : cam.y, cz); if (k === 1) cam.y = cy;
     look.set(pl.x + Math.sin(cam.heading) * 5, ty + 0.6, pl.z - Math.cos(cam.heading) * 5);
+    if (foe) { const a = wrapAngle(Math.atan2(foe.rt.x - cx, -(foe.rt.z - cz)) - face); cam.swing = lerp(cam.swing, clamp(a * 0.52, -hf * 0.8, hf * 0.8), 1 - Math.exp(-dt * 4)); } else cam.swing *= Math.exp(-dt * 2);
+    if (Math.abs(cam.swing) > 0.002) { const a = face + cam.swing, L = Math.hypot(look.x - cx, look.z - cz); V1.set(cx + Math.sin(a) * L, look.y, cz - Math.cos(a) * L); look.lerp(V1, Math.max(cam.fight, 0.2)); }
+    if (aspect > 1.2) look.y += 3.2 * cam.fight;                       // clear of the cards along the top
     let fov = aspect < 0.8 ? 64 : 55;
     if (zoomed) { // through the glass, from the masthead
-      const e = smooth(0, 0.5, spy.t) * smooth(2.1, 1.75, spy.t), top = me.height * 0.75, aimX = spy.sight ? spy.sight.x : spy.far ? spy.far.x : pl.x + Math.sin(face) * 300, aimZ = spy.sight ? spy.sight.z : spy.far ? spy.far.z : pl.z - Math.cos(face) * 300;
+      const e = smooth(0, 0.5, spy.t) * smooth(2.1, 1.75, spy.t), top = me.height * 0.75, at = spy.ship ? spy.ship.rt : spy.far, aimX = at ? at.x : pl.x + Math.sin(face) * 300, aimZ = at ? at.z : pl.z - Math.cos(face) * 300;
       camera.position.lerp(V1.set(pl.x + Math.sin(face) * 3, top + pl.y, pl.z - Math.cos(face) * 3), e);
-      const ay = spy.sight ? (isLand(aimX, aimZ) ? Math.max(4, groundHeight(aimX, aimZ) * (spy.sight.spot.model === 'cliffs' ? 0.45 : 0.9) + 4) : 5) : 4; look.lerp(V1.set(aimX, ay, aimZ), e);
-      const dd = Math.hypot(aimX - pl.x, aimZ - pl.z); fov = lerp(fov, clamp(Math.atan((spy.sight?.spot.model === 'cliffs' ? 34 : 15) / Math.max(20, dd)) * 114.6, 14, 52), e);
+      const ay = spy.ship ? 6 : spy.far && isLand(aimX, aimZ) ? Math.max(4, groundHeight(aimX, aimZ) * 0.7 + 4) : 5; look.lerp(V1.set(aimX, ay, aimZ), e);
+      const dd = Math.hypot(aimX - pl.x, aimZ - pl.z); fov = lerp(fov, clamp(Math.atan((spy.ship ? 13 : 24) / Math.min(1, aspect * 1.2) / Math.max(20, dd)) * 114.6, 7, 52), e);
     }
+    if (spy.k > 0 && spy.sight) fov = spotting.apply(camera, look, smooth(0, 1, spy.k), spy.t, fov);
     camera.fov = fov; camera.aspect = aspect; camera.updateProjectionMatrix();
     if (cam.shake > 0.01) { const s = cam.shake * 0.9; camera.position.x += Math.sin(time * 61) * s * 0.5; camera.position.y += Math.sin(time * 73 + 1) * s * 0.5; look.x += Math.sin(time * 57 + 2) * s * 0.4; look.y += Math.sin(time * 67) * s * 0.4; }
-    camera.up.set(Math.sin(pl.roll) * 0.10 * Math.cos(face - pl.heading), 1, Math.sin(pl.roll) * 0.10 * Math.sin(face - pl.heading)); camera.lookAt(look); camera.updateMatrixWorld();
+    { const q = 0.1 * (1 - spy.k); camera.up.set(Math.sin(pl.roll) * q * Math.cos(face - pl.heading), 1, Math.sin(pl.roll) * q * Math.sin(face - pl.heading)); } camera.lookAt(look); camera.updateMatrixWorld();
   }
-  const V1 = new THREE.Vector3();
+  const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), raceInfo = { you: 0, rival: 0, left: 0 };
 
   // ---------- HUD
-  const hud = { x: 0, z: 0, heading: 0, speed: 0, sail: 1, windDir: 0, windSpeed: 0, weather: 'clear', region: '', targets: [], coast: null, battle: false, reload: 1, reloadSides: { port: 1, starboard: 1 }, camera: 0 }, pool = [];
+  const hud = { x: 0, z: 0, heading: 0, speed: 0, sail: 1, windDir: 0, windSpeed: 0, windFavour: 0, gust: 0, strain: 0, enemy: null, escape: 0, race: null, weather: 'clear', region: '', targets: [], coast: null, battle: false, reload: 1, reloadSides: { port: 1, starboard: 1 }, camera: 0 }, pool = [];
   function targets() {
     const T = hud.targets; T.length = 0; let n = 0;
-    const put = (kind, name, x, z, hull01, id, extra) => { const o = pool[n] ||= {}; n++; o.kind = kind; o.name = name; o.x = x; o.z = z; o.hull01 = hull01; o.id = id; o.hostile = extra === true; T.push(o); };
-    for (const s of fleet.ships) if (!s.done && s.rt.dist < 620) put(s.kind, s.name, s.rt.x, s.rt.z, s.hull / s.maxHull, s.id, s.hostile);
+    const put = (kind, name, x, z, hull01, id, extra) => { const o = pool[n] ||= {}; n++; o.kind = kind; o.name = name; o.x = x; o.z = z; o.hull01 = hull01; o.id = id; o.hostile = extra === true; o.known = false; o.label = o.flag = o.strength = undefined; o.inRange = o.radius = undefined; T.push(o); };
+    for (const s of fleet.ships) if (!s.done && s.rt.dist < (s.rt.mark ? 700 : 620)) { put(s.rt.mark ? 'villain' : s.kind, s.name, s.rt.x, s.rt.z, s.hull / s.maxHull, s.id, s.hostile); const o = T[T.length - 1], q = s.rt.known; o.known = !!q; o.flag = q ? s.flag : undefined; o.strength = q?.strength; o.label = q?.label; o.inRange = o.radius = undefined; }
+    if (fun.race) put('finish', 'The finish', fun.race.x, fun.race.z, undefined, 'finish');
+    if (fun.cur && !fun.cur.done) put('diversion', fun.cur.d.label || 'Something in the water', fun.cur.x, fun.cur.z, undefined, 'diversion');
     put('london', 'London', home.x, home.z, undefined, 'london');
-    for (const s of sights) { const seen = !!ctx.state.discoveries?.[s.s.id]; if (seen || near(s) < s.r * 1.15) put(seen ? 'seen' : 'sight', seen ? s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !seen && near(s) < s.r; T[T.length - 1].radius = s.r; }
+    for (const s of sights) { const seen = !!ctx.state.discoveries?.[s.s.id]; const R = range(s); if (!seen && near(s) >= R) continue; put(seen ? 'seen' : 'sight', seen ? s.s.name : 'Something in sight', s.x, s.z, undefined, s.s.id); T[T.length - 1].inRange = !seen; T[T.length - 1].radius = R; }
     for (const l of landings) if (near(l) < 700) put('landing', l.l.name, l.x, l.z, undefined, l.l.id);
     for (const f of fishing) if (near(f) < 700) put('fishing', f.f.name, f.x, f.z, undefined, f.f.id);
     for (const p of ports) if (Math.hypot(p.x - pl.x, p.z - pl.z) < 900) put('port', p.name, p.x, p.z, undefined, p.id);
   }
 
   function slowTick() {
-    showPlaces(false); targets(); region = seaName(pl.x, pl.z);
+    showPlaces(false); if ((wantIn -= 0.25) <= 0) { wantIn = 1; try { fleet.tendWanted(game.wantedNear?.({ x: pl.x, z: pl.z }) || []); } catch (e) { console.error(e); } }
+    targets(); pickCue(); lull(); region = seaName(pl.x, pl.z);
     stats = game.shipStats();
     for (const p of ports) { const d = Math.hypot(p.x - pl.x, p.z - pl.z); if (d < p.r + 30 && !p.told) { p.told = true; toast(`${p.name} is closed to you. ${p.why}`, 'place'); } else if (d > 400) p.told = false; }
     // gulls gather over fish, cliffs and beaches, or follow the ship
-    let bx = pl.x, bz = pl.z, by = me.height + 2, br = 15, bd = 340;
+    let bx = pl.x, bz = pl.z, by = me.height + 2, br = 15, bd = 340, bs = 1;
     for (const f of fishing) { const d = Math.hypot(f.x - pl.x, f.z - pl.z); if (d < bd) { bd = d; bx = f.x; bz = f.z; by = 6; br = 17; } }
     for (const s of sights) if (s.built?.birds) { const d = Math.hypot(s.x - pl.x, s.z - pl.z); if (d < bd) { bd = d; bx = s.x; bz = s.z; by = 17; br = 20; } }
-    Object.assign(fx.flock, { x: bx, z: bz, y: by, r: br }); fx.birds.visible = night < 0.6 && sky.weather.rain < 0.8 && (bd < 340 || shoreDist(pl.x, pl.z) < 160);
+    if ((fun.cur?.kind === 'flotsam' || fun.cur?.d.id === 'pig') && !fun.cur.leaving && fun.dist() < 420) { bx = fun.cur.x; bz = fun.cur.z; by = 9; br = 11; bd = 0; bs = 1.5; }
+    else if (cue?.kind === 'birds' && bd >= 340) { bx = cue.s.x; bz = cue.s.z; by = cue.y; br = 20; bd = 0; bs = clamp(cue.d / 150, 1, 4.2); }                                 // a wheeling cloud of gulls marks a sight from far off
+    const F = fx.flock; F.x = bx; F.z = bz; F.y = by; F.r = br; F.s = bs; fx.birds.visible = night < 0.75 && sky.weather.rain < 0.8 && (bd < 340 || shoreDist(pl.x, pl.z) < 160);
+  }
+
+  // ---------- signs of something undiscovered: no mark on the map, but the eye can find it
+  const CUE = { cliffs: 'birds', arch: 'birds', stack: 'birds', puffins: 'birds', island: 'birds', needles: 'birds', seals: 'birds', sandbank: 'birds', whale: 'spout', whirlpool: 'mist', castle: 'smoke', abbey: 'glint', tower: 'glint', lighthouse: 'glint', beacon: 'glint', ruin: 'smoke', wreck: 'glint', fossil: 'glint', causeway: 'glint', giant: 'glint', stonehenge: 'glint' };
+  const starC = document.createElement('canvas'); starC.width = starC.height = 64; { const q = starC.getContext('2d'), a = q.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(255,250,225,1)'); a.addColorStop(0.12, 'rgba(255,232,170,.75)'); a.addColorStop(0.4, 'rgba(255,205,120,.16)'); a.addColorStop(1, 'rgba(255,190,90,0)'); q.fillStyle = a; q.fillRect(0, 0, 64, 64); q.globalCompositeOperation = 'lighter'; q.fillStyle = 'rgba(255,240,200,.8)'; for (const [w, h] of [[60, 1.6], [1.6, 60]]) { q.beginPath(); q.ellipse(32, 32, w / 2, h / 2, 0, 0, 7); q.fill(); } }
+  const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(starC), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false })); star.visible = false; star.renderOrder = 21; scene.add(star);
+  function pickCue() {
+    let best = null, bd = 900; for (const s of sights) { if (ctx.state.discoveries?.[s.s.id]) continue; const d = near(s); if (d < bd) { bd = d; best = s; } }
+    if (!best) { cue = null; return; }
+    if (cue?.s !== best) { cue = { s: best, kind: CUE[best.spot.model] || 'glint', y: 12, d: bd }; cueIn = 0; if (best.built?.object?.geometry) cue.y = 0; }
+    cue.d = bd; if (best.built?.object?.geometry && !cue.y) { const q = best.built.object.geometry; q.boundingBox || q.computeBoundingBox(); cue.y = q.boundingBox.max.y + (cue.kind === 'glint' ? -1 : 3); } cue.y ||= 12;
+    if (bd < 420 && !met.has(best.s.id)) { met.add(best.s.id); event(); }
+  }
+  function showCue(dt) {
+    star.visible = false; if (spy.k > 0) return;
+    if (fun.cur?.d.id === 'light' && !fun.cur.done) { const q = Math.sin(time * 5) > 0.2 ? 1 : 0; star.visible = !!q; star.position.set(fun.cur.x + 0.7, 5, fun.cur.z); star.scale.setScalar(clamp(fun.dist() * 0.09, 5, 34)); star.material.opacity = 1; return; }
+    if (fun.race) { star.visible = true; star.position.set(fun.race.x, 17, fun.race.z); star.scale.setScalar(clamp(fun.race.left * 0.06, 5, 40)); star.material.opacity = 0.6 + 0.35 * Math.sin(time * 4); return; }
+    if (!cue) return; const s = cue.s;
+    if (cue.kind === 'glint') { const q = Math.max(0, Math.sin(time * 1.15)) ** 6 + 0.6 * Math.max(0, Math.sin(time * 1.15 + 0.55)) ** 14; if (q > 0.02) { star.visible = true; star.position.set(s.x, cue.y, s.z); star.scale.setScalar(clamp(cue.d * 0.085, 5, 62) * (0.4 + 0.6 * q)); star.material.opacity = q; } }
+    else if ((cueIn -= dt) <= 0) {
+      if (cue.kind === 'smoke') { cueIn = 0.3; fx.column(s.x + 3, cue.y, s.z, 0.62, 0.6, 0.62, 1.25); }
+      else if (cue.kind === 'mist') { cueIn = 0.12; const a = Math.random() * 6.28, q = Math.random() * 16; fx.emit(1, s.x + Math.cos(a) * q, 0.5, s.z + Math.sin(a) * q, 0, 9 + Math.random() * 9, 0, 2.2, 2.4, 1.4, 1.1, 1.15, 1.2, 0.5); }
+      else if (cue.kind === 'spout') { cueIn = 0.05; if (time % 4.2 < 0.9) fx.emit(1, s.x, 1, s.z, (Math.random() - 0.5) * 2, 15 + Math.random() * 6, (Math.random() - 0.5) * 2, 2.4, 3, 1.7, 1.2, 1.25, 1.28, 0.7); }
+    }
+  }
+
+  // ---------- the sea is never dull for long
+  function lull() { // four times a second
+    const foe = fleet.nearestHostile(); if (over || spy.t || act || (foe && foe.rt.dist < 330) || fun.race || (fun.cur && !fun.cur.leaving)) { quiet = 0; return; }
+    for (const n of fleet.ships) if (!n.done && !n.rt.met && n.rt.dist < 170) { n.rt.met = true; event(); }
+    for (const l of landings) if (!met.has(l.l.id) && near(l) < 110) { met.add(l.l.id); event(); }
+    if (gustK > 0.5 && !pl.gusted) { pl.gusted = true; quiet = Math.max(0, quiet - 8); } else if (gustK < 0.1) pl.gusted = false;
+    if ((quiet += 0.25) < TUNING.quiet || (askIn -= 0.25) > 0 || shoreDist(pl.x, pl.z) < 24) return;
+    askIn = 3; const hd = Math.hypot(home.x - pl.x, home.z - pl.z), aim2 = Math.abs(wrapAngle(Math.atan2(home.x - pl.x, -(home.z - pl.z)) - pl.heading)) < 1.1, homeward = aim2 || hd < homeD - 60; homeD = hd;
+    const d = game.nextDiversion?.({ x: pl.x, z: pl.z, heading: pl.heading, homeward }); if (d) { pending = d; }
+    if (pending && fun.place(pending)) { pending = null; quiet = 0; }
+  }
+  let pending = null;
+
+  // ---------- gusts: dark cat's paws that run down the wind. Catch one for a few seconds of extra speed
+  const gusts = water.uniforms.uGust.value; gusts.forEach((q, i) => { q.life = -i * 5; q.set(0, 0, 50, 0); });
+  function blow(dt) {
+    const vx = Math.sin(wind.dir), vz = -Math.cos(wind.dir); let inside = 0;
+    for (const q of gusts) {
+      q.life -= dt; const d = Math.hypot(q.x - pl.x, q.y - pl.z);
+      if (q.life <= 0) { q.w = Math.max(0, q.w - dt * 0.8); if (q.w > 0 || q.life > -4) continue; const a = pl.heading + (Math.random() - 0.5) * 1.5, R = 120 + Math.random() * 190; q.x = pl.x + Math.sin(a) * R - vx * 30; q.y = pl.z - Math.cos(a) * R - vz * 30; q.z = 34 + Math.random() * 26; if (shoreDist(q.x, q.y) < 20) { q.life = -3; continue; } q.life = 14 + Math.random() * 12; continue; }
+      if (d > 430) { q.life = 0; continue; }
+      q.x += vx * (7 + wind.speed * 9) * dt; q.y += vz * (7 + wind.speed * 9) * dt; q.w = Math.min(0.55 + wind.speed * 0.45, q.w + dt * 0.7); if (d < q.z * 0.95 && q.w > 0.3) inside = 1;
+    }
+    if (inside && gustK < 0.05 && pl.sail > 0 && !over) { bus.emit('sfx', 'creak'); }
+    gustK += (inside - gustK) * (1 - Math.exp(-dt / (inside ? 0.7 : 2.6)));
+    if (gustK > 0.4 && pl.sail > 1 && Math.random() < dt * 16) { const a = Math.random() * 8 - 4; fx.emit(0, pl.x - vx * 14 + vz * a, 2 + Math.random() * 6, pl.z - vz * 14 - vx * a, vx * 38, 0, vz * 38, 0.5, 0.4, 0.55, 1.1, 1.15, 1.2, 0.28); }
   }
 
   function ambience(dt) {
-    night = U.uNight.value;
+    night = U.uNight.value; showCue(dt);
     const fq = Math.sin(pl.heading), fz = -Math.cos(pl.heading);
     if (pl.speed > 9 && wave.amp > 0.8) { const p = pl.pitch; if (p < -0.03 && Math.random() < dt * (14 + pl.speed)) for (let i = 0; i < 4; i++) fx.spray(pl.x + fq * me.half * 0.92, 0.7 + pl.y, pl.z + fz * me.half * 0.92, fq * 4 + (Math.random() - 0.5) * 9, fz * 4 + (Math.random() - 0.5) * 9); }
     if (ctx.state.ship && ctx.state.ship.hull < stats.maxHull * 0.3 && Math.random() < dt * 4) fx.burn(pl.x, 2.4, pl.z);
@@ -290,11 +402,13 @@ export async function createSea(ctx) {
     wind.dir = sky.windDir; wind.speed = sky.windSpeed; wave.amp = lerp(wave.amp, sky.weather.amp, 1 - Math.exp(-dt * 0.5));
     fx.wx = Math.sin(wind.dir) * wind.speed * 3.4; fx.wz = -Math.cos(wind.dir) * wind.speed * 3.4;
     const rel = wrapAngle(wind.dir - pl.heading); pl.kick = (pl.kick || 0) * Math.exp(-dt * 3);
-    const heel = clamp(-Math.sin(rel) * 0.19 * pl.sail / 4 * wind.speed, -0.22, 0.22) + pl.rudder * pl.speed * 0.0065 + pl.kick;
+    const heel = clamp(-Math.sin(rel) * 0.2 * pl.sail / 4 * wind.speed * (1 + strain * 0.75 + gustK * 0.3), -0.36, 0.36) + pl.rudder * pl.speed * 0.0065 + pl.kick;
     float(me.object, pl.x, pl.z, pl.heading, me.half, me.beam, time, heel, dt, pl);
-    me.update(dt, time, { sail: pl.sail, windRel: rel, windSpeed: wind.speed, night });
+    me.update(dt, time, { sail: pl.sail, windRel: rel, windSpeed: wind.speed + gustK * 0.15, night });
     wake.update(time, pl.x - Math.sin(pl.heading) * me.half * 0.75, pl.z + Math.cos(pl.heading) * me.half * 0.75, pl.heading, pl.speed, me.beam);
-    fleet.update(dt, time, wind, pace, night, over);
+    fleet.update(dt, time, wind, pace, night, over); fun.update(dt, time, wind, stats.speed * pace, night, !moving || !!ctx.ui?.paused);
+    const f = battleFoe(); if (f) { const q = wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading); foeInfo.side = q >= 0 ? 1 : -1; foeInfo.inArc = Math.abs(Math.abs(q) - 1.571) < ARC; foeInfo.inRange = f.rt.dist <= (stats.gunRange || 34) * 1.1; }
+    aim.update(dt, pl, me.half, stats.gunRange || 34, 1 - Math.max(0, pl.reload[0]) / (stats.reload || 4), 1 - Math.max(0, pl.reload[1]) / (stats.reload || 4), f && f.fought && f.rt.dist < 200 && stats.cannons > 0 && !spy.k ? foeInfo : null);
     fx.update(dt, time, ballHits);
     for (const s of sights) if (s.built?.update && s.mesh?.visible && Math.hypot(s.x - pl.x, s.z - pl.z) < 700) s.built.update(dt, time, fx);
     ambience(dt); moveCamera(dt);
@@ -321,14 +435,14 @@ export async function createSea(ctx) {
       if (params.resume && p && Number.isFinite(p.x)) { putShip(p.x, p.z, Number.isFinite(p.heading) ? p.heading : 0); pl.sail = 1; } else {
         putShip(home.x, home.z, 1.75); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
       }
-      wave.amp = sky.weather.amp; fleet.reset(); settle();
+      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); met.clear(); quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
     },
-    exit() { active = false; ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
+    exit() { active = false; fun.clear(); ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
     update(dt) {
-      dt = Math.min(dt, 0.1); sail(dt); pl.reload[0] -= dt; pl.reload[1] -= dt;
+      dt = Math.min(dt, 0.1); blow(dt); sail(spy.sight && spy.t ? dt * 0.3 : dt); pl.reload[0] -= dt; pl.reload[1] -= dt;
       if (input.pressed('fire')) broadside(); shootQueue(dt); spyglass(dt);
       frame(dt, true);
-      if ((slow -= dt) <= 0) { slow = 0.25; slowTick(); act = spy.t ? null : findAction(); const key = act?.key || null; if (key !== promptKey) { promptKey = key; ctx.ui.setPrompt(act ? { label: act.label } : null); } }
+      if ((slow -= dt) <= 0) { slow = 0.25; slowTick(); act = spy.t || spy.k > 0.4 ? null : findAction(); const key = act?.key || null; if (key !== promptKey) { promptKey = key; ctx.ui.setPrompt(act ? { label: act.label } : null); } }
       const sd = shoreDist(pl.x, pl.z);
       if (!over) game.seaTick(dt * DAY, { x: pl.x, z: pl.z, heading: pl.heading, speed: pl.speed, sail: pl.sail / 4, windSpeed: wind.speed, weather: sky.weather.name, nearLand: sd < 26 });
       const pos = ctx.state.pos; if (pos && !over) { pos.x = pl.x; pos.z = pl.z; pos.heading = pl.heading; }
@@ -338,10 +452,12 @@ export async function createSea(ctx) {
     hudInfo() {
       hud.x = pl.x; hud.z = pl.z; hud.heading = ((pl.heading % 6.28319) + 6.28319) % 6.28319; hud.speed = pl.speed; hud.sail = pl.sail; hud.windDir = ((wind.dir % 6.28319) + 6.28319) % 6.28319; hud.windSpeed = wind.speed; hud.weather = sky.weather.name; hud.region = region; hud.coast = api.coastPolygons;
       hud.reloadSides.port = clamp(1 - pl.reload[0] / (stats.reload || 4), 0, 1); hud.reloadSides.starboard = clamp(1 - pl.reload[1] / (stats.reload || 4), 0, 1); hud.camera = cam.heading + cam.yaw;
-      const f = fleet.nearestHostile(), R = hud.reloadSides; hud.reload = f && f.rt.dist < 120 ? (wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading) >= 0 ? R.starboard : R.port) : Math.max(R.port, R.starboard); hud.battle = !!(f && f.fought && f.rt.dist < 260); return hud;
+      const f = fleet.nearestHostile(), R = hud.reloadSides, off = Math.abs(wrapAngle(wind.dir + Math.PI - pl.heading)); hud.windFavour = clamp((polar(off) - 0.42) / 0.58, 0, 1); hud.gust = gustK; hud.strain = strain; hud.race = null; if (fun.race) { hud.race = raceInfo; raceInfo.you = fun.race.you; raceInfo.rival = fun.race.rival; raceInfo.left = fun.race.left; }
+      hud.escape = 0; for (const n of fleet.ships) if (n.hostile && !n.done && n.rt.escape > hud.escape) hud.escape = n.rt.escape;
+      const b = battleFoe(); hud.enemy = null; if (b) { hud.enemy = foeInfo; V2.set(b.rt.x, 3, b.rt.z).project(camera); foeInfo.onScreen = Math.abs(V2.x) < 1 && Math.abs(V2.y) < 1 && V2.z < 1; foeInfo.dist = b.rt.dist; camera.getWorldDirection(V2); foeInfo.bearing = wrapAngle(Math.atan2(b.rt.x - camera.position.x, -(b.rt.z - camera.position.z)) - Math.atan2(V2.x, -V2.z)); } hud.reload = f && f.rt.dist < 120 ? (wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading) >= 0 ? R.starboard : R.port) : Math.max(R.port, R.starboard); hud.battle = !!(f && f.fought && f.rt.dist < 260); return hud;
     },
     debug: {
-      player: pl, cam, sky, fleet, fx, terrain, water, sights, landings, fishing, ports, wind, TUNING, shoreDist, groundHeight, toWorld, toGeo,
+      player: pl, cam, spy, spotting, fun, aim, gusts, get cue() { return cue; }, get quiet() { return quiet; }, set quiet(v) { quiet = v; }, get gustK() { return gustK; }, startSpy: (id) => startSpy(sights.find((s) => s.s.id === id)), sky, fleet, fx, terrain, water, sights, landings, fishing, ports, wind, TUNING, shoreDist, groundHeight, toWorld, toGeo,
       teleport(x, z, heading) { putShip(x, z, heading); settle(); }, teleportGeo(lon, lat, heading) { const p = toWorld(lon, lat); api.debug.teleport(p.x, p.z, heading); },
       setSail, setWeather: (n) => { sky.setWeather(n, true); wave.amp = sky.weather.amp; }, setDay: (f) => { ctx.state.day = Math.floor(ctx.state.day) + f; },
       spawn(npc, dx = 60, dz = 0, heading = 0) { return fleet.add(npc, pl.x + dx, pl.z + dz, heading); }, get act() { return act; }, get pace() { return pace; }, get me() { return me; },

@@ -27,21 +27,30 @@ async function sellAll() { for (let i = 0; i < 9; i++) { const t = await has(/^t
 async function board(n) { for (let i = 0; i < n && b.s.quests.length < 3; i++) { const q = await has(/^ac-/); if (!q) break; b.think(1); await b.press(q.k); } }
 async function claim() { for (let i = 0; i < 4; i++) { const c = await has(/^cl-/); if (!c) break; await b.press(c.k); } }
 
+/** The quay: settle everything, pick the card that suits the style, then sail at once or walk first. */
+const CARD = { story: 'w-adventure', trade: 'w-trade', battle: 'w-battle', lose: 'w-battle' }[style];
+const quay = (walk) => async (sh) => {
+  if (/arrival/.test(sh.cls)) { await first('quay', () => pic('quay')); return 'go'; }
+  if (!/nextsheet/.test(sh.cls)) return null;
+  await first('next', () => pic('next')); b.think(4);
+  if (style === 'story' && walk && await has(/^talk$/)) return 'talk';
+  if (await has(new RegExp(`^${CARD}$`)) && !(await b.page.evaluate((k) => document.querySelector(`[data-k="${k}"]`)?.getAttribute('aria-checked') === 'true', CARD))) await b.press(CARD);
+  const rich = await b.page.evaluate((k) => { const g = window.__game.game, c = g.upgradeCost(k); return c != null && g.state.player.gold > c + 60; }, WANT);
+  if (walk && rich) return 'go';
+  return (await has(/^sail$/)) ? 'sail' : 'go';
+};
+const WANT = { trade: 'hold', battle: 'guns', story: 'sails', lose: 'guns' }[style];
 async function london(v) {
-  const s0 = b.s, t0 = b.t, visited = [];
-  const go = async (id, fn) => { visited.push(id); await place(id, fn); };
-  if (b.s.cargo.some((c) => !GOODS[c.id].english)) await go('market', sellAll);
-  if (b.s.found.length > (b.reported ?? 0)) { await go('library', async () => { if (await has(/^rep$/)) await b.press('rep'); }); b.reported = b.s.found.length; }
-  for (const g of new Set(b.s.quests.filter((q) => q.ready).map((q) => q.guild))) await go(g, async () => { await claim(); await board(2); });
-  for (let i = 0; i < 4; i++) { const o = b.s.obj; if (!['harbour', 'adventurers', 'tavern', 'palace'].includes(o.building) || (o.building === 'harbour' && b.s.step > 0)) break; await go(o.building, async () => { if (o.building === 'adventurers' && v > 0) await board(2); }); if (b.s.obj.building === o.building && b.s.obj.text === o.text) break; }
-  const guild = { trade: 'merchants', battle: 'admiralty', story: 'adventurers', lose: 'admiralty' }[style]; if (b.s.quests.length < 1 && (v > 0 || style !== 'story')) await go(guild, () => board(2));
-  const st = await b.page.evaluate(() => { const g = window.__game.game, q = g.shipStats(); return { max: q.maxHull, cost: g.repairCost(), up: Object.fromEntries(['sails', 'hold', 'guns', 'hull'].map((k) => [k, g.upgradeCost(k)])), crew: q.crewMax }; });
-  const want = { trade: 'hold', battle: 'guns', story: 'sails', lose: 'guns' }[style];
-  if (b.s.hull < st.max * 0.8 || b.s.gold > st.up[want] + (style === 'story' ? 60 : 160)) await go('shipyard', async () => { if (await has(/^fix$/)) await b.press('fix'); const u = await has(new RegExp(`^u.*${want}`)); if (u && b.s.gold > st.up[want] + (style === 'story' ? 60 : 150)) { await b.press(u.k); b.note('UPGRADE', `${want} for ${st.up[want]}`); } else b.note('yard', JSON.stringify((await b.sheet()).buttons.map((x) => x.k))); });
-  if (style === 'battle' && b.s.crew < 12 && b.s.gold > 60) await go('tavern', async () => { if (await has(/^hire-m/)) { for (let i = 0; i < 3; i++) await b.press('hire1').catch(() => {}); await b.press('hire-go'); } });
-  if (style === 'trade' && b.s.gold > 60) await go('market', async () => { const m = (await b.page.evaluate(() => window.__game.game.marketList())).filter((x) => x.buy); await b.press('t-buy'); const c = m.filter((x) => x.wants.includes('estuary') || x.wants.includes('dover'))[0]; if (c) { await b.press(`g-${c.id}`); for (let i = 0; i < 3; i++) await b.press(`b-${c.id}1`); await b.press(`b-${c.id}-go`); } });
-  visited.push('harbour'); await b.enter('harbour');
-  await b.sheets(async (sh) => { if (!/b-harbour/.test(sh.cls)) return null; b.read(sh, 0.6); await first('stock', () => pic('stock')); for (const d of v > 1 ? [16, 10, 6] : [10]) { const p = await has(new RegExp(`^p${d}$`)); if (!p) break; const g = b.s.gold; await b.press(p.k); if (b.s.gold < g) break; } return (await has(/^sail$/)) ? 'sail' : 'x'; });
+  const s0 = b.s, t0 = b.t, visited = [], go = async (id, fn) => { visited.push(id); await place(id, fn); };
+  for (let i = 0; i < 3 && v > 0; i++) { const o = b.s.obj; if (!['adventurers', 'tavern', 'palace', 'admiralty', 'merchants'].includes(o.building)) break; await go(o.building); if (b.s.obj.text === o.text) break; }
+  if (v > 0) {
+    const cost = await b.page.evaluate((k) => window.__game.game.upgradeCost(k), WANT), hoy = await b.page.evaluate(() => { const g = window.__game.game; return g.state.ship.classId === 'balinger' && g.shipLevelOk('hoy') ? g.ships.hoy.price - g.tradeIn() : 1e9; });
+    if (cost != null && b.s.gold > cost + 60 || b.s.gold > hoy + 100) await go('shipyard', async () => {
+      if (b.s.gold > hoy + 100 && style !== 'battle') { await b.press('t-ships'); await b.press('buy-hoy'); await b.press('y-hoy'); b.note('SHIP', 'a hoy'); return; }
+      await b.press('t-better'); await b.press(`u-${WANT}`); b.note('UPGRADE', `${WANT} for ${cost}`); });
+  }
+  visited.push('harbour'); await b.enter('harbour'); let asked = false;
+  await b.sheets(async (sh) => { if (/nextsheet/.test(sh.cls)) return quay(false)(sh); if (!/b-harbour/.test(sh.cls)) return null; b.read(sh, 0.6); await first('stock', () => pic('stock')); if (!asked && v > 0) { asked = true; if (await has(/^next$/)) return 'next'; } return (await has(/^sail$/)) ? 'sail' : 'x'; });
   await b.settle(); report.push({ v, what: 'london', sec: Math.round(b.t - t0), visited, gold: b.s.gold, was: s0.gold }); b.note('LONDON', `${Math.round(b.t - t0)}s ashore, ${visited.join(' > ')}, gold ${s0.gold} -> ${b.s.gold}`);
 }
 
@@ -111,20 +120,20 @@ async function voyage(v) {
   const t0 = b.t, sim0 = b.sim, g0 = b.s.gold, f0 = b.s.found.length, mark = b.fresh.length; b.voy = v; b.fresh.push({ t: b.t, sim: b.sim, big: true, what: 'cast off', mode: 'sea' }); await b.look(); await b.run(0.5); await first('sea', () => pic('sea'));
   const S = Object.fromEntries(SIGHTS.map((s) => [s.id, goal(s.lon, s.lat, s.name, { r: 8, done: (q) => q.found.includes(s.id) })])), plan = [], fd = (id) => b.s.found.includes(id);
   const o = { chase: style === 'trade' ? 320 : b.s.step === 4 ? 260 : style === 'story' ? 110 : 0 };
-  if (style === 'story') {
-    for (const id of b.s.quests.filter((q) => !q.ready && q.target).map((q) => q)) for (const pt of id.points || [id.target]) plan.push(goal(pt.lon, pt.lat, id.title, { r: 26, done: (q) => q.quests.find((x) => x.id === id.id)?.ready || !q.quests.find((x) => x.id === id.id) }));
-    if (b.s.obj.target) { const t = b.s.obj.target; plan.unshift(...(b.s.step <= 3 ? ['tilbury', 'reculver', 'dover'].map((i) => S[i]) : (({ st }) => [[0, 0], [0.18, 0.06], [-0.1, 0.14], [0.2, -0.08], [0, 0.1]].slice(0, /Pike|Magpie/.test(b.s.obj.title) ? 5 : 1).map(([p, q]) => goal(t.lon + p, t.lat + q, b.s.obj.title, { r: 24, done: (z) => z.step > st })))({ st: b.s.step }))); }
-    // rumoured sights near the plan come along
-    for (const id of b.s.known) if (!fd(id) && !plan.some((p) => D(p, S[id]) < 40) && (plan.some((p) => D(p, S[id]) < 420) || !plan.length)) plan.push(S[id]);
-  } else if (style === 'trade') plan.push(...(fd('dover') ? [] : [S.dover]), goal(1.3, 51.6, 'the estuary'), goal(1.45, 51.05, 'the Narrow Seas'), goal(1.6, 51.7, 'off Essex'));
-  else for (const q of b.s.quests.filter((x) => x.target)) plan.push(goal(q.target.lon, q.target.lat, q.title, { r: 26, done: (z) => z.quests.find((y) => y.id === q.id)?.ready })), plan.push(goal(q.target.lon + 0.5, q.target.lat - 0.15, 'cruising', { r: 26, done: (z) => z.quests.find((y) => y.id === q.id)?.ready }));
+  if (b.s.step <= 3 && !fd('dover')) plan.push(S.tilbury, S.reculver, S.dover);
+  const t = b.s.obj.target;
+  if (t?.radius) { // a ring on the chart: to its middle, then the lookout leads to the sight
+    const id = await b.page.evaluate((q) => window.__game.game.searchAreas().find((a) => Math.abs(a.lon - q.lon) + Math.abs(a.lat - q.lat) < 0.01)?.sight, t); if (id) plan.push(goal(t.lon, t.lat, 'the ring', { r: 60, done: (q) => q.found.includes(id) }), S[id]);
+  }
+  for (const q of b.s.quests.filter((x) => !x.ready && (x.points || x.target && x.type !== 'find'))) for (const pt of q.points || [q.target]) plan.push(goal(pt.lon, pt.lat, q.title, { r: 26, done: (z) => !z.quests.some((y) => y.id === q.id && !y.ready) }));
+  if (t && !t.radius && b.s.step > 3 && !b.s.quests.some((q) => q.target && Math.abs(q.target.lon - t.lon) < 0.01)) for (const [p, q] of [[0, 0], [0.18, 0.06], [-0.1, 0.14], [0.2, -0.08]].slice(0, style === 'story' && !/Pike|Magpie/.test(b.s.obj.title) ? 1 : 4)) plan.push(goal(t.lon + p, t.lat + q, b.s.obj.title, { r: 24 }));
   if (style !== 'story' && !plan.length) plan.push(goal(1.35, 51.6, 'the estuary'));
   const left = plan.filter((p) => !p.done?.(b.s)); left.sort((p, q) => 0);
   for (const g of left) { if (b.s.mode !== 'sea') break; const d = await b.page.evaluate(() => window.__game.game.supplyDays()); if (d.food < 3.2 || d.water < 3.2 || b.s.hull < 35) { b.note('plan', `turn back: food ${d.food.toFixed(1)}d hull ${Math.round(b.s.hull)}`); break; } if (g.done?.(b.s)) continue; await leg(g, o); }
   if (b.s.mode === 'sea') { await first('chart', async () => { await b.tap('.rosebox'); await b.page.waitForTimeout(200); await pic('chart'); b.read(await b.sheet()); await b.press('x'); }); b.note('plan', 'home'); await leg({ ...home, name: 'London', r: 20, done: (s) => /Dock/.test(s.prompt || '') }, { ...o, land: false }); }
   if (b.s.mode === 'sea' && /Dock/.test(b.s.prompt || '')) { await b.tap('.prompt'); await b.run(0.1); }
   await b.settle(); const f = b.gaps(false, sim0).slice(0, 3), F = b.gaps(true, sim0).slice(0, 3);
-  await first('arrive', () => pic('arrive')); await b.sheets(); report.push({ v, what: 'voyage', min: +((b.t - t0) / 60).toFixed(1), sail: +((b.sim - sim0) / 60).toFixed(1), found: b.s.found.length - f0, gold: [g0, b.s.gold], events: b.fresh.length - mark, gapAny: f.map((x) => `${Math.round(x.gap)}s ${x.after} -> ${x.then}`), gapBig: F.map((x) => `${Math.round(x.gap)}s ${x.after} -> ${x.then}`) }); b.note('VOYAGE', JSON.stringify(report.at(-1)));
+  const tq = b.t; await first('arrive', () => pic('arrive')); await b.sheets(quay(true)); await b.settle(); if (b.s.mode === 'sea') report.push({ v, what: 'turnaround on the quay', sec: Math.round(b.t - tq), gold: b.s.gold }); report.push({ v, what: 'voyage', min: +((b.t - t0) / 60).toFixed(1), sail: +((b.sim - sim0) / 60).toFixed(1), found: b.s.found.length - f0, gold: [g0, b.s.gold], events: b.fresh.length - mark, gapAny: f.map((x) => `${Math.round(x.gap)}s ${x.after} -> ${x.then}`), gapBig: F.map((x) => `${Math.round(x.gap)}s ${x.after} -> ${x.then}`) }); b.note('VOYAGE', JSON.stringify(report.at(-1)));
 }
 await b.start({ save: old?.state });
 try {

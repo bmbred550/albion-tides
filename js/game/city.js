@@ -32,8 +32,13 @@ export function installCity(G) {
     // Lines about what the player has done come first, then the rest in turn.
     let text = pool[n % pool.length].t;
     const f = p.favour, state = f && (s.flags.favours ||= {})[id], choices = [];
+    // Errands for others: this person may be the one the message is for.
+    for (const o of PEOPLE) if (o.favour?.to === id && s.flags.favours?.[o.id] === 'asked') choices.push({ label: o.favour.give, run() {
+      s.flags.favours[o.id] = 'done'; const r = G.giveReward(o.favour.reward); if (o.favour.lead) { const t = G.lead(''); r.push(/ringed/.test(t) ? 'water to search on your chart' : '25 crowns'); } G.log(`Ran an errand for ${o.name}.`);
+      G.panel({ type: 'talk', person: p, text: o.favour.done, rewards: r, choices: [{ label: 'You are welcome', cancel: true, run() {} }] }); } });
     if (f && state !== 'done') {
       if (!state) { text = f.ask; s.flags.favours[id] = 'asked'; }
+      else if (f.to) text = f.wait;
       else {
         const can = f.sight ? !!s.discoveries[f.sight] : f.gold ? s.player.gold >= f.gold : Object.entries(f.good).every(([g, q]) => G.have(g) >= q);
         choices.push({ label: f.sight ? 'It is true' : f.gold ? `Give ${f.gold} crowns` : 'Hand over the herring', hint: can ? null : f.need, disabled: !can, run() {
@@ -47,13 +52,14 @@ export function installCity(G) {
     if (p.building) choices.push({ label: 'Go inside', run() { G.openBuilding(p.building); } });
     choices.push({ label: 'Tell me more', run() { G.talkTo(id); } }, { label: 'Good day', cancel: true, quiet: true, run() {} });
     G.panel({ type: 'talk', person: p, text, choices });
+    if (!s.flags.knowsAll && PEOPLE.every((o) => seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
   };
   /** Free or bought news. Puts something on the chart when it can. */
   G.rumour = () => {
     const s = S(), lvl = s.player.lvl.adventure;
-    const unknown = SIGHTS.filter((x) => !s.known[x.id] && x.id !== 'halcyon' && x.rank <= 1 + Math.ceil(lvl / 2)), any = SIGHTS.filter((x) => !s.known[x.id] && x.id !== 'halcyon');
+    const any = SIGHTS.filter((x) => !s.known[x.id] && !s.areas[x.id] && !s.discoveries[x.id] && x.id !== 'halcyon'), unknown = any.filter((x) => x.rank <= 1 + Math.ceil(lvl / 2));
     const list = unknown.length ? unknown : any;
-    if (list.length && G.rng() < 0.75) { const x = pick(G.rng, list); G.know(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? You will find it ${x.hint}." It is marked on your chart.`; }
+    if (list.length && G.rng() < 0.75) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
     const g = pick(G.rng, Object.keys(GOODS).filter((k) => GOODS[k].from)), r = pick(G.rng, GOODS[g].from);
     return `"If you want ${GOODS[g].name.toLowerCase()}, look for merchants in ${REGIONS[r].name.replace(/^The /, 'the ')}. They sell it for a song and London pays about ${GOODS[g].base}."`;
   };
@@ -77,7 +83,7 @@ export function installCity(G) {
     s.player.gold -= Math.min(s.player.gold, Math.ceil(c * part)); s.ship.hull += (st.maxHull - s.ship.hull) * part; s.ship.sails += (1 - s.ship.sails) * part; G.sfx('coin'); return { ok: true, part };
   };
   G.shipValue = (id = S().ship.classId, up = S().ship.upgrades) => SHIPS[id].price + Object.entries(up).reduce((v, [k, g]) => { for (let i = 1; i <= g; i++) v += gradeCost(id, k, i); return v; }, 0);
-  const gradeCost = (id, k, g) => Math.round(Math.max(UPGRADES[k].min, SHIPS[id].price * UPGRADES[k].factor) * g);
+  const gradeCost = (id, k, g) => Math.round(Math.max(UPGRADES[k].min, SHIPS[id].price * UPGRADES[k].factor) * 1.5 ** (g - 1) / 5) * 5;
   G.tradeIn = () => Math.round(G.shipValue() * 0.6 * (0.6 + 0.4 * S().ship.hull / G.shipStats().maxHull));
   G.shipLevelOk = (id) => G.maxLvl() >= SHIPS[id].lvl;
   G.buyShip = (id) => {

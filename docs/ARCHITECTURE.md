@@ -186,3 +186,7 @@ game.groundHull(damage)       // running aground: hull only, never crew, own tex
 
 `hudInfo()` at sea adds `windFavour` 0..1 (best point of sail = 1), `enemy: { bearing, dist, onScreen }` with bearing in
 radians relative to the camera's view direction (clockwise), `escape` 0..1 while fleeing. Minimap/target kind `villain`.
+
+`hudInfo()` at sea also has `gust`, `strain`, `race { you, rival, left }`, and `enemy.side/inArc/inRange`. Target kinds
+`diversion` and `finish`; ship targets may carry `known`, `flag`, `strength`, `label`. Input has a `'tap'` action.
+`game.strainSails` receives at most 0.0045 per second. The scene calls `game.dropDiversion?.()` when one expires.

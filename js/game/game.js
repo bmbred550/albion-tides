@@ -9,16 +9,20 @@ import { SHIPS, UPGRADES } from './data/ships.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
 import { PEOPLE, DEFAULT_LOOK } from './data/people.js';
+import { REGIONS, VILLAINS } from './data/seas.js';
 import { PERKS, CAREERS, MAX_LEVEL, xpForLevel, TITLES } from './data/careers.js';
 import { installEconomy } from './economy.js';
 import { installQuests } from './quests.js';
 import { installVoyage } from './voyage.js';
 import { installBattle } from './battle.js';
 import { installCity } from './city.js';
+import { installExplore } from './explore.js';
+import { SETS } from './data/lore.js';
 
 export const SAVE_KEY = 'albion-tides-save';
 export const SETTINGS_KEY = 'albion-tides-settings';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // older saves are set aside, see readSave
+export const BROKEN_KEY = `${SAVE_KEY}-unread`;
 export const FOOD_PER_HAND = 0.1; // casks per sailor per day, same for water
 
 function memoryStorage() {
@@ -27,12 +31,15 @@ function memoryStorage() {
 }
 function safeStorage(given) {
   const mem = memoryStorage();
-  let real = given;
+  let real = given, works = false;
   try { real ||= globalThis.localStorage; } catch { /* blocked by the browser */ }
+  try { real.setItem('albion-tides-test', '1'); real.removeItem('albion-tides-test'); works = true; } catch { /* full, or not allowed */ }
   const attempt = (fn, back) => { try { return real ? fn(real) : back(); } catch { return back(); } };
   return {
     getItem: (k) => attempt((s) => s.getItem(k), () => null) ?? mem.getItem(k),
-    setItem: (k, v) => { mem.setItem(k, v); attempt((s) => s.setItem(k, v), () => {}); },
+    /** true when it is really on disk, not only in memory */
+    setItem: (k, v) => { mem.setItem(k, v); try { real.setItem(k, v); return (works = true); } catch { return (works = false); } },
+    get works() { return works; },
     removeItem: (k) => { mem.removeItem(k); attempt((s) => s.removeItem(k), () => {}); },
   };
 }
@@ -42,9 +49,9 @@ export function freshState({ name, avatar, shipName } = {}) {
     v: SAVE_VERSION, day: 0.35, mode: 'city',
     player: { name: String(name || 'Robin Thorne').trim().slice(0, 24) || 'Robin Thorne', avatar: { ...DEFAULT_LOOK, ...(avatar || {}) }, gold: 90, fame: 0,
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
-    ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: 8, food: 6, water: 6, fatigue: 0, morale: 75, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
+    ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: 8, food: 9, water: 9, fatigue: 0, morale: 75, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
     pos: { x: p.x, z: p.z, heading: Math.PI / 2 },
-    discoveries: {}, reported: {}, known: {}, rumours: [],
+    discoveries: {}, reported: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: 500 },
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
@@ -52,7 +59,7 @@ export function freshState({ name, avatar, shipName } = {}) {
 }
 /** Fills holes in an older or damaged save; throws when it is beyond repair. */
 export function repairState(raw) {
-  if (!raw || typeof raw !== 'object' || raw.v > SAVE_VERSION || !raw.player || !raw.ship) throw new Error('unusable save');
+  if (!raw || typeof raw !== 'object' || raw.v !== SAVE_VERSION || !raw.player || !raw.ship) throw new Error('unusable save');
   const base = freshState({ name: raw.player.name });
   const merge = (def, val) => {
     if (Array.isArray(def)) return Array.isArray(val) ? val : def;
@@ -74,7 +81,17 @@ export function repairState(raw) {
   s.ship.crew = clamp(Math.round(s.ship.crew), 0, SHIPS[s.ship.classId].crewMax);
   s.mode = s.mode === 'sea' ? 'sea' : 'city';
   for (const id of Object.keys(s.discoveries)) if (!SIGHTS.some((x) => x.id === id)) delete s.discoveries[id];
-  s.quests.active = s.quests.active.filter((q) => q && q.type && q.reward);
+  const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
+  s.quests.active = s.quests.active.filter(okQuest);
+  for (const g of Object.keys(s.quests.board)) s.quests.board[g] = Array.isArray(s.quests.board[g]) ? s.quests.board[g].filter(okQuest) : [];
+  s.log = s.log.filter((l) => l && typeof l.text === 'string' && Number.isFinite(l.day));
+  s.pending = s.pending.filter((p) => p && typeof p.type === 'string' && (p.type !== 'prize' || Number.isFinite(p.gold)));
+  for (const [id, a] of Object.entries(s.areas)) if (!SIGHTS.some((x) => x.id === id) || !Number.isFinite(a?.lon) || !Number.isFinite(a?.lat) || !(a.radius > 0)) delete s.areas[id];
+  for (const id of Object.keys(s.sets)) if (!SETS.some((x) => x.id === id)) delete s.sets[id];
+  s.ship.upgrades = Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, clamp(Math.round(num(s.ship.upgrades[k])), 0, 3)]));
+  if (typeof s.quests.tracked !== 'string') s.quests.tracked = null;
+  // A ship that is towed is towed once: only the waiting panel may still know about it.
+  if (!s.pending.some((p) => p.type === 'towed')) s.flags.towed = null;
   return s;
 }
 
@@ -92,6 +109,7 @@ export function createGame({ bus, rng, storage } = {}) {
     fx(key) {
       let v = 0;
       for (const c of Object.keys(CAREERS)) for (let l = 2; l <= G.state.player.lvl[c]; l++) v += PERKS[c][l].fx[key] || 0;
+      for (const x of SETS) if (G.state.sets?.[x.id]) v += x.fx[key] || 0;
       return v;
     },
     /** A risky action succeeds with chance p, nudged by luck. */
@@ -157,21 +175,34 @@ export function createGame({ bus, rng, storage } = {}) {
   /** Casks of food (or water) the whole crew uses in a day. */
   G.dailyUse = () => Math.max(1, G.state.ship.crew) * FOOD_PER_HAND * (1 - G.fx('water'));
 
+  let erased = false;
+  G.autosave = () => { if (G.playing) api.save(); };
   installEconomy(G);
+  installExplore(G);
   installQuests(G);
   installVoyage(G);
   installBattle(G);
   installCity(G);
 
-  const readSave = () => { const raw = store.getItem(SAVE_KEY); return raw ? repairState(JSON.parse(raw)) : null; };
-  let erased = false;
+  let trouble = null; // 'old' | 'unreadable'
+  const readSave = () => {
+    const raw = store.getItem(SAVE_KEY); if (!raw) return null;
+    try { return repairState(JSON.parse(raw)); } catch (e) {
+      let v = null; try { v = JSON.parse(raw)?.v; } catch { /* not even JSON */ }
+      trouble = v > 0 && v < SAVE_VERSION ? 'old' : 'unreadable';
+      if (store.getItem(BROKEN_KEY) !== raw) store.setItem(BROKEN_KEY, raw); // the raw text is kept
+      throw e;
+    }
+  };
   const api = {
     get state() { return G.state; },
     sights: SIGHTS.map((s) => ({ ...s })), landings: LANDINGS.map((s) => ({ ...s })), fishing: FISHING.map((s) => ({ ...s })), cityFolk: PEOPLE,
+    /** What the title screen should own up to: null | 'blocked' | 'old' | 'unreadable'. */
+    get saveTrouble() { return !store.works ? 'blocked' : trouble; },
     hasSave() { try { return !!readSave(); } catch { return false; } },
     peekSave() { try { const s = readSave(); return s && { name: s.player.name, title: s.player.title, day: s.day, gold: s.player.gold, found: Object.keys(s.discoveries).length, mode: s.mode }; } catch { return null; } },
     newGame(opts = {}) {
-      erased = false;
+      erased = false; trouble = null; G.playing = true;
       const settings = G.state?.settings;
       G.state = freshState(opts);
       if (settings) G.state.settings = { ...settings };
@@ -182,9 +213,9 @@ export function createGame({ bus, rng, storage } = {}) {
     },
     load() {
       let s = null;
-      try { s = readSave(); } catch { G.toast('The old logbook was water-damaged and could not be read.', 'bad'); }
+      try { s = readSave(); } catch { /* the title screen says so, see saveTrouble */ }
       if (!s) return false;
-      G.state = s;
+      G.state = s; G.playing = true;
       G.rt = { battle: null, lastEvent: s.day, warned: {}, spawned: {} };
       if (!s.market.goods) G.refreshMarket(true);
       if (!s.quests.board.adventurers) G.refreshBoards(true);
@@ -192,7 +223,7 @@ export function createGame({ bus, rng, storage } = {}) {
       s.ship.hull = clamp(s.ship.hull, 1, G.shipStats().maxHull);
       return true;
     },
-    save() { if (G.state && !erased) { try { store.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch { /* full */ } } return false; },
+    save() { if (G.state && !erased) { try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
     /** Also stops the page from saving the old game again on its way out. */
     deleteSave() { store.removeItem(SAVE_KEY); erased = true; },
     ships: SHIPS, upgrades: UPGRADES, goods: GOODS,
@@ -202,6 +233,7 @@ export function createGame({ bus, rng, storage } = {}) {
   // state is never null: the saved game if there is one, else an unsaved fresh one.
   if (!(api.hasSave() && api.load())) { G.state = freshState(); G.refreshMarket(true); G.refreshBoards(true); }
   try { Object.assign(G.state.settings, JSON.parse(store.getItem(SETTINGS_KEY) || '{}')); } catch { /* defaults */ }
+  G.playing = false;
   G.setSetting = (k, v) => { G.state.settings[k] = v; try { store.setItem(SETTINGS_KEY, JSON.stringify(G.state.settings)); } catch { /* full */ } };
   return api;
 }

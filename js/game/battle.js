@@ -8,59 +8,79 @@ import { clamp, pick, rand, randInt } from './util.js';
 export const BOARD_AT = 0.45; // share of hull left at which an enemy may be boarded
 let serial = 1;
 export function installBattle(G) {
-  G.public.push('spawnNpc', 'hailShip', 'battleStart', 'playerHit', 'npcHit', 'battleEnd', 'boardable', 'board', 'boardOdds');
+  G.public.push('spawnNpc', 'hailShip', 'battleStart', 'playerHit', 'npcHit', 'battleEnd', 'boardable', 'board', 'boardOdds', 'wantedNear', 'challenged', 'sizeUp');
   const S = () => G.state;
 
   const makePirate = (rng, tier, region, over = {}) => {
     const t = PIRATE_TIERS[tier], k = rand(rng, 0.92, 1.08);
     const hull = Math.round((over.hull || t.hull) * (over.hull ? 1 : k));
     return { id: `n${serial++}`, kind: 'pirate', cls: t.cls, name: pick(rng, PIRATE_NAMES), flag: 'black', hull, maxHull: hull, guns: t.guns, gunDamage: t.gunDamage, gunRange: t.gunRange,
-      speed: t.speed * k, turn: t.turn, crew: Math.round(t.crew * k), maxCrew: Math.round(t.crew * k), gold: Math.round(t.gold * rand(rng, 0.8, 1.25)), goods: G.stockFor(rng, region, 0.45), hostile: true, mood: 'angry', tier, region };
+      speed: t.speed * k, turn: t.turn, crew: Math.round(t.crew * k), maxCrew: Math.round(t.crew * k), gold: Math.round(t.gold * rand(rng, 0.8, 1.25)), goods: G.stockFor(rng, region, 0.06 + 0.09 * tier), hostile: true, mood: 'angry', tier, region };
   };
   /** Still sailing about? The sea scene takes a ship's 3D object out of the scene when it drops the ship. */
-  const abroad = (o) => !!o && !o.npc.done && (o.npc.rt?.ship?.object ? !!o.npc.rt.ship.object.parent : S().day - o.day < 1.2);
-  /** Villains wanted by the story or an active commission who live near this point. */
-  const wanted = (x, z) => {
-    const list = [];
-    const st = STORY[S().story.step]; if (st?.villain) list.push(st.villain);
-    for (const q of S().quests.active) if (q.villain && !q.ready) list.push(q.villain);
-    return list.filter((id) => { const p = toWorld(...VILLAINS[id].at); return Math.hypot(p.x - x, p.z - z) < 420 && !abroad(G.rt.spawned[id]); });
+  const abroad = (o) => !!o && !o.npc.done && o.npc.mood !== 'paid' && (o.npc.rt?.ship?.object ? !!o.npc.rt.ship.object.parent : S().day - o.day < 0.15);
+  const pirateAbout = () => (G.rt.pirates = (G.rt.pirates || []).filter(abroad)).length;
+  const track = (npc) => { (G.rt.pirates ||= []).push({ npc, day: S().day }); return npc; };
+  const villain = (rng, v) => { const d = VILLAINS[v]; return { ...makePirate(rng, d.tier, d.region, { hull: d.hull }), name: d.ship, captain: d.name, villain: v, gold: d.gold || PIRATE_TIERS[d.tier].gold * 1.6, brag: d.brag, boss: true }; };
+  /** Villains and hunted pirates whose mark is near, one at a time until battle level 3. */
+  G.wantedNear = ({ x, z } = {}) => {
+    const out = [], s = S(); if (!Number.isFinite(x)) return out;
+    const add = (key, lon, lat, make) => {
+      const p = toWorld(lon, lat), old = G.rt.spawned[key]; if (Math.hypot(p.x - x, p.z - z) > 600 || abroad(old)) return;
+      out.push({ key, lon, lat, npc: () => { const npc = make(); G.rt.spawned[key] = { npc, day: s.day }; return track(npc); } });
+    };
+    if (s.player.lvl.battle < 3 && G.rt.battle && !G.rt.battle.done) return out;
+    const st = STORY[s.story.step], names = new Set(); if (st?.villain) names.add(st.villain);
+    for (const q of s.quests.active) {
+      if (q.type !== 'hunt' || q.ready) continue;
+      if (q.villain) names.add(q.villain); else if (q.target) add(`hunt:${q.id}:${q.have}`, q.target.lon, q.target.lat, () => ({ ...makePirate(G.rng, q.tier, q.region), quest: q.id }));
+    }
+    for (const v of names) add(v, ...VILLAINS[v].at, () => villain(G.rng, v));
+    return out;
   };
   G.spawnNpc = (rng = G.rng, { x, z } = {}) => {
-    const region = regionAt(x, z), R = REGIONS[region], v = wanted(x, z)[0];
-    if (v) {
-      const d = VILLAINS[v]; 
-      const npc = { ...makePirate(rng, d.tier, region, { hull: d.hull }), name: d.ship, captain: d.name, villain: v, gold: d.gold || PIRATE_TIERS[d.tier].gold * 1.6, brag: d.brag, boss: true };
-      G.rt.spawned[v] = { npc, day: S().day }; return npc;
-    }
-    const lvl = S().player.lvl, hunting = S().quests.active.some((q) => q.type === 'hunt' && !q.ready && !q.villain && q.region === region);
+    const region = regionAt(x, z), R = REGIONS[region];
+    const lvl = S().player.lvl;
     const early = Object.keys(S().discoveries).length < 2 && S().story.step < 5;
-    const roll = rng(), pPirate = early ? 0 : hunting ? 0.5 : 0.13 + 0.03 * R.danger;
+    const most = lvl.battle < 3 ? 1 : lvl.battle < 7 ? 2 : 3, rest0 = S().day - (G.rt.pirateDay ?? -9) < (lvl.battle < 3 ? 1.6 : 0.6);
+    const roll = rng(), pPirate = early || rest0 || pirateAbout() >= most ? 0 : 0.15 + 0.04 * R.danger;
     if (roll < pPirate) {
       const cap = Math.min(4, 1 + Math.floor(Math.max(lvl.battle, G.maxLvl() - 2) / 3));
-      const q = hunting && S().quests.active.find((o) => o.type === 'hunt' && o.region === region && !o.ready);
-      return makePirate(rng, q ? q.tier : clamp(randInt(rng, R.danger - 1, R.danger), 1, cap), region);
+      return track(makePirate(rng, clamp(randInt(rng, R.danger - 1, R.danger), 1, cap), region));
     }
     const rest = (roll - pPirate) / (1 - pPirate);
     if (rest < 0.64) {
       const flag = pick(rng, MERCHANT_FLAGS[region]), hull = Math.round(rand(rng, 90, 170));
       return { id: `n${serial++}`, kind: 'merchant', cls: pick(rng, ['hoy', 'flyboat', 'barque']), name: pick(rng, SHIP_NAMES[flag]), flag, hull, maxHull: hull, guns: 4, gunDamage: 5, gunRange: 28, speed: rand(rng, 6, 8), turn: 0.35,
-        crew: randInt(rng, 8, 16), maxCrew: 16, gold: randInt(rng, 60, 180), goods: G.stockFor(rng, region), wants: G.wantsFor(rng, region), stubborn: rand(rng, -0.05, 0.15), hostile: false, mood: 'calm', region };
+        crew: randInt(rng, 8, 16), maxCrew: 16, gold: randInt(rng, 60, 180), goods: G.stockFor(rng, region, 1, true), wants: G.wantsFor(rng, region), stubborn: rand(rng, -0.05, 0.15), hostile: false, mood: 'calm', region };
     }
     if (rest < 0.86) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, FISHER_NAMES), flag: 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
       goods: [{ id: rng() < 0.6 ? 'herring' : 'stockfish', qty: randInt(rng, 5, 10), price: 8 }].map((g) => ({ ...g, price: Math.round(GOODS[g.id].base * 0.55) })), wants: [], hostile: false, mood: 'calm', region };
     return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, NAVY_NAMES), flag: 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
   };
 
+  const leave = (npc) => { npc.hostile = false; npc.mood = 'paid'; npc.fought = false; if (G.rt.battle === npc) G.rt.battle = null; G.rt.pirateDay = S().day; };
+  /** What the lookout makes of her, next to our own ship. */
+  G.sizeUp = (npc) => { const st = G.shipStats(), us = (S().ship.hull * st.cannons * st.gunDamage) / st.reload, them = (npc.hull * npc.guns * npc.gunDamage) / 5.6, k = us / Math.max(1, them); return k > 2.4 ? 'an easy fight' : k > 1.15 ? 'an even fight' : k > 0.6 ? 'a hard fight' : 'a fight you would lose'; };
+  /** Fight, pay, bluff or run. Always the first word from a pirate. */
+  const parley = (npc) => {
+    npc.greeted = true;
+    const toll = Math.round((25 + S().player.gold * 0.12) * (1 + (npc.tier - 1) * 0.25)), T = pick(G.rng, [
+      { label: 'Hoist the plague flag', p: 0.5, win: 'He reads the flag, turns green, and leaves in the direction of soap.', lose: 'He has had the plague, he shouts, and it was overrated. Run out the guns!' },
+      { label: 'Ask after his mother', p: 0.45, win: 'He bursts into tears. She has not written since Easter. He sails home to see her.', lose: 'That was the wrong thing to ask. Run out the guns!' },
+      { label: 'Salute the fleet behind him', p: 0.48, win: 'He looks round, sees several clouds, and does not wait to count them.', lose: 'He does not look round. Nobody has looked round since 1571. Run out the guns!' }]);
+    const fight = () => { npc.mood = 'fight'; G.battleStart(npc); };
+    G.panel({ type: 'event', icon: 'pirate', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
+      { label: 'Answer with the guns', run: fight },
+      ...(npc.boss ? [] : [{ label: `Pay ${toll} crowns`, disabled: toll > S().player.gold, run() { G.addGold(-toll); leave(npc); G.toast('He counts it twice and sails away whistling.', 'info'); } },
+        { label: T.label, odds: G.chance(T.p), run() { if (G.roll(T.p)) { leave(npc); G.addMorale(6); G.toast(T.win, 'good'); } else { G.toast(T.lose, 'battle'); fight(); } } }]),
+      { label: 'Run for it', hint: 'The crew find a little extra speed', cancel: true, quiet: true, run() { npc.mood = 'run'; G.toast('All hands to the sheets! Put her stern to him.', 'battle'); } }] });
+  };
+  /** The sea scene asks when a hostile pirate first comes close. true: a panel is open. */
+  G.challenged = (npc) => { if (!npc || npc.done || npc.greeted || npc.fought || !npc.hostile || npc.kind !== 'pirate') return false; parley(npc); return true; };
   G.hailShip = (npc) => {
     if (!npc || npc.done) return;
-    if (npc.kind === 'pirate') {
-      const toll = Math.round(40 + S().player.gold * 0.15);
-      return G.panel({ type: 'event', icon: 'pirate', title: `${npc.captain || 'Captain'} of the ${npc.name}`, text: npc.brag || `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`, choices: [
-        { label: 'Answer with the guns', run() { G.battleStart(npc); } },
-        ...(npc.boss ? [] : [{ label: `Pay ${toll} crowns`, disabled: toll > S().player.gold, run() { G.addGold(-toll); npc.hostile = false; npc.mood = 'calm'; npc.done = true; G.rt.battle = null; G.toast('He counts it twice and sails away whistling.', 'info'); } }]),
-        { label: 'Say nothing and sail on', cancel: true, quiet: true, run() {} }] });
-    }
+    if (npc.kind === 'pirate') { if (npc.mood === 'paid') return G.toast('He is counting your money, and waves.', 'info'); return parley(npc); }
     if (npc.kind === 'navy') {
       const s = S(), need = Math.max(0, Math.ceil(G.dailyUse() * 5)), given = npc.helped, low = G.supplyDays().water < 4 || G.supplyDays().food < 4;
       return G.panel({ type: 'event', icon: 'flag', title: `The Queen's ship ${npc.name}`, text: given ? '"Still here, Captain? So are we. That is the job."' : '"All well, Captain? Keep your eyes open and your guns dry."', choices: [
@@ -75,11 +95,11 @@ export function installBattle(G) {
   // ---- gunfire -----------------------------------------------------------
   G.battleStart = (npc) => {
     if (!npc || npc.done || G.rt.battle === npc) return;
-    const first = !npc.fought; npc.fought = true; npc.hostile = true; npc.mood = 'angry';
+    const first = !npc.fought; npc.fought = true; npc.hostile = true; npc.mood = npc.kind === 'pirate' ? 'fight' : 'angry';
     if (!G.rt.battle) G.rt.battle = npc;
     if (first) {
       if (npc.kind !== 'pirate') { G.addFame(-10); npc.wronged = true; G.toast(`You fire on an honest ship. Fame -10`, 'bad'); }
-      else G.toast(npc.brag ? `${npc.captain}: "${npc.brag}"` : `The ${npc.name} runs out her guns!`, 'battle');
+      else G.toast(npc.brag && !npc.greeted ? `${npc.captain}: "${npc.brag}"` : `The ${npc.name} runs out her guns!`, 'battle');
       G.sfx('bell');
     }
   };
@@ -117,44 +137,32 @@ export function installBattle(G) {
   };
   G.board = (npc) => {
     if (!G.boardable(npc)) return false;
-    let round = 0, edge = 0;
-    const s = S();
-    const ask = (text) => G.panel({ type: 'boarding', npc, title: `Boarding the ${npc.name}`, text, us: { now: s.ship.crew, max: G.shipStats().crewMax, name: s.ship.name }, them: { now: npc.crew, max: Math.max(npc.maxCrew, npc.crew), name: npc.name }, odds: G.boardOdds(npc, edge), choices: [
-      { label: 'Charge!', hint: 'Settle it now', odds: G.boardOdds(npc, edge), run: charge },
-      ...(round < 2 ? [{ label: 'Pistols and bows first', hint: 'Thins both crews', run: volley }] : []),
-      ...(!npc.asked ? [{ label: 'Call on them to yield', hint: 'No blood, if it works', odds: G.chance(clamp(G.boardOdds(npc, edge) - 0.42 - (npc.boss ? 0.3 : 0), 0.03, 0.8)), run: yieldTo }] : []),
-      { label: 'Cut the ropes and fall back', cancel: true, quiet: true, run() { npc.repelled = s.day + 0.15; } }] });
-    const charge = () => {
-      const p = G.boardOdds(npc, edge), win = G.rng() < p;
-      const loss = win ? Math.round(s.ship.crew * rand(G.rng, 0, 0.16) * (1.2 - p)) : Math.max(1, Math.round(s.ship.crew * rand(G.rng, 0.14, 0.28)));
-      G.loseCrew(loss);
-      if (win) return G.battleEnd({ npc, result: 'captured', lost: loss });
+    const s = S(), p0 = G.boardOdds(npc), bonus = 0.08, yp = clamp(p0 - 0.42 - (npc.boss ? 0.3 : 0), 0.03, 0.8);
+    /** One decision, one result. */
+    const storm = (p, pre, before = 0) => {
+      const win = G.rng() < p, loss = G.loseCrew(win ? Math.round(s.ship.crew * rand(G.rng, 0, 0.16) * (1.2 - p)) : Math.max(1, Math.round(s.ship.crew * rand(G.rng, 0.14, 0.28))));
+      if (win) return G.battleEnd({ npc, result: 'captured', lost: loss + before, note: pre });
       npc.crew = Math.max(2, Math.round(npc.crew * 0.72)); npc.repelled = s.day + 0.25; G.addMorale(-8);
-      G.panel({ type: 'event', icon: 'swords', title: 'Thrown back', good: false, outcome: true, text: `Your boarders come back faster than they went. Crew -${loss}. The enemy have lost men too, so load the guns and try again.`, choices: [{ label: 'Back to the guns', cancel: true, run() {} }] });
+      G.panel({ type: 'event', icon: 'swords', title: 'Thrown back', good: false, outcome: true, text: `${pre} Your boarders come back faster than they went. Crew -${loss + before}. The enemy have lost men too, so load the guns and try again.`.trim(), choices: [{ label: 'Back to the guns', cancel: true, run() {} }] });
     };
-    const volley = () => {
-      round++; const a = Math.max(1, Math.round(Math.min(npc.crew - 2, s.ship.crew * rand(G.rng, 0.08, 0.2)))), b = Math.round(Math.min(s.ship.crew * 0.2, npc.crew * rand(G.rng, 0.02, 0.1)));
-      npc.crew = Math.max(2, npc.crew - a); const l = G.loseCrew(b); edge += 0.05; G.sfx('hit');
-      ask(`Smoke, shouting and a good deal of ducking. They lose ${a}, you lose ${l}.`);
-    };
-    const yieldTo = () => {
-      const p = clamp(G.boardOdds(npc, edge) - 0.42 - (npc.boss ? 0.3 : 0), 0.03, 0.8); npc.asked = true;
-      if (G.roll(p)) return G.battleEnd({ npc, result: 'captured', lost: 0, yielded: true });
-      ask('"Yield? We have only just started!" Something is thrown. It is a turnip.');
-    };
-    ask(npc.boss ? '"Come across, then, and wipe your feet!"' : 'The hooks bite and the two hulls grind together. Your crew look to you.');
+    G.panel({ type: 'boarding', npc, title: `Boarding the ${npc.name}`, text: npc.boss ? '"Come across, then, and wipe your feet!"' : 'The hooks bite and the two hulls grind together. Your crew look to you.',
+      us: { now: s.ship.crew, max: G.shipStats().crewMax, name: s.ship.name }, them: { now: npc.crew, max: Math.max(npc.maxCrew, npc.crew), name: npc.name }, odds: p0, choices: [
+        { label: 'Charge!', hint: 'Straight over the rail', odds: p0, run: () => storm(p0, '') },
+        { label: 'Pistols and bows first', hint: 'Better odds, and it costs you a hand or two', odds: clamp(p0 + bonus, 0.05, 0.97), run() { const l = G.loseCrew(Math.max(1, Math.round(s.ship.crew * 0.09))); npc.crew = Math.max(2, npc.crew - Math.round(s.ship.crew * 0.1)); G.sfx('hit'); storm(clamp(p0 + bonus, 0.05, 0.97), 'Smoke, shouting, and a good deal of ducking.', l); } },
+        ...(!npc.asked ? [{ label: 'Call on them to yield', hint: 'No blood if it works. If not, you charge', odds: G.chance(yp), run() { npc.asked = true; if (G.roll(yp)) return G.battleEnd({ npc, result: 'captured', lost: 0, yielded: true }); storm(p0, '"Yield? We have only just started!" Something is thrown. It is a turnip.'); } }] : []),
+        { label: 'Cut the ropes and fall back', cancel: true, quiet: true, run() { npc.repelled = s.day + 0.15; } }] });
     return true;
   };
 
   // ---- the end of a fight --------------------------------------------------
-  G.battleEnd = ({ npc, result, lost = 0, yielded } = {}) => {
+  G.battleEnd = ({ npc, result, lost = 0, yielded, note } = {}) => {
     const s = S(); npc ||= G.rt.battle;
-    if (result === 'lost') { if (npc) npc.done = true; G.rt.battle = null; return G.towHome('Your ship can fight no more. The enemy take what they can carry, and a fishing fleet takes you in tow.'); }
+    if (result === 'lost') { if (npc) npc.done = true; G.rt.battle = null; return G.towHome(npc ? 'Your ship can fight no more. The enemy take what they can carry, and a fishing fleet takes you in tow.' : 'She can take no more, and settles in the water. A fishing fleet takes you in tow.'); }
     if (!npc) { G.rt.battle = null; return; }
     if (G.rt.battle === npc) G.rt.battle = null;
     if (npc.done) return;
-    if (result === 'fled') { if (npc.fought) G.toast(npc.kind === 'pirate' ? `The ${npc.name} is lost to sight.` : 'You break off.', 'info'); npc.fought = false; return; }
-    npc.done = true; npc.hostile = false; if (result === 'captured') npc.captured = true;
+    if (result === 'fled') { G.rt.pirateDay = s.day; if (npc.fought) G.toast(npc.kind === 'pirate' ? `The ${npc.name} is lost to sight.` : 'You break off.', 'info'); npc.fought = false; return; }
+    npc.done = true; npc.hostile = false; G.rt.pirateDay = s.day; if (result === 'captured') npc.captured = true;
     const pirate = npc.kind === 'pirate', tier = npc.tier || 1, lines = [];
     let gold = Math.round(num0(npc.gold) * (result === 'captured' ? 1 : 0.5) * (1 + (result === 'captured' ? G.fx('loot') : 0)));
     const fame = pirate ? 6 + tier * 5 + (npc.boss ? 10 : 0) : -15, xp = pirate ? 22 + tier * 26 : 10;
@@ -163,19 +171,26 @@ export function installBattle(G) {
     G.addFame(fame); G.addMorale(pirate ? 12 : -5);
     G.log(`${result === 'captured' ? 'Captured' : 'Sank'} the ${npc.name}${npc.captain ? `, ship of ${npc.captain}` : ''}.`);
     const goods = (npc.goods || []).filter((g) => g.qty > 0).map((g) => ({ id: g.id, name: GOODS[g.id].name, qty: result === 'captured' ? g.qty : Math.ceil(g.qty * 0.35) }));
-    const take = () => { for (const g of goods) { const n = G.addCargo(g.id, g.qty, 0); if (n) lines.push(`${n} ${g.name}`); } };
-    const finish = () => { G.addXp('battle', xp); G.questEvent('win', npc); G.storyEvent('win', npc); };
-    const base = { type: 'battle', result, npc, fame, xp, goods, lost, yielded, title: result === 'captured' ? `The ${npc.name} is yours` : `The ${npc.name} goes down` };
+    // Experience, bounty and story count at once, so that closing the page cannot lose them.
+    G.addXp('battle', xp); G.questEvent('win', npc);
+    const base = { result, fame, xp, goods, lost, yielded, note, villain: npc.villain || null, name: npc.name, captain: npc.captain || null, kind: npc.kind };
     if (result === 'captured' && !npc.villain) {
-      const ransom = Math.round(gold * 1.35), pressed = Math.min(Math.round(npc.crew * 0.4), G.shipStats().crewMax - s.ship.crew);
-      G.panel({ ...base, gold, choices: [
-        { label: 'Empty her hold and her purse', hint: `${gold} crowns and all the goods you can carry`, cancel: true, run() { G.addGold(gold); take(); if (lines.length) G.toast(`Taken: ${lines.join(', ')}`, 'good'); finish(); } },
-        { label: 'Send her in as a prize', hint: `${ransom} crowns, no goods, fame +6`, run() { G.addGold(ransom); G.addFame(6); finish(); } },
-        ...(pirate && pressed > 0 ? [{ label: `Offer honest work to ${pressed} of her crew`, hint: `${Math.round(gold * 0.6)} crowns and ${pressed} hands`, run() { G.addGold(Math.round(gold * 0.6)); s.ship.crew += pressed; finish(); } }] : [])] });
+      const pressed = pirate ? Math.max(0, Math.min(Math.round(npc.crew * 0.4), G.shipStats().crewMax - s.ship.crew)) : 0;
+      G.openPrize({ type: 'prize', id: npc.id, ...base, gold, pressed });
     } else {
-      G.addGold(gold); take();
-      G.panel({ ...base, gold, taken: lines, choices: [{ label: 'Make sail', cancel: true, run: finish }] });
+      G.addGold(gold); for (const g of goods) { const n = G.addCargo(g.id, g.qty, 0); if (n) lines.push(`${n} ${g.name}`); }
+      G.panel({ type: 'battle', ...base, gold, taken: lines, title: result === 'captured' ? `The ${npc.name} is yours` : `The ${npc.name} goes down`, choices: [{ label: 'Make sail', cancel: true, run() {} }] });
     }
+    G.storyEvent('win', npc); G.autosave();
+  };
+  /** What to do with a captured ship. Plain data, so that it survives a reload. */
+  G.openPrize = (d) => {
+    const s = S(), done = G.pend(d), gold = d.gold, ransom = Math.round(gold * 1.35), own = (n, extra) => () => { done(); G.addGold(n); extra?.(); G.autosave(); };
+    const take = () => { const got = []; for (const g of d.goods || []) { const n = GOODS[g.id] ? G.addCargo(g.id, g.qty, 0) : 0; if (n) got.push(`${n} ${g.name}`); } if (got.length) G.toast(`Taken: ${got.join(', ')}`, 'good'); };
+    G.panel({ ...d, type: 'battle', title: `The ${d.name} is yours`, choices: [
+      { label: 'Empty her hold and her purse', hint: `${gold} crowns and all the goods you can carry`, cancel: true, run: own(gold, take) },
+      { label: 'Send her in as a prize', hint: `${ransom} crowns, no goods, fame +6`, run: own(ransom, () => G.addFame(6)) },
+      ...(d.pressed > 0 ? [{ label: `Offer honest work to ${d.pressed} of her crew`, hint: `${Math.round(gold * 0.6)} crowns and ${d.pressed} hands`, run: own(Math.round(gold * 0.6), () => { s.ship.crew = Math.min(G.shipStats().crewMax, s.ship.crew + d.pressed); }) }] : [])] });
   };
   const num0 = (v) => (Number.isFinite(v) ? v : 0);
 }

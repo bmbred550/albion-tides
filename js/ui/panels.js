@@ -3,6 +3,7 @@ import { h, svg, icon, fmt, pct, money } from './dom.js';
 import { portrait } from './portrait.js';
 import { GOODS } from '../game/data/goods.js';
 import { personById } from '../game/data/people.js';
+import { departFoot } from './buildings.js';
 
 export const oddsWord = (p) => (p > 0.85 ? 'Almost certain' : p > 0.68 ? 'Likely' : p > 0.5 ? 'Better than even' : p > 0.35 ? 'Doubtful' : p > 0.15 ? 'Unlikely' : 'A prayer');
 const oddsEl = (p) => h('span.odds', { class: p > 0.65 ? 'hi' : p > 0.4 ? 'mid' : 'lo' }, `${oddsWord(p)}, ${pct(p)}`);
@@ -63,6 +64,66 @@ function barter(ui, p) {
     } };
 }
 
+/** Half a sheet, so that the place itself stays in view. The long story waits behind a button. */
+function discovery(ui, p) {
+  const { game } = ui; let more = false, on = false; const go = () => ui.choose();
+  return { kind: 'event', wrap: 'low', cls: 'discovery', closable: false, cancel: go, onOpen: () => ui.audio.play('fanfare'),
+    build: ({ refresh }) => ({ side: h('div.plate', null, sightPlate(p.sight), h('p.plate-no', null, `${p.count} of ${p.total}`)), body: [
+      h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, more ? p.sight.lore : p.sight.short),
+      more ? null : h('button.linky', { data: { k: 'more' }, onClick: () => { more = true; ui.audio.play('page'); refresh(); } }, icon('book'), 'Read more'),
+      rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} exp`], ['library', `${p.reward.report} crowns due`]]),
+      p.lead ? h('div.lead', null, icon('spyglass'), h('p', null, p.lead.text, h('small', null, p.lead.fresh ? `${p.lead.name}: ringed on your chart` : `${p.lead.name}: already on your chart`)), h('button.btn.small', { 'aria-pressed': String(on), data: { k: 'lead' }, onClick: () => { on = !on; game.track(on ? `area:${p.lead.to}` : null); refresh(); } }, on ? 'Following' : 'Follow')) : null,
+      p.set ? h('div.setline', { class: p.set.done ? 'done' : '' }, h('span', null, h('b', null, p.set.name), p.set.done ? ` is complete! ${p.set.done.gold} crowns, fame +${p.set.done.fame}. ${p.set.done.perk}` : `: ${p.set.got} of ${p.set.of}`), pips(p.set.got, p.set.of)) : null],
+      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, 'Draw it in the Rutter') }) };
+}
+export const pips = (n, of) => h('span.pips', { 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
+
+/** Home again: one button settles everything, or tick the lines one by one. */
+function arrival(ui, p) {
+  const { game } = ui, plan = game.settlePlan(), off = new Set(); let lines = false, said = null;
+  const leave = () => ui.choose(p.done), sum = () => plan.reduce((n, l) => n + (off.has(l.id) ? 0 : l.gold), 0), signed = (n) => h('span.sum', { class: n >= 0 ? 'up' : 'down' }, `${n >= 0 ? '+' : '−'}${fmt(Math.abs(n))}`);
+  const all = (refresh) => { const r = game.settle(plan.filter((l) => !off.has(l.id)).map((l) => l.id)); ui.audio.play('coin'); said = r; refresh(); };
+  return { kind: 'event', cls: 'arrival narrow', icon: 'harbour', kicker: `${p.days > 1 ? `${p.days} days` : 'A day'} at sea`, title: p.towed ? 'Home, on a rope' : 'Home to London', purse: true, closable: false, cancel: leave,
+    build({ refresh }) {
+      const n = plan.length - off.size;
+      return { body: [
+        h('p.story', null, `${p.found ? `You found ${p.found} new ${p.found === 1 ? 'sight' : 'sights'}. ` : ''}The crew's wages came to ${fmt(p.wages)} crowns.${p.short ? ' You could not pay them in full, and they noticed.' : ''}`),
+        said ? h('p.callout', null, icon('check'), ` All done. Your purse is ${fmt(Math.abs(said.gold))} crowns ${said.gold >= 0 ? 'heavier' : 'lighter'}, and the clerks have gone back to their tea.`)
+          : plan.length ? [h('h3', null, 'Clerks on the quay', h('button.linky', { data: { k: 'lines' }, onClick: () => { lines = !lines; if (!lines) off.clear(); refresh(); } }, lines ? 'Do all' : 'Line by line')),
+            h('ul.settle', { class: lines ? 'pick' : '' }, plan.map((l) => { const inner = [h('span.gicon', null, icon(l.icon)), h('span.gname', null, h('b', null, l.label), h('small', null, l.note)), signed(l.gold)], on = !off.has(l.id); return h('li', { class: on ? '' : 'off' }, lines ? h('button', { 'aria-pressed': String(on), data: { k: `l-${l.id}` }, onClick: () => { on ? off.add(l.id) : off.delete(l.id); refresh(); } }, h('span.tick', null, on ? icon('check') : null), inner) : inner); }))] : h('p.note', null, 'Nothing to sell, nothing to mend, nothing to claim. The clerks are a little hurt.'),
+        h('p.news', null, icon('quest'), h('span', null, p.news))],
+        foot: said || !plan.length ? h('button.btn.primary.wide', { data: { k: 'go', g: 'on' }, onClick: leave }, 'Where next?')
+          : h('div.row', null, h('button.btn.primary.grow', { disabled: !n, data: { k: 'go' }, onClick: () => all(refresh) }, n === plan.length ? 'Do it all' : `Do these ${n}`, h('b', null, `${sum() >= 0 ? '+' : '−'}${fmt(Math.abs(sum()))}`)), h('button.btn', { data: { k: 'skip' }, onClick: leave }, 'Later')) };
+    } };
+}
+
+/** Three cards: one adventure, one trade, one fight. The chosen one becomes the goal on the HUD, chart and beacon. */
+const NAME = { adventure: 'Explore', trade: 'Trade', battle: 'Fight' };
+function nextSheet(ui, p) {
+  const { game } = ui, st = {}; let cards, talk, pick;
+  const load = () => { ({ cards, talk } = game.whereNext()); const tr = game.state.quests.tracked; pick = (tr && cards.find((c) => c.track === tr)) || (!tr && cards.find((c) => c.story)) || null; }; load();
+  const leave = (fn) => { ui.choose(() => { p.done?.(); fn?.(); }); };
+  const load2 = () => (pick?.career === 'trade' && !st.noload ? game.loadAdvice(pick.region) : []);
+  const stow = () => { if (settle() === false) return false; for (const l of load2()) game.marketBuy(l.id, l.n); st.noload = true; };
+  const settle = () => { if (!pick) return true; const r = game.takeNext(pick); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); return r.ok; };
+  return { kind: 'event', cls: 'nextsheet', icon: 'chart', kicker: 'The chart is out', title: () => (st.work ? 'Work on the boards' : 'Where next?'), purse: true, cancel: () => { settle(); leave(); },
+    build({ refresh }) {
+      if (st.work) { const list = ['adventurers', 'merchants', 'admiralty'].flatMap((g) => game.commissions(g).map((q) => [g, q]));
+        return { body: [h('h3', null, 'Commissions from the three guilds', h('span.h-note', null, `${game.state.quests.active.length} of 4 taken`)), h('ul.quests', null, list.map(([g, q]) => h('li.quest', null, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('p', null, q.text), h('div.q-foot', null, h('span.tag', null, icon(g), q.giver), h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(g, q.id); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); else ui.audio.play('page'); refresh(); } }, 'Take it')))))],
+          foot: h('button.btn.primary.wide', { data: { k: 'back' }, onClick: () => { st.work = false; load(); refresh(); } }, 'Back to the chart') }; }
+      const ware = pick?.career === 'trade' ? game.loadAdvice(pick.region) : [];
+      const days = pick ? Math.min(24, Math.max(6, Math.ceil(pick.days * 1.25) + 2)) : game.goalDays();
+      return { body: [
+        talk ? h('div.lead.talkline', null, icon(talk.building || 'quest'), h('p', null, talk.text, h('small', null, 'The Albion Rutter, in the city')), h('button.btn.small', { data: { k: 'talk' }, onClick: () => { game.track(null); leave(); } }, 'Walk there')) : null,
+        h('div.ways', { role: 'radiogroup', 'aria-label': 'Where next' }, cards.map((c) => h('button.way', { role: 'radio', 'aria-checked': String(pick === c), class: `w-${c.career}`, data: { k: `w-${c.career}` }, onClick: () => { pick = pick === c ? null : c; refresh(); } },
+          h('span.w-top', null, icon(c.career), h('b', null, NAME[c.career]), h('small', null, c.tag)), h('strong', null, c.title), h('span.w-hook', null, c.hook),
+          h('span.w-facts', null, money(c.pay), h('span', null, `${c.days} days, about ${c.minutes} min`), h('span', { class: `risk r${c.risk}` }, c.riskText)), c.warn ? h('span.w-warn', null, c.warn) : null))),
+        ware.length ? h('button.ware', { role: 'checkbox', 'aria-checked': String(!st.noload), data: { k: 'ware' }, onClick: () => { st.noload = !st.noload; refresh(); } }, h('span.tick', null, st.noload ? null : icon('check')), h('span', null, h('b', null, `Load ${ware.map((l) => `${l.n} ${l.name}`).join(' and ')}`), h('small', null, 'Foreign ships there pay well for it')), money(ware.reduce((n, l) => n + l.cost, 0))) : null,
+        h('button.linky', { data: { k: 'work' }, onClick: () => { st.work = true; refresh(); } }, icon('letter'), 'See all the work on the boards')],
+        foot: departFoot(ui, st, refresh, { days, before: stow, extra: load2().reduce((n, l) => n + l.cost, 0), room: load2().reduce((n, l) => n + l.n, 0), after: () => p.done?.(), other: h('button.btn', { data: { k: 'go' }, onClick: () => { settle(); leave(); } }, 'Walk in London') }) };
+    } };
+}
+
 export function panelSheet(ui, p) {
   const { game } = ui;
   if (p.type === 'barter') return barter(ui, p);
@@ -73,7 +134,7 @@ export function panelSheet(ui, p) {
       build({ refresh }) {
         const text = all ? p.pages.map((t) => h('p', null, t)) : [h('p.say.big', { 'aria-live': 'polite' }, `"${p.pages[i]}"`), p.pages.length > 1 ? h('div.dots', { 'aria-hidden': 'true' }, p.pages.map((_, n) => h('i', { class: n === i ? 'on' : '' }))) : null];
         return { side: person ? h('div.host', null, portrait(person, ui.art, 'large')) : null, body: [text, all || last() ? rewardList(p.rewards) : null],
-          foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => { if (all || last()) done(); else { i++; ui.audio.play('page'); refresh(); } } }, all || last() ? p.choices[0].label : 'Go on') };
+          foot: h('button.btn.primary.wide', { data: { k: 'go', g: `go${i}` }, onClick: () => { if (all || last()) done(); else { i++; ui.audio.play('page'); refresh(); } } }, all || last() ? p.choices[0].label : 'Go on') };
       } };
   }
   if (p.type === 'talk') return { kind: 'talk', cls: 'talk', kicker: p.person.role, title: p.person.name, cancel: cancelOf(ui, p),
@@ -89,19 +150,13 @@ export function panelSheet(ui, p) {
     build: () => ({ body: [h('div.versus', null, bar(p.us.name, p.us.now, p.us.max, 'us'), h('b.vs', null, 'v'), bar(p.them.name, p.them.now, p.them.max, 'them')), h('p.story', null, p.text), choices(ui, p.choices)] }) };
   if (p.type === 'battle') return { kind: 'event', cls: 'event good narrow', icon: p.result === 'captured' ? 'flag' : 'swords', kicker: p.result === 'captured' ? (p.yielded ? 'They yield' : 'Boarded and taken') : 'Victory', title: p.title, closable: false, cancel: cancelOf(ui, p),
     onOpen: () => ui.audio.play('fanfare'),
-    build: () => ({ body: [h('p.story', null, p.npc.captain ? `${p.npc.captain} will trouble these waters no more.` : p.npc.kind === 'pirate' ? 'The sea is a little quieter tonight. Your crew are not.' : 'An honest ship lies still under your guns. Nobody cheers.'),
-      rewardRow([['coin', `${fmt(p.gold)} crowns${p.result === 'captured' && p.choices.length > 1 ? ' aboard' : ''}`], ['fame', `${p.fame >= 0 ? '+' : ''}${p.fame} fame`], ['admiralty', `${p.xp} battle experience`], p.lost ? ['crew', `${p.lost} of your crew lost`] : null, ...(p.taken ? p.taken.map((t) => ['barrel', t]) : p.goods.map((g) => [GOODS[g.id].icon, `${g.qty} ${g.name}`]))]), choices(ui, p.choices)] }) };
-  if (p.type === 'discovery') return { kind: 'event', cls: 'discovery', closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
-    build: () => ({ side: h('div.plate', null, sightPlate(p.sight), h('p.plate-no', null, `Plate ${p.count} of ${p.total}`)), body: [h('p.kicker', null, `Discovery: ${p.sight.kind}`), h('h2.big', null, p.sight.name), h('p.story', null, p.sight.lore), rewardRow([['fame', `+${p.reward.fame} fame`], ['adventurers', `+${p.reward.xp} adventure experience`], ['library', `The library will pay ${p.reward.report} crowns for your notes`]])],
-      foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Draw it in the Rutter') }) };
+    build: () => ({ body: [h('p.story', null, p.note || (p.villain ? `${p.captain} will trouble these waters no more.` : p.kind === 'pirate' ? 'The sea is a little quieter tonight. Your crew are not.' : 'An honest ship lies still under your guns. Nobody cheers.')),
+      rewardRow([p.gold ? ['coin', `${fmt(p.gold)} crowns${p.result === 'captured' && p.choices.length > 1 ? ' aboard' : ''}`] : null, ['fame', `${p.fame >= 0 ? '+' : ''}${p.fame} fame`], ['admiralty', `${p.xp} battle experience`], p.lost ? ['crew', `${p.lost} of your crew lost`] : null, ...(p.taken ? p.taken.map((t) => ['barrel', t]) : p.goods.map((g) => [GOODS[g.id].icon, `${g.qty} ${g.name}`]))]), choices(ui, p.choices)] }) };
+  if (p.type === 'discovery') return discovery(ui, p);
+  if (p.type === 'next') return nextSheet(ui, p);
   if (p.type === 'levelup') return { kind: 'event', cls: 'event good narrow levelup', icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
     build: () => ({ body: [h('p.story', null, p.perk.text)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Very good') }) };
-  if (p.type === 'arrival') return { kind: 'event', cls: 'arrival narrow', icon: 'harbour', kicker: 'Home again', title: 'London', closable: false, cancel: () => ui.choose(),
-    build() {
-      const todo = [p.cargoValue > 0 ? ['market', `Sell your cargo at the market, worth about ${fmt(p.cargoValue)} crowns`] : null, p.reports ? ['library', `Take ${p.reports} ${p.reports === 1 ? 'report' : 'reports'} to the library for ${fmt(p.reportGold)} crowns`] : null, ...p.ready.map((r) => [r.guild, `Claim your reward: ${r.title}`])].filter(Boolean);
-      return { body: [h('p.story', null, `${Math.round(p.days) > 1 ? `${Math.round(p.days)} days out.` : 'A day out.'} ${p.found ? `You found ${p.found} new ${p.found === 1 ? 'sight' : 'sights'}.` : 'No new sights this time.'} The crew's wages came to ${fmt(p.wages)} crowns.${p.short ? ' You could not pay them in full, and they noticed.' : ''}`),
-        todo.length ? [h('h3', null, 'Ashore'), h('ul.todo', null, todo.map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))))] : null, h('h3', null, 'News on the quay'), h('p', null, p.news)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Step ashore') };
-    } };
+  if (p.type === 'arrival') return arrival(ui, p);
   if (p.type === 'ending') return { kind: 'event', cls: 'discovery ending', closable: false, cancel: () => ui.choose(), onOpen: () => ui.audio.play('fanfare'),
     build: () => ({ side: h('div.plate', null, h('div.host', null, portrait({ id: 'player', name: game.state.player.name, look: game.state.player.avatar }, null, 'large'))), body: [h('p.kicker', null, 'The end of the story, and not of the voyage'), h('h2.big', null, 'The Albion Rutter'), h('p.story', null, `The book is safe, the debt is paid, and Barnaby has already found fault with your cooking. ${game.state.player.name} is a name that people in London now spell correctly.`), h('p.story', null, `The Rutter holds ${Object.keys(game.state.discoveries).length} of ${game.sights.length} sights. The guilds have work, the shipyard has bigger ships, and Black Sorley is still loose in the north.`)],
       foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose() }, 'Fill the blank pages') }) };
@@ -133,6 +188,7 @@ export function sightPlate(sight, unknown) {
     whirlpool: [s('M6 60c14-14 84-14 98 0-6 18-92 18-98 0z', { fill: F }), s('M18 60c12-9 62-9 74 0-8 11-58 11-66 1 8-6 46-6 54 0-8 6-36 6-40 0 6-3 20-3 26 0', { 'stroke-width': 1.2 }), s('M14 40q6-6 10 0 4-6 10 0M66 34q6-6 10 0 4-6 10 0', { 'stroke-width': 1.200 })],
   };
   const g = svg('svg', { viewBox: '0 0 110 96', class: `plate-svg${unknown ? ' unknown' : ''}`, 'aria-hidden': 'true' });
+  if (unknown === 'outline') { g.append(...(art[sight.model] || art.island)); for (const q of g.querySelectorAll('path')) { q.setAttribute('fill', '#8d8264'); q.setAttribute('stroke', '#8d8264'); } g.classList.replace('unknown', 'outline'); return g; }
   if (unknown) { const t = svg('text', { x: 55, y: 66, 'text-anchor': 'middle', 'font-size': 44, fill: '#27333a', opacity: 0.4 }); t.textContent = '?'; g.append(t); return g; }
   g.append(...(art[sight.model] || art.island), s('M4 82c8 0 8-4 14-4s8 4 14 4 8-4 14-4 8 4 14 4 8-4 14-4 8 4 14 4 8-4 14-4', { stroke: '#1c5a70' }), s('M12 89c8 0 8-3 14-3s8 3 14 3 8-3 14-3 8 3 14 3 8-3 14-3 8 3 14 3', { stroke: '#1c5a70', 'stroke-width': 1 }));
   return g;

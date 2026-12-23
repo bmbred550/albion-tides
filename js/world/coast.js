@@ -9,6 +9,8 @@ import { BOUNDS, toWorld } from '../core/geo.js';
 
 const CELL = 6;
 const LIMIT = 900;                 // distances are only meaningful up to this far from a shore
+/** River bends eased for ships at full sail: shore points inside a disc move out to its rim. [x, z, radius] */
+const EASE = [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]];
 let polygons = null, field = null, loading = null;
 
 export async function loadCoast(json) {
@@ -20,6 +22,7 @@ export async function loadCoast(json) {
       for (let i = 0; i < flat.length; i += 2) {
         a += flat[i]; b += flat[i + 1];
         const p = toWorld(a * json.q, b * json.q);
+        for (const [x, z, r] of EASE) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
         ring.push([p.x, p.z]);
       }
       return ring;

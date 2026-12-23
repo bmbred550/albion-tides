@@ -14,6 +14,8 @@ import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap';
 
+const GUARD = 350, idOf = (b) => b.dataset.g || b.dataset.k || b.textContent;
+
 export function createUI({ bus, game, input, art, ctx }) {
   const root = document.getElementById('ui');
   root.textContent = '';
@@ -21,8 +23,8 @@ export function createUI({ bus, game, input, art, ctx }) {
   document.body.classList.toggle('touch', !!input.isTouch);
 
   const queue = [], stack = [];
-  const layer = h('div.sheets'), toasts = h('div.toasts', { role: 'status', 'aria-live': 'polite' }), hintBox = h('div.hint', { hidden: true });
-  let mode = 'title', lastFocus = null;
+  const layer = h('div.sheets'), toasts = h('div.toasts', { role: 'status', 'aria-live': 'polite' }), hintBox = h('div.hint', { hidden: true }), spotName = h('div.spotname', { hidden: true, role: 'status' });
+  let mode = 'title', lastFocus = null, resumed = false, away = false;
 
   const ui = {
     ctx, game, input, art, bus,
@@ -33,31 +35,37 @@ export function createUI({ bus, game, input, art, ctx }) {
   const audio = ui.audio = createAudio({ bus, game });
   const hud = createHud(ui);
   const title = createTitle(ui);
-  root.append(hud.el, hintBox, title.el, layer, toasts);
+  root.append(hud.el, hintBox, title.el, spotName, layer, toasts);
 
   // ---- sheets --------------------------------------------------------------
   /** spec: { kind, title, kicker, icon, host, cls, closable, cancel(), build(api) -> { side?, body, foot? } } */
   ui.open = (spec) => {
-    if (!stack.length) { lastFocus = document.activeElement; toasts.textContent = ''; }
-    input.clear();
-    const s = { spec }; stack.push(s);
-    s.el = h('section.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': spec.title || 'Panel', tabindex: '-1', class: spec.cls || '' });
+    if (!stack.length) { lastFocus = document.activeElement; shelve(); }
+    input.clear(); endSpot();
+    const s = { spec, notes: h('div.notes', { role: 'status', 'aria-live': 'polite', hidden: true }), keys: new Set() }; stack.push(s);
+    s.el = h('section.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': (typeof spec.title === 'function' ? spec.title() : spec.title) || 'Panel', tabindex: '-1', class: typeof spec.cls === 'function' ? spec.cls() : spec.cls || '' });
     s.wrap = h('div.sheet-wrap', { class: spec.wrap || '' }, s.el);
     if (spec.closable !== false) s.wrap.addEventListener('pointerdown', (e) => { if (e.target === s.wrap && performance.now() - s.t > 350) ui.cancel(); });
+    s.el.addEventListener('click', (e) => { // a double tap must not fall through to whatever has just appeared
+      const b = e.target.closest?.('button'); if (b && performance.now() - s.swap < GUARD && !s.keys.has(idOf(b))) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     s.t = performance.now();
     layer.append(s.wrap);
     s.refresh = () => {
       const active = document.activeElement, key = s.el.contains(active) ? active.dataset.k : null, old = s.el.querySelector('.sheet-body'), top = old?.scrollTop || 0;
+      s.keys = s.el.isConnected && !s.fresh ? new Set([...s.el.querySelectorAll('button')].map(idOf)) : new Set(); s.fresh = false; s.swap = performance.now();
       s.el.textContent = '';
       const parts = spec.build({ refresh: s.refresh, close: ui.close });
       const purse = spec.purse ? h('div.purse', { 'aria-label': 'Your gold' }, icon('coin'), Math.round(game.state.player.gold).toLocaleString('en-GB')) : null;
       if (spec.title || spec.closable !== false) s.el.append(h('header.sheet-head', null,
         spec.icon ? h('div.seal', null, icon(spec.icon)) : null,
-        h('div.head-text', null, spec.kicker ? h('p.kicker', null, spec.kicker) : null, h('h2', null, spec.title || '')),
+        h('div.head-text', null, spec.kicker ? h('p.kicker', null, spec.kicker) : null, h('h2', null, (typeof spec.title === 'function' ? spec.title() : spec.title) || '')),
         purse,
         spec.closable !== false ? h('button.x', { 'aria-label': 'Close', onClick: ui.cancel, data: { k: 'x' } }, icon('close')) : null));
+      if (typeof spec.cls === 'function') s.el.className = `sheet ${spec.cls()}`;
       const body = h('div.sheet-body', null, parts.body);
       s.el.append(parts.side ? h('div.sheet-cols', null, h('aside.sheet-side', null, parts.side), body) : body);
+      s.el.append(s.notes);
       if (parts.foot) s.el.append(h('footer.sheet-foot', null, parts.foot));
       body.scrollTop = top;
       const to = key && s.el.querySelector(`[data-k="${key}"]`);
@@ -73,12 +81,20 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.close = () => {
     const s = stack.pop(); if (!s) return;
     s.spec.onClose?.();
-    s.wrap.remove();
-    if (stack.length) stack[stack.length - 1].refresh();
-    else { input.clear(); if (lastFocus?.isConnected && lastFocus !== document.body && mode === 'title') lastFocus.focus({ preventScroll: true }); else document.activeElement?.blur?.(); }
+    s.wrap.remove(); const now = performance.now(), left = [...s.notes.children].filter((n) => now - n.at < 1500).map((n) => ({ text: n.textContent, kind: n.className.replace('t-', '') }));
+    if (stack.length) { const t = stack[stack.length - 1]; t.fresh = true; t.refresh(); }
+    else { unshelve(); input.clear(); if (lastFocus?.isConnected && lastFocus !== document.body && mode === 'title') lastFocus.focus({ preventScroll: true }); else document.activeElement?.blur?.(); }
+    for (const n of left) ui.toast(n.text, n.kind); // said a moment ago, so it is said again where it can be read
   };
   ui.closeAll = () => { while (stack.length) ui.close(); };
-  const pump = () => { const top = stack[stack.length - 1]; if (queue.length && (!top || (top.spec.kind === 'place' && queue[0].type !== 'building'))) ui.show(queue.shift()); };
+  const pump = () => { const top = stack[stack.length - 1]; if (!away && queue.length && (!top || (top.spec.kind === 'place' && queue[0].type !== 'building'))) ui.show(queue.shift()); };
+  /** Leaves London. Sheets close first; panels raised by the departure wait for the open sea. */
+  ui.castOff = () => {
+    const why = game.whyNot(); if (why.length) return { ok: false, reasons: why };
+    ui.closeAll(); away = true; const r = game.departLondon();
+    if (!r.ok) { away = false; pump(); return r; }
+    bus.emit('sail'); return r;
+  };
   /** Esc, back and the close button. */
   ui.cancel = () => {
     const s = stack[stack.length - 1]; if (!s) return;
@@ -93,16 +109,19 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (spec) ui.open(spec); else pump();
   };
   bus.on('panel', (p) => {
+    if (banner(p)) return;
     const top = stack[stack.length - 1];
-    if (top && (top.spec.kind !== 'place' || p.type === 'building')) queue.push(p); else ui.show(p);
+    if (away || top && (top.spec.kind !== 'place' || p.type === 'building')) queue.push(p); else ui.show(p);
   });
   layer.addEventListener('keydown', (e) => {
     const s = stack[stack.length - 1]; if (!s) return;
     if (e.key === 'Escape' && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.stopPropagation(); return ui.cancel(); }
+    const go = e.key === 'Enter' || e.key.toLowerCase() === 'e' || e.key === ' ' || /^[1-9]$/.test(e.key), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (go && !typing) { e.stopPropagation(); if (e.repeat && !e.target.classList?.contains('step')) { e.preventDefault(); return; } } // the key belongs to the sheet, not to the world behind it
     if (e.target === s.el && !e.repeat) { // keyboard: Enter or E goes on, 1-9 picks a choice
       const list = [...s.el.querySelectorAll('.choice')], n = +e.key;
       const b = n >= 1 ? list[n - 1] : e.key === 'Enter' || e.key.toLowerCase() === 'e' ? (list.length === 1 ? list[0] : s.spec.kind !== 'place' && !list.length ? s.el.querySelector('.sheet-foot .btn.primary') : null) : null;
-      if (b && !b.disabled && performance.now() - s.t > 250) { e.preventDefault(); b.click(); return; }
+      if (b && !b.disabled && performance.now() - s.swap > 250) { e.preventDefault(); s.swap = 0; b.click(); return; }
     }
     if (e.key !== 'Tab') return;
     const f = [...s.el.querySelectorAll('button:not(:disabled),input,select,textarea,[tabindex="0"]')].filter((x) => x.offsetParent !== null);
@@ -113,14 +132,50 @@ export function createUI({ bus, game, input, art, ctx }) {
 
   // ---- toasts and hints ------------------------------------------------------
   const TOAST_ICON = { good: 'check', bad: 'close', battle: 'swords', place: 'chart', info: 'quest' };
+  // Over the world: two at most on a phone, and the rest wait their turn. Over a sheet: a strip inside it, so that nothing is covered or lost.
+  const waiting = [], live = new Set(), small = matchMedia('(max-width: 640px), (max-height: 500px)');
+  const face = (t) => t.big ? h('button.toast.banner', { class: `t-${t.kind}`, data: { text: t.text }, onClick: () => drop(t, true) }, h('span.seal', null, icon(t.icon)), h('span.b-text', null, h('small', null, t.kicker), h('b', null, t.title), h('span', null, t.text)))
+    : h('div.toast', { class: `t-${t.kind}`, data: { text: t.text } }, icon(TOAST_ICON[t.kind] || 'quest'), h('span', null, t.text));
+  const drop = (t, now) => { if (!live.delete(t)) return; clearTimeout(t.timer); const el = t.el; if (now) el.remove(); else { el.classList.add('out'); setTimeout(() => el.remove(), 350); } serve(); };
+  function serve() {
+    while (waiting.length && !stack.length && !away && live.size < (small.matches ? 2 : 3) && !(waiting[0].big && [...live].some((t) => t.big))) {
+      const t = waiting.shift(); t.at = performance.now(); t.el = face(t); live.add(t); toasts.append(t.el); if (t.sfx) audio.play(t.sfx);
+      t.timer = setTimeout(() => drop(t), t.big ? 5200 + t.text.length * 30 : Math.max(2800, 1500 + t.text.length * 55));
+    }
+    document.body.classList.toggle('has-toasts', live.size > 0);
+  }
+  /** A sheet opens: what has hardly been read comes back when it closes. */
+  function shelve() { for (const t of [...live].reverse()) { live.delete(t); clearTimeout(t.timer); t.el.remove(); if (performance.now() - t.at < 1600 || t.big) waiting.unshift(t); } document.body.classList.remove('has-toasts'); }
+  function unshelve() { setTimeout(serve, 0); }
   ui.toast = (text, kind = 'info') => {
-    const same = [...toasts.children].find((t) => t.dataset.text === text); if (same) same.remove();
-    const t = h('div.toast', { class: `t-${kind}`, data: { text } }, icon(TOAST_ICON[kind] || 'quest'), h('span', null, text));
-    toasts.append(t);
-    while (toasts.children.length > 3) toasts.firstChild.remove();
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, Math.max(2800, 1500 + text.length * 55));
+    const top = stack[stack.length - 1];
+    if (top && !away) {
+      const n = h('p', { class: `t-${kind}` }, icon(TOAST_ICON[kind] || 'quest'), h('span', null, text)); for (const o of [...top.notes.children]) if (o.textContent === n.textContent) o.remove();
+      n.at = performance.now(); top.notes.append(n); while (top.notes.children.length > 2) top.notes.firstChild.remove(); top.notes.hidden = false;
+      if (top.spec.kind === 'place' || top.spec.kind === 'barter') setTimeout(() => { n.remove(); if (!top.notes.children.length) top.notes.hidden = true; }, 5000);
+      return;
+    }
+    for (const t of live) if (t.text === text) drop(t, true);
+    if (!waiting.some((t) => t.text === text)) waiting.push({ text, kind }); if (waiting.length > 5) waiting.splice(0, waiting.length - 5);
+    serve();
   };
   bus.on('toast', ({ text, kind }) => ui.toast(text, kind));
+  /** News that does not need to stop the ship: new levels, and sights found soon after the last one. */
+  function banner(p) {
+    let t = null;
+    if (p.type === 'levelup') t = { icon: p.career, kicker: `${{ adventure: 'Adventure', trade: 'Trade', battle: 'Battle' }[p.career]} level ${p.level}`, title: p.perk.name, text: p.perk.text };
+    if (p.type === 'discovery' && p.quick && !p.set?.done) t = { icon: 'sight', kicker: 'Drawn in your Rutter', title: p.sight.name, text: `Fame +${p.reward.fame}, ${p.reward.report} crowns due.${p.lead?.fresh ? ' ' + p.lead.text : p.set ? ` ${p.set.name}: ${p.set.got} of ${p.set.of}.` : ''}` };
+    if (!t) return false;
+    waiting.push({ ...t, kind: 'banner', big: true, sfx: 'fanfare' }); serve(); return true;
+  }
+  // The name of a sight, over the view, while the spyglass is on it.
+  let spotTimer = 0;
+  const endSpot = () => { clearTimeout(spotTimer); spotName.hidden = true; document.body.classList.remove('spotting'); };
+  bus.on('spotting', ({ id, name, seconds = 2.5 } = {}) => {
+    const x = game.sights.find((s) => s.id === id); spotName.textContent = ''; spotName.append(h('span', null, name || x?.name || ''), h('i', { 'aria-hidden': 'true' })); spotName.style.setProperty('--t', `${seconds}s`);
+    spotName.hidden = false; document.body.classList.add('spotting'); clearTimeout(spotTimer); spotTimer = setTimeout(endSpot, seconds * 1000 + 700);
+  });
+  bus.on('game:start', ({ resume } = {}) => { resumed = !!resume; });
   let hintId = null, hintTimer = 0;
   ui.hint = (id, text) => {
     const f = game.state.flags; if (hintId || f.hints?.[id] || game.state.settings.hints === false) return false;
@@ -137,7 +192,7 @@ export function createUI({ bus, game, input, art, ctx }) {
     mode = m; document.body.dataset.mode = m; root.dataset.mode = m;
     title.el.hidden = m !== 'title'; hud.setMode(m);
     if (hintId) { hintId = null; hintBox.hidden = true; }
-    if (m === 'title') title.refresh();
+    if (m === 'title') title.refresh(); else { away = false; endSpot(); if (resumed) { resumed = false; game.resume(); } pump(); serve(); }
     audio.setMode(m);
     if (m === 'city') setTimeout(() => { if (mode === 'city') game.startStory(); }, 350);
   };
@@ -154,6 +209,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   };
   ui.openMap = () => ui.open(chartSheet(ui));
   ui.openJournal = (tab) => ui.open(journalSheet(ui, tab));
+  ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));
   ui.openSettings = () => ui.open(settingsSheet(ui));

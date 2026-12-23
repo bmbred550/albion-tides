@@ -7,6 +7,7 @@
  *   apron: colour or null                   cloak: colour or null
  *   hat: colour, hatStyle: 'none' | 'flat' | 'tall' | 'brim' | 'coif' | 'hood' | 'helmet'
  *   ruff: bool
+ * favour: a small errand. { to, give, ask, wait, done, reward } carries a message to another person.
  * lines: { t, if?(s) } where s is game.state. The most specific matching lines come first in talk.
  */
 const L = (o) => ({ build: 'slim', skin: 0xe0b48c, hair: 0x4a3222, hairStyle: 'short', beard: 'none', coat: 0x6b4a2f, trim: 0xd9c08a, hose: 0x3a3230, dress: null, apron: null, cloak: null, hat: 0x2b2622, hatStyle: 'flat', ruff: false, ...o });
@@ -24,7 +25,8 @@ export const PEOPLE = [
       { t: 'You brought her back in one piece! I had a shilling on it. At long odds.', if: (s) => s.flags.voyages === 1 },
       { t: 'There is a berth with your name painted on it now. I had them paint it small, in case.', if: (s) => s.player.fame > 200 },
       { t: 'The guns at Tilbury are not for show this year. If you hear them, turn round.', if: (s) => s.story.step >= 5 },
-    ] },
+    ],
+    favour: {to: "holloway",give: "Pettigrew sent you this pie",ask: "Do me a kindness? Take this pie to Captain Holloway at the Admiralty. It is not a bribe. It is a pie.",wait: "Has Holloway had his pie? It is best before the rats find it.",done: "A pie! From Pettigrew! What has he done now? Never mind. I have forgiven it already.",reward: {gold: 35,xp: ["battle",10]}} },
   { id: 'quill', name: 'Dame Philippa Quill', role: 'Adventurers\' Guild', building: 'adventurers',
     look: L({ dress: 0x28584f, coat: 0x28584f, trim: 0xe7cf8e, hair: 0xa8a29a, hairStyle: 'bun', hatStyle: 'tall', hat: 0x1d2b2a, ruff: true }),
     lines: [
@@ -47,7 +49,7 @@ export const PEOPLE = [
       { t: 'Guns are on the sides of a ship. You would be amazed how many captains find that out late.' },
       { t: 'Turn your broadside to him, fire, and turn away while you load. That is all there is, and it takes ten years.' },
       { t: 'When her hull is half gone, come alongside and board. A sunk prize pays nobody.' },
-      { t: 'Pike is in irons and complaining about the food. Good work.', if: (s) => s.story.step > 5 },
+      { t: 'Pike is in irons and complaining about the food. Good work.', if: (s) => s.story.step > 6 },
       { t: 'I hear that merchants have begun to follow your sails for safety. Try to look flattered.', if: (s) => s.player.lvl.battle >= 5 },
     ] },
   { id: 'meg', name: 'Meg Harrow', role: 'Keeper of the Mermaid\'s Elbow', building: 'tavern',
@@ -58,7 +60,8 @@ export const PEOPLE = [
       { t: 'Barnaby is back and has already criticised the stew. I have missed him terribly. He is barred.', if: (s) => s.flags.ending },
       { t: 'Buy a round before you sail. A crew that likes you will row for you.' },
       { t: 'Never trust a fisherman\'s arms when he says how big it was.' },
-    ] },
+    ],
+    favour: {to: "tull",give: "Meg says that you left this at the bar",ask: "The Dean left his hymn book here. Take it back, will you? And say that I saw nothing.",wait: "Has the Dean got his hymn book? He will be humming by now.",done: "Ah. Yes. I was visiting the sick. They were very sick, by the end. Take this for the poor, or for yourself, if you qualify.",reward: {gold: 30,morale: 5}} },
   { id: 'crale', name: 'Jasper Crale', role: 'Banker', building: 'bank',
     look: L({ coat: 0x24242b, trim: 0x8a8a90, hose: 0x24242b, hair: 0x77716a, hatStyle: 'tall', hat: 0x18181c, beard: 'short', skin: 0xe9cdb0, ruff: true }),
     lines: [
@@ -67,14 +70,15 @@ export const PEOPLE = [
       { t: 'Insurance is a wager that you will drown. I always hope to lose it.' },
       { t: 'A crown in the vault earns a little. A crown in the sea earns a splash.' },
     ] },
-  { id: 'tull', name: 'Reverend Amos Tull', role: 'Vicar of St Paul\'s', building: 'church',
+  { id: 'tull', name: 'Reverend Amos Tull', role: 'Dean of St Paul\'s', building: 'church',
     look: L({ coat: 0x1f2126, trim: 0xf0e9d8, dress: 0x1f2126, hatStyle: 'flat', hat: 0x1f2126, hair: 0xcfc8ba, beard: 'short' }),
     lines: [
       { t: 'The Almighty watches over sailors. He asks that you also carry enough water.' },
       { t: 'I have prayed for a fair wind and had complaints from ships going the other way.' },
       { t: 'If you are ever quite without money, come to me. The poor box is for the poor, and captains qualify more often than they say.' },
       { t: 'You heard the bells off Dunwich? Then somebody there is still keeping better time than my sexton.', if: (s) => found(s, 'dunwich') },
-    ] },
+    ],
+    favour: {to: "crale",give: "The Dean found your spectacles",ask: "Master Crale's spectacles were in the collection plate. I do not think that he meant to be so generous. Would you return them?",wait: "Are Master Crale's spectacles back on Master Crale?",done: "My spectacles! I have been adding up in the dark since Sunday. I appear to have been kind to several people.",reward: {gold: 40,fame: 3}} },
   { id: 'joan', name: 'Joan Ketteridge', role: 'Shipwright', building: 'shipyard',
     look: L({ build: 'broad', coat: 0x6a5a3a, trim: 0x3f3524, apron: 0x7a5a38, hair: 0x2c1d14, hairStyle: 'bun', hatStyle: 'coif', hat: 0xb5452c, skin: 0xc98f66 }),
     lines: [
@@ -90,7 +94,8 @@ export const PEOPLE = [
       { t: 'A sight that nobody writes down has only half happened. Bring me your notes and I will bring out the purse.' },
       { t: 'Snakes turned to stone? The older books say so. The stones themselves look sceptical.', if: (s) => found(s, 'lyme') },
       { t: 'The map of England has fewer holes in it since you began. I find that I sleep better.', if: (s) => nFound(s) >= 15 },
-    ] },
+    ],
+    favour: {to: "kit",give: "Dr Bewick wants his book back",ask: "A player called Kit has had one of our books since Michaelmas. Would you ask, with menaces?",wait: "And my book? The gap on the shelf looks at me.",done: "The book! I have been standing on it to look taller. Here. There is an old sketch in the back that nobody has claimed.",reward: {xp: ["adventure",15]},lead: true} },
   { id: 'lacey', name: 'Sir Edmund Lacey', role: 'Under-secretary to the Queen', building: 'palace',
     look: L({ coat: 0x1f3a52, trim: 0xe7cf8e, hose: 0xd8cfb8, hair: 0x7a5230, beard: 'short', hatStyle: 'flat', hat: 0x15202c, ruff: true, cloak: 0x7d231c }),
     lines: [
@@ -105,7 +110,8 @@ export const PEOPLE = [
       { t: 'I left Rouen with a needle and my religion. London has let me keep both.' },
       { t: 'That coat, Captain, has seen the sea. I think that the sea won.' },
       { t: 'Vermilion for courage, blue for credit. Brown is for people who owe money.' },
-    ] },
+    ],
+    favour: {to: "griet",give: "Étienne sends you this lace",ask: "There is a weaver here, Griet. Would you give her this scrap of lace? Say that it is nothing. Say it so that she knows it is not nothing.",wait: "Did she say anything? Tell me slowly.",done: "He made this? With his own hands? Tell him that the stitches are crooked. Tell him that I am keeping it.",reward: {fame: 4,morale: 8}} },
   { id: 'nell', name: 'Goody Nell Sparrow', role: 'Market trader', building: 'market',
     look: L({ build: 'broad', dress: 0x4f6b3a, coat: 0x4f6b3a, apron: 0xd9cba8, hair: 0x8a8178, hairStyle: 'bun', hatStyle: 'brim', hat: 0xc9a869 }),
     lines: [
@@ -129,13 +135,14 @@ export const PEOPLE = [
       { t: 'If the wind is in your teeth, do not argue with it. Go across it, then across it back. Marriage is much the same.' },
       { t: 'Reef your sails in a storm. Pride is heavier than canvas.' },
       { t: 'The Race off Portland took my hat in \'61. I have seen it since, on a seal.' },
-    ] },
+    ],
+    favour: {to: "joan",give: "Old Cuttle asks about his leg",ask: "Ask Joan at the yard whether my new wooden leg is ready. I do not need one yet. I like to be beforehand.",wait: "What did Joan say about my leg?",done: "He has two good legs! Oh, tell the old fool that it is ready, and that it is oak, and here is what he overpaid.",reward: {gold: 45,luck: 0.02}} },
   { id: 'kit', name: 'Kit Merriweather', role: 'Player', building: null,
     look: L({ coat: 0xb5862c, trim: 0x7d231c, hose: 0x7d231c, hair: 0x2a1a12, hairStyle: 'long', hatStyle: 'brim', hat: 0x7d231c, skin: 0x8d5a3b, cloak: 0x2b2f52, ruff: true }),
     lines: [
       { t: 'I play kings on Monday, corpses on Tuesday, and on Wednesday I play hungry.' },
       { t: 'There is a young man from Stratford holding horses outside the playhouse. He keeps correcting my lines.' },
-      { t: 'We are doing your fight with Pike. I play you. We have made you taller.', if: (s) => s.story.step > 5 },
+      { t: 'We are doing your fight with Pike. I play you. We have made you taller.', if: (s) => s.story.step > 6 },
     ],
     favour: { ask: 'We need sailcloth money for a tempest, or it will be two boys and a bucket again. Twenty-five crowns would do it.', need: 'Give 25 crowns to the players', done: 'You shall have a line in the prologue! Your crew are invited too, if they promise not to rescue anybody.', gold: 25, reward: { morale: 25, fame: 8 } } },
   { id: 'griet', name: 'Griet van der Zee', role: 'Antwerp weaver', building: null, rumour: true,

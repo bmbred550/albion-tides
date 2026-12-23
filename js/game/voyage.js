@@ -4,7 +4,9 @@ import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
 import { regionAt, REGIONS } from './data/seas.js';
-import { clamp, pick, randInt, weighted, num } from './util.js';
+import { SHIPS } from './data/ships.js';
+import { routeLength } from './explore.js';
+import { clamp, pick, randInt, weighted, num, plural } from './util.js';
 
 export const CRUISE = 2.45; // the sea scene multiplies ship speed by this outside battle
 export const EVENT_GAP = 0.9; // days; one day is 50 seconds, so at most one event in 45 s
@@ -12,7 +14,7 @@ const RANK = [null, { fame: 8, xp: 30, gold: 45 }, { fame: 14, xp: 55, gold: 95 
 export const sightReward = (s) => RANK[s.rank];
 
 export function installVoyage(G) {
-  G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'unreported');
+  G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'unreported', 'strainSails', 'groundHull', 'resume', 'settlePlan', 'settle', 'openNext', 'provision', 'whyNot', 'loadAdvice', 'goalDays', 'reserved', 'sellAdvice');
   const S = () => G.state;
   G.goodName = (id) => GOODS[id].name;
   G.supplyDays = () => { const u = G.dailyUse(); return { food: S().ship.food / u, water: S().ship.water / u }; };
@@ -41,7 +43,7 @@ export function installVoyage(G) {
   };
   G.seaTick = (dt, info = {}) => {
     const s = S(), sh = s.ship;
-    if (!s || !(dt > 0)) return;
+    if (!s || !(dt > 0) || s.flags.towed) return;
     dt = Math.min(dt, 1);
     const weather = String(info.weather?.name ?? info.weather ?? 'clear'), storm = /storm|gale/i.test(weather);
     info = { ...info, weather, storm, windSpeed: num(info.windSpeed) };
@@ -49,7 +51,7 @@ export function installVoyage(G) {
     G.passDays(dt, info);
     if (storm) {
       const k = 1 - Math.min(0.7, G.fx('storm')), sail = num(info.sail, 0.5);
-      sh.hull = Math.max(8, sh.hull - G.shipStats().maxHull * 0.045 * (0.4 + sail) * k * dt);
+      sh.hull = Math.max(8, sh.hull - G.shipStats().maxHull * 0.045 * (0.4 + sail) * k * (1 + 0.6 * G.roughFor(regionAt(s.pos.x, s.pos.z))) * dt);
       if (sail > 0.6) sh.sails = Math.max(0.25, sh.sails - 0.12 * k * dt);
     }
     const d = G.supplyDays(), max = G.shipStats().maxHull;
@@ -61,23 +63,57 @@ export function installVoyage(G) {
     G.questEvent('at', s.pos);
     if (G.rt.battle) return;
     const region = regionAt(s.pos.x, s.pos.z);
-    if (region !== G.rt.region) { if (G.rt.region) G.toast(REGIONS[region].name, 'place'); G.rt.region = region; }
+    if (region !== G.rt.region) { const lack = G.roughFor(region), told = (G.rt.told ||= {}), again = s.day - (told[region] ?? -99) < 1.5; told[region] = s.day; // no nagging along a border
+      if (again) { /* said already */ } else if (lack > 0) { G.toast(`${REGIONS[region].name}: too rough for a ${SHIPS[sh.classId].name}. The seas will wear her hull and tire the crew.`, 'bad'); G.sfx('bell'); } else if (G.rt.region) G.toast(REGIONS[region].name, 'place');
+      G.rt.region = region; }
+    const lack = G.roughFor(region);
+    if (lack > 0) { const floor = max * 0.25; if (sh.hull > floor) sh.hull = Math.max(floor, sh.hull - max * 0.022 * lack * dt); G.tired(3 * lack * dt); }
     if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome('The crew can do no more. A passing hoy finds you drifting and takes you in tow.');
     // Random events: none on the first leg, then about one in 60-80 seconds, never two within 45 s.
     if (s.day - G.rt.lastEvent > EVENT_GAP && Object.keys(s.discoveries).length && !info.nearLand && G.rng() < dt * 1.6) {
       G.rt.lastEvent = s.day;
       const e = weighted(G.rng, SEA_EVENTS.map((ev) => ({ ev, w: ev.id === G.rt.lastId ? 0 : ev.w(G, info) }))).ev;
       G.rt.lastId = e.id;
-      if (e.toast) { e.fx(G); G.toast(e.toast, e.kind || 'good'); } else G.eventPanel(e.panel);
+      if (e.toast) { e.fx(G); G.toast(e.toast, e.kind || 'good'); } else G.savedPanel('event', e.id, e.panel);
     }
   };
+  // ---- choices that survive a reload ---------------------------------------
+  G.pend = (o) => { const p = (S().pending ||= []); p.push(o); return () => { S().pending = S().pending.filter((x) => x !== o && !(x.type === o.type && x.id === o.id)); }; };
+  /** An event panel that comes back after a reload until it is answered. */
+  G.savedPanel = (type, id, def) => { const done = G.pend({ type, id }); G.eventPanel(def, null, done); };
+  /** Called once by the UI when a saved game goes on. */
+  G.resume = () => {
+    const list = S().pending || []; S().pending = [];
+    for (const p of list) {
+      if (p.type === 'event') { const e = SEA_EVENTS.find((x) => x.id === p.id); if (e?.panel && S().mode === 'sea') G.savedPanel('event', e.id, e.panel); }
+      if (p.type === 'div' && S().mode === 'sea') G.openDiversion({ id: p.id });
+      if (p.type === 'prize') G.openPrize(p);
+      if (p.type === 'net') G.landNet(p);
+      if (p.type === 'towed') { G.arriveLondon(); return; }
+      if (p.type === 'arrival' && S().mode === 'city') { S().pending.push(p); G.panel(G.arrivalPanel(p)); }
+      if (p.type === 'next' && S().mode === 'city') G.openNext();
+    }
+  };
+  /** Canvas wear from full sail in a strong wind. */
+  G.strainSails = (amount) => {
+    const sh = S().ship, a = clamp(num(amount), 0, 1) * (1 - Math.min(0.5, G.fx('storm'))); if (!(a > 0)) return;
+    sh.sails = Math.max(0.25, sh.sails - a);
+    warnOnce('strain', true, 'The canvas groans. Shorten to half sail in this wind, or it will tear.');
+    warnOnce('torn', sh.sails < 0.5, 'The sails are half gone and she is slow. Have them mended in London.');
+  };
+  /** Running aground hurts the ship and never the crew. */
+  G.groundHull = (damage) => {
+    const sh = S().ship; if (S().flags.towed || !(damage > 0)) return;
+    sh.hull -= damage; G.emit('shake', Math.min(1, damage / 12));
+    if (sh.hull <= 0) { sh.hull = 0; G.towHome('She strikes once more, opens a seam and settles gently on the sand. At low tide a fishing fleet floats her off and tows you home.'); }
+  };
   /** Turns event data into a panel with run() choices. */
-  G.eventPanel = (p, onDone) => {
+  G.eventPanel = (p, onDone, answered) => {
     const outcome = (text, good) => { G.panel({ type: 'event', icon: p.icon, title: p.title, text, good, outcome: true, choices: [{ label: 'Carry on', cancel: true, run() { onDone?.(); } }] }); };
     G.panel({ type: 'event', icon: p.icon, title: p.title, text: p.text, choices: p.choices.map((c) => {
       const cost = c.cost?.(G) || 0;
       return { label: c.label, hint: c.hint, odds: c.p ? G.chance(c.p) : null, disabled: cost > S().player.gold,
-        run() { if (c.p) { const w = G.roll(c.p); outcome((w ? c.win : c.lose)(G), w); } else outcome(c.run(G), true); } };
+        run() { answered?.(); if (c.p) { const w = G.roll(c.p); outcome((w ? c.win : c.lose)(G), w); } else outcome(c.run(G), true); } };
     }) });
   };
 
@@ -85,16 +121,16 @@ export function installVoyage(G) {
   G.discoverAt = (id) => {
     const s = S(), x = SIGHTS.find((o) => o.id === id);
     if (!x || s.discoveries[id]) return false;
-    const r = RANK[x.rank], first = !Object.keys(s.discoveries).length;
+    const r = RANK[x.rank], first = !Object.keys(s.discoveries).length, quick = s.day - (G.rt.lastFind ?? -9) < 1.4; G.rt.lastFind = s.day;
     s.discoveries[id] = s.day; s.known[id] = true;
-    s.rumours = s.rumours.filter((u) => u.id !== id);
     if (first) G.rt.lastEvent = s.day;
     G.addFame(r.fame); G.addMorale(8); G.sfx('discover');
     G.log(`Discovered ${x.name}.`);
     G.emit('discovery', x);
-    G.panel({ type: 'discovery', sight: x, reward: { fame: r.fame, xp: r.xp, report: G.reportPay(x) }, count: Object.keys(s.discoveries).length, total: SIGHTS.length });
+    const { lead, set } = G.afterFind(id);
+    G.panel({ type: 'discovery', quick, lead, set, sight: x, reward: { fame: r.fame, xp: r.xp, report: G.reportPay(x) }, count: Object.keys(s.discoveries).length, total: SIGHTS.length });
     G.addXp('adventure', r.xp);
-    G.questEvent('found', id); G.storyEvent('found', id);
+    G.questEvent('found', id); G.storyEvent('found', id); G.autosave();
     return true;
   };
   G.reportPay = (x) => Math.round(RANK[x.rank].gold * (1 + G.fx('reward')));
@@ -155,8 +191,9 @@ export function installVoyage(G) {
     if (G.cargoFree() < 1) return G.toast('There is no room in the hold for fish.', 'bad');
     let net = 0, pulls = 0;
     const lvl = 1 + 0.06 * G.maxLvl(), name = GOODS[f.good].name.toLowerCase(), risk = () => [0, 0.12, 0.24, 0.38, 0.52, 0.66][Math.min(5, pulls)];
+    let netDone = null;
     const land = () => {
-      const n = G.addCargo(f.good, net, 0); used[id] = s.day; s.flags.freshDay = s.day; G.tired(3 * pulls);
+      netDone?.(); const n = G.addCargo(f.good, net, 0); used[id] = s.day; s.flags.freshDay = s.day; G.tired(3 * pulls);
       const eat = Math.min(G.cargoFree(), Math.ceil(G.dailyUse() * 1.5)); s.ship.food += eat;
       G.questEvent('fish', n); G.addXp('trade', 4 + n); G.sfx('splash');
       G.panel({ type: 'event', icon: 'fish', title: 'Nets aboard', good: true, outcome: true, text: `You land ${n} barrels of ${name}, and the crew eat well. Food +${eat}`, choices: [{ label: 'Make sail', cancel: true, run() {} }] });
@@ -166,25 +203,32 @@ export function installVoyage(G) {
       { label: net ? 'Let the net fill' : 'Cast the net', odds: pulls ? 1 - risk() : null, hint: pulls ? 'If it tears, half is lost' : 'The first cast is safe', run: cast },
       { label: net ? 'Haul in and leave' : 'Leave', cancel: true, quiet: true, run() { if (net) land(); } }] });
     const cast = () => {
-      if (pulls && G.rng() < Math.max(0.03, risk() - G.fx('luck'))) { net = Math.floor(net / 2); used[id] = s.day; G.sfx('creak'); pulls++; if (net) return land(); return G.toast('The net tears and the catch swims off.', 'bad'); }
-      pulls++; const got = Math.max(1, Math.round(randInt(G.rng, 2, 4) * f.rate * lvl)); net = Math.min(net + got, G.cargoFree()); G.sfx('splash');
+      if (pulls && G.rng() < Math.max(0.03, risk() - G.fx('luck'))) { net = Math.floor(net / 2); used[id] = s.day; netDone?.(); G.sfx('creak'); pulls++; if (net) return land(); return G.toast('The net tears and the catch swims off.', 'bad'); }
+      pulls++; const got = Math.max(1, Math.round(randInt(G.rng, 2, 4) * f.rate * lvl)); net = Math.min(net + got, G.cargoFree()); G.sfx('splash'); used[id] = s.day; netDone?.(); netDone = G.pend({ type: 'net', id, good: f.good, n: net });
       step(pick(G.rng, [`The net grows heavy: ${got} barrels more. The ropes are talking.`, `Silver everywhere. ${got} more barrels, and the winch begins to groan.`, `${got} more barrels, and a very surprised crab.`]));
     };
     step(f.good === 'oysters' ? 'Shallow water and good beds. The oysters are not expected to run.' : 'Gulls wheel over dark, busy water. The fish are here.');
   };
 
+  G.landNet = (p) => { const n = GOODS[p.good] ? G.addCargo(p.good, p.n, 0) : 0; if (n) { G.questEvent('fish', n); G.toast(`The net was still out. ${n} barrels landed`, 'good'); } };
   // ---- leaving, arriving, losing -------------------------------------------
-  G.departLondon = () => {
-    const s = S(), sh = s.ship, st = G.shipStats(), reasons = [];
+  /** Why the harbourmaster would refuse. stocked: supplies are about to be bought. */
+  G.whyNot = (stocked) => {
+    const sh = S().ship, st = G.shipStats(), reasons = [];
     if (sh.crew < st.crewMin) reasons.push(`Your ship needs ${st.crewMin} hands to sail. You have ${sh.crew}. Hire more at the tavern.`);
     if (G.cargoUsed() > st.cargo) reasons.push('She is overloaded. Sell or unload something.');
     const d = G.supplyDays();
-    if (d.food < 2) reasons.push('Take on at least 2 days of food.');
-    if (d.water < 2) reasons.push('Take on at least 2 days of water.');
+    if (!stocked && d.food < 2) reasons.push('Take on at least 2 days of food.');
+    if (!stocked && d.water < 2) reasons.push('Take on at least 2 days of water.');
     if (sh.hull < st.maxHull * 0.25) reasons.push('The hull will not stand the open sea. Have her mended.');
+    return reasons;
+  };
+  G.departLondon = () => {
+    const s = S(), reasons = G.whyNot();
     if (!reasons.length) {
+      s.flags.towed = null; s.pending = [];
       s.flags.departDay = s.day; s.flags.departGold = s.player.gold; s.flags.departFound = Object.keys(s.discoveries).length; s.flags.freshDay = s.day; s.flags.profit = 0;
-      G.rt.lastEvent = s.day; G.rt.warned = {}; G.rt.region = null; G.rt.battle = null;
+      G.rt.lastEvent = s.day; G.rt.warned = {}; G.rt.told = {}; G.rt.region = null; G.rt.battle = null;
       const p = toWorld(LONDON.lon, LONDON.lat); s.pos = { x: p.x, z: p.z, heading: Math.PI / 2 };
       G.storyEvent('depart', {});
     }
@@ -201,13 +245,68 @@ export function installVoyage(G) {
     s.flags.hullPct = s.ship.hull / G.shipStats().maxHull;
     s.bank.deposit = Math.min(s.bank.deposit * 1.002 ** days, s.bank.deposit + 100);
     G.refreshMarket(); G.checkDeliver(); G.refreshBoards();
-    const reports = G.unreported(), ready = s.quests.active.filter((q) => q.ready);
-    G.log(`Came home to London after ${Math.max(1, Math.round(days))} days.`);
-    G.panel({ type: 'arrival', days, wages: paid, short: paid < bill, found: Object.keys(s.discoveries).length - (s.flags.departFound || 0), reports: reports.length, reportGold: reports.reduce((n, x) => n + x.pay, 0),
-      ready: ready.map((q) => ({ title: q.title, guild: q.guild })), cargoValue: G.cargoValue(), news: G.marketNews(), towed: s.flags.towed || null });
-    s.flags.towed = null;
+    const n = Math.max(1, Math.round(days));
+    G.log(`Came home to London after ${plural(n, 'day')}.`);
+    const a = { type: 'arrival', days: n, wages: paid, short: paid < bill, found: Object.keys(s.discoveries).length - (s.flags.departFound || 0), towed: s.flags.towed || null };
+    s.flags.towed = null; s.pending = [a];
+    G.panel(G.arrivalPanel(a));
     G.storyEvent('arrive', {});
   };
+  G.arrivalPanel = (a) => ({ ...a, news: G.marketNews(), done() { S().pending = (S().pending || []).filter((x) => x.type !== 'arrival'); G.openNext(); } });
+  /** Goods promised to a commission are not sold by the quick buttons. */
+  G.reserved = (id) => S().quests.active.reduce((n, q) => n + (q.type === 'deliver' && q.good === id ? q.qty : 0), 0);
+  /** How many to sell in one go: stops when the price has sagged below cost or below half. */
+  G.sellAdvice = (id) => {
+    const c = S().ship.cargo.find((x) => x.id === id); if (!c || GOODS[id].english) return 0;
+    const max = Math.max(0, c.qty - G.reserved(id)), one = G.marketQuote(id, 1, 'sell').total; let n = 0, last = 0;
+    while (n < max) { const t = G.marketQuote(id, n + 1, 'sell').total; if (t - last < Math.max(c.cost * 0.85, one * 0.4)) break; last = t; n++; }
+    return n;
+  };
+  /** The most days of food and water that fit the hold and the purse, up to `want`. */
+  G.provision = (want, gold = S().player.gold, room = G.cargoFree()) => {
+    const full = G.supplyPlan(want), short = full.casks > room ? 'room' : full.cost > gold ? 'gold' : null;
+    for (let d = want; d > 0; d--) { const p = G.supplyPlan(d); if (p.casks <= room && p.cost <= gold) return { ...p, days: d, want, short }; }
+    return { food: 0, water: 0, cost: 0, casks: 0, days: Math.floor(Math.min(...Object.values(G.supplyDays()))), want, short };
+  };
+  /** Days of supplies worth carrying for the goal that is being followed. */
+  G.goalDays = () => { const t = G.objective().target; return t ? clamp(Math.ceil(G.tripTo(t.lon, t.lat).days * 1.25) + 2, 6, 24) : 10; };
+  /** Everything the quay can do for a ship that has just come in. gold > 0 is income. */
+  G.settlePlan = () => {
+    const s = S(), out = []; G.checkDeliver();
+    for (const q of s.quests.active) if (q.ready) out.push({ id: `claim:${q.id}`, icon: q.guild || 'quest', label: q.title, note: 'Commission done', gold: q.reward.gold });
+    const rep = G.unreported(); if (rep.length) out.push({ id: 'reports', icon: 'library', label: rep.length === 1 ? 'Hand in your drawing' : `Hand in ${rep.length} drawings`, note: rep.map((x) => x.name.replace(/^The /, '')).join(', '), gold: rep.reduce((n, x) => n + x.pay, 0) });
+    for (const c of s.ship.cargo) { const n = G.sellAdvice(c.id); if (!n) continue; const g = G.marketQuote(c.id, n, 'sell').total; out.push({ id: `sell:${c.id}`, n, icon: GOODS[c.id].icon, label: `Sell ${n} ${GOODS[c.id].name}`, note: `${Math.round(g - c.cost * n)} profit${n < c.qty ? `. Keeps ${c.qty - n}` : ''}`, gold: g }); }
+    const st = G.shipStats(), want = Math.min(st.crewMax, Math.ceil(st.crewMin * 1.25)); if (s.ship.crew < want) out.push({ id: 'crew', icon: 'crew', label: `Hire ${want - s.ship.crew} hands`, note: `${want} make a good watch`, gold: -6 * (want - s.ship.crew) });
+    const freed = out.reduce((n, l) => n + (l.n || 0), 0) + s.quests.active.reduce((n, q) => n + (q.ready && q.type === 'deliver' ? q.qty : 0), 0), purse = s.player.gold + out.reduce((n, l) => n + l.gold, 0), p = G.provision(10, Math.max(0, purse), G.cargoFree() + freed);
+    if (p.casks) out.push({ id: 'stock', icon: 'water', label: 'Food and water', note: `For ${p.days} days`, gold: -p.cost });
+    const mend = G.repairCost(); if (mend > 2) out.push({ id: 'mend', icon: 'repair', label: 'Mend hull and sails', note: `${Math.round((s.ship.hull / st.maxHull) * 100)}% sound`, gold: -mend });
+    return out;
+  };
+  /** English goods worth carrying to a region: at most two kinds, under half of the purse, with room left for food. */
+  G.loadAdvice = (region) => {
+    const out = []; let purse = S().player.gold * 0.45, room = G.cargoFree() * 0.35;
+    for (const m of G.marketList().filter((x) => x.buy && x.wants.includes(region) && !x.have).sort((a, b) => a.trend - b.trend || a.buy - b.buy).slice(0, 2)) {
+      let n = Math.min(8, Math.floor(room)); while (n > 0 && G.marketQuote(m.id, n, 'buy').total > purse) n--;
+      if (n < 2) continue; const cost = G.marketQuote(m.id, n, 'buy').total; purse -= cost; room -= n; out.push({ id: m.id, n, cost, name: m.name });
+    }
+    return out;
+  };
+  G.settle = (ids) => {
+    const s = S(), before = s.player.gold, plan = G.settlePlan().filter((l) => ids.includes(l.id)), did = [];
+    for (const l of plan) {
+      const [k, a] = l.id.split(':'); let r = null;
+      if (k === 'claim') r = G.claimQuest(a);
+      if (k === 'reports') r = G.submitReports();
+      if (k === 'sell') r = G.marketSell(a, l.n);
+      if (k === 'crew') r = G.hire(-l.gold / 6);
+      if (k === 'stock') { const p = G.provision(10); r = p.casks ? G.stockUp(p.days) : null; }
+      if (k === 'mend') r = G.repair();
+      if (r?.ok) did.push(l.id);
+    }
+    G.autosave();
+    return { gold: s.player.gold - before, did };
+  };
+  G.openNext = () => { const done = G.pend({ type: 'next' }); G.panel({ type: 'next', done }); };
   /** Losing never ends the game: the ship is towed home at a price. */
   G.towHome = (text) => {
     const s = S(); if (s.flags.towed) return;
@@ -215,23 +314,21 @@ export function installVoyage(G) {
     const gold = Math.round(s.player.gold * 0.25 * safe);
     s.player.gold -= gold;
     const lost = [];
-    for (const c of [...s.ship.cargo]) { const n = Math.ceil(c.qty * 0.5 * safe); G.takeCargo(c.id, n); lost.push(`${n} ${GOODS[c.id].name.toLowerCase()}`); }
+    for (const c of [...s.ship.cargo]) { const n = Math.ceil(c.qty * 0.5 * safe); G.takeCargo(c.id, n); lost.push(`${n} of ${GOODS[c.id].name}`); }
     const st = G.shipStats();
     s.ship.hull = Math.max(s.ship.hull, Math.round(st.maxHull * 0.3)); s.ship.crew = Math.max(s.ship.crew, Math.min(st.crewMin, st.crewMax));
     s.ship.morale = Math.max(s.ship.morale, 35);
     const insured = !!s.bank.insured; s.bank.insured = 0;
-    s.flags.towed = { gold, lost, insured }; s.mode = 'city';
+    s.flags.towed = { gold, lost, insured }; s.mode = 'city'; s.pending = [{ type: 'towed' }];
     const p = toWorld(LONDON.lon, LONDON.lat); s.pos = { x: p.x, z: p.z, heading: Math.PI / 2 };
     G.log('Towed home to London, poorer and wiser.');
-    G.rt.battle = null;
+    G.rt.battle = null; G.autosave();
     G.emit('gameover', { text });
     G.panel({ type: 'event', icon: 'wreck', title: 'Towed home', good: false, outcome: true, text: `${text} It costs you ${gold} crowns${lost.length ? ` and ${lost.join(', ')}` : ''}.${insured ? ' Your insurance halves the loss.' : ''} The ship is safe, and so is your chart.`, choices: [{ label: 'Back to London', cancel: true, run() { G.emit('dock'); } }] });
   };
   /** A pilot takes the ship home while you sleep: costs a fee, supplies and the chance to trade on the way. */
   G.pilotQuote = () => {
-    const s = S(), h = toWorld(LONDON.lon, LONDON.lat), { lon, lat } = toGeo(s.pos.x, s.pos.z);
-    let dist = Math.hypot(s.pos.x - h.x, s.pos.z - h.z) * 1.25;
-    if (lon < -3 && lat > 50.5) dist += 1800; // round Land's End
+    const s = S(), dist = routeLength(s.pos.x, s.pos.z);
     const days = Math.max(0.5, dist / (G.shipStats().speed * CRUISE) / 50), use = G.dailyUse(), fee = Math.round(10 + days * 6);
     let why = null;
     if (G.rt.battle) why = 'Not while there is an enemy near.';

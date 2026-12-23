@@ -15,10 +15,10 @@ const KEYS = [
 const GREY_Z = new THREE.Color('#5d6e80'), GREY_H = new THREE.Color('#a4b1ba');
 /** cover: cloud cover, fog: density, wind: strength 0..1, amp: wave height factor, dark: overcast, rain */
 export const WEATHER = {
-  clear: { cover: 0.34, fog: 0.00068, wind: 0.5, amp: 0.65, dark: 0, rain: 0 },
+  clear: { cover: 0.34, fog: 0.00068, wind: 0.56, amp: 0.65, dark: 0, rain: 0 },
   breeze: { cover: 0.5, fog: 0.00076, wind: 0.78, amp: 1.05, dark: 0.1, rain: 0 },
-  fog: { cover: 0.7, fog: 0.0042, wind: 0.32, amp: 0.4, dark: 0.8, rain: 0 },
-  rain: { cover: 0.85, fog: 0.0014, wind: 0.75, amp: 1.2, dark: 0.68, rain: 0.6 },
+  fog: { cover: 0.7, fog: 0.0042, wind: 0.44, amp: 0.4, dark: 0.8, rain: 0 },
+  rain: { cover: 0.85, fog: 0.0014, wind: 0.8, amp: 1.2, dark: 0.68, rain: 0.6 },
   storm: { cover: 1, fog: 0.0019, wind: 1, amp: 2.1, dark: 0.92, rain: 1 },
 };
 const NEXT = { clear: ['breeze', 'breeze', 'clear', 'fog'], breeze: ['clear', 'clear', 'rain', 'breeze'], fog: ['clear', 'breeze'], rain: ['breeze', 'clear', 'storm', 'fog'], storm: ['rain', 'rain', 'breeze'] };
@@ -134,7 +134,7 @@ export function createSky(scene, { quality, bus }) {
       const goal = WEATHER[w.name], k = 1 - Math.exp(-dt / 5);
       for (const key in goal) w[key] = lerp(w[key], goal[key], k);
       api.windDir += (Math.sin(t * 0.021) * 0.010 + Math.sin(t * 0.0083 + 2) * 0.008) * dt;
-      api.windSpeed = clamp(w.wind + Math.sin(t * 0.23) * 0.05 + Math.sin(t * 0.61) * 0.03, 0.15, 1.1);
+      api.windSpeed = clamp(w.wind + Math.sin(t * 0.23) * 0.07 + Math.sin(t * 0.61) * 0.04, 0.4, 1);
       // --- sun and moon
       const f = ((day % 1) + 1) % 1;
       const p = (f - 0.21) / 0.62, q = ((f - 0.83 + 1) % 1) / 0.38;

@@ -7,6 +7,7 @@ export function createCollider(solids, walk) {
     const ex = s.r ?? Math.abs(s.c) * (s.hw + ov) + Math.abs(s.s) * (s.hd + ov), ez = s.r ?? Math.abs(s.s) * (s.hw + ov) + Math.abs(s.c) * (s.hd + ov), P = 1;
     for (let i = Math.floor((s.x - ex - P) / CELL); i <= Math.floor((s.x + ex + P) / CELL); i++) for (let j = Math.floor((s.z - ez - P) / CELL); j <= Math.floor((s.z + ez + P) / CELL); j++) { const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); }
   }
+  const seen = new Set();
   const none = [], near = (x, z) => grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || none;
   const inWalk = (x, z) => walk.some((w) => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1);
   function clampWalk(x, z) {
@@ -38,7 +39,7 @@ export function createCollider(solids, walk) {
     free(x, z, r) { if (!blocked(x, z, r)) return [x, z]; for (let d = 0.4; d < 14; d += 0.4) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, q = x + Math.sin(a) * d, w = z + Math.cos(a) * d; if (!blocked(q, w, r)) return [q, w]; } return [x, z]; },
     /** Distance the camera may go from (x,y,z) along a unit direction before it meets a wall. */
     sweep(x, y, z, dx, dy, dz, max) {
-      const pad = 0.34, seen = new Set(); let best = max;
+      const pad = 0.34; let best = max, post = max; seen.clear();
       const slab = (s, grow) => {
         if (s.r) { const ox = x - s.x, oz = z - s.z, R = s.r + pad, a = dx * dx + dz * dz, b = ox * dx + oz * dz, c = ox * ox + oz * oz - R * R; if (c < 0) return -1; const D = b * b - a * c; if (D < 0 || a < 1e-9) return null; const t = (-b - Math.sqrt(D)) / a; return t < 0 ? null : t; }
         const rx = x - s.x, rz = z - s.z, ox = rx * s.c - rz * s.s, oz = rx * s.s + rz * s.c, vx = dx * s.c - dz * s.s, vz = dx * s.s + dz * s.c, hx = s.hw + grow + pad, hz = s.hd + grow + pad; let t0 = -1e9, t1 = 1e9;
@@ -47,10 +48,12 @@ export function createCollider(solids, walk) {
       };
       const steps = Math.ceil(max / (CELL * 0.45));
       for (let i = 0; i <= steps; i++) for (const s of near(x + dx * max * i / steps, z + dz * max * i / steps)) {
-        if (seen.has(s) || s.h < 1.6 || s.r < 0.45) continue; seen.add(s);
+        const high = s.cam || s.h; // cam: height of an awning over a low counter
+        if (seen.has(s) || high < 1.6) continue; seen.add(s);
         let t = slab(s, s.over || 0); if (t === -1 && s.over) t = slab(s, 0); // standing under a jetty: test the wall itself
-        if (t === null || t === -1 || t >= best) continue; if (y + dy * t > s.h) continue; best = t;
+        if (t === null || t === -1 || t >= best) continue; if (y + dy * t > high) continue; if (s.r < 0.45) post = Math.min(post, t); else best = t;
       }
+      if (post < best && best - post < 2.2) best = post; // a lamp post right before the lens; one further off hides next to nothing
       return Math.max(0.5, best - 0.06);
     },
   };

@@ -45,7 +45,7 @@ export function createFx(scene, { quality }) {
     gg.setAttribute('position', new THREE.Float32BufferAttribute(q.flat(), 3)); gg.computeVertexNormals(); }
   const birds = new THREE.InstancedMesh(gg, seaMaterial(new THREE.MeshLambertMaterial({ color: 0xf4f4f0, side: THREE.DoubleSide, emissive: 0x3a3f44 }), { key: 'gull', vBegin: 'float fl = sin(uTime * (7.0 + mod(float(gl_InstanceID), 3.0)) + float(gl_InstanceID) * 2.1) * (0.4 + 0.6 * step(0.0, sin(uTime * 0.7 + float(gl_InstanceID)))); float ax = abs(position.x); transformed.y += ax * ax * 0.34 * fl - (1.0 - smoothstep(0.0, 1.0, ax)) * fl * 0.1;', vHead: 'uniform float uTime;' }), GN);
   birds.frustumCulled = false; scene.add(birds);
-  const flock = { x: 0, z: 0, y: 9, r: 16 }, nowF = { x: 0, z: 0, y: 9, r: 16 }, QQ = new THREE.Quaternion(), EE = new THREE.Euler(0, 0, 0, 'YXZ'), PP = new THREE.Vector3(), SS = new THREE.Vector3();
+  const flock = { x: 0, z: 0, y: 9, r: 16, s: 1 }, nowF = { x: 0, z: 0, y: 9, r: 16, s: 1 }, QQ = new THREE.Quaternion(), EE = new THREE.Euler(0, 0, 0, 'YXZ'), PP = new THREE.Vector3(), SS = new THREE.Vector3();
 
   const api = {
     emit, balls, flock,
@@ -64,6 +64,8 @@ export function createFx(scene, { quality }) {
       const b = balls.find((q) => !q.on); if (!b) return; const dx = tx - x, dz = tz - z, d = Math.max(4, Math.hypot(dx, dz)), T = d / 52;
       b.on = true; b.x = x; b.y = y; b.z = z; b.vx = dx / T; b.vz = dz / T; b.vy = (1.2 - y) / T + GRAV * T / 2; b.t = 0; b.from = from; b.damage = damage;
     },
+    /** One breath of a tall smoke column, seen for a long way. */
+    column(x, y, z, r, g, b, k = 1) { emit(0, x + R(), y, z + R(), R() * 0.8, (4.5 + Math.random() * 1.5) * k, R() * 0.8, 2 * k, 1.1 * k, 7, r, g, b, 0.62); },
     clear() { for (const b of balls) b.on = false; },
     /** test(ball) returns true when the ball struck something */
     update(dt, t, test) {
@@ -95,7 +97,7 @@ export function createFx(scene, { quality }) {
       for (let i = 0; i < GN; i++) {
         const s = i % 2 ? 1 : -1, sp = 0.32 + (i % 5) * 0.06, a = t * sp * s + i * 2.4, r = nowF.r * (0.55 + (i * 0.37 % 1) * 0.9);
         PP.set(nowF.x + Math.cos(a) * r + Math.sin(t * 0.3 + i) * 3, nowF.y + (i * 0.61 % 1) * 9 + Math.sin(t * 0.8 + i * 1.7) * 1.6, nowF.z + Math.sin(a) * r);
-        EE.set(0, -a + (s > 0 ? 0 : Math.PI), -s * 0.4); M.compose(PP, QQ.setFromEuler(EE), SS.setScalar(0.62)); birds.setMatrixAt(i, M);
+        EE.set(0, -a + (s > 0 ? 0 : Math.PI), -s * 0.4); M.compose(PP, QQ.setFromEuler(EE), SS.setScalar(0.62 * nowF.s)); birds.setMatrixAt(i, M);
       }
       birds.instanceMatrix.needsUpdate = true;
     },

@@ -48,7 +48,7 @@ export function createFolk({ ctx, scene, W, hit, high, shadows, player }) {
 
   function makeActor(look, detail) { return model ? createActor(clone(model), 1.72, shadows) : createCharacter(look, { detail, shadow: shadows }); }
   function placeNamed() {
-    const list = ctx.game.cityFolk || [], key = list.map((p) => p.id).join(); if (key === namedKey) return; namedKey = key; for (const p of named) root.remove(p.actor.object); named.length = 0;
+    const list = ctx.game.cityFolk || [], key = list.map((p) => p.id).join(); if (key === namedKey) return; namedKey = key; for (const p of named) { root.remove(p.actor.object, p.tag); p.actor.mesh?.skeleton.dispose(); p.tag.material.map?.dispose(); p.tag.material.dispose(); } named.length = 0;
     const street = [[2.6, 47.4], [15.5, 48.2], [-19, 45.6], [24, -34], [9, -34], [-70, 46.5], [33, -8]]; let si = 0; const taken = [];
     for (const p of list) {
       const d = p.building && W.doors[p.building]; let spots = d ? d.spots : [[street[si % street.length][0], 0, street[si++ % street.length][1]]]; if (p.id === 'pip') spots = [[-29.8, 0, 60.5]];
