@@ -44,6 +44,17 @@ export function createAudio({ bus, game }) {
     discover(t) { [587, 740, 880, 1175].forEach((f, i) => tone(f, t + i * 0.09, 0.9, 0.12, { type: 'triangle' })); },
     fanfare(t) { [[440, 0], [587, 0.14], [740, 0.28], [880, 0.42], [740, 0.62], [880, 0.76]].forEach(([f, d]) => { tone(f, t + d, 0.5, 0.09, { type: 'sawtooth', attack: 0.02 }); tone(f / 2, t + d, 0.5, 0.08, { type: 'triangle' }); }); },
     dice(t) { for (const [d, v] of [[0, 0.3], [0.13, 0.26], [0.24, 0.24], [0.4, 0.2], [0.52, 0.18], [0.68, 0.14], [0.8, 0.22]]) { tone(420 + Math.random() * 260, t + d, 0.05, v * 0.5, { type: 'triangle', to: 240 }); hiss(t + d, 0.03, v, 2600, { type: 'bandpass', q: 2 }); } },
+    bell0(t) { [131, 262, 314, 392, 524, 786].forEach((f, i) => tone(f, t, 4.6 - i * 0.55, [0.3, 0.26, 0.17, 0.12, 0.1, 0.05][i])); },
+    bell1(t) { [196, 392, 470, 588, 784, 1176].forEach((f, i) => tone(f, t, 3.9 - i * 0.5, [0.24, 0.24, 0.15, 0.11, 0.09, 0.04][i])); },
+    bell2(t) { [294, 588, 706, 882, 1176, 1764].forEach((f, i) => tone(f, t, 3.2 - i * 0.4, [0.18, 0.22, 0.13, 0.1, 0.08, 0.04][i])); },
+    chain(t) { for (let i = 0; i < 17; i++) { const s = t + 0.35 + i * 0.13; hiss(s, 0.05, 0.3, 2100 + Math.random() * 900, { type: 'bandpass', q: 4 }); tone(150, s, 0.06, 0.15, { type: 'square', to: 90 }); } hiss(t + 0.3, 2.5, 0.3, 180); tone(60, t + 2.7, 0.5, 0.8, { to: 38 }); },
+    flutter(t) { for (let i = 0; i < 9; i++) hiss(t + 0.5 + i * 0.07, 0.05, 0.07, 1500, { type: 'bandpass', q: 2 }); },
+    latch(t) { tone(1250, t, 0.4, 0.09); tone(1870, t + 0.02, 0.3, 0.05); hiss(t, 0.06, 0.25, 1800); },
+    ratchet(t) { hiss(t, 0.035, 0.4, 1700, { type: 'bandpass', q: 3 }); tone(210, t, 0.05, 0.22, { type: 'square', to: 120 }); },
+    winding(t) { for (let i = 0; i < 20; i++) SFX.ratchet(t + i * 0.125); SFX.creak(t + 0.6, 0.6); SFX.creak(t + 1.6, 0.6); },
+    clunk(t) { tone(98, t, 0.22, 0.6, { to: 52 }); hiss(t, 0.09, 0.5, 620); tone(410, t + 0.01, 0.12, 0.07, { type: 'square', to: 260 }); },
+    clockwork(t) { SFX.clunk(t); for (let i = 0; i < 9; i++) { const s = t + 1.1 + i * 0.75; hiss(s, 0.04, 0.45, i % 2 ? 1300 : 900, { type: 'bandpass', q: 3 }); tone(i % 2 ? 140 : 105, s, 0.09, 0.35, { to: 70 }); } SFX.bell2(t + 2.6); SFX.bell1(t + 3.35); SFX.bell0(t + 4.1); },
+    drip(t) { const f = 900 + Math.random() * 700; tone(f, t, 0.09, 0.07, { to: f * 1.7 }); tone(f * 0.8, t + 0.16, 0.07, 0.025, { to: f * 1.3 }); },
     page(t) { hiss(t, 0.16, 0.12, 3800, { type: 'bandpass', to: 1800 }); },
     hammer(t) { for (const d of [0, 0.19, 0.38]) { tone(320, t + d, 0.09, 0.3, { type: 'square', to: 190 }); hiss(t + d, 0.05, 0.3, 2200); } },
   };
@@ -65,10 +76,10 @@ export function createAudio({ bus, game }) {
     update(dt, info, m, paused) {
       if (!ac || ac.state !== 'running') return;
       const t = ac.currentTime, storm = /storm|gale/i.test(info?.weather || ''), w = info?.windSpeed || 0.3, S = m === 'sea', duck = paused ? 0.35 : 1;
-      sea.g.setTargetAtTime((S ? 0.16 + Math.min(0.12, (info?.speed || 0) * 0.004) : 0.05) * duck, t, 0.5); wind.g.setTargetAtTime((S ? 0.02 + w * 0.06 + (storm ? 0.1 : 0) : 0.012) * duck, t, 0.8); city.g.setTargetAtTime((m === 'city' ? 0.09 : m === 'title' ? 0.05 : 0) * duck, t, 0.8);
-      if (!paused && (ambT -= dt) < 0) { ambT = 6 + Math.random() * 14; if (S) play(storm && Math.random() < 0.5 ? 'storm' : Math.random() < 0.5 ? 'gull' : 'creak'); else play(Math.random() < 0.65 ? 'gull' : 'hammer'); }
-      const c = cfg(); if (!c.mute && c.music > 0 && !info?.battle) { if (nextNote < t) nextNote = t + 0.1; if (nextNote < t + 0.3) nextNote += music(nextNote) + (bar % 16 === 0 ? 4 : 0); }
-      else if (info?.battle && nextNote < t + 0.2) { nextNote = Math.max(nextNote, t) + 0.5; tone(bar++ % 4 ? 62 : 82, nextNote, 0.25, 0.35, { to: 40, bus: musBus }); }
+      const below = m === 'site'; sea.g.setTargetAtTime((below ? 0.02 : S ? 0.16 + Math.min(0.12, (info?.speed || 0) * 0.004) : 0.05) * duck, t, 0.5); wind.g.setTargetAtTime((S ? 0.02 + w * 0.06 + (storm ? 0.1 : 0) : 0.012) * duck, t, 0.8); city.g.setTargetAtTime((m === 'city' ? 0.09 : m === 'title' ? 0.05 : 0) * duck, t, 0.8);
+      if (!paused && (ambT -= dt) < 0) { ambT = 6 + Math.random() * 14; if (below) { ambT *= 0.35; play('drip'); } else if (S) play(storm && Math.random() < 0.5 ? 'storm' : Math.random() < 0.5 ? 'gull' : 'creak'); else play(Math.random() < 0.65 ? 'gull' : 'hammer'); }
+      const c = cfg(); if (!c.mute && c.music > 0 && !info?.battle && !below) { if (nextNote < t) nextNote = t + 0.1; if (nextNote < t + 0.3) nextNote += music(nextNote) + (bar % 16 === 0 ? 4 : 0); }
+      else if (info?.battle && !below && nextNote < t + 0.2) { nextNote = Math.max(nextNote, t) + 0.5; tone(bar++ % 4 ? 62 : 82, nextNote, 0.25, 0.35, { to: 40, bus: musBus }); }
     },
   };
 }

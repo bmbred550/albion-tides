@@ -36,6 +36,7 @@ async function start() {
   const factories = {
     city: async () => (await import('./city/city.js')).createCity(ctx),
     sea: async () => (await import('./world/sea.js')).createSea(ctx),
+    site: async () => (await import('./site/site.js')).createSite(ctx),
   };
   const scenes = {};
   let current = null, mode = 'title', switching = false;
@@ -64,9 +65,10 @@ async function start() {
     try {
       await veil(text);
       const next = await getScene(name);
+      await next.prepare?.(enterParams);
       if (mode !== 'title') current?.exit();
       current = next; mode = name;
-      game.state.mode = name;
+      game.state.mode = name === 'site' ? 'sea' : name; // a place to solve is a stop on a voyage: a saved game goes on from the ship
       input.clear();
       ui.setPrompt(null);
       current.enter(enterParams);
@@ -82,6 +84,9 @@ async function start() {
   });
   bus.on('sail', () => go('sea', { from: 'london' }, 'Casting off…'));
   bus.on('dock', () => { game.arriveLondon(); go('city', { from: 'sea' }, 'Coming alongside…'); });
+
+  bus.on('site:enter', ({ id }) => go('site', { id }, 'Going down…'));
+  bus.on('site:leave', () => go('sea', { resume: true }, 'Back to the ship…'));
 
   addEventListener('resize', resize);
   addEventListener('pagehide', () => { if (mode !== 'title') game.save(); });

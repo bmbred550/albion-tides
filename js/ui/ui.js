@@ -12,6 +12,7 @@ import { calendarSheet } from './almanac.js';
 import { panelSheet } from './panels.js';
 import { usePictures } from './plates.js';
 import { questSheet } from './quest.js';
+import { createSiteUi } from './site.js';
 import { pastSheet } from './dice.js';
 import { buildingSheet } from './buildings.js';
 import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
@@ -38,8 +39,8 @@ export function createUI({ bus, game, input, art, ctx }) {
   };
   const audio = ui.audio = createAudio({ bus, game });
   const hud = createHud(ui);
-  const title = createTitle(ui);
-  root.append(hud.el, hintBox, title.el, spotName, layer, toasts);
+  const title = createTitle(ui), site = createSiteUi(ui);
+  root.append(hud.el, site.el, hintBox, title.el, spotName, layer, toasts);
 
   // ---- sheets --------------------------------------------------------------
   /** spec: { kind, title, kicker, icon, host, cls, closable, cancel(), build(api) -> { side?, body, foot? } } */
@@ -91,7 +92,8 @@ export function createUI({ bus, game, input, art, ctx }) {
     for (const n of left) ui.toast(n.text, n.kind); // said a moment ago, so it is said again where it can be read
   };
   ui.closeAll = () => { while (stack.length) ui.close(); };
-  const pump = () => { const top = stack[stack.length - 1]; if (!away && queue.length && (!top || (top.spec.kind === 'place' && queue[0].type !== 'building'))) ui.show(queue.shift()); };
+  const later = (p) => mode === 'site' && p.type === 'link'; // two pages that belong together can wait until one is out of the ground
+  const pump = () => { const top = stack[stack.length - 1], i = queue.findIndex((p) => !later(p)); if (!away && i >= 0 && (!top || (top.spec.kind === 'place' && queue[i].type !== 'building'))) ui.show(queue.splice(i, 1)[0]); };
   /** Leaves London. Sheets close first; panels raised by the departure wait for the open sea. */
   ui.castOff = () => {
     const why = game.whyNot(); if (why.length) return { ok: false, reasons: why };
@@ -99,6 +101,8 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (!r.ok) { away = false; pump(); return r; }
     bus.emit('sail'); return r;
   };
+  // Into a place to solve and out of it: what there is to say waits until the ship, or the place, can be seen.
+  for (const e of ['site:enter', 'site:leave']) bus.on(e, () => { ui.closeAll(); away = true; for (const t of [...live]) drop(t, true); });
   /** Esc, back and the close button. */
   ui.cancel = () => {
     const s = stack[stack.length - 1]; if (!s) return;
@@ -115,7 +119,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   bus.on('panel', (p) => {
     if (banner(p)) return;
     const top = stack[stack.length - 1];
-    if (away || top && (top.spec.kind !== 'place' || p.type === 'building')) queue.push(p); else ui.show(p);
+    if (away || later(p) || top && (top.spec.kind !== 'place' || p.type === 'building')) queue.push(p); else ui.show(p);
   });
   layer.addEventListener('keydown', (e) => {
     const s = stack[stack.length - 1]; if (!s) return;
@@ -194,7 +198,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   // ---- contract --------------------------------------------------------------
   ui.setMode = (m) => {
     mode = m; document.body.dataset.mode = m; root.dataset.mode = m;
-    title.el.hidden = m !== 'title'; hud.setMode(m);
+    title.el.hidden = m !== 'title'; hud.setMode(m); site.show(m === 'site');
     if (hintId) { hintId = null; hintBox.hidden = true; }
     if (m === 'title') title.refresh(); else { away = false; endSpot(); if (!game.state.captain.past) ui.open(pastSheet(ui)); if (resumed) { resumed = false; game.resume(); } pump(); serve(); }
     audio.setMode(m);
@@ -209,7 +213,7 @@ export function createUI({ bus, game, input, art, ctx }) {
       else if (input.pressed('book')) ui.openRutter();
       else if (input.pressed('inventory')) ui.openShip();
     }
-    if (info && mode !== 'title') hud.update(dt, info);
+    if (info?.site) site.update(dt, info.site); else if (info && mode !== 'title') hud.update(dt, info);
     audio.update(dt, info, mode, stack.length > 0);
   };
   ui.openMap = () => ui.open(chartSheet(ui));
