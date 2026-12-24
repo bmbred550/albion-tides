@@ -63,7 +63,7 @@ export const SITE = {
   nodes: {
     mouth: { name: 'Behind the honey', at: [0, 0.6], look: 0, to: ['hall'] },
     hall: { name: 'The guest hall', at: [0, -7], look: 0, to: ['mouth', 'spouts', 'trail'] },
-    spouts: { name: 'The bronze faces', at: [-1.7, -8], look: 270, to: ['hall'] },
+    spouts: { name: 'The bronze faces', at: [-0.3, -8], look: 270, to: ['hall'] },
     trail: { name: 'The hall of the feet', at: [0, -17], look: 0, tilt: -16, to: ['hall', 'door'] },
     door: { name: 'The door', at: [0, -22.9], look: 0, to: ['trail', 'chamber'] },
     chamber: { name: 'Behind the door', at: [0, -28.4], look: 0, tilt: 3, to: ['door'] },
