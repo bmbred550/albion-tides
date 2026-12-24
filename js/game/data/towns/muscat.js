@@ -49,5 +49,5 @@ export const MUSCAT = {
   tells: ['saltisland', 'starstring', 'tearsgate', 'dragontrees', 'spicecape'],
   idle: ['"It was hotter when my father was young", says somebody. Nobody has the strength to contradict him.', 'A sentry on the fort calls the hour. The sentry on the other fort calls a different one.', '"There goes one who wants to be in Goa before the rains", says Rashid, and looks after a sail. "He wants to."'],
   choices: { pilots: bench('india'), qahwa: cup },
-  goal: (T) => (!T.G.pilot() && !T.s.monsoon.crossings ? { text: 'From here, too, one can cross to India. Sit down with the captains', building: 'pilots' } : !T.w.poured ? { text: 'Something black is being drunk at the corner', building: 'qahwa' } : null),
+  goal: (T) => (!T.G.pilot() && !T.s.monsoon.crossings ? { text: 'Seven men in white are sitting on a wall', building: 'pilots' } : !T.w.poured ? { text: 'Something black is being drunk at the corner', building: 'qahwa' } : null),
 };

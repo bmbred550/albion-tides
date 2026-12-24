@@ -15,11 +15,11 @@ export const LANDS = {
 const spot = (l) => ({ ...LANDS[l] });
 export const DOORS = [
   { id: 'malindi', lon: 45.4, lat: -2.8, r: 330, icon: 'wind', pic: 'east-monsoon', title: 'The edge of the great sea', routes: ['ride', 'coast'], first: ['Leaving Africa', 'You turn her bow to the sunrise.'],
-    text: (d, G) => `${SKY.india[G.windWord('india')]} You have food and water for ${d} days. ${G.pilotLine()}` },
+    text: (d, G) => `${SKY.india[G.windWord('india')]} You have food and water for ${d} days. ${G.pilotLine()}`.trim() },
   { id: 'sur', lon: 60.7, lat: 22.4, r: 300, icon: 'wind', pic: 'east-monsoon', title: 'The last corner of Arabia', routes: ['over'], first: ['Leaving Arabia', 'The brown mountains go down behind you, one at a time.'],
-    text: (d, G) => `${SKY.india[G.windWord('india')]} You have food and water for ${d} days. ${G.pilotLine()}` },
+    text: (d, G) => `${SKY.india[G.windWord('india')]} You have food and water for ${d} days. ${G.pilotLine()}`.trim() },
   { id: 'malabar', lon: 73.2, lat: 12.6, r: 380, icon: 'wind', pic: 'east-monsoon', title: 'The sea behind India', routes: ['back', 'coastback'], first: ['Leaving India', 'The pepper is below, and the hills are behind. You turn her bow to the sunset.'],
-    text: (d, G) => `${SKY.africa[G.windWord('africa')]} You have food and water for ${d} days. ${G.pilotLine()}` },
+    text: (d, G) => `${SKY.africa[G.windWord('africa')]} You have food and water for ${d} days. ${G.pilotLine()}`.trim() },
 ];
 
 const LAND = { scenes: 0, pool: [], land: true };
@@ -38,13 +38,13 @@ const COAST = [
   { ...LAND, id: 'konkan', title: 'Down the coast', days: 6, at: [72.4, 16.4], text: 'Now it goes to the south, with green hills on the left, a fort on every hill, and a small tax boat under every fort. You wave to them. They write it down.' },
 ];
 const OVER = [
-  { id: 'gulf', title: 'Over the mouth of the gulf', days: 6, at: [64.4, 20.4], scenes: 1, pool: ['order', 'alone'], back: true, text: 'It is the oldest sea road in the world, says the cook, who has it from a man who was selling something. They carried onions over it before there was a Rome. The ship seems to know the way. The question is only whether the wind does.' },
+  { id: 'gulf', title: 'Over the mouth of the gulf', days: 6, at: [64.4, 20.4], scenes: 1, pool: ['order', 'alone'], back: true, text: 'It is the oldest sea road in the world, says the cook, who has it from a man who was selling something. They carried onions over it before there was a Rome. The ship seems to know the way.' },
   { id: 'deep', title: 'Out of sight', days: 6, at: [69.4, 18], scenes: 2, pool: ['blue', 'order', 'alone'], text: 'Nothing for three days but water, and a turtle that is going to Arabia on foot, so to speak. At night there is a warm smell from the front, of cows, smoke and wet earth. Somebody is having supper in India.' },
   { ...LAND, id: 'konkan', title: 'Snakes in the water', days: 3, at: [72.2, 16.2], text: 'Yellow snakes with flat tails lie on the water in the sun. They are the milestones of this sea. Where they are, says every pilot, the bottom is not far, and it is India\'s.' },
 ];
 const BACK = [
   { ...ISLANDS, days: 4, back: true, text: 'The mountains of India go down behind you, with their clouds on. After four days there are palms in the sea, without any land under them, and a noise like somebody breathing.' },
-  { id: 'blue', title: 'The middle of nothing', days: 9, at: [60.5, 5.8], scenes: 2, pool: ['order', 'alone', 'blue'], text: (G) => (G.monsoonTo('africa') < 0 ? 'It goes three days forward, and two back. On some days there is no wind at all, and the tar drips out of the rigging. Vasco da Gama went home at this time of the year. He had been told not to. When he saw Africa again, he had seven men left on each ship who could stand.' : 'The wind sits behind you like a good dog. The days have all been cut from the same cloth, blue, with a white hem. The cook has started to sing, and nobody has the heart to tell him.') },
+  { id: 'blue', title: 'The middle of nothing', days: 9, at: [60.5, 5.8], scenes: 2, pool: ['order', 'alone', 'blue'], text: (G) => (G.monsoonTo('africa') < 0 ? 'It goes three days forward, and two back. On some days there is no wind at all, and the tar drips out of the rigging. Vasco da Gama came this way, too. When he saw Africa again, he had seven men left on each ship who could stand.' : 'The wind sits behind you like a good dog. The days have all been cut from the same cloth, blue, with a white hem. The cook has started to sing, and nobody has the heart to tell him.') },
   { ...LAND, id: 'azania', title: 'The coast of the Zanj', days: 8, at: [44, -0.8], text: 'The water turns green, and there is a coconut in it, and then a basket, and then a man in a canoe who has lost a basket. Africa cannot be far. It is only a question of which part.' },
 ];
 const COASTBACK = [
@@ -53,11 +53,11 @@ const COASTBACK = [
   { ...LAND, id: 'arabia', title: 'Over to Arabia', days: 9, at: [61.4, 22.8], text: 'Desert on the right for a week, with the people of it standing on the beach, and drying fish, and feeding the fish to their cows. The milk, says the cook, is an experience. Then there is a high dry cape, with turtle tracks on every beach.' },
 ];
 export const ROUTES = {
-  ride: { side: 'monsoon', to: 'india', from: spot('malindi'), name: 'Straight across, on the wind', icon: 'wind', legs: RIDE, land: spot('calicut'), hint: 'Three weeks when the wind is right. With a pilot, it is the short way', pic: 'cross-monsoon' },
-  coast: { side: 'monsoon', to: 'india', from: spot('malindi'), shy: true, name: 'The long way, from coast to coast', icon: 'anchor', legs: COAST, land: spot('goa'), hint: 'By Socotra and the mouth of the Indus. Five weeks or more, with two landings. One can do it without a pilot, and in a bad season', pic: 'cross-coastwise' },
-  over: { side: 'monsoon', to: 'india', from: spot('muscat'), name: 'Straight over to India', icon: 'wind', legs: OVER, land: spot('goa'), hint: 'Two weeks when the wind is right', pic: 'cross-monsoon' },
-  back: { side: 'monsoon', to: 'africa', from: spot('calicut'), back: true, name: 'Straight across, on the wind', icon: 'wind', legs: BACK, land: spot('malindi'), hint: 'To Malindi. Three weeks when the wind is right', pic: 'cross-monsoon' },
-  coastback: { side: 'monsoon', to: 'africa', from: spot('calicut'), back: true, shy: true, name: 'The long way, by the gulf and Arabia', icon: 'anchor', legs: COASTBACK, land: spot('muscat'), hint: 'To Muscat, with a landing. One can do it without a pilot, and in a bad season', pic: 'cross-coastwise' },
+  ride: { side: 'monsoon', to: 'india', from: spot('malindi'), name: 'Straight across', icon: 'ship', legs: RIDE, land: spot('calicut'), hint: 'To Calicut, over the open sea', pic: 'cross-monsoon' },
+  coast: { side: 'monsoon', to: 'india', from: spot('malindi'), shy: true, name: 'The long way, from coast to coast', icon: 'anchor', legs: COAST, land: spot('goa'), hint: 'To Goa, by Socotra and the mouth of the Indus, with two landings', pic: 'cross-coastwise' },
+  over: { side: 'monsoon', to: 'india', from: spot('muscat'), name: 'Straight over to India', icon: 'ship', legs: OVER, land: spot('goa'), hint: 'To Goa, over the open sea', pic: 'cross-monsoon' },
+  back: { side: 'monsoon', to: 'africa', from: spot('calicut'), back: true, name: 'Straight across', icon: 'ship', legs: BACK, land: spot('malindi'), hint: 'To Malindi, over the open sea', pic: 'cross-monsoon' },
+  coastback: { side: 'monsoon', to: 'africa', from: spot('calicut'), back: true, shy: true, name: 'The long way, by the gulf and Arabia', icon: 'anchor', legs: COASTBACK, land: spot('muscat'), hint: 'To Muscat, with a landing', pic: 'cross-coastwise' },
 };
 
 const L = (o) => ({ again: 2, easier: 4, ...o });
@@ -94,10 +94,10 @@ export const SCENES = [
   order({ id: 'waitcall', title: 'He sits down on the anchor', call: 'wait', icon: 'moonstar', text: 'It is dark, and there is a smell of land. The crew want to go in. The pilot sits down on the anchor, and folds his arms.', sea: 'Far off, on the left, there is a light. It may be a house.', choices: [['Wait until it is day', 'wait'], ['Steer for the light', 'left'], ['Sail on past it, to the right', 'right']],
     good: ['You wait. At sunrise you can see the light. It is a fisherman\'s fire on a rock, and around the rock there are eleven more, with the tide going up and down between them like a saw. The pilot unfolds his arms.', { days: 1, morale: 10 }], bad: ['You sail. It takes no longer than three minutes until she sits on a rock, quite gently, like a hen. It takes until noon to talk her down again.', { hull: -14, days: 1 }] }),
   // alone
-  S('whichway', 'alone', 'globe', 'Three opinions', 'The mate thinks that you are in one place, and the bosun in another, and the compass is of the opinion of the mate, but only since yesterday. There is nobody on board who has been here before.', [
+  S('whichway', 'alone', 'globe', 'Three opinions', 'The mate thinks that you are in one place, and the bosun in another, and the compass is of the opinion of the mate, but only since yesterday.', [
     { label: 'Measure the Pole Star, and sail along the line', skill: 'wits', study: 'globe', dc: 11, past: 'scholar', win: { text: 'As many degrees as Calicut has. You find that height, and then you simply keep it, all the way, like somebody walking along a wall in the dark.', gain: { morale: 8, xp: ['adventure', 40] } }, lose: { text: 'It was not the Pole Star. It was very near to it.', gain: { days: 4, morale: -4 } } },
     { label: 'Follow a dhow, and hope that she is going there', skill: 'eyes', dc: 10, lean: 'curious', win: { text: 'You keep her light in front of you for three nights. In the morning of the fourth there is a loaf on a string, hanging from her stern, for you. She has known the whole time.', gain: { stores: 2, morale: 8 } }, lose: { text: 'She was fishing. For two days you have followed a man who was going round in a circle.', gain: { days: 3 } } }], { when: (G) => !G.pilot() }),
-  S('nobody', 'alone', 'crew', 'Nobody to ask', 'At night the men stand at the rail and look at the water. "Somebody ought to know this sea", says the boy. "Somebody does", says the bosun. "He is sitting on the quay, with a string in his hand. We could not find out what he wanted to say."', [
+  S('nobody', 'alone', 'crew', 'How far is it?', 'At night the men stand at the rail and look at the water. "How far is it?" asks the boy. Nobody answers him, and so he asks the sea. It does not answer either.', [
     { label: 'Tell them that you will find the way by yourselves', skill: 'tongue', dc: 11, past: 'player', win: { text: 'You tell them about the first man who ever sailed over it. He had nobody to ask either. "And what became of him?" Somebody named a wind after him, you say. That is even true.', gain: { morale: 10 } }, lose: { text: 'You tell them about the first man who ever sailed over it. "And what became of him?" You notice too late that you do not know.', gain: { morale: -8 } } },
     { label: 'Double the lookouts', lean: 'careful', out: { text: 'Six men stay awake instead of three. In the morning you have six tired men, and no rock.', gain: { days: 1, tired: 8 } } }], { when: (G) => !G.pilot() }),
   S('reefalone', 'alone', 'wave', 'White water', 'There is white water in front, in the middle of the sea, where the chart has nothing but a whale with a crown on.', [
@@ -123,7 +123,7 @@ export const SCENES = [
 
 export const COUNCIL = { title: 'The crew at the mast', text: 'They come aft with their hats in their hands, and the hats are full of salt. "We do not want to say that there is no India", says the bosun. "It is only that we have not got enough water left to be wrong."',
   stay: { label: 'Show them on the chart how near it is', hint: 'Turn it a little, so that it looks nearer', skill: 'tongue', dc: 10, past: 'player', win: 'You put your thumb on the ship, and your little finger on the land. It is only one hand. They all try it, one after another, and those with big hands are the most hopeful.', lose: 'You put your thumb on the ship, and your little finger on the land. The boy tries it. He has very small hands. They thank you, and turn the ship round.' },
-  turn: { label: 'Turn back', hint: 'With this wind it is quicker than going on' }, wreck: 'The carpenter shows you a plank, and then he shows you his finger, on the other side of it. She will get back to where she came from. She ought not to go any further.',
+  turn: { label: 'Turn back', hint: 'Back to the coast that you came from' }, wreck: 'The carpenter shows you a plank, and then he shows you his finger, on the other side of it. She will get back to where she came from. She ought not to go any further.',
   back: 'You put the helm over, and the coast that you had said goodbye to takes you back without a word. On the quay nobody laughs. All of them have done it too. "The sea is not a door", says one of them. "It is a tide."', soon: 'You turn her round while the palms are still in sight. The fishermen wave, exactly as they had waved before. They had not taken the baskets out of the water.' };
 
 export const ENDS = {
@@ -132,9 +132,8 @@ export const ENDS = {
 };
 export const WORDS = { turnBack: 'Turn back to the coast', backTitle: 'Back to where you began', backTo: 'The coast', into: 'Coming back to the coast…', arrive: 'Coming in to the shore of India…', homeIn: 'Coming in to the shore…', button: ['Go and see', 'Take her in'],
   rescue: 'The pumps have stopped keeping up. A dhow full of dates finds you low in the water. Nobody asks who you are. They pass you a rope, and then a date.',
-  log: { opened: 'Heard of the wind that goes to India and comes back.', turned: 'Stood out over the monsoon sea, and turned back.', out: (d) => `Crossed the monsoon sea to India in ${d} days.`, home: (d) => `Came back over the monsoon sea in ${d} days.`, storyOut: (d) => `Crossed the sea to India in ${d} days.`, storyHome: 'Came back from India on the winter wind.' } };
-/** For the journal. */
-export const CHAPTER = { title: 'The wind that turns round', kicker: 'The monsoon sea', goal: 'Cross to India from the Indian Ocean, east of Malindi, or from the Arabian Sea, beyond Muscat. Both are blue marks on the chart', away: 'To go back, sail to the Laccadive Sea, the blue mark to the west of Calicut. There are two ways: over to Malindi, or along the coasts to Muscat.',
-  note: 'Nobody can forbid you to cross, in any month, and with anybody or nobody on board. But half of the year this wind goes to India, and the other half it comes back, and the old men on the quay know when. In each harbour some of them sit on the pilots\' bench. The better you speak with them, the more they are worth.' };
+  log: { opened: 'Heard of a way over the sea to India.', turned: 'Stood out over the monsoon sea, and turned back.', out: (d) => `Crossed the monsoon sea to India in ${d} days.`, home: (d) => `Came back over the monsoon sea in ${d} days.`, storyOut: (d) => `Crossed the sea to India in ${d} days.`, storyHome: 'Came back from India over the sea.' } };
+/** For the journal. It says where the crossings are, and no more: that season and pilot matter is for the player to find out, from the people ashore. The same goes for the hints of ROUTES. */
+export const CHAPTER = { title: 'The way to India', kicker: 'Over the open sea', goal: 'Cross to India from the Indian Ocean, east of Malindi, or from the Arabian Sea, beyond Muscat. Both are blue marks on the chart', away: 'To go back, sail to the Laccadive Sea, the blue mark to the west of Calicut. There are two ways: over to Malindi, or along the coasts to Muscat.' };
 /** What ./west.js puts beside the other two. */
 export const SIDE = { gate: { back: LANDS.malindi, land: LANDS.calicut }, council: COUNCIL, landfall: LANDFALL, ends: ENDS, words: WORDS, pics: ['east-land', 'east-home', 'east-back'] };

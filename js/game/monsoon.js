@@ -33,7 +33,7 @@ export function installMonsoon(G) {
   /** On every roll of the way. By the coast the season counts for half. */
   G.monsoonMods = (R) => {
     const p = G.pilot(), wind = G.monsoonTo(R.to), n = R.shy ? Math.trunc(wind / 2) : wind, out = [], b = p ? bonus(p) : R.shy ? 0 : N.alone;
-    if (n) out.push({ label: n > 0 ? 'The wind is with you' : VIOLENT.includes(month()) ? 'The great wind' : 'The wind is against you', n }); if (b) out.push({ label: p ? (b > 0 ? `${p.name} knows the way` : `${p.name} does not know the way`) : 'Nobody aboard knows this sea', n: b });
+    if (n) out.push({ label: n > 0 ? 'The wind is with you' : VIOLENT.includes(month()) ? 'The great wind' : 'The wind is against you', n }); if (b) out.push({ label: p ? (b > 0 ? `${p.name} knows the way` : `${p.name} does not know the way`) : 'A strange sea', n: b });
     if (G.isFound('starstring')) out.push({ label: 'The string of knots', n: N.string }); return out;
   };
   const pace = () => { const p = G.pilot(), l = N.pace[p?.kind || 'none']; return l[Math.min(l.length - 1, cap(p?.level || 0))]; };
@@ -46,15 +46,15 @@ export function installMonsoon(G) {
   };
   /** An order has been carried out. ok: it was the right one. Being shouted at teaches a language faster than any book. */
   G.obey = (ok) => { const p = G.pilot(); if (p) G.practise(p.speech, ok ? 3 : 2); return ok; };
-  /** One sentence for the edge of the chart. */
-  G.pilotLine = () => { const p = G.pilot(); return !p ? 'There is nobody on board who has ever been across.' : p.kind === 'poor' ? 'Old Gomes looks at the sea, and it looks as if they had met somewhere.' : p.level >= N.hears.words ? `${p.name} stands in the bow, and tells you what he sees.` : `${p.name} stands in the bow, and talks. You nod, when it seems to be the right moment.`; };
+  /** One sentence for the edge of the chart. Without a pilot there is none: that one is missing is for the player to notice. */
+  G.pilotLine = () => { const p = G.pilot(); return !p ? '' : p.kind === 'poor' ? 'Old Gomes looks at the sea, and it looks as if they had met somewhere.' : p.level >= N.hears.words ? `${p.name} stands in the bow, and tells you what he sees.` : `${p.name} stands in the bow, and talks. You nod, when it seems to be the right moment.`; };
   G.pilotLeaves = () => { const p = G.pilot(); if (!p) return null; M().pilot = null; const n = p.kind === 'poor' ? 0 : 4; if (n) G.practise(p.speech, n); return p.kind === 'false' ? `${p.name} goes ashore first, and quickly` : p.kind === 'poor' ? 'Old Gomes kisses the beach' : `${p.name} goes ashore. Your ${SPEECH[p.speech].name} is better for the time with him`; };
 
   // ---- the pilots' bench ----------------------------------------------------------------------
   /** Choices for a house of a town (town.js): who sits there, what is said about the wind, and waiting for it. to: where people cross to from here. */
   G.pilotBench = (T, house, to) => {
     const s = S(), w = M(), here = PILOTS.filter((p) => p.at.includes(T.town.id)), mine = G.pilot(), tongue = T.town.speech, l = tongue === 'spanish' ? Math.max(2, G.language(tongue).total) : G.language(tongue).total, word = G.windWord(to);
-    if (w.open == null) { w.open = s.day; G.log('Heard of the wind that goes to India and comes back.', 'globe'); }
+    if (w.open == null) { w.open = s.day; G.log('Heard of a way over the sea to India.', 'globe'); }
     const talk = () => { G.practise(tongue); T.back(house, 'What they say about the wind', l >= N.hears.words ? TALK[to][word] : l >= N.hears.quay ? TALK.half[word === 'violent' ? 'bad' : word] : TALK.none); };
     const meet = (p) => () => {
       const lv = p.speech === 'spanish' ? 5 : level(p), fresh = s.day - (w.heard[p.id] ?? -9) >= 0.9; if (fresh) { w.heard[p.id] = s.day; if (p.speech !== 'spanish') G.practise(p.speech); }

@@ -52,5 +52,5 @@ export const MALINDI = {
   tells: ['gamapillar', 'sewnship', 'moonfire', 'landtortoise', 'silenttown'],
   idle: ['"He is not going to India", somebody says of a man on the beach. "He has been going to India for eleven years."', '"Pole pole", says everybody, and fans himself.', 'A dhow comes in from Muscat, and half the town knows what her cook is called.'],
   choices: { pilots: bench('india'), maneno: words },
-  goal: (T) => (!T.G.pilot() && !T.s.monsoon.crossings ? { text: 'The way to India begins here. Sit down with the pilots', building: 'pilots' } : (T.w.cloths || 0) < 3 ? { text: 'Bi Mwana has a sentence for you, one a day', building: 'maneno' } : null),
+  goal: (T) => (!T.G.pilot() && !T.s.monsoon.crossings ? { text: 'Some men are sitting in the shade, and looking at the sea', building: 'pilots' } : (T.w.cloths || 0) < 3 ? { text: 'Bi Mwana has a sentence for you, one a day', building: 'maneno' } : null),
 };

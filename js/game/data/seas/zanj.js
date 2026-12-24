@@ -195,7 +195,7 @@ const SHEET = { roses: [[49.0, -28.6], [56.0, 5.0]], lands: [['TERRA DO NATAL', 
 const LOOKS = { zanj: { icon: 'moonstar', ask: 'How do you look at it?', look: { label: 'Sit down in the shade, and look for a long time', hint: 'Slowly, as they say here', skill: 'eyes', past: 'fisher', mate: 'pip' }, folk: { label: 'Accept a cup of something, and ask', hint: 'First one asks how everybody is', skill: 'tongue', past: 'merchant', mate: 'griet' } } };
 
 export const ZANJ = {
-  chart: 'zanj', goal: ['East Africa', 'Sail up the coast, and put in at a harbour for stores, stories and a pilot'], regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sheet: SHEET, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING,
+  chart: 'zanj', goal: ['East Africa', 'Sail up the coast, and put in at a harbour for stores and stories'], regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sheet: SHEET, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING,
   names: NAMES, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE, goods: GOODS, trade: { wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, gifts: GIFTS, looks: LOOKS, rowen: ROWEN,
   categories: { zanj: { name: 'The Land of the Zanj', icon: 'moonstar', far: true, side: 'zanj', text: 'The other side of Africa, and the shore of Arabia. Barnaby wrote: "I had thought that behind the Cape there would be nobody. There were people there who asked me kindly whether I was lost, and in which of six languages I should like to be told."' } },
 };

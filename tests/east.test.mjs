@@ -61,3 +61,8 @@ test('every flag at sea has ships with names, and a language that somebody speak
   for (const r of Object.keys(REGIONS)) for (const f of MERCHANT_FLAGS[r] || assert.fail(`${r} has no flags`)) assert.ok(SHIP_NAMES[f]?.length, `${r}: no ships under ${f}`);
   for (const f of ['zanj', 'arab', 'gujarat', 'malabar', 'chola']) assert.ok(Object.values(SPEECH).some((s) => s.flags?.includes(f)), `nobody speaks under ${f}`);
 });
+
+test('the game itself does not give away that season and pilot matter', async () => {
+  const { CHAPTER, ROUTES, WORDS } = await import('../js/game/data/east.js'), told = [...Object.values(CHAPTER), ...Object.values(ROUTES).flatMap((r) => [r.name, r.hint]), WORDS.log.opened, WORDS.log.storyHome];
+  for (const t of told) assert.doesNotMatch(t, /pilot|season|month|winter|summer|wind|weeks/i);
+});

@@ -58,8 +58,8 @@ export function monsoonPage(ui, st, refresh) {
   return [oceanMap({ side: 'monsoon', seen: w.seen, voyage: w.voyage }),
     h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are in India' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : EAST.kicker), h('h3.plain', null, w.abroad ? 'The way back' : EAST.title), h('p', null, w.abroad ? EAST.away : `${EAST.goal}.`),
       w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-monsoon' }, onClick: () => { game.track(w.tracked ? null : 'monsoon'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
-    h('p.callout.pilotline', null, icon('moonstar'), h('span', null, P ? `${P.name} is on board as your pilot. How much of what he shouts you understand depends on how well you speak with him.` : 'You have no pilot. You can go without one. The people on the pilots\' bench know this sea, and the better you speak with them, the more they are worth.')),
-    needs(w), h('p.note', null, EAST.note), leaves([...w.pages].reverse(), st, 'allMonsoon', refresh)];
+    P ? h('p.callout.pilotline', null, icon('moonstar'), h('span', null, `${P.name} is on board as your pilot.`)) : null,
+    needs(w), leaves([...w.pages].reverse(), st, 'allMonsoon', refresh)];
 }
 
 /** The page "West" of the journal. */
