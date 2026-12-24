@@ -176,7 +176,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       dress(); folk.populate(); moorShip();
       const day = ctx.state?.day ?? 0.38; clock = ((day % 1) + 1) % 1; light(clock);
       const door = from === 'load' && lastDoor && W.doors[lastDoor]; trail.prepare(); trail.reset();
-      if (door) putPlayer(door.x, door.z, door.yaw); else putPlayer(from === 'sea' ? SHIP_BERTH.x + 2 : SPAWN.x, from === 'sea' ? 52.6 : SPAWN.z, from === 'sea' ? Math.PI * 1.06 : SPAWN.yaw);
+      if (door) putPlayer(door.x, door.z, door.yaw); else if (from === 'sea' && !plan.GATE) putPlayer(SHIP_BERTH.x + 2, 52.6, Math.PI * 1.06); else putPlayer(SPAWN.x, SPAWN.z, SPAWN.yaw);   // a town with a wall is entered in front of its gate
       objT = 0; refreshObjective();
     },
     exit() { scene.userData.active = false; way = null; ctx.ui?.setPrompt(null); promptKey = ''; prompt = null; },

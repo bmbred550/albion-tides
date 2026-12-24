@@ -49,7 +49,18 @@ export function pencilChurch(W, S, o) {
 export function khachkar(b, x, y, z, k = 1) { const c = '#fbeed4', d = '#a88e68'; b.box('stone', x, y, z, k, k * 1.7, 0.14, c, { skip: 'b' }); const f = z + 0.075; b.box('flat', x, y + k * 0.42, f, k * 0.13, k * 1.1, 0.03, d, { skip: 'b' }); b.box('flat', x, y + k * 1.02, f, k * 0.62, k * 0.13, 0.03, d, { skip: 'b' }); for (const e of [-1, 1]) { b.beam('flat', x, y + k * 0.42, x + e * k * 0.32, y + k * 0.74, k * 0.09, 0.03, d, f); b.blob('flat', x + e * k * 0.31, y + k * 1.08, f, k * 0.09, k * 0.09, 0.03, d, d, () => 0.5, 0, 6, 4); } }
 /** Arches of brick and stone left standing from a hall of the Romans. In the frame of the wall; w wide, h high, n arches. */
 export function oldArches(W, w, h, n, { c = '#ecd8b4', band = '#d98f70', t = 2, gaps = [] } = {}) {
-  const { b, r } = W, bay = w / n; for (let i = 0; i < n; i++) { const x = -w / 2 + bay * (i + 0.5), top = h * (0.74 + r() * 0.3); if (gaps.includes(i)) { b.box('stone', x - bay * 0.38, 0, -t / 2, bay * 0.24, top * 0.4, t, c); continue; } archWall(b, 'stone', x, bay, bay * 0.56, bay * 0.28, top * 0.62, 0, t, c, 'round', 8); archBand(b, 'brick', x, bay * 0.58, top * 0.62 - bay * 0.1, bay * 0.28, 0.45, 0.1, band, 'round', 8); b.box('stone', x, top * 0.62 + bay * 0.2, -t / 2, bay, top * 0.38 - bay * 0.2, t, c, { skip: 'd' }); for (const e of [-1, 1]) for (let y = 1.4; y < top * 0.5; y += 1.6) for (const z of [0.02, -t - 0.02]) b.box('brick', x + e * bay * 0.39, y, z, bay * 0.22, 0.45, 0.05, band, { skip: 'd' }); for (let k = 0; k < 3; k++) b.box('stone', x + (r() - 0.5) * bay * 0.7, top + bay * 0, -t / 2, 0.9 + r(), 0.5 + r() * 1.1, t * 0.8, mul(c, 0.95), { skip: '' }); b.blob('flat', x + (r() - 0.5) * bay * 0.6, top + 0.8, -t / 2, 0.8, 0.7, 0.8, '#4f6a34', '#93a85a', r, 0.2, 7, 5); }
+  const { b, r } = W, bay = w / n, open = bay * 0.58, pier = bay - open;
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + bay * (i + 0.5), top = h * (0.74 + r() * 0.3);
+    if (gaps.includes(i)) { b.box('stone', x - bay * 0.38, 0, -t / 2, bay * 0.24, top * 0.4, t, c); continue; }
+    const crown = Math.min(top - 1.4, top * 0.74), rise = open / 2, spring = Math.max(1.6, crown - rise);
+    for (const e of [-1, 1]) {
+      const px = x + e * (bay - pier / 2) / 2; b.box('stone', px, 0, -t / 2, pier / 2, top, t, c, { skip: '' });
+      for (let y = 1.3; y < spring - 0.4; y += 1.5) b.box('brick', px, y, -t / 2, pier / 2 + 0.02, 0.4, t + 0.08, band, { skip: '' });   // courses of brick go right round the pier
+    }
+    for (const back of [0, 1]) b.at(0, 0, back ? -t : 0, back ? Math.PI : 0, () => { const q = back ? -x : x; archWall(b, 'stone', q, open, spring, rise, top, 0, back ? 0 : t, c, 'round', 10); archBand(b, 'brick', q, open, spring, rise, 0.5, 0.14, band, 'round', 10); });
+    b.box('stone', x, top - 0.12, -t / 2, open, 0.12, t, c, { skip: 'd' });
+    for (let k = 0; k < 3; k++) b.box('stone', x + (r() - 0.5) * bay * 0.7, top, -t / 2, 0.9 + r(), 0.5 + r() * 1.1, t * 0.8, mul(c, 0.95), { skip: '' }); b.blob('flat', x + (r() - 0.5) * bay * 0.6, top + 0.8, -t / 2, 0.8, 0.7, 0.8, '#4f6a34', '#93a85a', r, 0.2, 7, 5); }
 }
 /** A roof with tiles on a wall of boards over stone feet: warehouses and lofts. legs: height of the open ground floor. */
 export function loft(W, { w, d, legs = 2.2, h = 3.2, c = '#a87c52', roof = '#dcb394' }) {
