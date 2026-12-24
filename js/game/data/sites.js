@@ -1,3 +1,4 @@
+import { SITE as STJERNEBORG } from './seas/baltic-tale.js';
 /**
  * Places to walk through and solve, one step at a time (../site.js for the rules, js/site/ for the picture).
  *   nodes: where one can stand: name: said on the way there, at [x, z] in metres, look: the way one faces on arriving (degrees, 0 = north, 90 = east), tilt: up or down, to: nodes one can walk to.
@@ -6,9 +7,11 @@
  *     kind  read (gives a page of the notebook), take, pulls (one of several, in the right order), dial (a value), lever, gate
  *   out: the way back to the ship, seen from a node.
  *   gates: a way that stays shut until something is solved.
+ *   power: the thing without which the last lever does nothing. answer: the right value of each dial. marks: what the notes of the pulls are called.
  *   stages: what has to be done, in order, with hints for each. The Think button gives the hints of the first one that is not done.
  */
 export const SITES = {
+  stjerneborg: STJERNEBORG,
   binham: {
     name: 'Under Binham Priory', start: 'stair',
     enter: 'The steps go down under the broken wall. Somebody has kept them swept, or something has.', out: { node: 'stair', at: [0, 2.3, 10], label: 'Up to the daylight' },
@@ -37,7 +40,7 @@ export const SITES = {
       lever: { kind: 'lever', near: ['clock'], label: 'Lever', act: 'Pull the lever', view: { from: [10.29, 1.5, -29.24], at: [11.31, 1.1, -31.02] }, solve: 'clock' },
     },
     /** The order of the bells: 0 low, 1 middle, 2 high. */
-    tune: [0, 2, 1, 2, 0], answer: { moon: 5, tide: 7 },
+    tune: [0, 2, 1, 2, 0], power: 'wind', answer: { moon: 5, tide: 7 },
     stages: [
       { id: 'bells', title: 'The iron gate', done: 'Five notes hang in the dark. Then a chain runs, somewhere above, and the iron gate goes up into the roof.',
         wrong: 'The last note dies. Nothing moves. Somewhere above you a bat turns over.',

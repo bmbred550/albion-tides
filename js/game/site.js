@@ -42,14 +42,15 @@ export function installSite(G) {
     if (t.kind === 'lever' && !t.solve) { if (s.got[id]) return { text: t.again }; if (!s.got[t.needs]) { say('clunk', { why: 'empty' }); return { text: t.no }; } s.got[id] = true; say('wind', { id }); return { text: t.text, solved: true }; }
     if (t.kind === 'lever') {
       const st = def.stages.find((x) => x.id === t.solve); if (s.done[t.solve]) return { text: '' };
-      const a = def.answer, why = !s.got.wind ? 'unwound' : s.dial.moon !== a.moon ? 'moonWrong' : s.dial.tide !== a.tide ? 'tideWrong' : null;
+      const off = Object.keys(def.answer).find((k) => s.dial[k] !== def.answer[k]), why = !s.got[def.power] ? 'unwound' : off ? `${off}Wrong` : null;
       if (why) { s.bad++; say('clunk', { why, id }); return { text: st[why] }; }
       const text = finish(c, t.solve); say('run'); return { text, solved: true, finished: true };
     }
     return null;
   };
+  const solved = (c) => Object.values(c.def.things).some((t) => t.solve && c.s.done[t.solve]);
   /** Turns a wheel by some teeth. */
-  G.siteDial = (id, by) => { const c = cur(), t = c?.def.things[id]; if (t?.kind !== 'dial' || c.s.done.clock || !t.near.includes(c.s.at)) return null; const v = c.s.dial[id] = (((c.s.dial[id] + Math.round(by)) % t.steps) + t.steps) % t.steps; say('turn', { id, value: v }); return v; };
+  G.siteDial = (id, by) => { const c = cur(), t = c?.def.things[id]; if (t?.kind !== 'dial' || solved(c) || !t.near.includes(c.s.at)) return null; const v = c.s.dial[id] = (((c.s.dial[id] + Math.round(by)) % t.steps) + t.steps) % t.steps; say('turn', { id, value: v }); return v; };
   /** Solved: the way out, and the page. */
   G.siteOver = () => { const c = cur(); if (!c || stage(c.def, c.s)) return false; const { q } = c, find = seekById[q.seek].find; delete q.site; G.rt.site = null; G.taleNext(q); G.emit('site:leave', { done: true, find }); if (!G.isFound(find)) { G.pend({ type: 'secret', id: find, boost: 1 }); G.findSecret(find); } return true; };
 

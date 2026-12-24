@@ -1,11 +1,11 @@
 /**
  * Walks through a place of data/sites.js, one step at a time: the camera stands at a node, looks round, comes close to things, and goes on.
- * What a place is made of comes from PLACES[id] in its own file: { group, light(dt, t), sync(view), on(event), update(dt, t), via, exposure, dispose }.
+ * What a place is made of comes from PLACES[id] in its own file: { finale (where to look when it is solved), group, light(dt, t), sync(view), on(event), update(dt, t), via, exposure, dispose }.
  * What is said and pressed is in js/ui/site.js, which reads hudInfo().site and calls its act.
  */
 import * as THREE from 'three';
 
-const PLACES = { binham: async () => (await import('./binham.js')).createBinham };
+const PLACES = { binham: async () => (await import('./binham.js')).createBinham, stjerneborg: async () => (await import('./stjerneborg.js')).createStjerneborg };
 const EYE = 1.62, TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), ease = (t) => t * t * (3 - 2 * t);
 
 export function createSite(ctx) {
@@ -22,7 +22,7 @@ export function createSite(ctx) {
     go(n) { const to = stand(n), dir = Math.atan2(to.x - pos.x, -(to.z - pos.z)), look = rad(node(n).look), on = Math.abs(wrap(dir - look)) < 1.8; close = null; glide(to, { yaw: on ? look : dir, pitch: on ? rad(node(n).tilt || 0) : 0 }, 1.25, place.via?.[`${over}>${n}`]); over = n; },
     /** Comes close to a thing. */
     look(k) { const v = def.things[k].view; if (!v) return; close = k; const to = new THREE.Vector3(...v.from), a = aimAt(to, v.at); if (H < 500) a.pitch -= 0.12; /* the words lie over the lower half */ glide(to, a, 0.9); },
-    back() { if (!close) return; const v = def.things[close].view, to = stand(over); close = null; const a = aimAt(to, v.at); glide(to, { yaw: a.yaw, pitch: 0 }, 0.8); },
+    back() { if (!close) return; const v = def.things[close].view, to = stand(over); close = null; const end = here()?.finished && place.finale, a = aimAt(to, end || v.at); glide(to, { yaw: a.yaw, pitch: end ? a.pitch : 0 }, end ? 2.6 : 0.8); },
     /** Turns to the next thing on that side, or a quarter round when there is none. */
     turn(d) { if (!move && !close) { const a = side(d)[0]?.a, by = a == null ? d * Math.PI / 2 : a; move = { from: pos.clone(), to: pos.clone(), y0: yaw, dy: by, p0: pitch, p1: pitch, t: 0, time: calm.matches ? 0.05 : 0.25 + Math.abs(by) * 0.2 }; } },
   };
