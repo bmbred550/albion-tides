@@ -72,7 +72,7 @@ and it wears a tag ("Natural history 2") that says why. Skills, tools, shipmates
 
 Add an entry to `POINTS` in `data/rowen.js`. The comment at its top lists every key; only `id`, `title`, `tests`, `tries` and `at` are needed.
 `set(G, s)` runs last and may change the state freely. `npm test` starts every point, saves it, loads it again, and checks that a ship at sea is on water.
-It can then be opened with `?rowen=<id>`.
+It can then be opened with `?rowen=<id>`. The list on the screen stays short on purpose: it shows only the points in `SHOWN`, at the end of `data/rowen.js`, with one or two famous towns for each sea.
 
 ## The New World: a find, a scene of the crossing, another town
 

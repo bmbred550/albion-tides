@@ -35,4 +35,4 @@
 
 /* Rowen, the test captain. */
 .dial { padding: 9px 0 10px; border-top: 1px solid var(--line); } .dial > b { display: block; margin-bottom: 6px; font: 400 19px/1.2 var(--head); } .dial .picks { display: flex; flex-wrap: wrap; gap: 6px; } .dial .picks button { min-height: 44px; padding: 6px 13px; border: 1.5px solid var(--ink); background: var(--paper-3); color: var(--ink); font: 600 16px/1.2 var(--body); } .dial .picks button[aria-pressed=true] { background: var(--ink); color: var(--paper-3); }
-.tries { margin: 10px 0 0; padding-left: 24px; display: grid; gap: 8px; line-height: 1.4; } .tries li { list-style: decimal; } .rowen .stops [aria-current] { border-left: 6px solid var(--verm); }
+.tries { margin: 10px 0 0; padding-left: 24px; display: grid; gap: 8px; line-height: 1.4; } .tries li { list-style: decimal; } .rowen .stops { margin-top: 6px; } .rowen h3:has(+ .stops) { margin: 18px 0 0; } .rowen .stops [aria-current] { border-left: 6px solid var(--verm); }

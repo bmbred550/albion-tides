@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { rig, memStore } from './helpers.mjs';
 import { createGame } from '../js/game/game.js';
 import { createBus } from '../js/core/bus.js';
-import { POINTS } from '../js/game/data/rowen.js';
+import { POINTS, SHOWN } from '../js/game/data/rowen.js';
 import { CHARTS } from '../js/core/geo.js';
 import { setUp, change, CHANGES } from '../js/game/rowen.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
@@ -26,6 +26,11 @@ test('Rowen: every starting point is set up as it says, silently, and lives thro
     const o = t.game.objective(); assert.ok(o.title && o.text, P.id);
     const g = createGame({ bus: createBus(), storage: t.storage }); assert.ok(g.load(), P.id); assert.equal(g.state.day, s.day); assert.deepEqual(g.state.discoveries, s.discoveries); assert.equal(g.state.quests.active.length, (P.letters || []).length); assert.equal(g.state.ship.classId, P.ship || (P.step === 0 ? 'balinger' : 'hoy'));
   }
+});
+
+test('Rowen: the list is short, and names real points, each once', () => {
+  const ids = SHOWN.flatMap((g) => g.points); assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length <= 18, `${ids.length} points are too many to choose from`);
+  for (const id of ids) assert.ok(POINTS.some((p) => p.id === id), id); assert.ok(SHOWN.every((g) => g.title && g.points.length));
 });
 
 test('Rowen: the points for the stars are what they promise', () => {

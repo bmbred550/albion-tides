@@ -10,13 +10,14 @@
  *   letters: [ids of data/seeks.js]    tale: { step, pages } for a long quest    hp, ill: health, and an illness of data/life.js
  *   step: 0 for a new captain as the game makes one (levels, skills, ship, gold are left alone); without it the story is over    set(G, s): anything else, runs last
  *   In the city, `pos` says which town: in the Caribbean Santiago, on the Dutch side Amsterdam.
+ * The list on the screen shows only the points named in SHOWN, at the end of this file. All the others open with ?rowen=<id>.
  * tests/rowen.test.mjs starts every point, saves it and loads it again.
  */
 import { all } from './packs.js';
 export const ROWEN = { name: 'Rowen', ship: 'Second Try', look: { coat: 0x28584f, trim: 0xf0e9d8, hat: 0x3a2a1c, hair: 0x9a4a22 } };
 
 export const POINTS = [
-  { id: 'ready', title: 'Ready for anything', tests: 'Playing freely, some way into the game', at: 'city', levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, gold: 3000, pages: [{ stars: 1 }, 'reculver', 'goodwin', 'porpoise', 'puffin'], tools: ['lead', 'staff'],
+  { id: 'ready', title: 'Ashore in London', tests: 'Ready for anything, some way into the game', at: 'city', levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, gold: 3000, pages: [{ stars: 1 }, 'reculver', 'goodwin', 'porpoise', 'puffin'], tools: ['lead', 'staff'],
     tries: ['Walk about, take work, or set sail.', 'Under "Change", you can give him money, studies, ships, a season or a place.'] },
   { id: 'story', title: 'The opening story', tests: 'The first steps of a new captain', at: 'city', step: 0, voyages: 0, tries: ['Follow the red marker, as a new player would.', 'Until the third chapter nobody can die.'] },
   { id: 'sail', title: 'Tap the chart, and sail', tests: 'Sailing to any point by itself', at: 'sea', pos: [1.45, 51.05], open: 'chart', levels: 5, ship: 'pinnace', upgrades: 1, days: 20, pages: ['dover', 'tilbury'],
@@ -55,4 +56,15 @@ export const POINTS = [
     set: (G, s) => { s.life.sea = 1240; s.life.scars = [{ id: 'eye', day: 2100 }]; s.life.story.push({ day: 2100, text: 'Nearly died of a wound, in a fight at sea, and kept one eye.', icon: 'health' }, { day: 5200, text: 'Read geography at Gresham College for a season.', icon: 'book' }, { day: 9100, text: 'Bought a Discovery Bark.', icon: 'ship' }); } },
   { id: 'rich', title: 'Money for everything', tests: 'Ships, tools and learning', at: 'city', open: 'shipyard', levels: 12, skills: 5, study: 8, gold: 60000, fame: 900, pages: [{ stars: 2 }], tries: ['Buy any ship, and any tool in the workshop.', 'The Library sells lessons, and the palace has a title waiting.'] },
   { id: 'all', title: 'Everything found', tests: 'The full Rutter', at: 'city', levels: 15, skills: 6, study: 10, ship: 'surveyor', upgrades: 3, gold: 20000, fame: 2600, voyages: 90, pages: [{ stars: 4 }], tools: 'all', tries: ['Open the Rutter. Only the five-star pages are still blank.', 'The letters for them wait at the Adventurers\' Guild.'] },
+];
+
+/** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
+export const SHOWN = [
+  { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
+  { title: 'The Baltic', points: ['copenhagen'] },
+  { title: 'France, Spain and Portugal', points: ['paris', 'lisbon'] },
+  { title: 'The Mediterranean', points: ['venice', 'constantinople'] },
+  { title: 'The Black Sea', points: ['trebizond'] },
+  { title: 'The Caribbean', points: ['santiago'] },
+  { title: 'Not a place, but a part of the game', points: ['story', 'fight', 'west-horn', 'letter', 'all'] },
 ];
