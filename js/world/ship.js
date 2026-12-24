@@ -15,7 +15,7 @@ import { rng, hashStr, clamp, lerp, smooth } from './noise.js';
 
 /** L length, B half breadth, D freeboard amidships, castles, masts [t from stern 0..1, height, kind, yards], guns per side */
 const CLASSES = {
-  balinger: { L: 10, B: 1.75, D: 1.05, aft: 0.75, fore: 0.3, guns: 2, masts: [[0.56, 9, 'sq', 2], [0.2, 5.6, 'lat', 1]], paint: ['#7d2f22', '#d8b25a'] },
+  balinger: { L: 10, B: 1.75, D: 1.05, aft: 0.75, fore: 0.3, guns: 2, masts: [[0.56, 9, 'sq', 2], [0.2, 5.6, 'lat', 1]], paint: ['#a5362a', '#e0b45a'], planks: '#a4482f' },
   pinnace: { L: 11, B: 1.75, D: 1.15, aft: 0.9, fore: 0.35, guns: 3, masts: [[0.76, 7.6, 'sq', 2], [0.48, 9.6, 'sq', 2], [0.17, 6, 'lat', 1]], paint: ['#24506e', '#e0bd62'] },
   caravel: { L: 11.5, B: 2.0, D: 1.3, aft: 1.3, fore: 0.5, guns: 3, masts: [[0.74, 9, 'sq', 2], [0.46, 8.8, 'lat', 1], [0.17, 6.6, 'lat', 1]], paint: ['#2f5b3a', '#dcc070'] },
   merchantman: { L: 13, B: 2.5, D: 1.6, aft: 1.7, fore: 1.0, guns: 4, masts: [[0.78, 9.6, 'sq', 2], [0.5, 12, 'sq', 3], [0.17, 7.6, 'lat', 1]], paint: ['#8a6a2c', '#efe0b0'] },
@@ -66,7 +66,7 @@ function hullAtlas(spec, key, paint, fine = 1) {
       for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '30,14,4' : '255,214,160'},${r() * 0.1})`; g.fillRect(r() * W, y0 + r() * (y1 - y0), 20 + r() * 70, 0.7); }
     };
     // the side: tarred oak, darker towards the water, and a tallowed bottom
-    planks(SHEER_PX, WATER_PX, '#9a673f');
+    planks(SHEER_PX, WATER_PX, spec.planks || '#9a673f');
     const wet = g.createLinearGradient(0, 128, 0, WATER_PX); wet.addColorStop(0, 'rgba(30,14,6,0)'); wet.addColorStop(1, 'rgba(24,14,8,.55)'); g.fillStyle = wet; g.fillRect(0, 128, W, WATER_PX - 128);
     planks(WATER_PX, 256, '#c9bc9f', 7);
     for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(52,78,48,${r() * 0.3})`; g.fillRect(r() * W, 203 + r() * 26, 14 + r() * 50, 2 + r() * 6); }
@@ -420,7 +420,7 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
   const ck = `${id}|${detail}`; if (!clothCache.has(ck)) clothCache.set(ck, clothGeometry(id, s, H, detail));
   emblem ??= villain ? 'skull' : look === 'fisher' ? 'none' : fk === 'spain' ? 'saltire' : fk === 'england' ? 'cross' : fk === 'navy' ? 'rose' : fk === 'france' ? 'stripes' : 'none';
   // canvas tells friend from foe a long way off: oxblood for pirates, black for a named villain, tan bark for fishermen
-  const tint = villain ? '#262225' : fk === 'pirate' ? '#6b3029' : look === 'fisher' ? '#b26d40' : SAILS[fk] || '#efe4c8';
+  const tint = villain ? '#262225' : fk === 'pirate' ? '#6b3029' : look === 'fisher' ? '#b26d40' : SAILS[fk] || '#f3e2b8';
   const cu = { uSet: { value: 1 }, uBrace: { value: 0 }, uBillow: { value: 1 }, uFlagA: { value: 0 }, uLuff: { value: 0 }, uPhase: { value: Math.random() * 6 }, uSideF: { value: 1 }, uFlap: { value: 1 } };
   const clothMat = seaMaterial(new THREE.MeshLambertMaterial({ map: clothAtlas(fk, tint, emblem, fine), side: THREE.DoubleSide }), {
     key: 'cloth', uniforms: cu, vHead: CLOTH_V.head + 'uniform float uSideF; uniform float uFlap;', vNormal: 'if (aPiv.w > 0.5 && aPiv.w < 1.5) { vec3 m = objectNormal; if (aPiv.w > 1.1) m.x *= uSideF; float c = cos(uBrace), n = sin(uBrace); objectNormal = vec3(c * m.x + n * m.z, m.y, -n * m.x + c * m.z); }', vBegin: CLOTH_V.begin + ' ',
@@ -457,7 +457,7 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
       // yards swing so that the wind strikes the sail from behind
       const want = clamp(w * 0.55, -0.85, 0.85); brace = lerp(brace, want, 1 - Math.exp(-dt * 1.4)); cu.uBrace.value = -brace;
       const eye = smooth(0.95, 0.45, off);                      // luffing in the no-go zone
-      cu.uBillow.value = lerp(cu.uBillow.value, lerp(0.2 + windSpeed * 1.0, -0.14, eye) * (1 + 0.05 * Math.sin(t * 1.7 + cu.uPhase.value)), e);
+      cu.uBillow.value = lerp(cu.uBillow.value, lerp(0.42 + windSpeed * 1.05, -0.14, eye) * (1 + 0.05 * Math.sin(t * 1.7 + cu.uPhase.value)), e);
       cu.uLuff.value = eye * 2.2 + 0.1 + Math.max(0, windSpeed - 0.75) * 0.8; side = lerp(side, w >= 0 ? -1 : 1, e); cu.uSideF.value = -side;
       cu.uFlagA.value = Math.PI - w; cu.uFlap.value = clamp(windSpeed * 1.1, 0.3, 1);
       const on = night > 0.25; lamp.visible = on && !this.art; halo.visible = on; halo.material.opacity = clamp((night - 0.2) * 1.4, 0, 1) * (0.85 + 0.15 * Math.sin(t * 11 + cu.uPhase.value));

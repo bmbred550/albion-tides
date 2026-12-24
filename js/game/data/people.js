@@ -11,7 +11,7 @@
  * lines: { t, if?(s) } where s is game.state. The most specific matching lines come first in talk.
  */
 const L = (o) => ({ build: 'slim', skin: 0xe0b48c, hair: 0x4a3222, hairStyle: 'short', beard: 'none', coat: 0x6b4a2f, trim: 0xd9c08a, hose: 0x3a3230, dress: null, apron: null, cloak: null, hat: 0x2b2622, hatStyle: 'flat', ruff: false, ...o });
-export const DEFAULT_LOOK = L({ coat: 0x9c3324, trim: 0xe7cf8e, hose: 0x2c3846, hat: 0x232a33, hatStyle: 'brim', hair: 0x5b3a22, ruff: true });
+export const DEFAULT_LOOK = L({ coat: 0xb5862c, trim: 0xe7cf8e, hose: 0x2c3846, hat: 0x7d231c, hatStyle: 'brim', hair: 0x5b3a22, ruff: true });
 const found = (s, id) => !!s.discoveries[id];
 const nFound = (s) => Object.keys(s.discoveries).length;
 

@@ -104,7 +104,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   function dressShip() {
     if (me) { scene.remove(me.object); me.dispose(); }
     stats = game.shipStats(); const id = stats.classId;
-    me = buildShip({ classId: id, flag: 'england', detail: 1, shadows: quality.shadows, fine: 2 }); pl.half = me.half; scene.add(me.object);
+    me = buildShip({ classId: id, flag: 'england', emblem: 'none', detail: 1, shadows: quality.shadows, fine: 2 }); pl.half = me.half; scene.add(me.object);
     const token = ++artToken, ship = me;
     (async () => { const m = (id === 'balinger' && await ctx.art?.model?.('ship-small')) || await ctx.art?.model?.(`ship-${id}`); if (m && token === artToken) ship.setVisual(m); })();
   }
@@ -203,7 +203,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     collide(dt); edges(dt);
   }
   function collide(dt) {
-    pl.hitCd -= dt; let touch = 0;
+    pl.hitCd -= dt; lead.hit = 0; let touch = 0;
     for (let i = -1; i <= 1; i++) {
       const px = pl.x + Math.sin(pl.heading) * pl.half * 0.8 * i, pz = pl.z - Math.cos(pl.heading) * pl.half * 0.8 * i, d = shoreDist(px, pz), need = 2.6;
       if (d >= need) continue;
@@ -213,15 +213,26 @@ export async function createSea(ctx, world = WORLDS.europe) {
     for (const r of rocks) { const dx = pl.x - r.x, dz = pl.z - r.z, m = r.r + pl.half * 0.5, d = Math.hypot(dx, dz); if (d < m) { const l = d || 1; g.x = dx / l; g.z = dz / l; pl.x += g.x * (m - d); pl.z += g.z * (m - d); touch = 1; bump(g.x, g.z, dt, 1); } }
     // the bridge closes the river to anything with a mast
     if (europe && pl.x < 1012 && pl.x > 900 && Math.abs(pl.z - home.z) < 45) { pl.x += (1012 - pl.x); touch = 1; bump(1, 0, dt, 1); }
-    pl.stuck = touch && pl.speed < 3 ? pl.stuck + dt : 0;
+    pl.stuck = touch && pl.speed < 3 ? pl.stuck + dt : 0; if (!over) shallows(dt, touch);
     // aground: the crew warp the bow round, the way the helm says or else towards open water
     if (pl.stuck > 0.4 && Math.abs(input.move.x) > 0.3) pl.heading = wrapAngle(pl.heading + Math.sign(input.move.x) * dt * 1.6);
     else if (pl.stuck > 0.7 && pl.sail > 0 && europe && pl.x < 1030 && pl.x > 900 && Math.abs(pl.z - home.z) < 60) pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(Math.PI / 2 - pl.heading), -1, 1) * dt * 1.1); // under the bridge: down the river
     else if (pl.stuck > 0.7 && pl.sail > 0) { seaward(pl.x, pl.z, g, 14); pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(Math.atan2(g.x, -g.z) - pl.heading), -1, 1) * dt * 1.1); }
   }
+  /** What a captain notices of the bottom: the leadsman calls before it, and a slow grounding is felt, seen and said. */
+  const lead = { told: 0, call: 0, foam: 0, hit: 0 };
+  function shallows(dt, touch) {
+    lead.told -= dt; lead.call -= dt; const fx0 = Math.sin(pl.heading), fz = -Math.cos(pl.heading);
+    if (touch && lead.hit > 0.8) {
+      if (lead.foam < time) { lead.foam = time + 0.45; const e = Math.random() < 0.5 ? -1 : 1; fx.splash(pl.x + fx0 * pl.half * 0.9 - fz * e, 0.3, pl.z + fz * pl.half * 0.9 + fx0 * e, 0.7); }
+      if (lead.told <= 0) { lead.told = 14; lead.call = 20; if (lead.hit <= 6) { bus.emit('shake', 0.35); bus.emit('sfx', 'creak'); } toast(pilot ? 'She touches the bottom. The helmsman brings her off.' : lead.hit > 6 ? 'She strikes the shore, and it costs her some hull. Turn towards open water!' : 'She touches the bottom! Turn towards open water.', 'bad'); }
+    } else if (!pilot && lead.call <= 0 && pl.speed > 2 && !docks.some((d) => Math.hypot(d.x - pl.x, d.z - pl.z) < d.r * 2.2)) {
+      const far = pl.half + pl.speed * 2.2; if (shoreDist(pl.x + fx0 * far, pl.z + fz * far) < 2.6) { lead.call = 30; toast('The leadsman calls shallow water ahead!', 'bad'); }
+    }
+  }
   function bump(nx, nz, dt, where) {
     const fx0 = Math.sin(pl.heading), fz = -Math.cos(pl.heading), into = -(fx0 * nx + fz * nz) * pl.speed;     // speed towards the shore
-    if (into <= 0) return;
+    if (into <= 0) return; lead.hit = Math.max(lead.hit, into);
     if (into > 6 && pl.hitCd <= 0) {
       pl.hitCd = 2.2; bus.emit('shake', Math.min(0.9, into / 22)); bus.emit('sfx', 'hit'); fx.splash(pl.x + fx0 * pl.half * where, 0.4, pl.z + fz * pl.half * where, 1.2);
       const harm = Math.min(5, (into - 5) * 0.28); if (!over) { if (game.groundHull) game.groundHull(harm); else { game.playerHit({ damage: harm }); toast('She strikes the shore. Mind the lead line!', 'bad'); } }

@@ -324,6 +324,7 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 | File | What |
 |---|---|
 | `js/gfx/skin.js` | A smooth skin over rings of points. `Kit.skin` (sea) and `Batch.skin` (towns) both use it, so one animal can stand in either |
+| `js/world/crags.js` | Rocks and castles of the famous sights of the home waters; `sights.js` chooses them by sight |
 | `js/world/beasts.js` | Bodies of all animals: `hull`, `ball`, `limb`, `blade`, `wing`, and one function per kind. Movement stays in `wildlife.js`, `sights.js` and `seas/` |
 | `js/gfx/hills.js` | Mountains behind a town: `hills(scene, high, ridges, colours)` |
 | `js/world/terrain.js` | Rock, turf and woods in the ground shader; trees for three climates in `treeGeometries(tropic, dry, level)` |

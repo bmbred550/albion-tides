@@ -69,8 +69,8 @@ Size is width (X) x depth (Z) x height to the top. "Door" is its X position seen
 
 | Slot | Size, m | Door | Triangles | What it is |
 |---|---|---|---|---|
-| `harbour` | 17 x 11 x 15 | 0 | 6k | Harbour office: stone ground floor with arches, white and teal timbering above, bell cupola and flag |
-| `tavern` | 15 x 12 x 13 | 0 | 8k | The Mermaid's Elbow: ochre plaster, dark beams, deep thatch with three gables, big warm windows, ivy, smoking chimneys |
+| `harbour` | 17 x 11 x 15 | 0 | 6k | Harbour office: stone ground floor with arches, cream plaster and oak above, bell cupola and flag |
+| `tavern` | 15 x 12 x 13 | 0 | 8k | The Mermaid's Elbow: ochre plaster, dark beams, sagging tile roof with three gables, big warm windows, ivy, smoking chimneys |
 | `shipyard` | 18 x 12 x 11 | +4.4 | 6k | Plank workshop, left two thirds open to the street, office on the right, hoist beam, timber stacks |
 | `market` | 24 x 12 x 15 | 0 | 8k | Timber market hall on oak posts, open ground floor, clock gable, cupola. The player can walk between the posts |
 | `adventurers` | 15 x 11 x 15 | 0 | 8k | Stone ground floor, timber above, round corner turret with a golden armillary sphere, green shutters |
@@ -151,6 +151,10 @@ loaded; upright phones show the part from the ship to the cathedral, which `css/
 picture needs its ship and landmark at about the same spots or new numbers there. Portraits show at 4:5 in the talk and place
 panels and square in small lists. `harbour-concept` is reserved and not shown.
 
+Cucu's pack 3 is a set of drawn reference sheets, not models. The shapes are built in code from them: landmarks in
+`js/world/crags.js`, puffin and dolphin in `js/world/beasts.js`, the first ship in `js/world/ship.js`, town houses in
+`js/city/landmarks.js`, the captain in `js/gfx/character.js`. A model file in one of the slots below still replaces them.
+
 ### Pictures for events, letters and places (version 0.5)
 
 Every pop-up now has a picture at its head. Until a file is there, the game draws an engraving with the right hour and weather. **Size 1200 x 480**, WebP, under
@@ -208,11 +212,11 @@ Put this **model line** at the end of every 3D prompt:
 ### Models
 
 - **harbour**: Tudor harbour office, wide two-storey building, honey stone ground floor with two arches each side of a
-  blue plank door, white plaster upper floor with teal timber framing, hipped clay-tile roof with two dormers, small
+  blue plank door, cream plaster upper floor with dark oak framing, hipped clay-tile roof with two dormers, small
   bell cupola with a copper cap in the middle, 17 m wide, 11 m deep, 15 m tall.
 - **tavern**: crooked Tudor riverside inn, stone ground floor with wide leaded windows and a red door, ochre plaster
-  upper floor leaning out over the street with dark herringbone beams and a central bay window, very thick sagging
-  thatched roof with three gables, two large brick chimneys, ivy, flower boxes, 15 m wide, 12 m deep, 13 m tall.
+  upper floor leaning out over the street with dark herringbone beams and a central bay window, sagging
+  clay-tile roof with three gables, two large brick chimneys, ivy, flower boxes, 15 m wide, 12 m deep, 13 m tall.
 - **shipyard**: Tudor shipwright's workshop, tall plank barn, left two thirds open at the front with heavy oak posts and
   braces, timber stacks inside, small office with green door on the right, hoist beam under a gable, sagging tiled roof,
   18 m wide, 12 m deep, 11 m tall.
@@ -240,8 +244,8 @@ Put this **model line** at the end of every 3D prompt:
 - **palace**: Tudor royal palace front, warm red brick with cream stone, central gatehouse with two octagonal towers and
   green copper caps, large arched crimson door, blue clock, long two-storey wings with big mullioned windows and
   battlements, corner towers, spiral brick chimneys, 44 m wide, 24 m deep, 22 m tall.
-- **player**: young Elizabethan sea captain, stylised with a slightly large head and friendly expressive face, madder red
-  doublet with gold trim, small white ruff, paned trunk hose, grey stockings, black shoes, brimmed dark hat with a
+- **player**: young Elizabethan sea captain, stylised with a slightly large head and friendly expressive face, mustard
+  doublet with pale gold trim, small white ruff, short red cloak, dark blue breeches, brown boots, brimmed red hat with a
   white feather, empty hands, standing in A-pose, 1.75 m tall, rigged humanoid with idle, walk and run loops.
 - **townsfolk**: ordinary Elizabethan townsperson, stylised with a slightly large head, moss-green wool jerkin, cream
   collar, brown breeches, flat cap, plain shoes, A-pose, 1.72 m tall, rigged humanoid with idle, walk and run loops.
@@ -265,7 +269,7 @@ Start each with: *seamless tileable texture, straight top-down flat view, even l
   timber-framed houses with steep red roofs, a great cathedral with a square tower and no spire on the skyline, an old
   bridge covered in houses to the left, gulls, chimney smoke, calm dark water and soft shade on the left side for a title.
 - **harbour-concept**: busy Elizabethan quay seen at eye level, cobbles, barrels, a wooden treadwheel crane, a red and
-  gold ship alongside, striped market stalls, a thatched tavern with glowing windows, friendly townsfolk, evening light.
+  gold ship alongside, striped market stalls, a tiled tavern with glowing windows, friendly townsfolk, evening light.
 - **portrait-...**: head and shoulders portrait of *[copy the person's "Look" from the table]*, three-quarter view, large
   expressive eyes, plain dark warm background with loose brush marks, consistent series of character portraits.
 

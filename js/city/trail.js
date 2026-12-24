@@ -36,7 +36,10 @@ export function createTrail(scene, hit) {
   const mesh = new THREE.InstancedMesh(geo, mat, MARKS); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; scene.add(mesh);
   const M = new THREE.Matrix4(); let tx = 1e9, tz = 0, seg = 0, off = 0, again = 0, shown = 0;
   return {
-    mesh, path, find, prepare() { if (!built) build(); }, reset() { tx = 1e9; path.length = 0; },
+    mesh, path, find,
+    /** The next point to walk to, for a captain who follows the trail by himself, or null when there is no way yet. */
+    ahead(p) { if (path.length < 2) return null; let i = Math.min(seg + 1, path.length - 1); while (i < path.length - 1 && Math.hypot(path[i].x - p.x, path[i].z - p.z) < 0.7) i++; return path[i]; },
+    prepare() { if (!built) build(); }, reset() { tx = 1e9; path.length = 0; },
     /** to: { x, z } or null */
     update(dt, t, p, to) {
       again -= dt; if (!to) { shown = Math.max(0, shown - dt * 2); if (!shown) { mesh.visible = false; path.length = 0; tx = 1e9; return; } }

@@ -32,7 +32,7 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player }) 
       const d = p.building && W.doors[p.building]; let spots = d ? d.spots : [[street[si % street.length][0], 0, street[si++ % street.length][1]]]; if (plan.at?.[p.id]) spots = [plan.at[p.id]];
       const ok = (x, z) => !hit.blocked(x, z, 0.5) && !taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 1.6); let s = spots.find((q) => ok(q[0], q[2])); let x, z; if (s) [x, , z] = s; else [x, z] = hit.free(spots[0][0], spots[0][2], 0.5); taken.push([x, z]);
       const a = createCharacter(p.look, { detail: 1, shadow: shadows }), yaw = d ? d.yaw + (Math.atan2(d.x - x, d.z - z) - d.yaw > 0 ? 0.35 : -0.35) : Math.atan2(-10 - x, 40 - z) * 0.5; a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object);
-      const tag = nameTag(p.name || p.id, p.role || ''); tag.position.set(x, a.look.build === 'child' ? 1.75 : 2.28, z); tag.visible = false; root.add(tag); named.push({ id: p.id, name: p.name || p.id, role: p.role, actor: a, x, z, yaw, home: yaw, tag, greeted: false, building: p.building });
+      const tag = nameTag(p.name || p.id, p.role || ''); tag.position.set(x, a.look.build === 'child' ? 1.6 : 2.12, z); tag.visible = false; root.add(tag); named.push({ id: p.id, name: p.name || p.id, role: p.role, actor: a, x, z, yaw, home: yaw, tag, greeted: false, building: p.building });
     }
   }
   function populate() {
@@ -79,9 +79,9 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player }) 
       }
       for (const s of still) { const o = s.actor.object, d = Math.hypot(px - s.x, pz - s.z); cast(s, (s.x - cx) ** 2 + (s.z - cz) ** 2); o.visible = (s.x - cx) ** 2 + (s.z - cz) ** 2 < seeAt * seeAt; if (!o.visible) continue; let ht = null; if (d < 6) { ht = Math.atan2(px - s.x, pz - s.z) - s.yaw; ht = Math.atan2(Math.sin(ht), Math.cos(ht)); if (Math.abs(ht) > 1.6) ht = null; } if (s.kind !== 'guard' && (s.next -= dt) < 0) { s.next = 3 + Math.random() * 7; s.actor.gesture(s.kind === 'stall' && Math.random() < 0.4 ? 'wave' : 'talk', 1.6 + Math.random()); } s.actor.update(dt, { speed: 0, t, headTo: ht }); }
       for (const p of named) {
-        const o = p.actor.object, d = Math.hypot(px - p.x, pz - p.z); o.visible = (p.x - cx) ** 2 + (p.z - cz) ** 2 < seeAt * seeAt; p.tag.visible = d < 13; cast(p, (p.x - cx) ** 2 + (p.z - cz) ** 2); if (!o.visible) continue;
+        const o = p.actor.object, d = Math.hypot(px - p.x, pz - p.z); o.visible = (p.x - cx) ** 2 + (p.z - cz) ** 2 < seeAt * seeAt; p.tag.visible = d < 10; cast(p, (p.x - cx) ** 2 + (p.z - cz) ** 2); if (!o.visible) continue;
         const face = d < 5 ? Math.atan2(px - p.x, pz - p.z) : p.home; p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * Math.min(1, dt * 3.5); o.rotation.y = p.yaw; if (d < 5.5 && !p.greeted) { p.greeted = true; p.actor.gesture('wave', 1.8); } else if (d > 16) p.greeted = false;
-        p.actor.update(dt, { speed: 0, t, headTo: null }); if (p.tag.visible) { const cd = Math.hypot(cx - p.x, cz - p.z), s = THREE.MathUtils.clamp(cd * 0.085, 0.42, 0.95) * (p === near ? 1.12 : 1); p.tag.scale.set(4 * s, s, 1); p.tag.material.opacity = THREE.MathUtils.clamp((13 - d) / 3, 0, 1); }
+        p.actor.update(dt, { speed: 0, t, headTo: null }); if (p.tag.visible) { const cd = Math.hypot(cx - p.x, cz - p.z), s = THREE.MathUtils.clamp(cd * 0.075, 0.38, 0.8) * (p === near ? 1.12 : 1); p.tag.scale.set(4 * s, s, 1); p.tag.material.opacity = THREE.MathUtils.clamp((10 - d) / 2.5, 0, 1); }
       }
       /* chatter */
       if (!focus && (barkT -= dt) < 0) { const b = bubbles.find((q) => !q.who); const c = [...walkers, ...still.filter((s) => s.kind !== 'guard')].filter((w) => Math.hypot(w.x - px, w.z - pz) < 11 && w.actor.object.visible && !bubbles.some((q) => q.who === w)); if (b && c.length) { const w = c[(Math.random() * c.length) | 0], set = night > 0.6 && Math.random() < 0.6 ? BARKS.night : BARKS[plan.place(w)]; b.who = w; b.t = 3.8; b.say(set[(Math.random() * set.length) | 0]); w.actor.gesture('talk', 2.4); } barkT = 5 + Math.random() * 7; }

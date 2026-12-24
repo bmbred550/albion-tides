@@ -14,11 +14,11 @@ const BARKS = {
   church: ['They promised us a new spire.', 'Quiet, for once.', 'Struck by lightning, she was.'],
   night: ['Lanterns out! Mind the dark!', 'All is well, more or less.', 'Home, before the watch asks.', 'One more cup, then bed.'],
 };
-const HUES = [0x8b3a2c, 0x3d5a6e, 0x5f6f3a, 0xa9752f, 0x6d4a6b, 0x7a5a3c, 0x356258, 0x9a5a48, 0xb08a4a, 0x4a4f6a, 0xc07a52, 0x5a7a86], SKINS = [0xf0cfae, 0xe0b48c, 0xd39d74, 0xb07b52, 0x8d5a3b, 0x6d432b, 0xe9c39f], HAIRS = [0x2a1a12, 0x4a3222, 0x7a5230, 0xa3491f, 0xc9a25a, 0x9b948a, 0x1a1614];
-/** Hexes only: see js/game/data/people.js. */
+const HUES = [0x7d4636, 0x4f5f66, 0x626a40, 0x8f6d3d, 0x67525f, 0x75593c, 0x4d6257, 0x8a5c4a, 0x99804f, 0x55586a, 0x9e7350, 0x60706f], SKINS = [0xf0cfae, 0xe0b48c, 0xd39d74, 0xb07b52, 0x8d5a3b, 0x6d432b, 0xe9c39f], HAIRS = [0x2a1a12, 0x4a3222, 0x7a5230, 0xa3491f, 0xc9a25a, 0x9b948a, 0x1a1614];
+/** Browns and faded colours, so that the captain and the named people stand out. Hexes only: see js/game/data/people.js. */
 function randomLook(r, i) {
   const p = (a) => a[(r() * a.length) | 0], gown = r() < 0.45, coat = p(HUES);
-  return { build: i % 9 === 8 ? 'child' : p(['slim', 'slim', 'broad']), skin: p(SKINS), hair: p(HAIRS), hairStyle: p(gown ? ['bun', 'long', 'curly', 'bun'] : ['short', 'curly', 'long', 'short', 'bald']), beard: i % 9 === 8 || gown ? 'none' : p(['none', 'short', 'full', 'moustache', 'none']), coat, trim: p([0xe7cf8e, 0xf0e9d8, 0xc9a14a, 0x2b2622]), hose: p(HUES), dress: gown ? coat : null, apron: r() < 0.4 ? p([0xf0e9d8, 0xd9cba8, 0x8a6a4a]) : null, cloak: r() < 0.16 ? p(HUES) : null, hatStyle: p(gown ? ['coif', 'coif', 'brim', 'hood', 'none'] : ['flat', 'flat', 'brim', 'tall', 'none', 'hood']), hat: p([0x2b2622, 0x5b4632, 0xf0e9d8, 0x4a3a5a, 0x6b4a2f, 0xc9a869]), ruff: r() < 0.2, item: r() < 0.22 ? 'basket' : null };
+  return { build: i % 9 === 8 ? 'child' : p(['slim', 'slim', 'broad']), skin: p(SKINS), hair: p(HAIRS), hairStyle: p(gown ? ['bun', 'long', 'curly', 'bun'] : ['short', 'curly', 'long', 'short', 'bald']), beard: i % 9 === 8 || gown ? 'none' : p(['none', 'short', 'full', 'moustache', 'none']), coat, trim: p([0xe7cf8e, 0xf0e9d8, 0xc9a14a, 0x2b2622]), hose: p(HUES), dress: gown ? coat : null, apron: r() < 0.4 ? p([0xf0e9d8, 0xd9cba8, 0x8a6a4a]) : null, cloak: r() < 0.16 ? p(HUES) : null, hatStyle: p(gown ? ['coif', 'coif', 'brim', 'hood', 'none'] : ['flat', 'flat', 'brim', 'tall', 'none', 'hood']), hat: p([0x2b2622, 0x5b4632, 0xf0e9d8, 0x4a3a5a, 0x6b4a2f, 0xc9a869]), ruff: r() < 0.2, item: r() < 0.3 ? 'basket' : null };
 }
 /** A soldier in the colours of the house he stands in front of. */
 export const GUARD = (coat, trim) => ({ coat, trim, hose: 0x7a1f28, hatStyle: 'helmet', beard: 'short', hair: 0x4a3222, tabard: coat, item: 'halberd', boots: true, build: 'broad' });

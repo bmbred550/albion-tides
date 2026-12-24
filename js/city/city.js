@@ -60,7 +60,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     const id = ctx.state?.ship?.classId || 'balinger'; if (id === berthKey) return; berthKey = id;
     if (berth) { scene.remove(berth); berth.userData.quay.traverse((o) => o.geometry?.dispose()); moored.dispose(); }
     // the same ship as at sea, at the size of a real one, with her sails furled. Bow to the east.
-    moored = buildShip({ classId: id, flag: 'england', length: HULL_LENGTH[id] || 27, detail: 1, shadows: ctx.quality.shadows, fine: 2 });
+    moored = buildShip({ classId: id, flag: 'england', emblem: 'none', length: HULL_LENGTH[id] || 27, detail: 1, shadows: ctx.quality.shadows, fine: 2 });
     const k = moored.scale, z = plan.anchored ? SHIP_BERTH.z : 60 + moored.beam + 1.1, X = SHIP_BERTH.x, at = (t) => { const p = moored.railAt(t, 1); return [X - p.z * k, WATER_Y + p.y * k, z - p.x * k]; };
     berth = new THREE.Group(); berth.position.set(X, WATER_Y, z); moored.object.rotation.y = -Math.PI / 2; moored.update(9, 0, { sail: 0, windRel: 0.35, windSpeed: 0.5 }); berth.add(moored.object); scene.add(berth);
     // gangplank and mooring ropes stay still, attached to the quay
@@ -138,7 +138,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const HERE = harbourById[plan.id] || LONDON, SHOW = dayOf(1588, 9, 10) + 0.686; // the title: an evening in October
   function light(day) {
     sky.set(heavens(day, HERE.lat, HERE.lon), day); const n = sky.cur.n;
-    M.winLit.emissiveIntensity = 0.1 + n * 1.75; M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
+    M.winLit.emissiveIntensity = 0.42 + n * 1.43; M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
     M.glow.color.setRGB(1.0 + n * 2.6, 0.78 + n * 1.0, 0.45 + n * 0.12); smoke.uniforms.uCol.value.copy(sky.cur.fog).lerp(sky.cur.sun, 0.35).multiplyScalar(1 - n * 0.6); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale;
     blobs.material.opacity = ctx.quality.people ? 0.42 : 0.6;
   }
@@ -160,6 +160,20 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   }
   let goal = null, lastDoor = null, way = null; // way: a house that the captain picked on the town map
   ctx.bus.on('way', ({ id } = {}) => { way = W.doors[id] ? id : null; objT = 0; if (scene.userData.active) refreshObjective(); });
+  /** The captain walks along the trail by himself, until he is there or somebody touches the controls. */
+  const stroll = { on: false, t: 0, slow: 0 };
+  ctx.bus.on('stroll', () => {
+    if (!scene.userData.active) return; way = null; refreshObjective(); if (!goal) return ctx.bus.emit('toast', { text: 'There is no goal in this town. Tap a house on the town map to be shown the way.', kind: 'info' });
+    Object.assign(stroll, { on: true, t: 0, slow: 0 }); objT = 0.5; ctx.bus.emit('toast', { text: 'You follow the golden trail. Move, and you choose your own way again.', kind: 'place' });
+  });
+  /** Which way he walks, or null when it is over. */
+  function strolling(dt, real) {
+    if (Math.hypot(ctx.input.move.x, ctx.input.move.y) > 0.2 || !goal) { stroll.on = false; return null; }
+    if (Math.hypot(goal.x - player.x, goal.z - player.z) < 1.5) { stroll.on = false; return null; }
+    const to = trail.ahead(player); stroll.t += dt; if (!to) { if (stroll.t > 1) stroll.on = false; return null; }
+    stroll.slow = real < 0.5 && stroll.t > 0.6 ? stroll.slow + dt : 0; if (stroll.slow > 2.5) { stroll.on = false; return null; }
+    return Math.atan2(to.x - player.x, to.z - player.z);
+  }
   function refreshObjective() {
     let o = null; try { o = ctx.game.objective?.() || null; } catch { /* not ready */ }
     const id = way || o?.building, who = !way && (o?.person || o?.npc), man = who && folk.named.find((q) => q.id === (who.id || who)), d = man ? { x: man.x, z: man.z, top: 3.4 } : id && W.doors[id];
@@ -184,7 +198,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       if (door) putPlayer(door.x, door.z, door.yaw); else if (from === 'sea' && !plan.GATE) putPlayer(SHIP_BERTH.x + 2, 52.6, Math.PI * 1.06); else putPlayer(SPAWN.x, SPAWN.z, SPAWN.yaw);   // a town with a wall is entered in front of its gate
       objT = 0; refreshObjective();
     },
-    exit() { scene.userData.active = false; way = null; ctx.ui?.setPrompt(null); promptKey = ''; prompt = null; },
+    exit() { scene.userData.active = false; way = null; stroll.on = false; ctx.ui?.setPrompt(null); promptKey = ''; prompt = null; },
     update(dt, t) {
       common(dt, t); ctx.game.cityTick(dt); clock = (((ctx.state.day % 1) + 1) % 1); light(ctx.state.day);   // one clock for the city and the sea
       const inp = ctx.input;
@@ -192,8 +206,10 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       const drag = Math.abs(inp.look.dx) + Math.abs(inp.look.dy); cam.idle = drag ? 0 : cam.idle + dt;
       cam.yaw -= inp.look.dx * 0.0052; cam.pitch = THREE.MathUtils.clamp(cam.pitch + inp.look.dy * 0.004, -0.95, 1.15); if (inp.zoom) cam.dist = THREE.MathUtils.clamp(cam.dist + inp.zoom * 0.006, 2.6, 13);
       /* walking */
-      const mv = inp.move, mag = Math.min(1, Math.hypot(mv.x, mv.y)); let want = 0;
-      if (mag > 0.08) {
+      const mv = inp.move, mag = Math.min(1, Math.hypot(mv.x, mv.y)), led = stroll.on ? strolling(dt, player.real || 0) : null; let want = 0;
+      if (led !== null) {
+        want = 5; player.yaw = lerpAngle(player.yaw, led, 1 - Math.exp(-dt * 9)); if (cam.idle > 0.9) cam.yaw = lerpAngle(cam.yaw, led + Math.PI, 1 - Math.exp(-dt * 1.4));
+      } else if (mag > 0.08) {
         const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), dx = fx * mv.y - fz * mv.x, dz = fz * mv.y + fx * mv.x, run = inp.held('run') || (inp.isTouch && mag > 0.93);
         want = run ? 8 : 5 * Math.max(0.35, mag); const h = Math.atan2(dx, dz); player.yaw = lerpAngle(player.yaw, h, 1 - Math.exp(-dt * 12));
         if (cam.idle > 0.9 && mv.y > -0.3) cam.yaw = lerpAngle(cam.yaw, h + Math.PI, 1 - Math.exp(-dt * 1.25 * Math.min(1, Math.abs(mv.x) + 0.25)));
@@ -201,10 +217,10 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       player.speed += (want - player.speed) * (1 - Math.exp(-dt * (want > player.speed ? 9 : 14))); if (player.speed < 0.03) player.speed = 0;
       let real = 0;
       if (player.speed) {
-        const d = player.speed * dt, ox = player.x, oz = player.z, h = mag > 0.08 ? player.yaw : holder.rotation.y; folk.shove(player.x, player.z, h, dt);
+        const d = player.speed * dt, ox = player.x, oz = player.z, h = mag > 0.08 || led !== null ? player.yaw : holder.rotation.y; folk.shove(player.x, player.z, h, dt);
         [player.x, player.z] = hit.move(ox, oz, Math.sin(h) * d, Math.cos(h) * d, player.r); real = Math.hypot(player.x - ox, player.z - oz) / Math.max(dt, 1e-4);
       }
-      holder.position.set(player.x, 0, player.z); holder.rotation.y = player.yaw;
+      player.real = real; holder.position.set(player.x, 0, player.z); holder.rotation.y = player.yaw;
       player.actor.update(dt, { speed: Math.min(player.speed, real * 1.05), t }); if (player.actor.step !== player.stepN) { player.stepN = player.actor.step; if (real > 0.6) ctx.bus.emit('sfx', 'step'); }
       placeCamera(dt); folk.update(dt, t, camera, sky.cur.n); refreshPrompt(); sky.follow(player, camera); lamps.update(dt, player, sky.cur.n, t);
       if ((objT -= dt) <= 0) { objT = 0.5; refreshObjective(); }
