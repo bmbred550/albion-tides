@@ -76,7 +76,7 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
 
 ## The New World: a find, a scene of the crossing, another town
 
-- **A find in the Caribbean:** a line in `FAR_SIGHTS` (`data/indies.js`), with its name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
+- **A find in the Caribbean:** an entry in `data/seas/indies.js`, as in any other sea pack, with its shape in `js/world/seas/indies.js` and its plate in `js/ui/seas/indies.js`. The first eight finds are older: they are lines in `FAR_SIGHTS` (`data/indies.js`), with the name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
   a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
 
@@ -118,6 +118,8 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
    The icon decides the word; where that is wrong, add a key of `WORDS` (`js/game/data/places.js`) as the fourth item. `labels` on the map are plain words too.
    In `choices`, `roll` and `gain` of `data/towns/look.js` write a choice with a throw of the dice, and pay out what it brings, in one line each.
    Walls, towers, gates, Greek and Armenian churches and wooden houses are in `js/city/euxine.js`; mosques, markets and fountains in `js/city/southern.js`.
+   `style.house(W, S, o)` replaces the ordinary houses. A village without a quay has `beach: colour`, `berth: { x, z }` (the ship lies at anchor), `bare: true` and `ground.yards: false`: see `js/city/kalinago.js`.
+   `js/city/caribbean.js` holds the Spanish houses of the Caribbean. In a look, `tunic: true` is a plain wrap with bare arms and feet.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 

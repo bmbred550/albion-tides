@@ -1,12 +1,12 @@
 /** Story progress and guild commissions. */
-import { SANTIAGO, toWorld } from '../core/geo.js';
+import { SANTIAGO, chartOf, harbourById, toWorld } from '../core/geo.js';
+import { entryById, farAway } from './discoveries.js';
 import { STORY, LETTER, FREE_PLAY } from './data/story.js';
 import { SPECIALS, SURVEYS, RESCUES } from './data/commissions.js';
 import { SIGHTS, WORLD_SIGHTS } from './data/sights.js';
 import { GOODS } from './data/goods.js';
 import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
 import { routeLength } from './explore.js';
-import { FAR_SIGHTS } from './data/indies.js';
 import { FISHING } from './data/sights.js';
 import { personById } from './data/people.js';
 import { TUNE } from './data/tuning.js';
@@ -214,7 +214,14 @@ export function installQuests(G) {
   G.objective = () => {
     const s = S(); if (!s) return { text: '', target: null, building: null };
     // On the other side of the ocean, work in England waits.
-    if (G.abroad()) { const [k, id] = String(s.quests.tracked).split(':'), own = (k === 'west' || (k === 'area' && s.areas[id] && FAR_SIGHTS.some((x) => x.id === id))) && G.goalObjective(s.quests.tracked, s.mode === 'sea'); if (own) return own; const sea = s.mode === 'sea', lead = G.searchAreas()[0]; return lead ? { title: 'The New World', ...G.areaGoal(lead.id, sea), building: sea ? null : 'muelle' } : sea ? { title: 'The New World', text: 'Sail among the islands, and put in at Santiago for stores and stories', target: { lon: SANTIAGO.lon, lat: SANTIAGO.lat }, building: null } : { title: 'Santiago de Cuba', text: 'Walk about the town. Catalina\'s tavern is the place for limes and stories', target: null, building: 'taberna' }; }
+    if (G.abroad()) {
+      const [k, id] = String(s.quests.tracked).split(':'), sea = s.mode === 'sea', letter = s.quests.active.find((x) => x.id === s.quests.tracked && x.type === 'seek'), far = (x) => !!entryById[x] && farAway(entryById[x]);
+      // Her own goal, when it lies on this side: the way home, a find, a harbour, or a letter that points here.
+      const goal = letter && !letter.ready && far(G.seekFind(letter)) ? G.seekGoal(letter, sea) : (k === 'west' || (['area', 'secret'].includes(k) && far(id)) || (k === 'port' && chartOf(harbourById[id].lon, harbourById[id].lat).far)) && G.goalObjective(s.quests.tracked, sea);
+      if (goal) return { ...goal, building: sea || (goal.building && goal.building !== 'harbour') ? goal.building : G.quayDoor() };
+      const town = G.townObjective?.(); if (town) return town; const lead = G.searchAreas()[0]; if (lead) return { title: 'The New World', ...G.areaGoal(lead.id, sea), building: sea ? null : G.quayDoor() };
+      return sea ? { title: 'The New World', text: 'Sail among the islands, and put in at a harbour for stores and stories', target: { lon: SANTIAGO.lon, lat: SANTIAGO.lat }, building: null } : { title: 'Santiago de Cuba', text: 'Walk about the town. Catalina\'s tavern is the place for limes and stories', target: null, building: 'taberna' };
+    }
     const town = G.townObjective?.(); if (town) return town;
     if (G.inHolland()) { const own = G.goalObjective(s.quests.tracked, false); return own && s.quests.tracked !== 'port:amsterdam' ? { ...own, building: 'kade' } : { title: 'Amsterdam', text: Object.keys(s.low.sold).length ? 'Walk about the town, or cast off from the quay' : 'Find the Open Compass, where they buy coasts', building: Object.keys(s.low.sold).length ? 'kade' : 'kaart' }; }
     const q = s.quests.active.find((x) => x.id === s.quests.tracked);

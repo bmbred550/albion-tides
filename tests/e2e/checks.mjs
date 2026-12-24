@@ -267,6 +267,17 @@ await check('the Middle Sea: the helmsman takes her round Finisterre to Algiers'
   await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 });
   ok(await p.st(() => window.__game.game.G.port() === 'algiers'), 'another port'); await p.shot('med-algiers');
 });
+for (const id of ['havana', 'domingo', 'cartagena', 'kalinago']) await check(`the Caribbean: every door in ${id} opens`, async (go) => {
+  const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((id) => window.__game.mode === 'city' && window.__game.scenes[`city:${id}`], id), `${id}: the wrong place`);
+  const houses = await p.st(async (id) => { const { TOWNS } = await import('/js/game/data/towns/index.js'); return Object.keys(TOWNS.find((t) => t.id === id).houses); }, id);
+  for (const b of houses) ok(await p.st((b) => { const g = window.__game; g.ui.closeAll(); g.game.G.openBuilding(b); g.step(0.1); return !!document.querySelector('.sheet'); }, b), `${b} does not open`);
+  await p.st(() => { window.__game.ui.closeAll(); window.__game.ui.castOff(); }); await p.page.waitForFunction(() => window.__game.mode === 'sea' && !window.__game.switching, null, { timeout: 60000 }); await p.step(2, false); await p.shot(`carib-${id}`);
+});
+await check('the Caribbean: the light goes from the gourd to the face', async (go) => {
+  const p = await go({ query: '&rowen=suncave5', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); await p.st(() => { const G = window.__game; G.game.G.enterSite(G.game.state.quests.active.find((q) => q.seek === 'sunletter').id); }); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 });
+  ok(await p.st(() => { const g = window.__game.game; g.siteMove('throat'); g.siteMove('hall'); for (const k of ['pullbone', 'pullgourd', 'pullfish', 'pullsea']) g.siteTouch(k); return g.siteMove('nook').ok; }), 'the pool is still there'); await p.step(4, false); await p.shot('carib-pool');
+  ok(await p.st(() => { const g = window.__game.game; g.siteTouch('bowl'); g.siteMove('hall'); g.siteMove('twinroom'); g.siteDial('rain', 3); g.siteDial('cup', 3); return g.siteTouch('set').solved && g.siteMove('sunroom').ok; }), 'the light does not come'); await p.step(5, false); await p.shot('carib-face');
+});
 await check('the Black Sea: up the Bosphorus with the helmsman, past the castle, to Varna', async (go) => {
   const p = await go({ query: '&rowen=bosphorus', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle();
   await p.st(async () => { const { toWorld, harbourById } = await import('/js/core/geo.js'), h = harbourById.varna; window.__game.game.G.rng = () => 0.5; window.__to = { ...toWorld(h.lon, h.lat), name: h.name, dock: h.id }; window.__game.ctx.bus.emit('course', { to: window.__to }); }); let castle = false;

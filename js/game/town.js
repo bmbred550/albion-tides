@@ -39,7 +39,7 @@ export function installTowns(G) {
       back: (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: town.houses[id].icon, theme: inside(id), title, text, rewards, good, outcome: true, choices: [go(() => T.open(id))] }),
       /** Rings the water round the first of these finds that is not known yet. Returns a line for the rewards. */
       tip(ids = []) { for (const id of [...ids, ...tells(town).map((x) => x.id)]) if (entryById[id] && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; },
-      open(id) { const h = town.houses[id], own = (town.choices?.[id]?.(T) || []).filter(Boolean); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
+      open(id) { const h = town.houses[id], own = [G.taleReport(id), G.taleOffer(id)].filter(Boolean).map((c) => ({ label: c.title, icon: 'star', hint: c.hint, run: c.run })).concat((town.choices?.[id]?.(T) || []).filter(Boolean)); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
     };
     return T;
   }
@@ -50,7 +50,7 @@ export function installTowns(G) {
   const arriveElse = G.arrivePort, departElse = G.departPort, whyNot = G.whyNot;
   G.arrivePort = () => {
     const id = G.port(), towed = S().flags.towed, out = S().flags.outDay ?? S().flags.departDay ?? S().day, sea = S().day - out; if (townOf[id]) arrive(townOf[id]); else arriveElse();
-    if (id === 'london' || id === 'santiago' || towed || S().life.dying) return; const dock = G.layUp(sea); if (!dock.days) return;   // nobody stays long under the nose of a Spanish governor
+    if (id === 'london' || id === 'santiago' || townOf[id]?.hurry || towed || S().life.dying) return; const dock = G.layUp(sea); if (!dock.days) return;   // nobody stays long under the nose of a Spanish governor
     const w = townOf[id] ? rec(id) : S().low; w.left = S().flags.outDay = S().day; G.toast(`She is scraped and caulked. ${dock.days} days go by in ${harbourById[id].name}.${dock.text ? ` ${dock.text}` : ''}`); G.flushEdge(); G.autosave();
   };
   G.departPort = () => { const r = townOf[G.port()] ? depart(townOf[G.port()]) : departElse(); if (r?.ok) S().flags.outDay = S().day; return r; };

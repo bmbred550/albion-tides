@@ -11,6 +11,7 @@
  *   tells: [finds] that people talk about, or none for all finds of its chart that have a line in `told`.   idle: [lines] when there is no news
  *   choices: { house: (T) => [choice, ...] }, text: { house: (T) => text or null }, talk: { person: (T) => [choice, ...] }: whatever only this town has.
  *     T is the toolkit in town.js: T.s the state, T.w this town's own record (keep small plain values there), T.back(house, title, text, rewards), T.tip([finds])
+ *   hurry: true for a town in which an English ship had better not lie in dock for weeks
  *   arrive: (T, { first, towed, text, done, card }) => true if the town has shown a panel of its own (a toll, a quarantine); end it with card({ text, choices: [done] })
  *   goal: (T) => ({ text, building }) or null: what the line at the top says while the captain walks about
  */
@@ -37,6 +38,10 @@ import { VARNA } from './varna.js';
 import { SINOPE } from './sinope.js';
 import { TREBIZOND } from './trebizond.js';
 import { CAFFA } from './caffa.js';
+import { HAVANA } from './havana.js';
+import { DOMINGO } from './domingo.js';
+import { CARTAGENA } from './cartagena.js';
+import { KALINAGO } from './kalinago.js';
 
-export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS, HAVANA, DOMINGO, CARTAGENA, KALINAGO];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

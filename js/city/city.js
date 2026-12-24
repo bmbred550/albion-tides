@@ -61,13 +61,13 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     if (berth) { scene.remove(berth); berth.userData.quay.traverse((o) => o.geometry?.dispose()); moored.dispose(); }
     // the same ship as at sea, at the size of a real one, with her sails furled. Bow to the east.
     moored = buildShip({ classId: id, flag: 'england', length: HULL_LENGTH[id] || 27, detail: 1, shadows: ctx.quality.shadows, fine: 2 });
-    const k = moored.scale, z = 60 + moored.beam + 1.1, X = SHIP_BERTH.x, at = (t) => { const p = moored.railAt(t, 1); return [X - p.z * k, WATER_Y + p.y * k, z - p.x * k]; };
+    const k = moored.scale, z = plan.anchored ? SHIP_BERTH.z : 60 + moored.beam + 1.1, X = SHIP_BERTH.x, at = (t) => { const p = moored.railAt(t, 1); return [X - p.z * k, WATER_Y + p.y * k, z - p.x * k]; };
     berth = new THREE.Group(); berth.position.set(X, WATER_Y, z); moored.object.rotation.y = -Math.PI / 2; moored.update(9, 0, { sail: 0, windRel: 0.35, windSpeed: 0.5 }); berth.add(moored.object); scene.add(berth);
     // gangplank and mooring ropes stay still, attached to the quay
     const pb = new Batch(0), g = new THREE.Group(), [gx, deck, edge] = at(0.52);
-    pb.quad('planks', [gx - 0.6, 0.06, 59.2], [gx - 0.6, deck, edge + 0.3], [gx + 0.6, deck, edge + 0.3], [gx + 0.6, 0.06, 59.2], '#d8b07c'); pb.quad('planks', [gx + 0.6, -0.02, 59.2], [gx + 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, -0.02, 59.2], '#6b4c30');
+    if (!plan.anchored) { pb.quad('planks', [gx - 0.6, 0.06, 59.2], [gx - 0.6, deck, edge + 0.3], [gx + 0.6, deck, edge + 0.3], [gx + 0.6, 0.06, 59.2], '#d8b07c'); pb.quad('planks', [gx + 0.6, -0.02, 59.2], [gx + 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, -0.02, 59.2], '#6b4c30');
     for (let i = 0; i < 7; i++) { const u = (i + 0.7) / 7.4, y = 0.09 + (deck - 0.06) * u, q = 59.2 + (edge + 0.3 - 59.2) * u; pb.box('timber', gx, y, q, 1.1, 0.05, 0.07, '#8a6238', { skip: '' }); }
-    for (const [t, bx] of [[0.03, -6], [0.95, 6]]) { const [rx, ry, rz] = at(t); pb.rope([rx, ry - 0.1, rz], [X + bx * k * moored.spec.L / 22, 0.7, 58.9], 0.35, '#b99a66', 0.035, 6); }
+    for (const [t, bx] of [[0.03, -6], [0.95, 6]]) { const [rx, ry, rz] = at(t); pb.rope([rx, ry - 0.1, rz], [X + bx * k * moored.spec.L / 22, 0.7, 58.9], 0.35, '#b99a66', 0.035, 6); } } else { const s = moored.spec.L * k / 2; pb.rope([X + s * 0.98, 1.6, z], [X + s * 2.2, WATER_Y - 1, z + 3], 0.4, '#b99a66', 0.035, 6); } // a beach has no quay: she lies at anchor
     pb.build(M, g, buildOpts); berth.userData.quay = g; berth.add(g); g.position.set(-berth.position.x, -berth.position.y, -berth.position.z);
   }
 

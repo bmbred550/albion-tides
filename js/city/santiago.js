@@ -63,12 +63,11 @@ function casa(W, { w, d, floors = 1, wallC, trim, porch = false, sides = '', doo
   if (collide) W.solid(0, 0, w, d, h + 1.5, 0.6);
 }
 /** What sun, rain and the people inside have done to a house: painted bands, plaster off the brick, pots, jars, a vine. Dice of its own, so that nothing else in town moves. */
-let nth = 0;
 const BLOOM = [['#8a1f5c', '#e85aa6'], ['#a8321f', '#ff7a4a'], ['#7a2a86', '#d08af0'], ['#b8761a', '#ffd25a'], ['#c9b8a0', '#fffaf0']];
 function flowers(b, r, x, y, z, w, h, [lo, hi], n, deep = 0.16) { for (let i = 0; i < n; i++) { const u = (r() + r()) * 0.5 - 0.5 + (r() - 0.5) * 0.3, v = r(), s = 0.07 + r() * 0.07, leaf = i % 3 === 0; b.blob('flat', x + u * w, y + v * h, z + deep * (0.4 + r()), s * (leaf ? 1.4 : 1), s, s, leaf ? '#2f5a26' : lo, leaf ? '#86ac46' : hi, r, 0.25, 5, 3); } }
 function jar(b, x, z, s, c = '#c4683c') { b.lathe('flat', x, 0, z, [[0.18 * s, 0, mul(c, 0.6)], [0.44 * s, 0.32 * s, c], [0.46 * s, 0.6 * s, mul(c, 1.1)], [0.26 * s, 0.92 * s, c], [0.31 * s, 1.0 * s, mul(c, 1.15)]], 10, c, { cap: false }); b.lathe('flat', x, 0.9 * s, z, [[0.25 * s, 0], [0.02, 0.01]], 8, '#2f2018'); }
 function dressCasa(W, { w, d, h, c, g, floors, doorX, porch, plain, sides, base }) {
-  const { b } = W, r = rng(900 + nth++ * 7), white = '#fffaf0', trim = r() < 0.6 ? white : mul(c, 1.18), paint = pick(r, ['#c9573a', '#2f7f8a', '#d9a23c', '#8a4a6a', '#5a8a4a']), bloom = pick(r, BLOOM);
+  const { b } = W, r = rng(900 + (W.casas = (W.casas ?? -1) + 1) * 7), white = '#fffaf0', trim = r() < 0.6 ? white : mul(c, 1.18), paint = pick(r, ['#c9573a', '#2f7f8a', '#d9a23c', '#8a4a6a', '#5a8a4a']), bloom = pick(r, BLOOM);
   for (const s of 'fbrl') wall(b, s, w, d, (q) => {
     if (s === 'b' && !W.high) return;
     b.box('lime', 0, h - 0.34, 0.06, q + 0.12, 0.34, 0.12, trim, { skip: 'b' }); b.box('lime', 0, h - 0.62, 0.03, q, 0.12, 0.05, paint, { skip: 'b' }); b.box('lime', 0, 0.75, 0.04, q, 0.07, 0.07, trim, { skip: 'b' }); if (floors === 2) b.box('lime', 0, 3.14, 0.05, q + 0.06, 0.2, 0.1, trim, { skip: 'b' });
@@ -121,7 +120,7 @@ const TREES = [
 
 /* ------------------------------------------------------------------ the town */
 function build(ctx, high) {
-  nth = 0; const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
+  const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, k === 2 ? 1.5 : 0.35, 4, false); };
   /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s }, draw) => {
@@ -282,3 +281,5 @@ export const PLAN = {
   ground: { tint: [1.42, 1.16, 0.86] }, water: { far: 420, deep: [0.02, 0.19, 0.22], shallow: [0.08, 0.42, 0.40], lamps: 0.25 },
   boats: [(b) => { K.rowBoat(b, -23.4, 68, 0.2, '#c75b2e', 0); K.rowBoat(b, -14.4, 76, -0.3, '#2f7a86', 0); }, (b) => { K.rowBoat(b, -46, 64, 1.5, '#e0a92e', 0); K.rowBoat(b, 48, 66, 1.2, '#4f8a5a', 0); K.rowBoat(b, 8, 96, 2.2, '#c75b2e', 0); }],
 };
+/** What the other Spanish towns of this sea are built with (./caribbean.js). */
+export { LIME, TILES, WOOD, GREENS, TREES, bohio, burgundy, casa, flowers, gallery, jar, reja };

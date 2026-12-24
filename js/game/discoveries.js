@@ -7,7 +7,7 @@
  *   stars   how hard it is, 1 to 5 (data/stars.js): what a page takes besides its own field. G.starsOf(id) is null until it is found or a letter speaks of it
  * To add a kind of discovery, add a line to KINDS.
  */
-import { toWorld } from '../core/geo.js';
+import { chartOf, toWorld } from '../core/geo.js';
 import { WORLD_SIGHTS } from './data/sights.js';
 import { WILDLIFE } from './data/wildlife.js';
 import { SECRETS } from './data/secrets.js';
@@ -34,6 +34,8 @@ const KINDS = {
 /** { id, kind, cat, field, name, def } for every discovery in the game. */
 export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((def) => ({ id: def.id, kind, cat: K.cat(def), field: NAMES[def.id].field, name: def.name, stars: STARS[def.id][0], def })));
 export const entryById = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
+/** On the other side of the ocean: a page of the New World, or a creature that lives only there. */
+export const farAway = (e) => !!CATEGORIES[e.cat]?.far || (e.kind === 'wild' && e.def.haunts.every((h) => chartOf(h.lon, h.lat).far));
 const low = (t) => t.replace(/^(The|A|An) /, (m) => m.toLowerCase());
 
 export function installDiscoveries(G) {
@@ -43,7 +45,7 @@ export function installDiscoveries(G) {
   G.isFound = (id) => G.foundOn(id) != null;
   G.countFound = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && G.isFound(e.id) ? 1 : 0), 0);
   /** Pages that nobody has heard of yet are not counted and not shown: the New World, until its chapter opens. */
-  const listed = (e) => !CATEGORIES[e.cat]?.far || S().west.open != null || G.isFound(e.id);
+  const listed = (e) => !farAway(e) || S().west.open != null || G.isFound(e.id);
   G.total = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && listed(e) ? 1 : 0), 0);
 
   // ---- needs --------------------------------------------------------------------------
@@ -162,7 +164,7 @@ export function installDiscoveries(G) {
   G.rutter = (cat = null) => ENTRIES.filter((e) => (!cat || e.cat === cat) && listed(e)).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
   /** What people say about a creature that you have not seen. Those that are about now are talked of first. */
   G.hearsay = () => {
-    const s = S(), now = new Set(G.wildNow().map((w) => w.id)), list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null); if (!list.length) return null;
+    const s = S(), now = new Set(G.wildNow().map((w) => w.id)), told = (w) => { const far = farAway(entryById[w.id]); return G.abroad?.() ? far : !far || s.west.open != null; }, list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null && told(w)); if (!list.length) return null;
     const soon = list.filter((w) => now.has(w.id)), w = pick(G.rng, soon.length ? soon : list); s.heard[w.id] = s.day; return w.rumour;
   };
   /** Distance by water, for sorting. */

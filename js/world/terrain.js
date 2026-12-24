@@ -141,7 +141,10 @@ export function woodAt(x, z, moor) { return clamp(smooth(0.52, 0.74, noise2(x * 
 
 /** A palm: a bent stem and a crown of falling leaves. */
 export function palm(k, h, lean, leaf, n = 9) {
-  let x = 0; for (let i = 0; i < 4; i++) { k.cyl(x, i * h / 4, 0, 0.085 - i * 0.012, 0.075 - i * 0.012, h / 4 + 0.03, i % 2 ? '#8f8068' : '#a39478', 5, false); x += lean * (i + 1) / 10; }
+  let x = 0; for (let i = 0; i < 4; i++) { // each piece ends where the next one begins, however far she leans
+    const X = x + lean * (i + 1) / 10, ring = (cx, y, r) => Array.from({ length: 5 }, (_, j) => [cx + Math.cos(j * 1.2566) * r, y, Math.sin(j * 1.2566) * r]), a = ring(x, i * h / 4, 0.085 - i * 0.012), b = ring(X, (i + 1) * h / 4, 0.073 - i * 0.012);
+    for (let j = 0; j < 5; j++) k.quad(a[(j + 1) % 5], a[j], b[j], b[(j + 1) % 5], i % 2 ? '#8f8068' : '#a39478', j % 2 ? -0.03 : 0.03); x = X;
+  }
   for (let i = 0; i < n; i++) {
     const a = i / n * 6.283 + (i % 2) * 0.2, L = 0.85 + (i % 3) * 0.1, up = i % 2 ? 0.28 : 0.1, c = Math.cos(a), s = Math.sin(a), at = (t, w, y) => [x + c * L * t - s * w, h + y, s * L * t + c * w];
     const A = at(0, 0, 0), B = at(0.5, 0.13, up), B2 = at(0.5, -0.13, up), M = at(0.55, 0, up + 0.05), D = at(1, 0, up - 0.5);

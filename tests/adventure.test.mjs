@@ -7,7 +7,7 @@ import { createGame, repairState } from '../js/game/game.js';
 import { createBus } from '../js/core/bus.js';
 import { toWorld, CHARTS } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
-import { ENTRIES, entryById } from '../js/game/discoveries.js';
+import { ENTRIES, entryById, farAway } from '../js/game/discoveries.js';
 import { STARS } from '../js/game/data/stars.js';
 import { NAMES, LOOKS } from '../js/game/data/names.js';
 import { FIELDS, LESSONS, PAST_NOTES } from '../js/game/data/fields.js';
@@ -155,8 +155,8 @@ test('the answers of the sea-clock follow from the clues that a player can see',
 });
 
 test('people talk about creatures without naming them, and a rumour is kept on its blank page', () => {
-  const t = rig(5), { game } = t, s = game.state, G = game.G; let n = 0; for (let i = 0; i < 40; i++) { const h = G.hearsay(); if (h) n++; } const live = ENTRIES.filter((e) => e.kind === 'wild'); assert.equal(n, live.length); for (const e of live) { const x = game.entry(e.id); assert.equal(x.status, 'rumour'); assert.equal(x.name, undefined); assert.ok(!x.text.toLowerCase().includes(e.name.toLowerCase().replace('the ', '')), e.id); } assert.equal(Object.keys(s.wild).length, 0);
-  assert.ok(game.rutter('living').every((x) => x.status !== 'found' || x.name)); assert.equal(game.rutter().length, ENTRIES.filter((e) => e.cat !== 'west').length); // the New World is not listed before its chapter opens
+  const t = rig(5), { game } = t, s = game.state, G = game.G; let n = 0; for (let i = 0; i < 40; i++) { const h = G.hearsay(); if (h) n++; } const live = ENTRIES.filter((e) => e.kind === 'wild' && !farAway(e)); assert.equal(n, live.length); for (const e of live) { const x = game.entry(e.id); assert.equal(x.status, 'rumour'); assert.equal(x.name, undefined); assert.ok(!x.text.toLowerCase().includes(e.name.toLowerCase().replace('the ', '')), e.id); } assert.equal(Object.keys(s.wild).length, 0);
+  assert.ok(game.rutter('living').every((x) => x.status !== 'found' || x.name)); assert.equal(game.rutter().length, ENTRIES.filter((e) => !farAway(e)).length); // the New World is not listed before its chapter opens
 });
 
 test('the right knowledge opens a way that others never see, and it leads somewhere', () => {

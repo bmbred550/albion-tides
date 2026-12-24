@@ -3,7 +3,7 @@
 A single-player 3D exploration game for the browser. Walk the streets of London in 1588, then sail
 the seas around England: find landmarks, barter with passing ships, and outfight or outrun pirates.
 Choose who your captain was, roll the dice for what they dare, and look for the things that other ships sail straight past.
-London is the home port. East of the Bosphorus lies the Black Sea, with the coat of a ram at the end of it. A captain who is ready can cross the ocean to the Caribbean, and walk about Santiago de Cuba.
+London is the home port. East of the Bosphorus lies the Black Sea, with the coat of a ram at the end of it. A captain who is ready can cross the ocean to the Caribbean, and walk about Santiago de Cuba, Havana, Santo Domingo, Cartagena and a Kalinago village on Dominica.
 
 It works on phones and computers, needs no installation, and keeps your voyage in the browser's own storage.
 

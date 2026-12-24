@@ -7,9 +7,10 @@
  *   style: { mat, walls: [...], roofs: [...], roofMat, shutters: [...], frame, gable: 'steps' | 'plain' | 'boards' | 'bell' | 'flat', face: 'gable' | 'side', floors: [least, most], jetty, stairs (0..1), shop (0..1), width, trim, house: (W, S, o) => ... (another common house than townHouse) },
  *   sites: { house: { at: a name out of SLOTS or [x, z, turn], w, d, kind: 'house' | 'hall' | 'church' | 'shed' | 'tower' | 'arcade', ... } }, every house of the town once,
  *   church (options of a site with kind 'church'), rows: null (the common streets) or [[from, to, line, side, options], ...], streets, skip: [[x0, z0, x1, z1], ...] (no houses here),
- *   square: 'cross' | 'well' | 'pump' | null, jetty: bool, ground: { tint, paved: 0..1, grass: bool }, water, trees: { list: TREES, town: [[kind, x, z, size], ...], wild: [kinds], n, bushes },
+ *   square: 'cross' | 'well' | 'pump' | null, jetty: bool, ground: { tint, paved: 0..1, grass: bool, yards: false (green up to the paths) }, water, trees: { list: TREES, town: [[kind, x, z, size], ...], wild: [kinds], n, bushes },
  *   ridges: [[angle0, angle1, distance, height, depth, seed, foot]], hills: [low, middle, high colours], labels: [[text, x, z, size, colour]],
  *   flag: [colour, ...] (stripes) | { ground, cross }, look(r, i), people, barks, guard, at, cannons: n, extras(W, K, help), boats,
+ *   beach: colour (sand instead of a quay), berth: { x, z } (where the ship lies at anchor), bare: true (no benches, carts, barrels or cranes that the plan would set),
  * }
  * help: { place, home, row, tree, r, b, flagOn, free }, the tools of ./santiago.js and ./amsterdam.js, for whatever a town has that no other has.
  */
@@ -120,6 +121,12 @@ export function towerOf(W, S, o) {
 const DRAW = { church: churchOf, hall: hallOf, shed: shedOf, tower: towerOf, house: (W, S, o) => townHouse(W, S, { plain: true, sides: 'lr', shop: 0, ...o }) };
 const SIZE = { church: [14, 22], hall: [16, 11], shed: [14, 8.4], tower: [9, 9], house: [10, 8.6] };
 
+/** What lies about on every working quay. */
+function quayside(W, spec, r) {
+  for (const x of [-60, -48, -36, -8, 8, 16, 28, 44, 56]) K.bollard(W, x, 58.6); K.crane(W, 35, 55.6, 0.2); K.netRack(W, -44, 55.4, 0.1); K.anchorProp(W, 48, 54.4, 0.6); for (let i = 0; i < (spec.cannons || 0); i++) K.cannon(W, (i % 2 ? -1 : 1) * (62 - (i >> 1) * 3), 56.6, 0);
+  [[2, 56.8], [2.9, 57.1], [2.4, 57.9], [-27, 55.8], [-26.1, 56.2]].forEach(([x, z]) => K.barrel(W, x, z)); [[30, 56.6, 0.9], [31.1, 56.9, 0.8]].forEach(([x, z, s]) => K.crate(W, x, z, s, 0, r())); for (const [x, z] of [[-4.6, 56.6], [-5.3, 57], [10.8, 56.6]]) K.sack(W, x, z); K.ropeCoil(W, 13, 57.6);
+}
+
 /* ------------------------------------------------------------------ the town */
 export function makeTown(spec) {
   const S = { mat: 'plaster', walls: ['#f3e2c4'], roofs: ['#e4c8b0'], frame: '#efe6d2', gable: 'plain', face: 'gable', floors: [2, 3], trim: STONE, shop: 0.2, ...spec.style }, G = { tint: [1, 1, 1], paved: 0.7, grass: true, ...spec.ground }, T = { list: K.TREES, town: [], wild: [0, 1], n: 120, bushes: 60, ...spec.trees }, streets = [...(spec.streets || STREETS), ...(spec.lanes || [])];
@@ -163,13 +170,13 @@ export function makeTown(spec) {
     if (mid === 'well') { K.conduit(W, 0, 2); } if (mid === 'pump') b.at(0, 0, 2, 0, () => { b.lathe('stone', 0, 0, 0, [[1.7, 0], [1.7, 0.9], [1.4, 0.9], [1.4, 0.35]], 12, S.trim, { cap: false }); b.box('timber', 0, 0, 0, 0.4, 2.6, 0.4, '#6b4a30'); b.box('timber', 0.8, 2, 0, 1.6, 0.12, 0.12, '#4a3324', { skip: '' }); W.round(0, 0, 1.7, 2); });
     if (spec.stalls !== false) (spec.stalls || [[-13, 9, 0.35, 0], [-8, 13, 0.1, 4], [13, -15, -0.8, 2], [12, 10, -0.3, 1]]).forEach(([x, z, t, i]) => { if (free(x, z, 1.4)) K.stall(W, x, z, t, i); });
     for (const [x, z] of spec.lamps || [[-18, 14], [18, -18], [-6, 18.6], [6, 18.6], [-36, 23], [36, 24.5], [-7, 45.2], [11, 45], [-30, 57.6], [6, 57.8], [38, 57.8], [58, 57.6], [-54, 57.6], [-43, -26], [43, -26]]) if (free(x, z, 0.4)) lampPost(W, x, z, 2.9);
-    for (const [x, z] of [[-10, -4.6], [9, 4]]) if (free(x, z, 1)) K.bench(W, x, z); if (free(16, 2, 1.6)) K.cart(W, 16, 2.4, 0.5, 'sacks');
+    if (!spec.bare) for (const [x, z] of [[-10, -4.6], [9, 4]]) if (free(x, z, 1)) K.bench(W, x, z); if (!spec.bare && free(16, 2, 1.6)) K.cart(W, 16, 2.4, 0.5, 'sacks');
 
     /* the quay */
-    for (let x = -140; x < 140; x += 20) b.at(x + 10, 0, QUAY, 0, () => { b.quad('stone', [-10, -6, 0], [10, -6, 0], [10, 0, 0], [-10, 0, 0], '#5c6a5c', mul(S.trim, 0.9)); if (Math.abs(x + 10) < 70) { if (spec.woodQuay) b.box('planks', 0, -0.14, -0.6, 20, 0.2, 1.7, '#a98a62', { skip: 'b', turn: true }); else b.box('stone', 0, -0.1, -0.4, 20, 0.22, 1, S.trim, { skip: 'b' }); for (let i = 0; i < 4; i++) b.box('timber', -7.5 + i * 5, -5, 0.2, 0.34, 5.4, 0.34, '#6d5238'); } });
+    if (spec.beach) for (let x = -140; x < 140; x += 10) { const at = (q, z) => [q, 0.03 - ((z - 57) / 17) ** 1.5 * 4, z + (z > 60 ? Math.sin(q * 0.21) * 0.8 : 0)]; for (const [z0, z1] of [[57, 60], [60, 64], [64, 69], [69, 75]]) b.quad('flat', at(x, z1), at(x + 10, z1), at(x + 10, z0), at(x, z0), mul(spec.beach, z0 > 60 ? 0.8 : 1), mul(spec.beach, z0 > 60 ? 0.9 : 1)); }
+    else for (let x = -140; x < 140; x += 20) b.at(x + 10, 0, QUAY, 0, () => { b.quad('stone', [-10, -6, 0], [10, -6, 0], [10, 0, 0], [-10, 0, 0], '#5c6a5c', mul(S.trim, 0.9)); if (Math.abs(x + 10) < 70) { if (spec.woodQuay) b.box('planks', 0, -0.14, -0.6, 20, 0.2, 1.7, '#a98a62', { skip: 'b', turn: true }); else b.box('stone', 0, -0.1, -0.4, 20, 0.22, 1, S.trim, { skip: 'b' }); for (let i = 0; i < 4; i++) b.box('timber', -7.5 + i * 5, -5, 0.2, 0.34, 5.4, 0.34, '#6d5238'); } });
     if (spec.jetty !== false) { b.at(-19, 0, 71.5, 0, () => { b.box('planks', 0, -0.2, 0, 3.4, 0.24, 25, '#b18f62', { skip: '' }); for (let z = -10; z <= 12; z += 3.2) for (const s of [-1, 1]) b.cyl('timber', s * 1.65, -6, z, 0.2, 0.17, 7, 7, '#6d5238'); }); K.crate(W, -18, 81.8, 0.8, 0, 0.2); K.barrel(W, -20, 82); lampPost(W, -17.7, 74, 2.7); }
-    for (const x of [-60, -48, -36, -8, 8, 16, 28, 44, 56]) K.bollard(W, x, 58.6); K.crane(W, 35, 55.6, 0.2); K.netRack(W, -44, 55.4, 0.1); K.anchorProp(W, 48, 54.4, 0.6); for (let i = 0; i < (spec.cannons || 0); i++) K.cannon(W, (i % 2 ? -1 : 1) * (62 - (i >> 1) * 3), 56.6, 0);
-    [[2, 56.8], [2.9, 57.1], [2.4, 57.9], [-27, 55.8], [-26.1, 56.2]].forEach(([x, z]) => K.barrel(W, x, z)); [[30, 56.6, 0.9], [31.1, 56.9, 0.8]].forEach(([x, z, s]) => K.crate(W, x, z, s, 0, r())); for (const [x, z] of [[-4.6, 56.6], [-5.3, 57], [10.8, 56.6]]) K.sack(W, x, z); K.ropeCoil(W, 13, 57.6);
+    if (!spec.bare) quayside(W, spec, r);
 
     spec.extras?.(W, K, help);
     for (const [k, x, z, s = 1] of T.town) if (free(x, z, 0.7)) tree(k, x, z, s);
@@ -180,7 +187,7 @@ export function makeTown(spec) {
 
   function groundMask(W, high) { // red: stone paving, green: grass, blue: the dark at the foot of the walls
     const k = high ? 4 : 2.5, wd = Math.round((AREA.maxX - AREA.minX) * k), ht = Math.round((AREA.maxZ - AREA.minZ) * k), [c, g] = canvas(wd, ht), r = rng(78); g.fillStyle = '#000'; g.fillRect(0, 0, wd, ht); g.scale(k, k); g.translate(-AREA.minX, -AREA.minZ); const soft = (col, blur) => { g.fillStyle = g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = blur * k; };
-    if (G.grass) { soft('rgb(0,235,0)', 5); g.fillRect(-140, -110, 280, 170); } soft('rgb(0,0,0)', 3); g.lineCap = g.lineJoin = 'round'; if (G.grass) { g.fillRect(-66, -60, 132, 118); } const lines = () => { for (const [x0, z0, x1, z1, w] of streets) { g.lineWidth = w; g.beginPath(); g.moveTo(x0, z0); g.lineTo(x1, z1); g.stroke(); } }; lines();
+    if (G.grass) { soft('rgb(0,235,0)', 5); g.fillRect(-140, -110, 280, 170); } soft('rgb(0,0,0)', 3); g.lineCap = g.lineJoin = 'round'; if (G.grass && G.yards !== false) { g.fillRect(-66, -60, 132, 118); } const lines = () => { for (const [x0, z0, x1, z1, w] of streets) { g.lineWidth = w; g.beginPath(); g.moveTo(x0, z0); g.lineTo(x1, z1); g.stroke(); } }; lines();
     if (G.paved) { soft(`rgb(${Math.round(255 * G.paved)},0,0)`, 1.5); lines(); g.fillRect(-66, 43, 132, 17); } for (const [x0, z0, x1, z1] of G.lawns || []) { soft('rgb(0,235,0)', 2); g.fillRect(x0, z0, x1 - x0, z1 - z0); }
     soft('rgb(0,130,0)', 2); for (let i = 0; i < 130; i++) { g.globalAlpha = 0.22; g.beginPath(); g.ellipse(-62 + r() * 124, -56 + r() * 96, 0.6 + r() * 1.8, 0.4 + r(), r() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; g.shadowBlur = 0; g.globalCompositeOperation = 'lighter';
     for (const f of W.feet) { g.save(); g.translate(f.x, f.z); g.rotate(-(f.rot || 0)); for (const [grow, a] of f.r ? [[0.7, 60], [0.3, 50]] : [[1.9, 28], [1.1, 34], [0.5, 50]]) { g.fillStyle = `rgb(0,0,${f.light ? a * 0.6 : a})`; if (f.r) { g.beginPath(); g.arc(0, 0, f.r + grow, 0, 7); g.fill(); } else g.fillRect(-f.hw - grow, -f.hd - grow, f.hw * 2 + grow * 2, f.hd * 2 + grow * 2); } g.restore(); }
@@ -208,12 +215,12 @@ export function makeTown(spec) {
   const folk = { nodes, ways, barks: spec.barks, look: spec.look, guard: spec.guard || { coat: 0x4a4f5c, trim: 0x8a2f2a, hose: 0x3a3a40, hatStyle: 'helmet', beard: 'short', hair: 0x6a4a2c, skin: 0xe8c0a0, item: 'halberd', boots: true, build: 'broad' }, people: spec.people, street: spec.street || [[-8, 53.4], [-4, -13], [8, 12], [-10, 4]], at: spec.at || {}, guards: spec.guards || [[4.4, -24.6, 0], [57.6, 54.4, 0]], chat: spec.chat || [[-6.6, -4.4, 0.6], [-5.4, -3.4, -2.4], [9.4, 47.6, 1], [10.6, 48.2, -2.2]],
     place: spec.placeOf || ((w) => (w.z > 40 ? 'quay' : w.kind === 'stall' ? 'square' : w.z < -14 && Math.abs(w.x) < 22 ? 'church' : 'any')), walkers: spec.walkers || 30, pigeons: [[6, -12], [-12, 4]], hens: spec.hens || [-14, -14], dog: [6, 51] };
   return {
-    id: spec.id, name: spec.name, SIGNS: spec.signs, prompts: Object.fromEntries(Object.entries(spec.houses).map(([k, v]) => [k, v.prompt])), build, groundMask, townMap, WALK: walk, SPAWN: spec.spawn || { x: 5, z: 51, yaw: Math.PI }, GATE: !!spec.spawn, STREETS: streets, SHIP_BERTH: { x: 22, z: 66.3 }, TREES: T.list, mill: null, scenery, folk,
+    id: spec.id, name: spec.name, SIGNS: spec.signs, prompts: Object.fromEntries(Object.entries(spec.houses).map(([k, v]) => [k, v.prompt])), build, groundMask, townMap, WALK: walk, SPAWN: spec.spawn || { x: 5, z: 51, yaw: Math.PI }, GATE: !!spec.spawn, STREETS: streets, SHIP_BERTH: spec.berth || { x: 22, z: 66.3 }, anchored: !!spec.berth, TREES: T.list, mill: null, scenery, folk,
     ground: { tint: G.tint }, water: { far: 420, deep: [0.03, 0.12, 0.17], shallow: [0.10, 0.27, 0.30], lamps: 0.25, ...spec.water }, boats: spec.boats || [(b) => { K.rowBoat(b, -23.4, 68, 0.2, '#8a5a3a', 0); K.rowBoat(b, -14.4, 76, -0.3, '#4a6a78', 0); }, (b) => { K.rowBoat(b, -46, 64, 1.5, '#a87245', 0); K.rowBoat(b, 48, 66, 1.2, '#5f7a5a', 0); K.rowBoat(b, 8, 96, 2.2, '#8a4a32', 0); }],
   };
 }
 
 /** Townspeople for the streets of a cold sea: look(r, i). colours: coats; hats: { women: [...], men: [...] }. */
-export const peopleOf = ({ skins = [0xf0c8a4, 0xe8bc98, 0xf4d2b2], hairs = [0xb88a50, 0x7a5030, 0x4a3020, 0xd8b070], coats, women = ['hood', 'coif', 'hood', 'none'], men = ['flat', 'brim', 'flat', 'none'], aprons = 0.35, cloaks = 0.25, beards = ['none', 'full', 'short', 'moustache'], items = 0.3 }) => (r, i) => {
-  const gown = r() < 0.46, child = i % 9 === 8, coat = pick(r, coats); return { build: child ? 'child' : pick(r, ['slim', 'slim', 'broad']), skin: pick(r, skins), hair: pick(r, hairs), hairStyle: pick(r, gown ? ['bun', 'long', 'bun'] : ['short', 'long', 'short']), beard: child || gown ? 'none' : pick(r, beards), coat, trim: pick(r, [0xf4efe2, 0xcfc4aa, 0x2b2a2e]), hose: pick(r, [0x4a4238, 0x5d5040, 0x2f3a44, 0x6a5a48]), dress: gown ? coat : null, apron: r() < aprons ? pick(r, [0xf4efe2, 0xd8cdb4]) : null, cloak: r() < cloaks ? pick(r, coats) : null, hatStyle: pick(r, gown ? women : men), hat: pick(r, gown ? [0xf8f4ea, 0xe8e0cc, 0x5a4a3c] : [0x3a3028, 0x4a5058, 0x6a3a2c, 0x2b2a2e]), ruff: false, item: r() < items ? 'basket' : null };
+export const peopleOf = ({ skins = [0xf0c8a4, 0xe8bc98, 0xf4d2b2], hairs = [0xb88a50, 0x7a5030, 0x4a3020, 0xd8b070], coats, women = ['hood', 'coif', 'hood', 'none'], men = ['flat', 'brim', 'flat', 'none'], aprons = 0.35, cloaks = 0.25, beards = ['none', 'full', 'short', 'moustache'], items = 0.3, tunic = false }) => (r, i) => {
+  const gown = r() < 0.46, child = i % 9 === 8, coat = pick(r, coats); return { build: child ? 'child' : pick(r, ['slim', 'slim', 'broad']), skin: pick(r, skins), hair: pick(r, hairs), hairStyle: pick(r, gown ? ['bun', 'long', 'bun'] : ['short', 'long', 'short']), beard: child || gown ? 'none' : pick(r, beards), coat, trim: pick(r, [0xf4efe2, 0xcfc4aa, 0x2b2a2e]), hose: pick(r, [0x4a4238, 0x5d5040, 0x2f3a44, 0x6a5a48]), dress: gown ? coat : null, apron: r() < aprons ? pick(r, [0xf4efe2, 0xd8cdb4]) : null, cloak: r() < cloaks ? pick(r, coats) : null, hatStyle: pick(r, gown ? women : men), hat: pick(r, gown ? [0xf8f4ea, 0xe8e0cc, 0x5a4a3c] : [0x3a3028, 0x4a5058, 0x6a3a2c, 0x2b2a2e]), ruff: false, tunic, item: r() < items ? 'basket' : null };
 };

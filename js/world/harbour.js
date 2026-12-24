@@ -34,7 +34,7 @@ export const townView = (o) => (material, harbour) => {
   if (o.castle) { const [u, v, c, s = 1] = o.castle, p = at(u, v); put(p, 0.2, s); castle(k, c, r); take(p.x, p.z, 13 * s); }
   for (const [u, v, stone, roof, spire = true, s = 1] of o.churches || []) { const p = at(u, v); put(p, 1.2 + r() * 0.6, s); k.church(stone, roof, spire, 1); take(p.x, p.z, 6 * s); }
   o.extras?.(k, { at, put, free, take, sea, H, depth, ground }, r);
-  const reach = o.reach || 62; let left = o.houses || 90; for (let row = 0; row < 9 && left > 0; row++) for (let u = -reach; u < reach && left > 0; u += W + 0.2 + r() * 0.6) {
+  const reach = o.reach || 62; let left = o.houses ?? 90; for (let row = 0; row < 9 && left > 0; row++) for (let u = -reach; u < reach && left > 0; u += W + 0.2 + r() * 0.6) {
     const p = at(u, 5.5 + row * (D + 2.4) + r()); if (!p.ok || Math.abs(u) > reach - row * 6 || r() < 0.05 + row * 0.05) continue; if (depth(p.x, p.z) > -3.2 || depth(p.x, p.z) < -(o.deep || 52) || ground(p.x, p.z) > (o.high || 17) || !free(p.x, p.z, W * 0.62)) continue;
     put(p, sea(p.x, p.z) + (r() - 0.5) * 0.08); hut(k, o.shape || 'gable', W * (0.85 + r() * 0.3), T * (0.75 + r() * 0.55) - row * 0.12, D, pick(o.walls), pick(o.roofs)); take(p.x, p.z, W * 0.55); left--;
   }

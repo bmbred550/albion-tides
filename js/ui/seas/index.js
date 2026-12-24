@@ -3,5 +3,6 @@ import baltic from './baltic.js';
 import med from './med.js';
 import iberia from './iberia.js';
 import black from './black.js';
+import indies from './indies.js';
 
-export const SEA_PLATES = [baltic, med, black, iberia];
+export const SEA_PLATES = [baltic, med, black, iberia, indies];

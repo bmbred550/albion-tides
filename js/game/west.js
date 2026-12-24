@@ -55,7 +55,7 @@ export function installWest(G) {
   /** What the journal and the red marker say about it. */
   G.westGoal = (sea) => {
     if (west().open == null) return null; const title = G.abroad() ? 'The way home' : 'The New World';
-    if (G.abroad()) return { title, text: sea ? 'Sail east, out past the islands, to the edge of the chart' : 'Fill the hold and the casks at the quay, then sail east past the islands', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : 'muelle' };
+    if (G.abroad()) return { title, text: sea ? 'Sail east, out past the islands, to the edge of the chart' : 'Fill the hold and the casks at the quay, then sail east past the islands', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : G.quayDoor() };
     const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Everything is ready. Cast off, and sail to the western edge of the chart', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
     return { title, text: `Still needed: ${lack.slice(0, 2).map((x) => x.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join('; ')}${lack.length > 2 ? `; and ${lack.length - 2} more in the journal` : ''}`, target: null, building: null };
   };

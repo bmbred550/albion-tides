@@ -3,12 +3,13 @@
  * In state.quests.active a letter is { type: 'seek', seek: <id>, hints: 1-3, ready }. A tale adds
  *   { step, pages: [notebook pages], think: hints given for this step, bad: failures at thinking, site: see site.js }.
  */
-import { toWorld } from '../core/geo.js';
+import { toWorld, harbourById } from '../core/geo.js';
 import { SEEKS, seekById } from './data/seeks.js';
 import { TALES, PAGES } from './data/tales.js';
 import { WORLD_LANDINGS } from './data/sights.js';
 import { personById } from './data/people.js';
 import { TUNE } from './data/tuning.js';
+import { townOf } from './data/towns/index.js';
 import { entryById } from './discoveries.js';
 
 const isRight = (o) => !!o.ok;
@@ -28,12 +29,19 @@ export function installExpeditions(G) {
   };
   /** Says so once when a new letter can be had. */
   G.newSeeks = (quiet) => { const told = (S().flags.letters ||= {}); for (const x of left()) { if (told[x.id] || !G.meets(x.needs).ok) continue; told[x.id] = 1; if (!quiet && Object.keys(S().discoveries).length > 1) G.toast(`A sealed letter is waiting in London: "${x.title}".`, 'info'); } };
-  G.takeSeek = (id) => {
+  /** A quest that somebody in a town can give as well as the guild: `also` in its tale. house: where it was begun. */
+  G.taleOffer = (house) => {
+    const x = left().find((o) => house && TALES[o.tale]?.also?.house === house); if (!x) return null; const need = G.meets(x.needs), full = Q().active.length >= TUNE.work.active;
+    return need.ok && !full ? { title: `Ask about "${x.title}"`, hint: 'A quest with five stars', run: () => G.takeSeek(x.id, house) } : null;
+  };
+  /** The person who tells it: Dr Bewick, or the one in the town. */
+  const teller = (T, house) => (T.also && T.also.house === house ? townOf[T.also.town].folk.find((p) => p.id === T.also.person) : personById[T.person]);
+  G.takeSeek = (id, house) => {
     const x = seekById[id]; if (!x || !left().includes(x) || !G.meets(x.needs).ok) return { ok: false, msg: 'That letter is not for you yet.' };
     if (Q().active.length >= TUNE.work.active) return { ok: false, msg: `You can hold ${TUNE.work.active} commissions at a time.` };
     const T = TALES[x.tale], q = { id: `q${Q().serial++}`, type: 'seek', guild: T ? 'library' : 'adventurers', seek: x.id, key: `seek:${x.id}`, title: x.title, giver: x.giver, text: x.text, reward: { ...x.reward }, hints: 1, ready: false, day: S().day, ...(T ? { step: 0, pages: [...T.start], think: 0, bad: 0 } : {}) };
     Q().active.push(q); G.log(`Took a sealed letter: ${x.title}.`); G.sfx('page');
-    if (T) G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${x.tale}`, title: T.title, told: true, pages: T.intro, choices: [{ label: 'Take the page', cancel: true, run() { G.track(q.id); G.emit('open', { sheet: 'quest', id: q.id }); } }] });
+    if (T) G.panel({ type: 'letter', who: teller(T, house).id, person: teller(T, house), pic: `tale-${x.tale}`, title: T.title, told: true, pages: T.also && T.also.house === house ? T.also.intro : T.intro, choices: [{ label: 'Take the page', cancel: true, run() { G.track(q.id); G.emit('open', { sheet: 'quest', id: q.id }); } }] });
     return { ok: true, quest: q };
   };
   /** A find, or a better understanding of one, may answer a letter. */
@@ -58,7 +66,7 @@ export function installExpeditions(G) {
     const st = T.steps[q.step];
     if (st.kind === 'search') { const p = spot(st); return { ...base, target: { lon: p.lon, lat: p.lat } }; }
     if (st.kind === 'site') { const l = WORLD_LANDINGS.find((o) => o.id === st.place); return { ...base, target: { lon: l.lon, lat: l.lat } }; }
-    if (st.kind === 'report') return { ...base, target: sea ? home : null, building: sea ? null : st.building };
+    if (st.kind === 'report') { const h = G.abroad() && T.also && harbourById[T.also.town]; return { ...base, target: sea ? (h ? { lon: h.lon, lat: h.lat } : home) : null, building: sea ? null : h && G.port() === T.also.town ? T.also.house : st.building }; }
     return { ...base, building: null };
   };
   /** Everything the notebook shows. */
@@ -108,12 +116,12 @@ export function installExpeditions(G) {
   };
   /** Is somebody in this building waiting for the end of a tale? */
   G.taleReport = (building) => {
-    const q = Q().active.find((o) => o.type === 'seek' && G.taleStep(o.id)?.kind === 'report' && G.taleStep(o.id).building === building); if (!q) return null;
-    const T = TALES[seekById[q.seek].tale], st = G.taleStep(q.id);
-    return { title: st.title, run: () => G.panel({ type: 'letter', who: T.person, person: personById[T.person], pic: `tale-${q.seek}`, title: T.title, told: true, pages: st.pages, choices: st.choices.map((c, i) => ({ label: c.label, lean: c.lean, cancel: i === 0, run() {
+    const q = Q().active.find((o) => o.type === 'seek' && G.taleStep(o.id)?.kind === 'report' && (G.taleStep(o.id).building === building || (building && G.taleStep(o.id).also?.house === building))); if (!q) return null;
+    const T = TALES[seekById[q.seek].tale], st = G.taleStep(q.id), also = st.building !== building && st.also, who = teller(T, building);
+    return { title: st.title, run: () => G.panel({ type: 'letter', who: who.id, person: who, pic: `tale-${q.seek}`, title: T.title, told: true, pages: also ? also.pages : st.pages, choices: st.choices.map((c, i) => ({ label: c.label, lean: c.lean, cancel: i === 0, run() {
       if (!Q().active.includes(q)) return; G.lean(c.lean); Q().active = Q().active.filter((o) => o !== q); Q().done.push(q.key); if (Q().tracked === q.id) Q().tracked = null; S().flags.commissions = (S().flags.commissions || 0) + 1; (S().flags.told ||= {})[q.seek] = i;
       const rewards = [...G.applyGain(c.gain), ...G.giveReward(q.reward)]; G.log(`Finished: ${T.title}.`, 'letter'); G.autosave();
-      G.panel({ type: 'talk', person: personById[T.person], text: c.text, rewards, choices: [{ label: 'Good day, Doctor', cancel: true, run() { G.checkLinks(); } }] });
+      G.panel({ type: 'talk', person: who, text: also ? also.texts[i] : c.text, rewards, choices: [{ label: also ? T.also.bye : 'Good day, Doctor', cancel: true, run() { G.checkLinks(); } }] });
     } })) }) };
   };
 }
