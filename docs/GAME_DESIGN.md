@@ -406,7 +406,7 @@ A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroe
 
 ## The Baltic (version 1.1)
 
-A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins it to the Norse Seas. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.2, Reval. A new language, Swedish.
+A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins it to the Norse Seas. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.3, Reval. A new language, Swedish.
 
 **What each city is for.** Copenhagen: the Sound toll, which one can pay or talk down, and a King of eleven who pays for true stories. He asks for a kind of find, and three pages of the Rutter are offered. After 2, 4 and 7 good answers he gives a pass (no more toll), a letter to Tycho Brahe, and a faster mizzen. Lübeck: the Dance of Death, where a steady captain gets a second life, once, and planks of the great Eagle. Danzig: the amber turner, whose three stones can be told apart, and who cuts one of three things from yours. Visby: a hoard in a turnip field, and what to do with it. Stockholm: Saint George and the Dragon, and a clerk who wants to hear of runes; 1, 3 and 5 places give a lesson, a rune-staff and one's name in stone. Reval: the apothecary asks after beasts, and gives a case after three; the Black Heads shoot at a wooden parrot from April to August; an old man comes out of the lake and asks whether the town is ready, and the right answer is no; the altar in the Holy Ghost pays a captain who has seen the painting in Lübeck and the dragon in Stockholm, all three by Bernt Notke.
 **Gifts** (`data/gifts.js`) are things that cannot be bought. They work like tools.
