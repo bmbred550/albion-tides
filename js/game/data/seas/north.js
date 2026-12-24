@@ -5,6 +5,7 @@
  */
 import * as finds from './north-finds.js';
 import * as howe from './north-tale.js';
+import { ADVENTURES } from './north-adventures.js';
 const REGIONS = {
   hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-5.95, 58.4]] },
   orkney: { name: 'The Northern Isles', danger: 2, rough: 3, at: [-2.0, 59.35], haunts: [[-2.3, 59.45], [-3.7, 58.85], [-0.6, 59.9]] },
@@ -17,7 +18,7 @@ const REGIONS = {
 export const NORTH = {
   chart: 'north', regions: REGIONS,
   sights: finds.SIGHTS, relics: [...finds.RELICS, howe.RELIC], secrets: finds.SECRETS, wildlife: finds.WILDLIFE, names: { ...finds.names, maeshowe: howe.NAME }, stars: { ...finds.stars, maeshowe: [5] }, leads: finds.leads, told: finds.told, idle: finds.idle,
-  seeks: [...finds.seeks, howe.SEEK], tales: { shortday: howe.TALE }, pages: howe.PAGES, sites: { maeshowe: howe.SITE }, sets: finds.sets, landings: finds.landings, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
+  seeks: [...finds.seeks, howe.SEEK], tales: { shortday: howe.TALE }, pages: howe.PAGES, sites: { maeshowe: howe.SITE }, sets: finds.sets, landings: finds.landings, adventures: ADVENTURES, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
   regionAt(lon, lat) {
     if (lon > 6 && lat < 55.7) return 'bight';
     if (lon > 6 && lat < 58) return 'jutland';
