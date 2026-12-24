@@ -8,9 +8,9 @@
 import { merged, PACKS } from './packs.js';
 export const SPEECH = {
   latin: { name: 'Latin', text: 'Priests, scholars and old books.', first: 'Latin. Everybody who grew up speaking it is dead, and they still correct you.', book: true },
-  french: { name: 'French', flags: ['france'], text: 'Half of the masters in the Channel.', first: 'French. You catch one word in nine, and it is "cheese".' },
+  french: { name: 'French', flags: ['france'], land: [{ west: -5.3, east: 3, south: 47.2, north: 49.75 }, { west: 0, east: 3, south: 49.7, north: 50.3 }, { west: -2.6, east: 3, south: 43.45, north: 47.2 }], text: 'Half of the masters in the Channel.', first: 'French. You catch one word in nine, and it is "cheese".' },
   flemish: { name: 'Flemish', flags: ['flanders'], land: { west: 2.5, east: 6.3, south: 51.0, north: 53.6 }, text: 'Flanders and Holland.', first: 'Flemish. It sounds like English from the next room.' },
-  spanish: { name: 'Spanish', flags: ['spain', 'portugal'], land: { west: -86, east: -59, south: 8, north: 26 }, text: 'Spain and, with an apology, Lisbon.', first: 'Spanish. It arrives all at once, like rain.' },
+  spanish: { name: 'Spanish', flags: ['spain', 'portugal'], land: [{ west: -86, east: -59, south: 8, north: 26 }, { west: -11, east: -1.7, south: 36.4, north: 44.2 }], text: 'Spain and, with an apology, Lisbon.', first: 'Spanish. It arrives all at once, like rain.' },
   danish: { name: 'Danish', flags: ['denmark'], land: [{ west: 4.3, east: 12.95, south: 54.95, north: 72 }, { west: -8, east: -6, south: 61.2, north: 62.6 }, { west: 12.9, east: 16.05, south: 54.95, north: 56.35 }, { west: 17.8, east: 19.45, south: 56.85, north: 58.1 }], text: 'Denmark, Norway and the Faroes, each a little hurt that you call it that.', first: 'Danish. There are words in there that you know, keeping warm.' },
   cornish: { name: 'Cornish', land: { west: -6.6, east: -4.3, south: 49.8, north: 50.95 }, text: 'Cornwall, once you are over the Tamar.', first: 'Cornish. It was here before the road, and the road goes round it.' },
   welsh: { name: 'Welsh', land: { west: -5.6, east: -3.1, south: 51.35, north: 53.5 }, text: 'Wales, and Welsh sailors in a storm.', first: 'Welsh. They seem to be singing. It is about the price of eggs.' },

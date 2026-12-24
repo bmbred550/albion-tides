@@ -24,13 +24,14 @@ naze skaw kattegat sound copenhagen koge ruegen bornholm danzig, kattegat belt f
 start ushant, lizard ushant penmarch gironde santander ortegal, penmarch ortegal, ushant ortegal finisterre roca vincent cadiz pillars, roca lisbon, cadiz seville, vincent pillars, landsend ortegal,
 pillars alboran algiers sardinia skerki passero, alboran ebro lions genoa elba tiber naples messina, algiers ebro, lions bonifacio algiers, lions elba, bonifacio sardinia, elba bonifacio, tiber sardinia, naples sardinia, naples skerki, messina squillace, skerki malta passero squillace otranto ragusa ancona venice, malta gabes sirte alexandria, malta sirte, otranto zante, squillace zante matapan athens aegean, passero matapan, passero zante, matapan aegean lemnos hellespont bosphorus, livorno elba, livorno genoa, athens lemnos, matapan crete alexandria, malta crete, matapan rhodes, aegean rhodes cyprus jaffa alexandria cyprus, crete rhodes alexandria,
 bosphorus mouth burgas varna danube dnieper tarkhan cherson ayudag caffa kerch azov tanais, caffa kerch anapa pitsunda phasis trebizond ares sinope amasra mouth, danube tarkhan, varna cherson, euxine cherson, euxine sinope, euxine amasra, euxine ayudag, euxine mouth, euxine varna, ayudag sinope, caffa anapa, sinope anapa`;
+const winds = (a, b) => (a === 'paris' || b === 'paris' ? 3 : RIVER.has(a) || RIVER.has(b) ? 1.9 : 1.1);   // no river goes round so many corners as the Seine
 const RIVER = new Set(['rouen', 'paris', 'ij', 'hamburg', 'seville', 'stockholm', 'hellespont', 'bosphorus']);   // narrow water, where the helmsman takes his time
 const swift = (a, b) => 1 / ((1 / quick(a) + 1 / quick(b)) / 2), quick = (p) => 1 + ((chartAt(p.x, p.z).swift || 1) - 1) * 0.8;   // a fifth of a long way lies near a shore, where nobody runs fast
 const straight = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) / swift(a, b);
 let net = null;
 function make() {
   const ids = Object.keys(NODES), at = ids.map((i) => toWorld(...NODES[i])), n = ids.length, D = Array.from({ length: n }, (_, i) => Float64Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
-  for (const road of WAYS.split(',')) { const l = road.trim().split(/\s+/).map((s) => { const i = ids.indexOf(s); if (i < 0) throw new Error(`No such corner: ${s}`); return i; }); for (let k = 1; k < l.length; k++) { const [a, b] = [l[k - 1], l[k]]; D[a][b] = D[b][a] = straight(at[a], at[b]) * (RIVER.has(ids[a]) || RIVER.has(ids[b]) ? 1.9 : 1.1); } }
+  for (const road of WAYS.split(',')) { const l = road.trim().split(/\s+/).map((s) => { const i = ids.indexOf(s); if (i < 0) throw new Error(`No such corner: ${s}`); return i; }); for (let k = 1; k < l.length; k++) { const [a, b] = [l[k - 1], l[k]]; D[a][b] = D[b][a] = straight(at[a], at[b]) * winds(ids[a], ids[b]); } }
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
   return { at, D };
 }

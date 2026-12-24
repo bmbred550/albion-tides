@@ -29,11 +29,14 @@ import { ALEXANDRIA } from './alexandria.js';
 import { ALGIERS } from './algiers.js';
 import { LIVORNO } from './livorno.js';
 import { RAGUSA } from './ragusa.js';
+import { LISBON } from './lisbon.js';
+import { SEVILLE } from './seville.js';
+import { PARIS } from './paris.js';
 import { REVAL } from './reval.js';
 import { VARNA } from './varna.js';
 import { SINOPE } from './sinope.js';
 import { TREBIZOND } from './trebizond.js';
 import { CAFFA } from './caffa.js';
 
-export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

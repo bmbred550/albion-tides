@@ -1,6 +1,7 @@
 /** The drawings of the seas beyond the first chart, one file each in the form of ./baltic.js. ../plates.js adds them to its own. */
 import baltic from './baltic.js';
 import med from './med.js';
+import iberia from './iberia.js';
 import black from './black.js';
 
-export const SEA_PLATES = [baltic, med, black];
+export const SEA_PLATES = [baltic, med, black, iberia];
