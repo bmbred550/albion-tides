@@ -256,6 +256,12 @@ await check('the Baltic: the lock of the lions opens, and the great rings are be
   const p = await go({ query: '&rowen=hven', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); await p.st(() => { const G = window.__game; G.game.G.enterSite(G.game.state.quests.active.find((q) => q.seek === 'newstar').id); }); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 });
   ok(await p.st(() => { const g = window.__game.game; g.siteMove('porch'); for (const k of ['mercury', 'venus', 'mars', 'jupiter', 'saturn']) g.siteTouch(k); return g.siteMove('warm').ok && g.siteMove('rings').ok; }), 'the gate is shut'); await p.step(2, false); await p.shot('baltic-rings');
 });
+await check('the Baltic: every door of Reval can be walked to from the quay', async (go) => {
+  const p = await go({ query: '&rowen=reval', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle();
+  const shut = await p.st(() => { const D = window.__game.scenes['city:reval'].debug, H = D.hit, q = 0.5, k = (x, z) => `${Math.round(x / q)},${Math.round(z / q)}`, s = H.free(D.SPAWN.x, D.SPAWN.z, 0.4), Q = [[Math.round(s[0] / q) * q, Math.round(s[1] / q) * q]], seen = new Set([k(...Q[0])]);
+    while (Q.length) { const [x, z] = Q.pop(); for (const [a, c] of [[q, 0], [-q, 0], [0, q], [0, -q]]) { const X = x + a, Z = z + c; if (seen.has(k(X, Z)) || H.blocked(X, Z, 0.4)) continue; seen.add(k(X, Z)); Q.push([X, Z]); } }
+    return Object.values(D.doors).filter((d) => ![-2, -1, 0, 1, 2].some((a) => [-2, -1, 0, 1, 2].some((c) => seen.has(k(d.x + a * q, d.z + c * q))))).map((d) => d.id); }); ok(!shut.length, `no way to ${shut}`); await p.shot('reval');
+});
 await check('the Norse Seas: Rowen off Orkney, the red church through the spyglass, and the fjords', async (go) => {
   for (const [id, find] of [['orkney', 'kirkwall'], ['fjords', 'lysefjord'], ['redrock', 'heligoland']]) {
     const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st(() => window.__game.mode === 'sea' && !!window.__game.scenes['sea:north']), 'the wrong sea');

@@ -19,10 +19,11 @@ for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(n
 const words = (p) => JSON.stringify([p.title, p.text, p.rewards, p.note, p.choices?.map((c) => [c.label, c.hint])]), open = (p) => p.choices.filter((c) => !c.disabled);
 const at = (id, seed = 5, gold = 900) => { const t = rig(seed), s = t.game.state, h = harbourById[id]; s.story.step = 6; s.captain.past = 'fisher'; s.pending = []; s.mode = 'city'; s.player.gold = gold; Object.assign(s.pos, toWorld(h.lon, h.lat)); s.towns[id] = { ashore: 1, left: s.day, stall: null, played: -99, read: 0 }; t.panels.length = 0; return t; };
 
+const signIcons = [...readFileSync(new URL('../js/gfx/textures.js', import.meta.url), 'utf8').matchAll(/^  (\w+)\(g\) \{/gm)].map((m) => m[1]);
 for (const T of TOWNS) {
   test(`${T.id}: the data is whole, and the town has a door and a sign for each house`, () => {
     const src = readFileSync(new URL(`../js/city/${T.id}.js`, import.meta.url), 'utf8'), kinds = Object.values(T.houses).map((h) => h.kind); assert.ok(harbourById[T.id]); assert.ok(kinds.includes('quay') && kinds.includes('market')); assert.ok(!T.speech || SPEECH[T.speech]);
-    for (const [id, h] of Object.entries(T.houses)) { assert.ok(ICONS[h.icon], h.icon); assert.ok(T.say[id], `${id} has no text`); assert.ok(h.sign ? src.includes(`place('${id}'`) && src.includes('v.sign') : [...src.matchAll(new RegExp(`\\b${id}: `, 'g'))].length >= 2, `${id} has no house or no sign`); assert.ok(T.folk.some((p) => p.id === h.who && p.building === id), h.who); if (h.study) assert.ok(FIELDS[h.study]); }
+    for (const [id, h] of Object.entries(T.houses)) { assert.ok(ICONS[h.icon], h.icon); if (h.sign) assert.ok(signIcons.includes(h.sign[2]), `${id}: no sign is drawn for "${h.sign[2]}"`); assert.ok(T.say[id], `${id} has no text`); assert.ok(h.sign ? src.includes(`place('${id}'`) && src.includes('v.sign') : [...src.matchAll(new RegExp(`\\b${id}: `, 'g'))].length >= 2, `${id} has no house or no sign`); assert.ok(T.folk.some((p) => p.id === h.who && p.building === id), h.who); if (h.study) assert.ok(FIELDS[h.study]); }
     for (const g of [...Object.keys(T.market.sells), ...T.market.guests, ...T.market.wants]) assert.ok(GOODS[g], g); for (const g of T.market.wants) assert.ok(!T.market.sells[g], `${g} is both sold and wanted`);
     for (const p of T.folk) assert.ok(p.lines.some((l) => !l.if), p.id); for (const id of T.tells || []) assert.ok(entryById[id], id); assert.ok(T.say.first && T.say.again && T.say.towed);
   });

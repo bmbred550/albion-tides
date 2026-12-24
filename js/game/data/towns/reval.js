@@ -12,7 +12,7 @@ export const HOUSES = {
   inn: { name: 'The House of the Black Heads', prompt: 'Enter the House of the Black Heads', icon: 'tavern', who: 'hinrik', sign: ['Black Heads', '#26242a', 'tavern'] },
   church: { name: 'The Holy Ghost', prompt: 'Enter the Holy Ghost', icon: 'church', who: 'russow', sign: ['Holy Ghost', '#5b5344', 'church'] },
   yard: { name: 'The Rope-walk', prompt: 'Enter the rope-walk', icon: 'shipyard', who: 'peep', sign: ['Rope-walk', '#4a5a36', 'shipyard'] },
-  own: { name: 'The Town Apothecary', prompt: 'Enter the apothecary\'s', icon: 'health', who: 'burchart', sign: ['Apothecary', '#2f5a4a', 'health'] },
+  own: { name: 'The Town Apothecary', prompt: 'Enter the apothecary\'s', icon: 'health', who: 'burchart', sign: ['Apothecary', '#2f5a4a', 'mortar'] },
 };
 const L = (o) => ({ build: 'slim', skin: 0xf2ceac, hair: 0xb89058, hairStyle: 'short', beard: 'none', coat: 0x2f3a4a, trim: 0xf4f0e6, hose: 0x2b2a2e, dress: null, apron: null, cloak: null, hat: 0x26242a, hatStyle: 'flat', ruff: false, ...o });
 export const TOWNSFOLK = [
@@ -108,7 +108,7 @@ export const REVAL = {
   },
   fee: 'The clerk asks for {n} crowns, for the gate, the tower, and the mending of both.',
   market: { flag: 'hansa', sells: { rye: 0.7, wax: 0.6, hemp: 0.5, furs: 0.3 }, guests: ['tar', 'timber', 'iron'], wants: ['salt', 'broadcloth', 'herring', 'wine', 'pewter', 'knives', 'beer'], cheap: 0.52, dear: 1.55, greet: '"Salt? Say it again. Slowly. Ah! Sit down, Captain, sit down. Would you like some almond bread?"' },
-  idle: ['"The gate to the hill was shut at nine", says somebody. "By us." There is applause.', '"The spire is not finished", says Hinrik, very loudly, towards the window. "Nor is anything else."'],
+  idle: ['"The gate to the hill was shut at nine", says somebody. "By us." There is applause.', '"The spire is not finished", says Hinrik, very loudly, in the direction of the lake. "Nor is anything else."'],
   choices: {
     own: (T) => {
       const { G, s, w } = T, list = beasts(G, w).slice(0, 4), n = (w.beasts ||= []).length, rest = s.day - (w.bread ?? -99) < 5;
