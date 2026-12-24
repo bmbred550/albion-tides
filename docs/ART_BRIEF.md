@@ -142,8 +142,9 @@ tints (cream, blush, straw and so on), so keep them light and moderately coloure
 | `harbour-concept` | 1600 x 900 | WebP or JPEG | Mood painting of the quay. Reference and store art, not shown in play |
 | `portrait-<id>` | 512 x 640 | WebP or PNG, under 150 KB | Head and shoulders, three-quarter view, looking slightly towards the viewer, face in the upper middle, plain dark painterly background |
 
-Status: installed so far are `title-bg`, `portrait-meg` and `portrait-pettigrew` (Cucu's pack 1, chosen by Bee: gouache for
-the title and the world, watercolour for portraits and charts). The title picture replaces the living city as soon as it has
+Status: installed so far are `title-bg` and all 16 portraits, 16 plates and `tex-roof` (Cucu's packs 1 and 2, chosen by Bee: gouache for
+the title and the world, watercolour for portraits and charts). `tex-cobble` of pack 2 waits for a repaint: greyer, with clear stone edges.
+A painted plate is shown in full and half-known; a find known only by its outline keeps the drawn shape. The title picture replaces the living city as soon as it has
 loaded; upright phones show the part from the ship to the cathedral, which `css/art.css` places above the buttons, so a new
 picture needs its ship and landmark at about the same spots or new numbers there. Portraits show at 4:5 in the talk and place
 panels and square in small lists. `harbour-concept` is reserved and not shown.
