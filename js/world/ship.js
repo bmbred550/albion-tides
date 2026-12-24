@@ -119,6 +119,7 @@ const FLAG = {
   spain: (g) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#b3261e'; g.lineWidth = 34; g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 256); g.moveTo(256, 0); g.lineTo(0, 256); g.stroke(); },
   france: (g) => { g.fillStyle = '#24408c'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#e8c04a'; for (const [x, y] of [[70, 80], [186, 80], [128, 180]]) { g.beginPath(); g.ellipse(x, y, 12, 38, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, y + 8, 34, 10, 0, 0, 7); g.fill(); } },
   denmark: (g) => { g.fillStyle = '#c2202c'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#f6f1e2'; g.fillRect(78, 0, 42, 256); g.fillRect(0, 107, 256, 42); },
+  sweden: (g) => { g.fillStyle = '#2a5f9e'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#eec33f'; g.fillRect(78, 0, 42, 256); g.fillRect(0, 107, 256, 42); },
   portugal: (g) => { g.fillStyle = '#f3efe2'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#b3261e'; g.beginPath(); g.moveTo(64, 40); g.lineTo(192, 40); g.lineTo(192, 150); g.quadraticCurveTo(180, 205, 128, 222); g.quadraticCurveTo(76, 205, 64, 150); g.fill(); g.fillStyle = '#f3efe2'; g.fillRect(90, 66, 76, 100); g.fillStyle = '#24408c'; for (const [x, y] of [[128, 90], [128, 116], [128, 142], [106, 116], [150, 116]]) g.fillRect(x - 8, y - 10, 16, 20); },
   dutch: (g) => { ['#e07b1c', '#f3efe2', '#2a4f94'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 86, 256, 86); }); },
   hanse: (g) => { g.fillStyle = '#f3efe2'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#b3261e'; g.fillRect(0, 128, 256, 128); },
@@ -126,7 +127,7 @@ const FLAG = {
   ireland: (g) => { g.fillStyle = '#1d6b45'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e8c04a'; g.lineWidth = 14; g.beginPath(); g.arc(120, 120, 60, 0.5, 4.4); g.stroke(); for (let i = 0; i < 5; i++) { g.lineWidth = 5; g.beginPath(); g.moveTo(90 + i * 16, 70); g.lineTo(90 + i * 16, 180); g.stroke(); } },
   pirate: (g) => { g.fillStyle = '#14110f'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#e9e2cf'; g.beginPath(); g.arc(128, 98, 46, 0, 7); g.fill(); g.fillRect(100, 126, 56, 30); g.fillStyle = '#14110f'; g.beginPath(); g.arc(110, 98, 13, 0, 7); g.arc(146, 98, 13, 0, 7); g.fill(); g.strokeStyle = '#e9e2cf'; g.lineWidth = 15; g.beginPath(); g.moveTo(56, 170); g.lineTo(200, 232); g.moveTo(200, 170); g.lineTo(56, 232); g.stroke(); },
 };
-const FLAG_ALIAS = { english: 'england', st_george: 'england', spanish: 'spain', french: 'france', netherlands: 'dutch', holland: 'dutch', flanders: 'dutch', flemish: 'dutch', scots: 'scotland', scottish: 'scotland', irish: 'ireland', hansa: 'hanse', hanseatic: 'hanse', royal: 'navy', tudor: 'navy', black: 'pirate', dunkirk: 'pirate', dunkirker: 'pirate', barbary: 'pirate' };
+const FLAG_ALIAS = { english: 'england', st_george: 'england', spanish: 'spain', french: 'france', netherlands: 'dutch', holland: 'dutch', flanders: 'dutch', flemish: 'dutch', scots: 'scotland', scottish: 'scotland', irish: 'ireland', hansa: 'hanse', hanseatic: 'hanse', swedish: 'sweden', royal: 'navy', tudor: 'navy', black: 'pirate', dunkirk: 'pirate', dunkirker: 'pirate', barbary: 'pirate' };
 const flagKey = (f) => { f = String(f || 'england').toLowerCase(); return FLAG[f] ? f : FLAG_ALIAS[f] || 'england'; };
 function clothAtlas(flag, tint, emblem, fine = 1) {
   return cached(`cloth|${flag}|${tint}|${emblem}|${fine}`, () => canvasTex(512 * fine, 256 * fine, (g) => {
@@ -359,7 +360,7 @@ function clothGeometry(id, s, H, detail) {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5, 0), s.L * 1.1);
   return g;
 }
-const SAILS = { dutch: '#e3c48a', hanse: '#e8d9bd', denmark: '#ead2c0', scotland: '#cdd8de', ireland: '#cfd8b4', portugal: '#f3e6cf', navy: '#f8f3e2' };
+const SAILS = { dutch: '#e3c48a', hanse: '#e8d9bd', denmark: '#ead2c0', sweden: '#dfe0cf', scotland: '#cdd8de', ireland: '#cfd8b4', portugal: '#f3e6cf', navy: '#f8f3e2' };
 const clothCache = new Map();
 const CLOTH_V = {
   head: /* glsl */`attribute vec4 aPiv; attribute float aB; attribute float aShade; uniform float uSet; uniform float uBrace; uniform float uBillow; uniform float uFlagA; uniform float uLuff; uniform float uPhase; uniform float uTime; varying float vShade; varying float vCloth;`,

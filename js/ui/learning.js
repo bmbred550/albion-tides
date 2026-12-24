@@ -13,12 +13,14 @@ export const languageRows = (list, act) => h('ul.fields.tongues', null, list.map
 
 export function learningPage(ui) {
   const { game } = ui, own = game.toolTree().flatMap((b) => b.nodes).filter((n) => !n.ship && n.status === 'own');
+  const given = game.gifts();
   return [h('p.note', null, 'What you know decides what you see. The same bird is a dark thing, a seabird or a shearwater, and its page is worth more when you can say which. You learn by finding things, by dice that used the field, and in the Library.'), fieldRows(game.studies()),
     h('h3', null, 'Languages', h('span.h-note', null, 'Not a study: you learn them by talking')), game.languages().length ? languageRows(game.languages()) : h('p.empty', null, 'Only English, so far. Listen on foreign decks and far coasts, or ask Dr Bewick for some Latin.'),
-    h('h3', null, 'Tools', h('span.h-note', null, 'From the shipyard')), own.length ? h('ul.toolbag', null, own.map((t) => h('li', null, icon(t.icon), h('div', null, h('b', null, t.name), h('small', null, effect(t)))))) : h('p.empty', null, 'None yet. The workshop at the shipyard has the first ones from 60 crowns.')];
+    h('h3', null, 'Tools', h('span.h-note', null, 'From the shipyard')), own.length ? h('ul.toolbag', null, own.map((t) => h('li', null, icon(t.icon), h('div', null, h('b', null, t.name), h('small', null, effect(t)))))) : h('p.empty', null, 'None yet. The workshop at the shipyard has the first ones from 60 crowns.'),
+    ...(given.length ? [h('h3', null, 'Gifts', h('span.h-note', null, 'They cannot be bought')), h('ul.toolbag', null, given.map((t) => h('li', null, icon(t.icon), h('div', null, h('b', null, t.name), h('small', null, [t.text, effect(t)].filter(Boolean).join(' '))))))] : [])];
 }
 
-const FX = { sight: ['See farther', 1], speed: ['Speed', 1], storm: ['Storms hurt less', 1], turn: ['Turns faster', 1], sea: ['Stands rougher seas', 0] };
+const FX = { armour: ['Enemy shot does less damage', 1], sight: ['See farther', 1], speed: ['Speed', 1], storm: ['Storms hurt less', 1], turn: ['Turns faster', 1], sea: ['Stands rougher seas', 0] };
 /** What a tool does, in words and numbers. */
 export const effect = (t) => [...Object.entries(t.dice || {}).map(([k, n]) => `${(SKILLS[k] || FIELDS[k]).name} +${n}${t.at === 'sea' ? ' at sea' : t.at === 'shore' ? ' ashore' : ''}`), ...Object.entries(t.fx || {}).map(([k, n]) => (FX[k] ? `${FX[k][0]}${FX[k][1] ? ` ${Math.round(n * 100)}%` : ''}` : k)), t.opens].filter(Boolean).join('. ');
 

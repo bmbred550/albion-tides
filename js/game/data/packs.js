@@ -5,8 +5,9 @@
  * A pack must not import the shared data files, because they import it.
  */
 import { NORTH } from './seas/north.js';
+import { BALTIC } from './seas/baltic.js';
 
-export const PACKS = [NORTH];
+export const PACKS = [NORTH, BALTIC];
 /** One list out of all packs: all('sights'). */
 export const all = (key) => PACKS.flatMap((p) => p[key] || []);
 /** One object out of all packs: merged('names'). */

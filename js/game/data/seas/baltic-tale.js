@@ -51,7 +51,7 @@ export const TALE = {
       hints: ['Dr Bewick is waiting in the Library. He has cleared the desk again.', 'Sail home to London.', 'Go to the Library.'] },
   ],
 };
-export const SEEK = { id: 'newstar', find: 'stjerneborg', field: 'globe', title: 'The Star that Was Not There', giver: 'Dr Lucian Bewick', tale: 'newstar', needs: { found: ['uraniborg', 'frauenburg'], study: { globe: 4, relics: 2 }, token: 'kingletter' }, reward: { gold: 420, fame: 48, xp: ['adventure', 240] },
+export const SEEK = { id: 'newstar', find: 'stjerneborg', field: 'globe', title: 'The Star that Was Not There', giver: 'Dr Lucian Bewick', tale: 'newstar', needs: { found: ['uraniborg', 'frauenburg'], study: { globe: 4, relics: 2 }, gift: ['kingletter'] }, reward: { gold: 420, fame: 48, xp: ['adventure', 240] },
   text: '"A lady writes to me from Denmark, Captain. Her brother has buried an observatory. I had to read it three times. It wants somebody who has seen the island and the canon\'s tower, who can count to ninety, and who has a letter from a king. Do you happen to know any kings?"', hints: ['', '', ''] };
 
 export const RELIC = { id: 'stjerneborg', name: 'The Castle Under the Grass', kind: 'Observatory', cat: 'works', model: null, quest: 'newstar', months: null, hours: null, dc: 0, notice: 'wits', fits: 'under a field on Hven', needs: { quest: 'newstar' },

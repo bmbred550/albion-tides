@@ -75,7 +75,7 @@ export const KING = {
 };
 /** What he gives, at so many pages told. */
 export const GIFTS = [
-  { at: 2, id: 'pass', title: 'A free passage', text: 'He writes it himself, with his tongue between his teeth, and puts so much wax on it that the Chancellor has to open a window. It says that this captain is to be let through the Sound for nothing, because he tells the truth, "or at least it is good".', gain: 'You pay no more toll in the Sound' },
+  { at: 2, id: 'pass', title: 'A free passage', text: 'He writes it himself, with his tongue between his teeth, and puts so much wax on it that the Chancellor has to open a window, and it says that this captain is to be let through the Sound for nothing, because he tells the truth, "or at least it is good".', gain: 'You pay no more toll in the Sound' },
   { at: 4, id: 'letter', title: 'A letter to Master Tycho', text: '"My father gave him an island", says the King. "He does not like visitors. He likes letters even less. But he has to read THIS one." On the outside, in a round hand, stands: To Tycho, at the Stars.', gain: 'The King\'s letter to Tycho Brahe' },
   { at: 7, id: 'model', title: 'The ship on the table', text: 'He turns it round so that the bow points to you, and pushes it across the table. It costs him something. "The mizzen is too far forward", he says. "In a real one I would move it. You could move yours." Jens Bagge does it that same week, and will not take money. He was quite right about the mizzen.', gain: 'The King\'s mizzen: a faster ship' },
 ];

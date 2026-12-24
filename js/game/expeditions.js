@@ -6,7 +6,7 @@
 import { toWorld } from '../core/geo.js';
 import { SEEKS, seekById } from './data/seeks.js';
 import { TALES, PAGES } from './data/tales.js';
-import { LANDINGS } from './data/sights.js';
+import { WORLD_LANDINGS } from './data/sights.js';
 import { personById } from './data/people.js';
 import { TUNE } from './data/tuning.js';
 import { entryById } from './discoveries.js';
@@ -57,7 +57,7 @@ export function installExpeditions(G) {
     if (!T) { if (G.isFound(x.find)) return { ...base, building: sea ? null : 'library' }; const g = entryById[x.find].kind === 'relic' && G.secretGoal(x.find, sea); return g ? { ...base, text: g.text, target: g.target || null, building: g.building } : base; }
     const st = T.steps[q.step];
     if (st.kind === 'search') { const p = spot(st); return { ...base, target: { lon: p.lon, lat: p.lat } }; }
-    if (st.kind === 'site') { const l = LANDINGS.find((o) => o.id === st.place); return { ...base, target: { lon: l.lon, lat: l.lat } }; }
+    if (st.kind === 'site') { const l = WORLD_LANDINGS.find((o) => o.id === st.place); return { ...base, target: { lon: l.lon, lat: l.lat } }; }
     if (st.kind === 'report') return { ...base, target: sea ? home : null, building: sea ? null : st.building };
     return { ...base, building: null };
   };
