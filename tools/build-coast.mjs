@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import clipping from 'polygon-clipping';
 import { CHARTS, toWorld as place, toGeo } from '../js/core/geo.js';
+import { BLACK_ISLES, BLACK_WATER } from './coast-black.mjs';
 import { medShape, medLands, medDrop } from './coast-med.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
@@ -218,3 +219,5 @@ const NORTH_WATER = [
 ];
 build(CHARTS.north, { water: NORTH_WATER, tol: 1.3, least: 20, note: 'the Elbe and some fjords widened for play' });
 build(CHARTS.med, { shape: medShape(reshore), more: medLands, drop: medDrop, tol: 1.3, least: 14, note: 'straits widened for play, the lagoon of Venice and the harbours of Alexandria redrawn' });
+/** The Black Sea: a mouth to come in by, the strait of Kerch as wide as a ship needs, the cave river at Heraclea, and islands that the source leaves out. */
+build(CHARTS.black, { more: BLACK_ISLES, water: BLACK_WATER, tol: 1.3, least: 14, note: 'the strait of Kerch widened for play, small islands added' });

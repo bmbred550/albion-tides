@@ -10,6 +10,7 @@ import { installSantiago } from './santiago.js';
 import { installAmsterdam, freshLow, repairLow } from './amsterdam.js';
 import { installTowns, repairTowns } from './town.js';
 import { installSeas } from './seas.js';
+import { installCastle } from './castle.js';
 import { installWest, freshWest, repairWest } from './west.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING, WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
@@ -238,6 +239,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installAmsterdam(G);
   installTowns(G);      // every other town, from data
   installSeas(G);       // the ways between the charts
+  installCastle(G);     // whoever asks a stranger what he wants here
 
   let trouble = null; // 'old' | 'unreadable'
   const readSave = () => {

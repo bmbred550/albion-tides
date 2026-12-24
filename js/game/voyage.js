@@ -71,7 +71,7 @@ export function installVoyage(G) {
     const region = regionAt(s.pos.x, s.pos.z);
     if (region !== G.rt.region) { const lack = G.roughFor(region), told = (G.rt.told ||= {}), again = s.day - (told[region] ?? -99) < 1.5; told[region] = s.day; // no nagging along a border
       if (again) { /* said already */ } else if (lack > 0) { G.toast(`${REGIONS[region].name}: too rough for a ${SHIPS[sh.classId].name}. The seas will wear her hull and tire the crew.`, 'bad'); G.sfx('bell'); } else if (G.rt.region) G.toast(REGIONS[region].name, 'place');
-      G.rt.region = region; }
+      G.rt.region = region; if (G.hailCastle(region)) return; }
     const lack = G.roughFor(region);
     if (lack > 0) { const floor = max * 0.25; if (sh.hull > floor) sh.hull = Math.max(floor, sh.hull - max * 0.022 * lack * dt); G.tired(3 * lack * dt); }
     if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);

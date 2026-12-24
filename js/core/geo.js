@@ -31,6 +31,10 @@ export const HARBOURS = [
   { id: 'visby', name: 'Visby', short: 'Visby', lon: 18.235, lat: 57.645, dockRadius: 26, heading: -1.2 },
   { id: 'stockholm', name: 'Stockholm', short: 'Stockholm', lon: 18.13, lat: 59.325, dockRadius: 26, heading: 1.571 },
   { id: 'reval', name: 'Reval', short: 'Reval', lon: 24.764, lat: 59.482, dockRadius: 26, heading: 0.5 },
+  { id: 'varna', name: 'Varna', short: 'Varna', lon: 27.96, lat: 43.19, dockRadius: 26, heading: 1.8 },
+  { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
+  { id: 'trebizond', name: 'Trebizond', short: 'Trebizond', lon: 39.73, lat: 41.03, dockRadius: 26, heading: 0 },
+  { id: 'caffa', name: 'Caffa', short: 'Caffa', lon: 35.42, lat: 45.01, dockRadius: 26, heading: 2.2 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
@@ -47,7 +51,10 @@ export const CHARTS = {
   /** From the Hebrides to the Skaw, and from the Elbe to Stad. What lies west of 6.15 E and south of 56.2 N is on the chart of England, and beyond the Skaw begins the Baltic. */
   north: { id: 'north', name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, lat0: 58, lon0: 1, unit: 620, x0: -40000, coast: 'coast-north.json', step: 2,
     claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
-  /** From Cadiz to Jaffa. The Black Sea is shut to foreign ships, and the way in from England is told (a gate, js/game/data/seas/med.js). */
+  /** From the Bosphorus to Colchis, and up to the ice of Azov. It stands before the Middle Sea, which claims everything south of 46.5. The way in is a gate at Constantinople (js/game/data/seas/black.js). */
+  black: { id: 'black', name: 'The Black Sea', bounds: { west: 27.3, east: 42.1, south: 40.6, north: 47.5 }, lat0: 44, lon0: 35, unit: 941, x0: 60000, coast: 'coast-black.json', step: 2,
+    claims: (lon, lat) => lon > 27 && lon < 43 && lat < 48 && (lat > 41.15 || (lon > 32 && lat > 40.6)) },
+  /** From Cadiz to Jaffa. The way in from England is told (a gate, js/game/data/seas/med.js). */
   med: { id: 'med', name: 'The Middle Sea', tropic: true, dry: true, bounds: { west: -7.6, east: 36.4, south: 30.6, north: 45.9 }, lat0: 38, lon0: 14.5, unit: 320, x0: 40000, coast: 'coast-med.json', step: 5,
     claims: (lon, lat) => lon > -30 && lat < 46.5 },
   /** From the Skaw to Narva, and from Lübeck to the Åland Islands. The scale is large because the Sound is so narrow. */
