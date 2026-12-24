@@ -5,7 +5,11 @@
  *     act: the words on the button, for a lever.
  *     kind  read (gives a page of the notebook), take, pulls (one of several, in the right order), dial (a value), lever, gate
  *   out: the way back to the ship, seen from a node.
- *   gates: a way that stays shut until something is solved.
+ *     dial: steps, start, and what it says: by (degrees for each step) or names (one word for each step). lever: solve (its stage), and answer and power of its own when there is more than one.
+ *   nodes may have a height: at: [x, z, y].
+ *   dull: what a failed Think says, when the abbot does not fit.
+ *   gates: a way that stays shut until a stage of any kind is done.
+ *   power: the thing without which the last lever does nothing. answer: the right value of each dial. marks: what the notes of the pulls are called.
  *   stages: what has to be done, in order, with hints for each. The Think button gives the hints of the first one that is not done.
  */
 import { merged } from './packs.js';
@@ -38,7 +42,7 @@ export const SITES = {
       lever: { kind: 'lever', near: ['clock'], label: 'Lever', act: 'Pull the lever', view: { from: [10.29, 1.5, -29.24], at: [11.31, 1.1, -31.02] }, solve: 'clock' },
     },
     /** The order of the bells: 0 low, 1 middle, 2 high. */
-    tune: [0, 2, 1, 2, 0], answer: { moon: 5, tide: 7 },
+    tune: [0, 2, 1, 2, 0], power: 'wind', answer: { moon: 5, tide: 7 },
     stages: [
       { id: 'bells', title: 'The iron gate', done: 'Five notes hang in the dark. Then a chain runs, somewhere above, and the iron gate goes up into the roof.',
         wrong: 'The last note dies. Nothing moves. Somewhere above you a bat turns over.',

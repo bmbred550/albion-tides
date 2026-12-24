@@ -40,15 +40,15 @@ export function createSiteUi(ui) {
   }
   /** The camera has arrived in front of a thing. */
   function arrive(key) { const v = game.siteView(), t = v.def.things[key]; if (t.kind === 'lever' && !v.finished && (t.solve || (v.got[t.needs] && !v.got[key]))) return; told(game.siteTouch(key)); }
-  const dialText = (id, n) => (id === 'moon' ? (n ? `${n} ${n === 1 ? 'day' : 'days'} old` : 'New moon') : `${n || 12} of the clock`);
+  const dialText = (id, n, t) => (t.names ? t.names[n] : t.by ? `${n * t.by}°` : id === 'moon' ? (n ? `${n} ${n === 1 ? 'day' : 'days'} old` : 'New moon') : `${n || 12} of the clock`);
   const step = (id, by, word) => h('button.step', { 'aria-label': word, data: { k: `d${by}` }, onClick: () => { say(''); game.siteDial(id, by); shown = ''; } }, icon(by < 0 ? 'minus' : 'plus'));
   /** The bar at the bottom: turning round, or whatever the thing in front of us can do. */
   function draw(v) {
     const c = info.close, t = c && v.def.things[c], rope = !c && v.stage?.id && v.things.some((x) => v.def.things[x].group === v.stage.id), sig = [v.at, c, info.moving, info.left, info.right, c && v.dial[c], v.got[c], v.stage?.id, v.finished, rope && v.rung.join()].join('|'); if (sig === shown) return; shown = sig; bar.textContent = '';
     title.textContent = v.name; small.textContent = v.stage ? v.stage.title : 'Solved'; if (info.moving) return;
     if (v.finished) { bar.append(h('button.btn.primary', { data: { k: 'site-end' }, onClick: () => { say(''); game.siteOver(); } }, 'Go up, and write it down')); return; }
-    if (!c) { bar.append(h('button.step', { class: info.left ? 'more' : '', 'aria-label': 'Look left', data: { k: 'left' }, onClick: () => { turned = true; info.act.turn(-1); } }, icon('back')), rope && v.rung.length ? h('div.tune', { 'aria-label': `The last notes: ${v.rung.map((n) => NOTE[n]).join(', ')}` }, v.rung.map((n) => h('i', { style: { '--n': n } }))) : h('span.site-tip', null, turned ? '' : 'Drag to look round'), h('button.step.flip', { class: info.right ? 'more' : '', 'aria-label': 'Look right', data: { k: 'right' }, onClick: () => { turned = true; info.act.turn(1); } }, icon('back'))); return; }
-    if (t.kind === 'dial' && !v.finished) bar.append(step(c, -1, 'Turn it back'), h('output', null, dialText(c, v.dial[c])), step(c, 1, 'Turn it on'));
+    if (!c) { bar.append(h('button.step', { class: info.left ? 'more' : '', 'aria-label': 'Look left', data: { k: 'left' }, onClick: () => { turned = true; info.act.turn(-1); } }, icon('back')), rope && v.rung.length ? h('div.tune', { 'aria-label': `The last notes: ${v.rung.map((n) => (v.def.marks || NOTE)[n]).join(', ')}` }, v.rung.map((n) => h('i', { style: { '--n': v.def.marks ? n / 2 : n } }))) : h('span.site-tip', null, turned ? '' : 'Drag to look round'), h('button.step.flip', { class: info.right ? 'more' : '', 'aria-label': 'Look right', data: { k: 'right' }, onClick: () => { turned = true; info.act.turn(1); } }, icon('back'))); return; }
+    if (t.kind === 'dial' && !v.finished) bar.append(step(c, -1, 'Turn it back'), h('output', null, dialText(c, v.dial[c], t)), step(c, 1, 'Turn it on'));
     if (t.kind === 'lever' && !v.finished && (t.solve || (v.got[t.needs] && !v.got[c]))) bar.append(h('button.btn.primary', { data: { k: 'pull' }, onClick: () => { if (performance.now() < busy) return; busy = performance.now() + 700; shown = ''; told(game.siteTouch(c)); } }, t.act));
     if (!v.finished) bar.append(h('button.btn', { data: { k: 'stepback' }, onClick: () => { say(''); info.act.back(); } }, icon('back'), 'Back'));
   }

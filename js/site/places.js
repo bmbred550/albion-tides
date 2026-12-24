@@ -1,0 +1,5 @@
+/** The places that can be walked through, by the id in js/game/data/sites.js or in a pack. Each file is loaded when somebody goes in. One line each. */
+export const PLACES = {
+  binham: async () => (await import('./binham.js')).createBinham,
+  stjerneborg: async () => (await import('./stjerneborg.js')).createStjerneborg,
+};
