@@ -34,7 +34,7 @@ AMSTERDAM.refuge = ['holland', 'zuider'];
  * says which sea it is in. Ships pass from one to the next through a passage (js/game/data/passages.js). The ocean between England and
  * the Caribbean is not drawn: it is told, page by page (js/game/west.js).
  *   claims(lon, lat): which places belong to this chart, whatever its bounds show beyond them. The first chart that claims a place has it, and England has the rest.
- *   far: the other side of the ocean (G.abroad()). tropic: palms, white sand, warm water. step: degrees between the lines on the sheet.
+ *   far: the other side of the ocean (G.abroad()). tropic: palms, white sand, warm water. dry: with warm water, but a land of olives, cypresses and stubble. step: degrees between the lines on the sheet.
  *   unit: world units to a degree of latitude. x0: the middle of the band, a multiple of 20000. port: the first harbour, or home.
  */
 export const CHARTS = {
@@ -44,7 +44,7 @@ export const CHARTS = {
   north: { id: 'north', name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, lat0: 58, lon0: 1, unit: 620, x0: -40000, coast: 'coast-north.json', step: 2,
     claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
   /** From Cadiz to Jaffa. The Black Sea is shut to foreign ships, and the way in from England is told (a gate, js/game/data/seas/med.js). */
-  med: { id: 'med', name: 'The Middle Sea', tropic: true, bounds: { west: -7.6, east: 36.4, south: 30.6, north: 45.9 }, lat0: 38, lon0: 14.5, unit: 320, x0: 40000, coast: 'coast-med.json', step: 5,
+  med: { id: 'med', name: 'The Middle Sea', tropic: true, dry: true, bounds: { west: -7.6, east: 36.4, south: 30.6, north: 45.9 }, lat0: 38, lon0: 14.5, unit: 320, x0: 40000, coast: 'coast-med.json', step: 5,
     claims: (lon, lat) => lon > -30 && lat < 46.5 },
   /** From the Skaw to Narva, and from Lübeck to the Åland Islands. The scale is large because the Sound is so narrow. */
   baltic: { id: 'baltic', name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, lat0: 57.3, lon0: 19.3, unit: 860, x0: 20000, coast: 'coast-baltic.json', step: 2,

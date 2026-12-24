@@ -1,6 +1,6 @@
 /**
  * A town as it looks from the sea, from a short description, on whatever coast it stands: the houses follow the shore and look at the water.
- * townView({ seed, reach, houses, deep, high, walls, roofs, shape: 'gable' | 'side' | 'steps', size: [width, depth, height], churches: [[along, inland, stone, roof, spire, size]],
+ * townView({ seed, reach, houses, deep, high, walls, roofs, shape: 'gable' | 'side' | 'steps' | 'flat', size: [width, depth, height], churches: [[along, inland, stone, roof, spire, size]],
  *   castle: [along, inland, colour, size], quay: 'stone' | 'wood', cranes, boats, extras(k, at, r) })(material, harbour) => { mesh }
  * along: units to the right as one looks at the town from the water. inland: units from the water's edge.
  */
@@ -16,7 +16,8 @@ const WOOD = '#5a4028';
 /** One house, front at +z. */
 export function hut(k, shape, w, h, d, wall, tile) {
   k.box(0, -3, 0, w, h + 3, d, wall); const rh = w * 0.72;
-  if (shape === 'side') k.roof(0, h, 0, w, d * 0.55, d, tile, wall, 0.12);
+  if (shape === 'flat') { for (const e of [-1, 1]) { k.box(e * (w / 2 - 0.1), h, 0, 0.2, 0.45, d, wall); k.box(0, h, e * (d / 2 - 0.1), w, 0.45, 0.2, wall); } k.box(0, h - 0.05, 0, w - 0.3, 0.1, d - 0.3, tile); }
+  else if (shape === 'side') k.roof(0, h, 0, w, d * 0.55, d, tile, wall, 0.12);
   else { const a = w / 2 + 0.12, b = d / 2 + 0.1; k.quad([a, h - 0.1, b], [a, h - 0.1, -b], [0, h + rh, -b], [0, h + rh, b], tile); k.quad([-a, h - 0.1, -b], [-a, h - 0.1, b], [0, h + rh, b], [0, h + rh, -b], tile, -0.05); k.tri([-w / 2, h, d / 2], [w / 2, h, d / 2], [0, h + rh, d / 2], wall); k.tri([w / 2, h, -d / 2], [-w / 2, h, -d / 2], [0, h + rh, -d / 2], wall); if (shape === 'steps') for (let i = 0; i < 4; i++) k.box(0, h + i * w * 0.2, d / 2 + 0.05, w * (1.02 - i * 0.26), w * 0.21, 0.24, wall); }
   for (let y = 0.5; y < h - 0.5; y += 1.4) for (const x of [-w * 0.24, w * 0.24]) k.window(x, y, d / 2 + 0.02, w * 0.2, 0.7);
 }
