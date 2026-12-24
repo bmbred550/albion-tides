@@ -29,12 +29,14 @@ export function installTowns(G) {
 
   /** What a town's own code gets: { G, s, w (its record), town, house, back, panel, event, pay, poor, tip, go, open }. */
   function kit(town) {
+    /** The picture at the head of a house: its own `theme`, or the room that its kind has, or the town. */
+    const inside = (id) => town.houses[id].theme || { inn: 'tavern', church: 'nave', yard: 'yard' }[town.houses[id].kind] || town.theme;
     const T = {
       G, town, N, pay, poor, go, get s() { return S(); }, get w() { return rec(town.id); },
       event: (o) => G.panel({ type: 'event', theme: town.theme, icon: 'harbour', ...o }),
       /** A house with things to do in it. Everything comes back to the house until the captain leaves. */
-      house: (id, choices, text) => G.panel({ type: 'event', icon: town.houses[id].icon, pic: `${town.id}-${id}`, theme: town.theme, place: true, title: town.houses[id].name, text: text || town.say[id], stats: true, choices: [...choices, { label: 'Back to the street', cancel: true, quiet: true, run() {} }] }),
-      back: (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: town.houses[id].icon, theme: town.theme, title, text, rewards, good, outcome: true, choices: [go(() => T.open(id))] }),
+      house: (id, choices, text) => G.panel({ type: 'event', icon: town.houses[id].icon, pic: `${town.id}-${id}`, theme: inside(id), place: true, title: town.houses[id].name, text: text || town.say[id], stats: true, choices: [...choices, { label: 'Back to the street', cancel: true, quiet: true, run() {} }] }),
+      back: (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: town.houses[id].icon, theme: inside(id), title, text, rewards, good, outcome: true, choices: [go(() => T.open(id))] }),
       /** Rings the water round the first of these finds that is not known yet. Returns a line for the rewards. */
       tip(ids = []) { for (const id of [...ids, ...tells(town).map((x) => x.id)]) if (entryById[id] && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; },
       open(id) { const h = town.houses[id], own = (town.choices?.[id]?.(T) || []).filter(Boolean); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },

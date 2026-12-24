@@ -260,6 +260,8 @@ const FISHING = [
 const GOODS = {
   rye: { name: 'Danzig rye', cat: 'provisions', base: 20, depth: 90, from: ['prussia', 'wendish', 'livonia'], icon: 'sack' },
   wax: { name: 'Livonian wax', cat: 'stuffs', base: 72, depth: 42, from: ['livonia', 'finland', 'prussia'], icon: 'jar' },
+  oxhide: { name: 'Jutland hides', cat: 'stuffs', base: 32, depth: 60, from: ['kattegat', 'belts', 'sound'], icon: 'hide' },
+  falun: { name: 'Falun copper', cat: 'metal', base: 58, depth: 45, from: ['aland'], icon: 'ingot' },
   iron: { name: 'Swedish iron', cat: 'metal', base: 44, depth: 60, from: ['aland', 'gotland'], icon: 'ingot' },
 };
 /** Goods of the other seas that are sold here as well, and English goods that are wanted here. */
