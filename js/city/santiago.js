@@ -21,7 +21,7 @@ const WALK = [{ x0: -66, x1: 66, z0: -66, z1: 59.1 }, { x0: -20.4, x1: -17.6, z0
 const SPAWN = { x: 4, z: 51, yaw: Math.PI };
 const SHIP_BERTH = { x: 22, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 44, 0, 18, 8], [-62, 22, 62, 22, 9], [0, 18, 0, -24, 42], [-40, 46, -40, -50, 7], [40, 46, 40, -50, 7], [-60, -52, 60, -52, 7], [-40, -28, -20, -24, 6], [40, -28, 20, -24, 6]];
-const SIGNS = { muelle: ['The Quay', '#1f4f6b', 'harbour'], mercado: ['Hide Market', '#9a3b26', 'market'], taberna: ["Catalina's", '#b5562a', 'tavern'], casa: ["The Lieutenant's", '#5a2f22', 'palace'], iglesia: ['The Church', '#5b5344', 'church'], fragua: ['The Forge', '#7a3a1e', 'shipyard'] };
+const SIGNS = { muelle: ['The Quay', '#1f4f6b', 'harbour'], mercado: ['Hide Market', '#9a3b26', 'market'], taberna: ["Catalina's", '#b5562a', 'tavern'], casa: ["The Lieutenant's", '#5a2f22', 'palace', 'governor'], iglesia: ['The Church', '#5b5344', 'church'], fragua: ['The Forge', '#7a3a1e', 'shipyard', 'smith'] };
 
 /* ------------------------------------------------------------------ houses */
 /** A tall window with a turned wooden grille and shutters, as they still are in Cuba. In a wall frame. */
@@ -251,7 +251,7 @@ function townMap(W) {
   g.fillStyle = '#c2a16c'; g.fillRect(-20.6, 60, 3.2, 24); g.strokeStyle = '#4d3520'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(-74, 60); g.lineTo(74, 60); g.stroke();
   for (const p of W.plan) { g.save(); g.translate(p.x, p.z); g.rotate(-p.rot); g.lineWidth = 0.4; g.strokeStyle = '#5a3b22'; g.fillStyle = p.id ? '#dcae48' : p.kind === 'hut' ? '#c9b684' : '#d08a62'; g.fillRect(-p.w / 2, -p.d / 2, p.w, p.d); g.strokeRect(-p.w / 2, -p.d / 2, p.w, p.d); if (!p.id) { g.lineWidth = 0.25; g.beginPath(); g.moveTo(-p.w / 2, 0); g.lineTo(p.w / 2, 0); g.stroke(); } g.restore(); }
   for (const [kind, x, z, s] of W.trees) { if (Math.abs(x) > 72 || z < -72) continue; g.strokeStyle = '#42692c'; g.fillStyle = 'rgba(92,130,58,.85)'; g.lineWidth = 0.35; if (kind === 2) { g.beginPath(); g.arc(x, z, 3.4 * s, 0, 7); g.fill(); g.stroke(); } else for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.sin(i * 1.047) * 1.6 * s, z + Math.cos(i * 1.047) * 1.6 * s); g.stroke(); } }
-  g.textAlign = 'center'; const label = (t, x, z, s) => { g.font = `italic ${s}px Georgia, serif`; g.fillText(t, x, z); }; g.fillStyle = '#1f5560'; label('T H E   B A Y', 34, 80, 6); g.fillStyle = '#6d4c2c'; label('Plaza', 9.5, 15.5, 3.4); g.restore();
+  g.textAlign = 'center'; const label = (t, x, z, s) => { g.font = `italic ${s}px Georgia, serif`; g.fillText(t, x, z); }; g.fillStyle = '#1f5560'; label('T H E   B A Y', 34, 80, 6); g.fillStyle = '#6d4c2c'; label('Square', 9.5, 15.5, 3.4); g.restore();
   g.strokeStyle = '#6b4826'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36); return { image: c, bounds: B };
 }
 

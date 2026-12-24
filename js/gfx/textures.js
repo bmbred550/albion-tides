@@ -304,7 +304,7 @@ export function makeTextures(aniso) {
 /* ------------------------------------------------------------------ signs */
 export const SIGNS = {
   harbour: ['Harbour Office', '#1f4f6b'], market: ['Market', '#9a3b26'], shipyard: ['Shipyard', '#5a4326'],
-  tavern: ["The Mermaid's Elbow", '#7a2430'], adventurers: ["Adventurers' Guild", '#2f5b3a'], merchants: ["Merchants' Guild", '#274a7a'],
+  tavern: ["The Mermaid's Elbow", '#7a2430'], adventurers: ["Adventurers' Guild", '#2f5b3a'], merchants: ["Merchants' Guild", '#274a7a', 'merchants', 'merchants'],
   admiralty: ['Admiralty', '#16314f'], bank: ['Bank', '#4b3b63'], church: ["St Paul's", '#5b5344'], library: ['Library', '#3d4f2f'],
   palace: ['Royal Palace', '#8a1f2d'], tailor: ['Tailor', '#8c3f6a'],
 };

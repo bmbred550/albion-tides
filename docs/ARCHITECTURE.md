@@ -132,7 +132,7 @@ the clock runs at the same rate for light only; no supplies are used.
 ```js
 ui.setMode('title'|'city'|'sea') / ui.setPrompt(p|null) / ui.toast(text, kind)
 ui.updateHud(dt, info)   // each frame. sea info: { x, z, heading, speed, sail, windDir, windSpeed, weather,
-                         //   targets:[{ kind, name, x, z, hull01? }], coast }  city info: { x, z, heading, markers:[{id,name,x,z}], bounds }
+                         //   targets:[{ kind, name, x, z, hull01? }], coast }  city info: { x, z, heading, markers:[{id,name,own,x,z}] (name: the plain word for the map, own: the name on the sign), bounds }
 ui.paused                // true while a modal panel is open
 ui.openMap() / ui.openJournal() / ui.openMenu()
 ```

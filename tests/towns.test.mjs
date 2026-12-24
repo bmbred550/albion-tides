@@ -1,7 +1,7 @@
 /** Every town of js/game/data/towns and every way between the charts. A new town or passage is tested here without a line of its own. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { rig } from './helpers.mjs';
 import { TOWNS } from '../js/game/data/towns/index.js';
 import { GOODS } from '../js/game/data/goods.js';
@@ -14,6 +14,7 @@ import { createHelm } from '../js/world/helm.js';
 import { PASSAGES } from '../js/game/data/passages.js';
 import { chain, crossings, comeOut, passageNear, passageById, firstLeg, voyageLength } from '../js/game/passages.js';
 import { entryById } from '../js/game/discoveries.js';
+import { WORDS, BY_ICON, placeWord } from '../js/game/data/places.js';
 
 for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(new URL(`../data/${c.coast}`, import.meta.url))), c.id);
 const words = (p) => JSON.stringify([p.title, p.text, p.rewards, p.note, p.choices?.map((c) => [c.label, c.hint])]), open = (p) => p.choices.filter((c) => !c.disabled);
@@ -54,4 +55,17 @@ test('the ways between the charts: every one can be entered, comes out in water,
   }
   const a = toWorld(harbourById.london.lon, harbourById.london.lat); for (const T of TOWNS) { const h = harbourById[T.id], b = toWorld(h.lon, h.lat); assert.ok(Number.isFinite(voyageLength(a, b)), T.id); if (chartAt(b.x) !== chartAt(a.x)) assert.ok(passageById[firstLeg(a, b).passage]); }
   assert.equal(chain('home', 'indies'), null, 'nobody simply sails to the New World');
+});
+
+test('the town maps show plain words, never the own name of a house', () => {
+  const dirs = ['../js/city/', '../js/game/data/towns/', '../js/gfx/'], plain = new Set(Object.values(WORDS)); let n = 0;
+  for (const w of Object.values(BY_ICON)) assert.ok(WORDS[w], w);
+  for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url)).filter((x) => x.endsWith('.js'))) {
+    const src = readFileSync(new URL(d + f, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/(?:(\w+): )?\[('(?:\\.|[^'\\])*'|"[^"]*"), '#[0-9a-f]{6}'(?:, '(\w+)')?(?:, '(\w+)')?\]/g)) {
+      const [, id, name, icon, word] = m; if (name[1] === '#' || !icon && f !== 'textures.js') continue; n++;
+      assert.ok(!word || WORDS[word], `${f}: "${word}" is not a key of WORDS`); assert.ok(plain.has(placeWord([name.slice(1, -1), '', icon, word], id)), `${f}: ${name} has no plain word`);
+    }
+  }
+  assert.ok(n >= TOWNS.length * 5 + 24, `only ${n} signs were read`);
 });

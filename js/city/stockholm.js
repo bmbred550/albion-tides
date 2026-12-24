@@ -41,7 +41,7 @@ export const PLAN = plan({
   id: 'stockholm', name: 'Stockholm', seed: 1523, land: 'forest', STREETS, squares: [[-13.4, -21.6, 37, 16.2]], greens: [[-62, -58, 48, 12], [6, -60, 14, 16], [58, -30, 8, 60]], inner: [-66, -58, 132, 118],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64, x1: 64, z0: -58, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 9, z: 52.5, yaw: N * 1.05 }, tint: [1.0, 0.99, 0.98], water: { deep: [0.022, 0.07, 0.085], shallow: [0.07, 0.15, 0.15] },
-  labels: [['T H E   S A L T   S E A', 4, 92, 6, 0, true], ['Great Square', 5, -12.4, 3], ['Three Crowns', -46, 18, 3], ['The Iron Quay', 6, 55.4, 2.8]],
+  labels: [['T H E   S E A', 4, 92, 6, 0, true], ['Square', 5, -12.4, 3], ['Castle', -46, 18, 3]],
   folk: {
     nodes: { a: [-58, 53], b: [-22, 52], c: [-2, 53], d: [20, 53], e: [38, 53], f: [60, 53], g: [38, 72], h: [-2, 24], i: [20, 24], j: [-21.6, 24], k: [44, 24], l: [-2, 12], m: [-2, 0.6], n: [6, -8.4], o: [-9, -8.4], p: [-21.6, -8], q: [20, -17], r: [20, -40], s: [-21.6, -40], t: [-4, -41], u: [44, -40], v: [44, -8], w: [2.6, -8.4], x: [-8.4, -17] },
     ways: 'a-b b-c c-d d-e e-f e-g c-h d-i b-j j-h h-i i-k h-l l-m m-w w-n w-o o-p p-j p-s s-t t-r r-u u-v v-k n-q q-r o-x'.split(' ').map((s) => s.split('-')),

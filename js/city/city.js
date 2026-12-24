@@ -9,6 +9,7 @@ import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps,
 import { createCollider } from './collide.js';
 import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
+import { placeWord } from '../game/data/places.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
 const HULL_LENGTH = { balinger: 19, hoy: 19, pinnace: 22, flyboat: 26, barque: 27, race: 32, surveyor: 25, galleon: 34 }; // metres, by class
@@ -221,7 +222,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       gotoDoor(id) { const d = W.doors[id]; putPlayer(d.x, d.z, d.yaw + Math.PI); }, moorShip,
     },
   };
-  const markers = SIGN_IDS.map((id) => ({ id, name: SIGNS[id][0], x: W.doors[id].x, z: W.doors[id].z }));
+  const markers = SIGN_IDS.map((id) => ({ id, name: placeWord(SIGNS[id], id), own: SIGNS[id][0], x: W.doors[id].x, z: W.doors[id].z }));
   light(0.742); folk.populate(); moorShip(); placeCamera(0, true);
   api.debug.buildMs = Math.round(performance.now() - t00); return api;
 }

@@ -40,7 +40,7 @@ export const PLAN = plan({
   id: 'copenhagen', name: 'Copenhagen', seed: 1167, land: 'fields', STREETS, squares: [[-16, -25, 45, 27.5], [-56, 11, 28, 26]], greens: [[-62, -62, 40, 14], [54, -30, 10, 60]], inner: [-66, -60, 132, 120], waters: [[MOAT.x0, MOAT.z0, MOAT.x1 - MOAT.x0, 5], [MOAT.x0, 37, MOAT.x1 - MOAT.x0, 5.6], [MOAT.x0, 10, 5, 27], [-28, 10, 4.6, 27]], bridges: [[-44.4, 36.6, 4.8, 6.4]],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64, x1: 63, z0: -58, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 11, z: 52.5, yaw: N * 1.12 }, tint: [1.02, 0.99, 0.97],
-  labels: [['T H E   S O U N D', 20, 92, 6, 0, true], ['Old Market', 14, -12, 3.4], ['The Castle', -42, 26, 3.4], ['Bremerholm', 54, 48.6, 3]],
+  labels: [['T H E   S E A', 20, 92, 6, 0, true], ['Square', 14, -12, 3.4]],
   folk: {
     nodes: { a: [-60, 53], b: [-42, 50], c: [-19, 52.6], d: [2, 51], e: [24, 51], f: [38, 53], g: [56, 52], h: [38, 72], i: [2, 24], j: [-19, 24], k: [44, 24], l: [2, 1], m: [-19, 0], n: [-17, -22], o: [9, -20.6], p: [26, -4], q: [26, -21], r: [44, 0], s: [-19, -44], t: [-41, -44], u: [0, -44], v: [44, -44], w: [44, 48] },
     ways: 'a-b b-c c-d d-e e-f f-g f-h d-i i-j c-j i-k i-l j-m l-m m-n n-s n-o o-q p-q l-p k-r r-v s-t s-u u-v k-w w-f'.split(' ').map((s) => s.split('-')),

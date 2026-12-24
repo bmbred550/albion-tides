@@ -14,7 +14,7 @@ const WATER = '#3f7672', PINK = '#f6cdb8', CANAL = { z0: -47, z1: -36 }, RIO = {
 const WALK = [{ x0: -66, x1: 66, z0: -66, z1: 59.1 }], SPAWN = { x: 0, z: 53, yaw: N }, SHIP_BERTH = { x: 24, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -10, 28], [-50, -2, 14, -2, 20], [2, -12, 2, -36, 5], [-54, 50, -54, -34, 7], [-66, -34, 66, -34, 5], [-66, -49, 66, -49, 5], [14, -20, 48, -20, 8], [56, 50, 56, -34, 6]];
 const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
-const SIGNS = { sanita: ['Health Office', '#1f4f6b', 'harbour'], rialto: ['Rialto', '#8a2f2a', 'market'], marciana: ['The Library', '#23405a', 'library'], granchi: ['Three Crabs', '#7a4a1f', 'tavern'], vetri: ['Blue Glass', '#1f5f7a', 'library'], basilica: ["St Mark's", '#5b5344', 'church'], bocca: ["Lion's Mouth", '#6a2430', 'palace'], arsenal: ['The Arsenal', '#4a5a36', 'shipyard'] };
+const SIGNS = { sanita: ['Health Office', '#1f4f6b', 'harbour'], rialto: ['Rialto', '#8a2f2a', 'market'], marciana: ['The Library', '#23405a', 'library'], granchi: ['Three Crabs', '#7a4a1f', 'tavern'], vetri: ['Blue Glass', '#1f5f7a', 'library', 'glass'], basilica: ["St Mark's", '#5b5344', 'church'], bocca: ["Lion's Mouth", '#6a2430', 'palace'], arsenal: ['The Arsenal', '#4a5a36', 'shipyard'] };
 
 /** The winged lion of St Mark, seen from the side, with his paw on the book. */
 function lion(b, r, s = 1) {
@@ -166,7 +166,7 @@ export const PLAN = {
   id: 'venice', name: 'Venice', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: S.TREES, mill: null, folk: FOLK,
   groundMask: S.ground({ streets: STREETS, stoneStreets: true, grass: 0, paved: [[0, -25, 280, 170]] }),
-  townMap: S.townMap({ streets: STREETS, water: [[0, -41.5, 160, 11], [52, 12, 3.2, 96]], bridges: [[2, -41.5, 4.4, 12], [52, 50, 5, 10], [52, -20, 5, 4.8]], labels: [['Piazza', -28, 0, 4.4], ['G R A N D   C A N A L', -34, -40, 3.6, '#1f5560'], ['B A S I N   O F   S T   M A R K', 0, 82, 5, '#1f5560']], roof: '#d9977a' }),
+  townMap: S.townMap({ streets: STREETS, water: [[0, -41.5, 160, 11], [52, 12, 3.2, 96]], bridges: [[2, -41.5, 4.4, 12], [52, 50, 5, 10], [52, -20, 5, 4.8]], labels: [['Square', -28, 0, 4.4], ['C A N A L', -34, -40, 3.6, '#1f5560'], ['T H E   H A R B O U R', 0, 82, 5, '#1f5560']], roof: '#d9977a' }),
   scenery: S.far({ ridges: [[-0.9, 0.9, 520, 60, 200, 4]], colours: ['#7f9a86', '#8fa6a4', '#b4c2c8'], land: '#5f8f88' }),
   ground: { tint: [1.12, 1.0, 0.9] }, water: { far: 520, deep: [0.03, 0.14, 0.15], shallow: [0.09, 0.28, 0.26], lamps: 0.7 },
   boats: [(b) => { S.gondola(b, -18.6, 65.4, 0.02, 0.1); S.gondola(b, -16, 65.4, -0.02, 0.1); S.gondola(b, -3.4, 65.6, 0.03, 0.1); }, (b) => { S.gondola(b, 3.2, 65.6, -0.02, 0.1); S.gondola(b, 42.4, 65.6, 0.02, 0.1); S.gondola(b, -36, 88, 1.2, 0.1); S.gondola(b, 60, 78, -1.1, 0.1); K.rowBoat(b, -58, 65, 1.4, '#2f7f8f', 0); }],

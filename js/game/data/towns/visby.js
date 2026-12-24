@@ -8,7 +8,7 @@ export const HOUSES = {
   inn: { name: 'The Rose in December', prompt: 'Enter the Rose in December', icon: 'tavern', who: 'gertrud', sign: ['The Rose', '#8a2f4a', 'tavern'] },
   church: { name: 'Saint Mary\'s', prompt: 'Enter Saint Mary\'s', icon: 'church', who: 'jacob', sign: ["Saint Mary's", '#5b5344', 'church'] },
   yard: { name: 'The Boat-shed', prompt: 'Enter the boat-shed', icon: 'shipyard', who: 'olof', sign: ['Boat-shed', '#4a5a36', 'shipyard'] },
-  own: { name: 'Ragnvald\'s Farm', prompt: 'Knock at the farm', icon: 'pick', who: 'ragnvald', sign: ["Ragnvald's", '#6a5a2c', 'market'] },
+  own: { name: 'Ragnvald\'s Farm', prompt: 'Knock at the farm', icon: 'pick', who: 'ragnvald', sign: ["Ragnvald's", '#6a5a2c', 'market', 'farm'] },
 };
 const L = (o) => ({ build: 'slim', skin: 0xf4d2b0, hair: 0xe0c078, hairStyle: 'short', beard: 'none', coat: 0x4a4f5c, trim: 0x7a6350, hose: 0x5d5040, dress: null, apron: null, cloak: null, hat: 0x3a3a40, hatStyle: 'flat', ruff: false, ...o });
 const far = (id) => (s) => !!(s.discoveries[id] || s.secrets?.[id]?.found);
