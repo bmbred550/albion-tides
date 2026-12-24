@@ -43,6 +43,11 @@ const SHIP_NAMES = {
   turkey: ['Hilal', 'Yıldız', 'Deniz Aslanı', 'Mavi Kuş', 'Şükür', 'Gül'], algiers: ['The Moon of Algiers', 'El Faras', 'The Three Brothers', 'The Red Heron', 'The Patience'], malta: ['San Giovanni', 'La Vittoria', 'Santa Fede', 'La Capitana'],
 };
 
+const turks = { flag: 'turkey', names: ['Balık', 'Two Uncles', 'Sardalya', 'The Patient Hook', 'Martı'] }, guards = (flag, ...names) => ({ flag, names });
+/** Fishing boats and guard ships: a flag and names for the whole sea, and others by region. */
+const FISHERS = { flag: 'venice', names: ['Santa Pazienza', 'La Sardina', 'Tre Cugini', 'Il Polpo', 'Buon Appetito'], aegean: turks, marmara: turks, levant: turks, egypt: turks, barbary: guards('algiers', 'The Small Squid', 'Two Brothers', 'Bismillah') };
+const NAVY = { flag: 'venice', names: ['La Capitana', 'San Todaro', 'La Giustizia', 'Il Leone Alato'], pillars: guards('spain', 'San Felipe', 'La Paciente', 'Santa Ana'), balearic: guards('spain', 'San Jaime', 'Santa Eulalia'), lions: guards('genoa', 'La Lanterna', 'San Lorenzo'), tyrrhene: guards('malta', 'La Religione', 'San Placido'), sicily: guards('malta', 'La Vittoria', 'San Giacomo'), syrtis: guards('malta', 'Santa Fede'), barbary: guards('algiers', 'The Lantern', 'El Hadj'), aegean: guards('turkey', 'Yeşil Bayrak', 'Şahin'), marmara: guards('turkey', 'Yeşil Bayrak', 'Ejderha'), levant: guards('turkey', 'Kıbrıs', 'Şahin'), egypt: guards('turkey', 'İskenderun', 'Timsah') };
+
 const W = { cat: 'med' };
 const SIGHTS = [
   { ...W, id: 'gibraltar', name: 'The Pillars of Hercules', kind: 'Sea mark', lon: -5.33, lat: 36.13, radius: 80, model: 'therock', rank: 3, hint: 'on the north side of the Strait, at the very door of the Middle Sea',
@@ -454,7 +459,6 @@ const PASSAGES = [
       med: ['You turn north at Cape St Vincent, where Prince Henry had his house, and looked at the sea all day, and hardly ever went on it. The wind has been waiting for you there, and blows from exactly where you are going.\n\nThe crew put their coats on again, one button for every day.',
         'Biscay asks for its usual fare. A barrel, a hat, and most of a dinner go over the side.\n\nThen one morning everything is grey: the sky, the sea, the gulls and the porridge. A fishing boat goes by, and a man in it says that it is not so bad today. You are nearly home.'] } },
 ];
-/** The compass roses and the names of the lands on the chart. */
 /** What the captain can be given in the towns of this sea, in the form of ../gifts.js. Who gives it, and for what: ../towns. */
 const GIFTS = {
   twinglass: { name: 'Nane\'s tube', icon: 'spyglass', fx: { sight: 0.08 }, text: 'Two glasses in a rolled-up music book. Things far away come nearer. It will be invented in twenty years.' },
@@ -497,6 +501,6 @@ export const MED = {
   chart: 'med', looks: { med: { icon: 'globe', ask: 'How do you look at it?', look: { label: 'Look behind it, where nobody else does', hint: 'The back is where the builder signed', skill: 'eyes', past: 'scholar', mate: 'griet' }, folk: { label: 'Ask the grandmother of the house', hint: 'She had it from hers', skill: 'tongue', past: 'merchant', mate: 'kit' } } },
   lookSays: { win: { med: 'You find the place where the plaster has come off. Behind the story there is another one, and it is older, and it has a date on it.' }, lose: { med: ['A man offers to explain it to you. He explains until the sun goes down.', 'You are sold a small piece of it. It is made of soap.'] } },
   categories: { med: { name: 'The Middle Sea', icon: 'globe', text: 'Through the Pillars, where all the old stories live. Barnaby wrote: "Warm, blue, and full of people who were here first. Take a hat. Take a book. Take the other hat."' } },
-  regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: NAMES, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
+  regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: NAMES, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
   goods: GOODS, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, passages: PASSAGES, gifts: GIFTS, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: ROWEN,
 };

@@ -5,10 +5,10 @@
  */
 const HOUSES = {
   gumruk: { name: 'The Sea Gate', prompt: 'Speak to the customs officer', icon: 'harbour', who: 'mahmud', kind: 'quay', stock: [[9, 'Enough for Cyprus and the Holy Land'], [20, 'Enough as far as Algiers']], food: 'Bread like cushions, lentils, onions and dates. The water comes out of a cistern that was dug for Cleopatra. It has been changed since.', mend: 'Four divers go under her with a net full of tow, and knock. You knock back. It means that she is tight.', hire: 'Eight men, who have all been to India, and one who has been to Rosetta and talks about nothing else.', hands: 'Men from the spice ships' },
-  fondaco: { name: 'The Spice Fondaco', prompt: 'Enter the Spice Fondaco', icon: 'merchants', who: 'caterina', kind: 'market' },
-  nakhla: { name: 'The Date Palm', prompt: 'Sit down at the Date Palm', icon: 'tavern', who: 'umm', kind: 'inn', sleep: 'Three nights on the roof', nights: ['You sleep on the roof, like everybody else. There are so many stars that somebody ought to have swept up. At four in the morning a rooster and a camel have words.', 'The wind comes from the desert, warm as a dog. All night the palm says something to itself, and in the morning there are dates on your blanket.', 'Umm Bakr tells the story of the lentils. You wake up at the best place, on Tuesday, and have to ask how it ended. She begins again.'], listen: 'In the shade of the date palm' },
+  fondaco: { theme: 'patio', name: 'The Spice Fondaco', prompt: 'Enter the Spice Fondaco', icon: 'merchants', who: 'caterina', kind: 'market' },
+  nakhla: { theme: 'patio', name: 'The Date Palm', prompt: 'Sit down at the Date Palm', icon: 'tavern', who: 'umm', kind: 'inn', sleep: 'Three nights on the roof', nights: ['You sleep on the roof, like everybody else. There are so many stars that somebody ought to have swept up. At four in the morning a rooster and a camel have words.', 'The wind comes from the desert, warm as a dog. All night the palm says something to itself, and in the morning there are dates on your blanket.', 'Umm Bakr tells the story of the lentils. You wake up at the best place, on Tuesday, and have to ask how it ended. She begins again.'], listen: 'In the shade of the date palm' },
   hafr: { name: 'The Digger\'s Yard', prompt: 'Look into the digger\'s yard', icon: 'spyglass', who: 'girgis' },
-  ghattas: { name: 'The Divers', prompt: 'Speak to the divers', icon: 'fish', who: 'salma' },
+  ghattas: { theme: 'shore', name: 'The Divers', prompt: 'Speak to the divers', icon: 'fish', who: 'salma' },
   nil: { name: 'The Nile Boat', prompt: 'Speak to the Nile pilot', icon: 'ship', who: 'abdu' },
   amud: { name: 'The Great Pillar', prompt: 'Read the great pillar', icon: 'book', who: 'nour' },
 };

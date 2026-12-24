@@ -105,11 +105,11 @@ export function installBattle(G) {
   G.hailShip = (npc) => {
     if (!npc || npc.done) return;
     if (npc.kind === 'pirate') { if (npc.mood === 'paid') return G.toast('He is counting your money, and waves.', 'info'); return parley(npc); }
-    if (npc.kind === 'navy' && npc.flag === 'spain') return G.meetPatrol(npc);
+    if (npc.kind === 'navy' && npc.flag === 'spain' && G.abroad()) return G.meetPatrol(npc);
     if (npc.kind === 'navy') {
-      const s = S(), need = Math.max(0, Math.ceil(G.dailyUse() * 5)), given = npc.helped, low = G.supplyDays().water < 4 || G.supplyDays().food < 4;
-      return G.panel({ type: 'event', icon: 'flag', title: `The Queen's ship ${npc.name}`, text: given ? '"Still here, Captain? So are we. That is the job."' : '"All well, Captain? Keep your eyes open and your guns dry."', choices: [
-        { label: 'Ask for news', disabled: given, run() { npc.helped = true; G.panel({ type: 'event', icon: 'flag', title: 'News from the Queen\'s ship', outcome: true, good: true, text: G.rumour(), choices: [{ label: 'Thank them', cancel: true, run() {} }] }); } },
+      const s = S(), ours = !npc.flag || npc.flag === 'england', need = Math.max(0, Math.ceil(G.dailyUse() * 5)), given = npc.helped, low = G.supplyDays().water < 4 || G.supplyDays().food < 4;
+      return G.panel({ type: 'event', icon: 'flag', title: `${ours ? 'The Queen\'s' : 'The guard'} ship ${npc.name}`, text: given ? '"Still here, Captain? So are we. That is the job."' : '"All well, Captain? Keep your eyes open and your guns dry."', choices: [
+        { label: 'Ask for news', disabled: given, run() { npc.helped = true; G.panel({ type: 'event', icon: 'flag', title: ours ? 'News from the Queen\'s ship' : 'News from the guard ship', outcome: true, good: true, text: G.rumour(), choices: [{ label: 'Thank them', cancel: true, run() {} }] }); } },
         { label: 'Ask for food and water', hint: low ? `${need} casks of each` : 'They only help ships in need', disabled: given || !low, run() { npc.helped = true; const n = Math.min(need, Math.floor(G.cargoFree() / 2)); s.ship.food += n; s.ship.water += n; G.toast(`Food +${n}, water +${n}, and a lecture on planning.`, 'good'); } },
         { label: 'Salute and sail on', cancel: true, quiet: true, run() {} }] });
     }
