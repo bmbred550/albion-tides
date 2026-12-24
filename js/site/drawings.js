@@ -3,7 +3,7 @@
  * wall in the 3D place are the same drawing. A painted file (art slot `page-<id>`) takes its place in both.
  * draw(name, w, h, how) returns a canvas. how.wall: without paper, for a texture.
  */
-import { BALTIC_DRAW } from './drawings-baltic.js';
+import { BALTIC_DRAW } from './drawings-baltic.js'; // the pages of another sea: one file, one line here, one line in DRAW
 
 const INK = '#2a2118', TAU = Math.PI * 2;
 const rnd = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };

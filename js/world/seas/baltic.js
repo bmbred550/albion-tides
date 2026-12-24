@@ -1,6 +1,6 @@
 /**
  * The finds of the Baltic as they look from the sea, in the same form as ../lowsights.js.
- * BUILD draws into a Kit whose front (+z) looks out to sea; LIVE, RELIC and WILD return { object, update }.
+ * BUILD draws into a Kit whose front (+z) looks out to sea; LIVE, RELICS and WILD return { object, update }.
  */
 import * as THREE from 'three';
 import { Kit } from '../kit.js';
@@ -185,7 +185,7 @@ function iceroad(spot, material) {
   const sled = new THREE.Mesh(s.geometry(), material); group.add(sled);
   return { object: group, update(dt, t) { const x = ((t * 3) % 100) - 50; sled.position.set(x, 0.55, Math.sin((x + 50) / 10 * 0.7) * 4); sled.rotation.y = Math.PI / 2 - Math.cos((x + 50) / 10 * 0.7) * 0.25; } };
 }
-export const RELIC = { templecliff, monsterhead, craterlake, iceroad };
+export const RELICS = { shore: RELIC_SHORE, build: { templecliff, monsterhead, craterlake, iceroad } };
 
 // ----- creatures
 

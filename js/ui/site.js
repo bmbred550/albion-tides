@@ -40,7 +40,7 @@ export function createSiteUi(ui) {
   }
   /** The camera has arrived in front of a thing. */
   function arrive(key) { const v = game.siteView(), t = v.def.things[key]; if (t.kind === 'lever' && !v.finished && (t.solve || (v.got[t.needs] && !v.got[key]))) return; told(game.siteTouch(key)); }
-  const dialText = (id, n, t) => (t.by ? `${n * t.by}°` : id === 'moon' ? (n ? `${n} ${n === 1 ? 'day' : 'days'} old` : 'New moon') : `${n || 12} of the clock`);
+  const dialText = (id, n, t) => (t.names ? t.names[n] : t.by ? `${n * t.by}°` : id === 'moon' ? (n ? `${n} ${n === 1 ? 'day' : 'days'} old` : 'New moon') : `${n || 12} of the clock`);
   const step = (id, by, word) => h('button.step', { 'aria-label': word, data: { k: `d${by}` }, onClick: () => { say(''); game.siteDial(id, by); shown = ''; } }, icon(by < 0 ? 'minus' : 'plus'));
   /** The bar at the bottom: turning round, or whatever the thing in front of us can do. */
   function draw(v) {

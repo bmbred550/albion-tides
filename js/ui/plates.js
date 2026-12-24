@@ -4,6 +4,7 @@
  * To add a drawing, add a line to DRAW: a list of s(path, attributes).
  */
 import { h, svg } from './dom.js';
+import { SEA_PLATES } from './seas/index.js';
 
 const s = (d, o = {}) => ({ d, fill: 'none', stroke: '#27333a', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...o });
 const F = '#f3e8c8', S = '#d8c58f';
@@ -84,6 +85,7 @@ Object.assign(DRAW, {
   edam: [s('M4 82V60h26v22zM80 82V60h26v22z', { fill: G }), s('M26 84V48h58v36z', { fill: S }), s('M40 84V66a15 13 0 0 1 30 0v18z', { fill: '#5f98a8' }), s('M46 48c0-10 4-14 8-16-4-6-1-13 5-13s9 7 5 13c5 3 7 8 6 13 8 1 14-2 16-9l7-2-3 7 4 5-8 0c-4 6-12 9-20 8-8 0-20-1-20-6z', { fill: F }), s('M54 24c-4 4-5 10-3 14M65 24c3 4 3 9 2 13M58 26v1M62 26v1M30 58h8M72 58h8', { 'stroke-width': 1.3 })],
   plompe: [s('M4 72c20-10 80-10 102 0v14H4z', { fill: G }), s('M42 72V22h26v50z', { fill: F }), s('M40 22l15-13 15 13z', { fill: '#7d8b92' }), s('M42 38h26M42 54h26M52 72V62a4 4 0 0 1 8 0v10M52 34v-6h6v6M52 50v-6h6v6', { 'stroke-width': 1.1 }), s('M12 72V62l7-6 7 6v10zM80 72V62l7-6 7 6v10z', { fill: S }), s('M14 88c0-8 5-10 8-10s8 2 8 10M19 82v1M25 82v1M22 78c-3-3-2-6 0-8 2 2 3 5 0 8', { fill: '#8cc4d6' })],
 });
+for (const plates of SEA_PLATES) Object.assign(DRAW, plates({ s, F, S, G, B, D, thin, night }));
 /** A creature or place that a drawing is looked up for: its own plate, or the one of its model. */
 const drawingOf = (x) => DRAW[x.plate] || DRAW[x.id] || DRAW[String(x.model || '').replace('sight:', '')] || DRAW.island;
 

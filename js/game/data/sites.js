@@ -1,4 +1,3 @@
-import { SITE as STJERNEBORG } from './seas/baltic-tale.js';
 /**
  * Places to walk through and solve, one step at a time (../site.js for the rules, js/site/ for the picture).
  *   nodes: where one can stand: name: said on the way there, at [x, z] in metres, look: the way one faces on arriving (degrees, 0 = north, 90 = east), tilt: up or down, to: nodes one can walk to.
@@ -6,13 +5,15 @@ import { SITE as STJERNEBORG } from './seas/baltic-tale.js';
  *     act: the words on the button, for a lever.
  *     kind  read (gives a page of the notebook), take, pulls (one of several, in the right order), dial (a value), lever, gate
  *   out: the way back to the ship, seen from a node.
- *   gates: a way that stays shut until something is solved.
+ *     dial: steps, start, and what it says: by (degrees for each step) or names (one word for each step). lever: solve (its stage), and answer and power of its own when there is more than one.
+ *   nodes may have a height: at: [x, z, y].
+ *   dull: what a failed Think says, when the abbot does not fit.
+ *   gates: a way that stays shut until a stage of any kind is done.
  *   power: the thing without which the last lever does nothing. answer: the right value of each dial. marks: what the notes of the pulls are called.
  *   stages: what has to be done, in order, with hints for each. The Think button gives the hints of the first one that is not done.
  */
 import { merged } from './packs.js';
 export const SITES = {
-  stjerneborg: STJERNEBORG,
   binham: {
     name: 'Under Binham Priory', start: 'stair',
     enter: 'The steps go down under the broken wall. Somebody has kept them swept, or something has.', out: { node: 'stair', at: [0, 2.3, 10], label: 'Up to the daylight' },

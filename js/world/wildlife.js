@@ -10,10 +10,11 @@ import { groundHeight } from './land.js';
 import { waveHeight } from './water.js';
 import { rng, hashStr } from './noise.js';
 import { createCreatures } from './creature.js';
+import { SEA_WILD, SEA_WILD_WATER } from './seas/index.js';
 
 const NEAR = 1000, FAR = 1300;         // built inside NEAR, dropped beyond FAR
 /** Least water under them. Flowers want the cliff top instead. */
-const WATER = { porpoise: 24, dolphin: 60, shark: 40, whale: 50, puffin: 26, shearwater: 40, brent: 12, gull: 16, pups: 13, seafire: 60 };
+const WATER = { porpoise: 24, dolphin: 60, shark: 40, whale: 50, puffin: 26, shearwater: 40, brent: 12, gull: 16, pups: 13, seafire: 60, ...SEA_WILD_WATER };
 const two = (k, a, b, c, color) => { k.tri(a, b, c, color); k.tri(c, b, a, color); };
 
 /** A smooth swimmer along z, nose at +z. rad: radii from nose to tail. side(q, lo) gives the colour of a face. */
@@ -90,7 +91,7 @@ export function createWildlife({ scene, game, material, player: pl, art }) {
   }
   function make(e) {
     const m = e.o.model, seed = hashStr(e.o.id);
-    const b = m === 'whale' ? whales(e.spot, material) : SWIM[m] ? swimmers(e.spot, material, SWIM[m], seed) : BIRD[m] ? flock(e.spot, material, BIRD[m], seed) : m === 'pups' ? pups(e.spot, material) : m === 'thrift' ? thrift(e.spot, material) : seafire(e.spot);
+    const b = SEA_WILD[m] ? SEA_WILD[m](e.spot, material, seed) : m === 'whale' ? whales(e.spot, material) : SWIM[m] ? swimmers(e.spot, material, SWIM[m], seed) : BIRD[m] ? flock(e.spot, material, BIRD[m], seed) : m === 'pups' ? pups(e.spot, material) : m === 'thrift' ? thrift(e.spot, material) : seafire(e.spot);
     e.built = b; e.mesh = b.object; scene.add(e.mesh); creatures.dress(e.s.id, b); return e.mesh;
   }
   function drop(e) { if (e.mesh) { e.built.gone = true; scene.remove(e.mesh); e.mesh.traverse((q) => { if (q.userData.art) return; q.geometry?.dispose(); if (q.material && q.material !== material) { q.material.map?.dispose(); q.material.dispose(); } }); } e.mesh = e.built = null; }
