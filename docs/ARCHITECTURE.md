@@ -33,7 +33,7 @@ desktop and 30+ fps on a mid-range phone.
 | Owner | Files |
 |---|---|
 | Lead | `index.html`, `js/main.js`, `js/core/*`, `js/gfx/art.js`, `docs/ARCHITECTURE.md`, `tools/serve.mjs` |
-| Engineer (sea) | `js/world/*`, `data/coast.json`, `tools/build-coast.mjs` |
+| Engineer (sea) | `js/world/*`, `data/coast-*.json`, `data/ways-*.bin`, `tools/build-coast.mjs`, `tools/build-ways.mjs` |
 | Graphics (city) | `js/city/*`, `js/gfx/*` (except `art.js`), `art/*`, `docs/ART_BRIEF.md` |
 | Gameplay | `js/game/*`, `js/ui/*`, `css/*`, `tests/*`, `docs/GAME_DESIGN.md` |
 
@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, chart)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a chart (`CHARTS`). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -283,7 +283,7 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 
 | File | What |
 |---|---|
-| `js/core/geo.js` | `CHARTS`: two charts side by side in one world. `chartAt(x)` says which one a place is on, and `G.abroad()` whether the ship is over there |
+| `js/core/geo.js` | `WORLDS`: Europe and the Caribbean side by side. `worldAt(x)` says which one a place is in, and `G.abroad()` whether the ship is over there. `CHARTS` are the waters of a world; see "One Europe" |
 | `js/game/west.js`, `data/west.js` | The chapter, the crossing, the way home. `state.west` is described at the top |
 | `js/game/santiago.js`, `data/santiago.js` | The rules, houses and people of Santiago. They wrap the London ones and act only abroad |
 | `data/indies.js` | Finds, landings, regions and ships of the Caribbean |
@@ -309,7 +309,7 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 
 | File | What |
 |---|---|
-| `js/core/geo.js` | The home chart now reaches 6.15 E. `portNear(x, z)` says which harbour a place belongs to |
+| `js/core/geo.js` | `portNear(x, z)` says which harbour a place belongs to |
 | `js/game/amsterdam.js`, `data/amsterdam.js` | The rules, houses and people. They wrap the London ones and act only there. `state.low` is described at the top |
 | `js/game/data/holland.js` | Finds, landings and waters of the Low Countries |
 | `js/city/amsterdam.js` | The town, scene `city:amsterdam` |
@@ -317,7 +317,7 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 
 - `G.port()` is the harbour that the ship lies in or is nearest to. `G.refuge()` is where a pilot, or a tow, would take her.
 - A course may carry `dock`, the id of a harbour: the ship then goes in by herself.
-- `data/coast.json` is made by `tools/build-coast.mjs`, which also opens the Zuiderzee again and takes the later polders away.
+- `data/coast-europe.json` is made by `tools/build-coast.mjs`, which also opens the Zuiderzee again and takes the later polders away.
 
 ## Version 1.4 additions: coasts, animals, Santiago
 
@@ -333,3 +333,16 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - Trees change shape with distance: `im.geometry` is swapped when a chunk changes its level of detail. The phone version of the shader (key `-low`) reads the rock from one side only and leaves two layers of relief out.
 - `Kit.rock` is half flat, half round, and stays within about 0.5 to 1.5 of its radius.
 - `dressCasa` in `js/city/santiago.js` has dice of its own (`nth`), so a change there moves nothing else in town.
+
+## One Europe (version 1.7)
+
+Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
+Only the Caribbean is another world, because the ocean between them is told and not drawn.
+
+- **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
+- **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.
+- **Shore distance** (`coast.js`) is worked out in small tiles, when somebody first asks for them. The land (`land.js`), the near coast in the water shader (`water.js`), and the finds, landings and rocks of `sea.js` (`gather`) are made in the same way, for the surroundings of the ship only.
+- **Ways** (`ways.js`, `helm.js`). The helmsman reads a grid that `tools/build-ways.mjs` makes from the coast. Run it after every change of a coast; a test fails if it is forgotten.
+- **Swift.** With open water all round her a ship runs up to `swift` times as fast, and slows down near a shore, a fight or a spyglass. `way.left` counts such water as shorter, so that times come out right. London to Venice is about a quarter of an hour.
+- **Rough distances** for cards and stores come from `js/game/roads.js`, a net of sea roads drawn by hand. A new sea needs its corners there.
+- **Old saves** are moved to the new positions once (`fromOld`, `state.geo`).

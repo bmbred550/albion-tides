@@ -71,7 +71,7 @@ test('baltic: the numbers of the star are the real ones', () => {
 });
 
 test('baltic: one can come from London and go home again', () => {
-  const a = harbourById.london, b = harbourById.stockholm, A = toWorld(a.lon, a.lat), B = toWorld(b.lon, b.lat); assert.equal(chartOf(b.lon, b.lat).id, 'baltic'); assert.equal(chartAt(B.x).id, 'baltic'); assert.equal(chartAt(A.x).id, 'home');
+  const a = harbourById.london, b = harbourById.stockholm, A = toWorld(a.lon, a.lat), B = toWorld(b.lon, b.lat); assert.equal(chartOf(b.lon, b.lat).id, 'baltic'); assert.equal(chartAt(B.x, B.z).id, 'baltic'); assert.equal(chartAt(A.x, A.z).id, 'home');
 });
 
 test('baltic: Reval: three beasts for a case, a parrot in season, and one right word at the lake', () => {

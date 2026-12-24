@@ -24,7 +24,8 @@ import { dayOf, dateOf, seasonOf, monthOf } from '../js/game/calendar.js';
 import { createHelm } from '../js/world/helm.js';
 import { LONDON } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
-const coast = () => loadCoast(JSON.parse(readFileSync(new URL('../data/coast.json', import.meta.url))));
+import { loadWays } from '../js/world/ways.js';
+const coast = async () => { await loadCoast(JSON.parse(readFileSync(new URL('../data/coast-europe.json', import.meta.url)))); await loadWays(readFileSync(new URL('../data/ways-europe.bin', import.meta.url)), 'europe'); };
 
 const MODELS = ['cliffs', 'stonehenge', 'arch', 'stack', 'castle', 'abbey', 'lighthouse', 'wreck', 'whale', 'seals', 'puffins', 'island', 'giant', 'ruin', 'sandbank', 'needles', 'causeway', 'tower', 'fossil', 'whirlpool', 'blunt', 'moated', 'boulder', 'spoonbills', 'drownedfort', 'sluice', 'lonetower'];
 const spawn = (t, region, kind) => { const p = toWorld(...REGIONS[region].at); for (let i = 0; i < 4000; i++) { const n = t.game.spawnNpc(t.rng, p); if (n.kind === kind) return n; } throw new Error(`no ${kind} in ${region}`); };

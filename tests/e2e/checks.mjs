@@ -126,7 +126,7 @@ await check('keyboard and mouse', async (go) => {
   const p = await go({ touch: false, w: 1280, h: 720, state: atSea(1.5, 51.6) }), v = () => p.st(() => { const G = window.__game, d = G.scenes.sea.debug; return { sail: d.player.sail, h: d.player.heading, yaw: d.cam.yaw, dist: d.cam.dist, r: d.player.reload.join() }; }); let a = await v();
   await p.key('r'); await p.step(0.1); await p.key('r'); await p.step(0.1); let b = await v(); ok(b.sail === a.sail + 2 || b.sail === 4, `R: ${a.sail} ${b.sail}`); await p.key('q'); await p.step(0.1); ok((await v()).sail < b.sail, 'Q'); await p.page.keyboard.down('d'); await p.step(1.5); await p.page.keyboard.up('d'); ok(Math.abs((await v()).h - b.h) > 0.1, 'D does not steer');
   await p.page.mouse.move(640, 300); await p.page.mouse.down(); await p.page.mouse.move(800, 320, { steps: 5 }); await p.step(0.2); await p.page.mouse.up(); ok(Math.abs((await v()).yaw - b.yaw) > 0.1, 'drag does not orbit'); a = await v(); await p.page.mouse.wheel(0, 600); await p.wait(80); await p.step(0.4); ok((await v()).dist > a.dist, 'wheel does not zoom'); await p.key('Space'); await p.step(0.1); ok((await v()).r !== a.r, 'Space does not fire');
-  for (const [k, t] of [['m', /Seas of England/], ['j', /Journal/], ['i', /Griselda/]]) { await p.key(k); await p.step(0.1, false); ok(t.test((await p.sheet())?.title || ''), `${k}: ${(await p.sheet())?.title}`); await p.wait(300); await p.key('Escape'); await p.step(0.1, false); ok(!(await p.sheet()), `Esc after ${k}`); }
+  for (const [k, t] of [['m', /Europe/], ['j', /Journal/], ['i', /Griselda/]]) { await p.key(k); await p.step(0.1, false); ok(t.test((await p.sheet())?.title || ''), `${k}: ${(await p.sheet())?.title}`); await p.wait(300); await p.key('Escape'); await p.step(0.1, false); ok(!(await p.sheet()), `Esc after ${k}`); }
   await p.key('f'); await p.step(1); await p.key('Escape'); await p.step(0.1, false); ok(await p.sheet(), 'Esc opens no menu'); await p.shot('desktop-menu');
 });
 await check('keyboard alone: from the title to the sea', async (go) => {
@@ -254,12 +254,12 @@ await check('the Baltic: round the Skaw to Copenhagen with the helmsman, and the
 });
 await check('the Middle Sea: the helmsman takes her round Finisterre to Algiers', async (go) => {
   const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
-  const p = await rowen('finisterre', 'sea'); let gate = 0;
+  const p = await rowen('finisterre', 'sea');
   await p.st(async () => { const { toWorld, harbourById } = await import('/js/core/geo.js'), h = harbourById.algiers; window.__game.game.G.rng = () => 0.5; window.__to = { ...toWorld(h.lon, h.lat), name: h.name, dock: h.id }; window.__game.ctx.bus.emit('course', { to: window.__to }); });
-  for (let i = 0; i < 90 && await p.st(() => window.__game.mode === 'sea'); i++) {
-    gate += await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return 0; const b = [...document.querySelectorAll('.sheet button')].filter((q) => /South, for the Pillars|Go on/.test(q.textContent)).pop(); if (b) { b.click(); return 1; }
-      G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); return 0; }); await p.step(4, false); await p.wait(60); }
-  await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(gate, 'no story on the way');
+  for (let i = 0; i < 200 && await p.st(() => window.__game.mode === 'sea'); i++) {
+    await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return;
+      G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); }); await p.step(4, false); await p.wait(60); }
+  await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 });
   ok(await p.st(() => window.__game.game.G.port() === 'algiers'), 'another port'); await p.shot('med-algiers');
 });
 for (const id of ['venice', 'constantinople', 'alexandria', 'algiers', 'livorno', 'ragusa']) await check(`the Middle Sea: every door in ${id} opens`, async (go) => {
@@ -280,7 +280,7 @@ await check('the Baltic: every door of Reval can be walked to from the quay', as
 });
 await check('the Norse Seas: Rowen off Orkney, the red church through the spyglass, and the fjords', async (go) => {
   for (const [id, find] of [['orkney', 'kirkwall'], ['fjords', 'lysefjord'], ['redrock', 'heligoland']]) {
-    const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st(() => window.__game.mode === 'sea' && !!window.__game.scenes['sea:north']), 'the wrong sea');
+    const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st(() => window.__game.mode === 'sea' && !!window.__game.scenes.sea), 'the wrong sea');
     await p.st(() => { const G = window.__game; G.game.G.rng = () => 0.5; G.game.state.pending = []; }); const spot = await p.st(async (x) => { const G = window.__game, { WORLD_SIGHTS } = await import('/js/game/data/sights.js'), { placeSight } = await import('/js/world/sights.js'), { seaward, shoreDist } = await import('/js/world/coast.js'), q = placeSight(WORLD_SIGHTS.find((s) => s.id === x)), f = { x: 0, z: 0 }; seaward(q.x, q.z, f, 14); for (let d = 26; d < 60; d += 4) { const X = q.x + f.x * d, Z = q.z + f.z * d; if (shoreDist(X, Z) > 9 || d > 54) { Object.assign(G.game.state.pos, { x: X, z: Z, heading: Math.atan2(q.x - X, -(q.z - Z)) }); break; } } G.game.G.emit('ocean', { text: '' }); return q.model; }, find);
     ok(spot !== 'beacon', `${find} has no shape`); await p.wait(300); await p.settle(); await p.step(1); await p.shot(`north-${find}`); await p.key('f'); await p.step(4); await p.wait(400); ok(await p.st((x) => window.__game.game.isFound(x), find), `${find} was not drawn`); await p.page.close();
   }

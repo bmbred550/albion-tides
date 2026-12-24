@@ -236,8 +236,7 @@ fill the Rutter, finish the sets, earn titles, hunt Black Sorley. Data: `js/game
 **Trade between foreign towns.** A town pays 1.5 times the London price for English wares, and 0.72 of that for anything else. Its stores fill up again after 45 days.
 Without these two a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what any other trade did.
 
-**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. The days of a passage are
-counted. Half way round Finisterre a village sells enough for a fortnight after it: a ship with a big crew cannot carry more than 20 days.
+**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. In open water she runs faster, so a long way costs fewer days than its length.
 
 Best-effort trading by the test bot, five-day voyages:
 
@@ -391,7 +390,7 @@ The game year is about 1588, so the later fort, El Morro, is not there.
 
 ## The Norse Seas (version 1.0)
 
-A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroes. Two seams in open water join it to the first chart. Three cities: Edinburgh (still on the first chart), Bergen and Hamburg.
+The sea from the Hebrides to the Skaw and from the Elbe to the Faroes. Three cities: Edinburgh (still in English waters), Bergen and Hamburg.
 
 **Finds.** Twenty-two, on the star ladder. 1: Staffa, Kirkwall, the Skaw, Heligoland, the Pulpit. 2: Callanish, St Kilda, Brodgar, Mousa, Folgefonna, the amber shore, the bonxie, the sea eagle. 3: the Swelkie (after Portland Race), Urnes (after Lindisfarne), Rungholt (after Dunwich), Kirkjubøur (after Kirkwall), the grampus (after the porpoise), the simmer dim (June and July, at night, after Mousa), and the wreck of El Gran Grifón (after Mousa and the Farne Islands, and not before the end of September 1588, when it happened). 4: the pirates' steeple of Marienhafe (after Heligoland and Rungholt). 5: Maeshowe.
 **Letters.** Paid by the Hour of Darkness (the simmer dim), The Mast that Rang (Marienhafe).
@@ -418,7 +417,7 @@ understood can show it to the regent. That apprentices had salmon limited in the
 
 ## The Baltic (version 1.1)
 
-A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins it to the Norse Seas. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.3, Reval. A new language, Swedish.
+The sea from the Skaw to Narva. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.3, Reval. A new language, Swedish.
 
 **What each city is for.** Copenhagen: the Sound toll, which one can pay or talk down, and a King of eleven who pays for true stories. He asks for a kind of find, and three pages of the Rutter are offered. After 2, 4 and 7 good answers he gives a pass (no more toll), a letter to Tycho Brahe, and a faster mizzen. Lübeck: the Dance of Death, where a steady captain gets a second life, once, and planks of the great Eagle. Danzig: the amber turner, whose three stones can be told apart, and who cuts one of three things from yours. Visby: a hoard in a turnip field, and what to do with it. Stockholm: Saint George and the Dragon, and a clerk who wants to hear of runes; 1, 3 and 5 places give a lesson, a rune-staff and one's name in stone. Reval: the apothecary asks after beasts, and gives a case after three; the Black Heads shoot at a wooden parrot from April to August; an old man comes out of the lake and asks whether the town is ready, and the right answer is no; the altar in the Holy Ghost pays a captain who has seen the painting in Lübeck and the dragon in Stockholm, all three by Bernt Notke.
 **Gifts** (`data/gifts.js`) are things that cannot be bought. They work like tools.
@@ -431,7 +430,7 @@ A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins i
 
 ## The Middle Sea (version 1.2)
 
-A chart of its own, from the Pillars of Hercules to Jaffa and the Bosphorus. It does not touch the first chart: a gate, nine days round Finisterre, joins the south-western corner of the seas of England to the Atlantic side of the Strait. The helmsman takes it by himself when a place beyond it is tapped. Four cities: Venice, Constantinople, Alexandria and Algiers. New languages: Italian, Greek, Turkish, Arabic, and Sabir, the harbour talk that everybody spoke badly and understood. The land is dry (`dry` in CHARTS): olives, cypresses, stubble, flat roofs in the south.
+The sea from the Pillars of Hercules to Jaffa and the Bosphorus. Since 1.7 it is on the same map as England: the ship sails round Finisterre and through the Strait. Four cities: Venice, Constantinople, Alexandria and Algiers. New languages: Italian, Greek, Turkish, Arabic, and Sabir, the harbour talk that everybody spoke badly and understood. The land is dry (`dry` in CHARTS): olives, cypresses, stubble, flat roofs in the south.
 
 **What each city is for.** Venice: the list of the Seven Wonders, with a prize at 2, 4 and 6 finds, and two lenses that make a telescope twenty years too early (the full one in front, the hollow one at the eye). The Lion's Mouth takes slips about other people, and remembers. Constantinople: a letter from the English ambassador, three evenings at a star-shed with a girl who measures, the shadow theatre, the bath, and Hagia Sophia across the water. Alexandria: a pillar that is not Pompey's, dives to the stones of the Pharos, a pigeon to Cairo, a boat up the Nile. Algiers: captives with names who can be bought free, a Cornishman with a red ship who misses his mother, and a pass that corsairs respect: 40 crowns with the ambassador's letter, 190 without.
 **Corsairs** (`pirate` in the pack) have a flag, names and words of their own. A captive freed can save the captain's life once: somebody is praying for him.

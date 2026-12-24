@@ -10,6 +10,7 @@ import { shoreDist } from './coast.js';
 
 export const STEP = 24, NEED = 5;      // size of a square, and the least water for a ship, in world units
 const BRIDGE = { x0: 890, x1: 1016, z: 1112, r: 45 };   // London Bridge: nothing with a mast goes above it
+export const barred = (x, z) => x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.r;
 /** Room is kept in 62 steps: exact near the shore, coarse out at sea. */
 const pack = (d) => Math.min(62, d < 34 ? Math.round(d) : 34 + Math.round((Math.min(d, 314) - 34) / 10));
 export const roomOf = (v) => { const q = (v - 1) >> 2; return q <= 34 ? q : 34 + (q - 34) * 10; };
@@ -32,7 +33,6 @@ export const getWays = (id) => ways[idOf(id)] || null;
 /** Works the grid out. The coast of that world must be loaded. port: { x, z }: water that cannot be reached from there is left out. */
 export function makeWays(box, port, stamp = 0) {
   const w = Math.floor((box.x1 - box.x0) / STEP), h = Math.floor((box.z1 - box.z0) / STEP), x0 = box.x0 + STEP / 2, z0 = box.z0 + STEP / 2, deep = new Uint8Array(w * h), link = new Uint8Array(w * h);
-  const barred = (x, z) => x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.r;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = x0 + i * STEP, z = z0 + j * STEP, mid = shoreDist(x, z), k = j * w + i; if (mid < -14 || barred(x, z)) continue;
     let best = 0, bd = -1e9; for (let c = 0; c < 4; c++) { const d = mid > 60 ? mid : shoreDist(x + (c & 1) * 12 - 6, z + (c >> 1) * 12 - 6); if (d > bd) { bd = d; best = c; } }

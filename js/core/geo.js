@@ -25,9 +25,6 @@ export const HARBOURS = [
   { id: 'algiers', name: 'Algiers', short: 'Algiers', lon: 3.09, lat: 36.8, dockRadius: 28, heading: 0.8 },
   { id: 'livorno', name: 'Livorno', short: 'Livorno', lon: 10.272, lat: 43.53, dockRadius: 28, heading: -1.6 },
   { id: 'ragusa', name: 'Ragusa', short: 'Ragusa', lon: 18.1, lat: 42.612, dockRadius: 28, heading: 3.6 },
-  { id: 'lisbon', name: 'Lisbon', short: 'Lisbon', lon: -9.14, lat: 38.69, dockRadius: 28, heading: -1.75 },
-  { id: 'seville', name: 'Seville', short: 'Seville', lon: -6.0, lat: 37.375, dockRadius: 28, heading: 3.6 },
-  { id: 'paris', name: 'Paris', short: 'Paris', lon: 2.352, lat: 48.85, dockRadius: 28, heading: -1.571, refuge: ['seine'] },
   { id: 'copenhagen', name: 'Copenhagen', short: 'Copenhagen', lon: 12.64, lat: 55.702, dockRadius: 24, heading: 1.2 },
   { id: 'luebeck', name: 'Travemünde, the port of Lübeck', town: 'Lübeck', short: 'Lübeck', lon: 10.9, lat: 53.975, dockRadius: 26, heading: 0.6 },
   { id: 'danzig', name: 'Danzig', short: 'Danzig', lon: 18.68, lat: 54.42, dockRadius: 26, heading: 0.6 },
@@ -67,9 +64,9 @@ export const CHARTS = {
   /** From the Skaw to Narva, and from Lübeck to the Åland Islands. */
   baltic: { id: 'baltic', world: WORLDS.europe, name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, swift: 2,
     claims: (lon, lat) => lat > 53 && lat < 66 && (lon > 10.6 || (lon > 9.5 && lat > 54.2 && lat < 57.5)) },
-  /** From Ushant to the Pillars of Hercules. */
-  iberia: { id: 'iberia', world: WORLDS.europe, name: 'The Western Ocean', bounds: { west: -11, east: 0, south: 34.6, north: 48.9 }, dry: (lon, lat) => lat < 42, swift: 3.2,
-    claims: (lon, lat) => lon > -30 && lat < 48.9 && (lon < -5.75 || (lat > 42.9 && lon < 1)) },
+  /** From the mouth of the Seine, and up to Paris, to the Pillars of Hercules. */
+  iberia: { id: 'iberia', world: WORLDS.europe, name: 'The Seas of France and Spain', bounds: { west: -11, east: 2.9, south: 34.6, north: 49.8 }, dry: (lon, lat) => lat < 42, swift: 3.2,
+    claims: (lon, lat) => lon > -30 && ((lat < 48.9 && (lon < -5.75 || (lat > 42.9 && lon < 1))) || (lat > 48 && lat < 49.72 && lon > -0.7 && lon < 3.2)) },
   /** From Tarifa to Jaffa. */
   med: { id: 'med', world: WORLDS.europe, name: 'The Middle Sea', tropic: true, dry: true, bounds: { west: -5.75, east: 36.4, south: 30.6, north: 45.9 }, swift: 3.8,
     claims: (lon, lat) => lon > -30 && lat < 46.5 },
@@ -79,7 +76,7 @@ const LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims);
 export const chartOf = (lon, lat) => CLAIMING.find((c) => c.claims(lon, lat)) || CHARTS.home;
 /** The world that a position lies in. */
 export const worldAt = (x) => (x < -12000 ? WORLDS.indies : WORLDS.europe);
-for (const c of LIST) { c.world.charts.push(c); c.harbours = [LONDON, AMSTERDAM, SANTIAGO, ...HARBOURS].filter((p) => chartOf(p.lon, p.lat) === c); c.port ||= c.harbours[0]; c.coast = c.world.coast; c.world.harbours.push(...c.harbours); }
+for (const c of LIST) { c.world.charts.push(c); c.harbours = [LONDON, AMSTERDAM, SANTIAGO, ...HARBOURS].filter((p) => chartOf(p.lon, p.lat) === c); c.port ||= c.harbours[0] || LONDON; c.coast = c.world.coast; c.world.harbours.push(...c.harbours); }
 for (const w of Object.values(WORLDS)) w.port = w.charts[0].port;
 /** Every harbour by its id. */
 export const harbourById = Object.fromEntries(LIST.flatMap((c) => c.harbours).map((p) => [p.id, p]));

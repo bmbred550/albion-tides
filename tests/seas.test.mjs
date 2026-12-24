@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { rig, memStore } from './helpers.mjs';
+import { repairState } from '../js/game/game.js';
 import { PACKS } from '../js/game/data/packs.js';
-import { CHARTS, chartAt, chartOf, harbourById, toWorld } from '../js/core/geo.js';
-import { passageById } from '../js/game/passages.js';
+import { CHARTS, WORLDS, chartAt, chartOf, harbourById, toWorld } from '../js/core/geo.js';
 import { WILDLIFE } from '../js/game/data/wildlife.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
+import { loadWays, stampOf } from '../js/world/ways.js';
 import { createHelm } from '../js/world/helm.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
 import { GOODS } from '../js/game/data/goods.js';
@@ -21,9 +22,10 @@ import * as packs from '../js/game/data/tales.js';
 import { RUNES, FAMILIES, TWIGS } from '../js/game/data/seas/north-tale.js';
 
 for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(new URL(`../data/${c.coast}`, import.meta.url))), c.id);
+for (const w of Object.values(WORLDS)) await loadWays(readFileSync(new URL(`../data/${w.ways}`, import.meta.url)), w.id);
 const words = (t) => t.split(/\s+/).length, read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), plates = read('../js/ui/plates.js') + readdirSync(new URL('../js/ui/seas/', import.meta.url)).map((n) => read(`../js/ui/seas/${n}`)).join('');
 
-for (const P of PACKS) {
+for (const P of PACKS.filter((p) => p.sights?.length)) {
   const look = readFileSync(new URL(`../js/world/seas/${P.chart}.js`, import.meta.url), 'utf8'), chart = CHARTS[P.chart], haunts = (P.wildlife || []).flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })));
   test(`${P.chart}: every find is drawn, described and on its own chart`, () => {
     for (const s of P.sights || []) {
@@ -37,9 +39,9 @@ for (const P of PACKS) {
     for (const f of P.fishing || []) assert.ok(GOODS[f.good], f.good); for (const x of P.seeks || []) assert.ok(entryById[x.find] && x.hints.length === 3, x.id);
   });
   test(`${P.chart}: the helmsman reaches every find, landing, shoal and creature from the first harbour`, () => {
-    const helm = createHelm([], chart), h = chart.harbours[0], H = toWorld(h.lon, h.lat);
+    const helm = createHelm([], chart), h = chart.port, H = toWorld(h.lon, h.lat);
     for (const o of [...(P.sights || []), ...(P.landings || []), ...(P.fishing || []), ...(P.relics || []).filter((r) => !r.quest), ...haunts]) {
-      const w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < 14000, `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
+      const w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < 24000, `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
     }
   });
   test(`${P.chart}: whoever knows enough understands every page, and its sets are paid`, () => {
@@ -74,12 +76,27 @@ test('places to solve: every way leads somewhere, every page exists, and no thin
   }
 });
 
-test('the long way round Finisterre: its days are counted, and there is bread to be had on it', () => {
-  const t = rig(4), { game } = t, s = game.state, G = game.G, h = harbourById.algiers, trip = G.tripTo(h.lon, h.lat); assert.ok(trip.far && trip.days > 2 * passageById.finisterre.days + 6, `${trip.days} days`); assert.ok(G.tripStores(trip) > passageById.finisterre.days + 6); const near = G.tripTo(1.4, 51.1); assert.ok(!near.far && G.tripStores(near) <= 26);
-  s.mode = 'sea'; s.player.gold = 900; s.ship.food = s.ship.water = Math.ceil(G.dailyUse() * 11); const at = toWorld(...passageById.finisterre.ends.home.at); t.panels.length = 0; const d0 = s.day; assert.ok(G.takePassage('finisterre', { ...at, heading: 3 }));
-  t.panels.shift().choices[0].run(); const last = t.panels.shift(), shop = last.choices.find((c) => c.icon === 'barrel'); assert.ok(shop, 'no village'); shop.run();
-  assert.equal(chartAt(s.pos.x).id, 'med'); assert.equal(Math.round(s.day - d0), passageById.finisterre.days); assert.ok(s.player.gold < 900); const left = game.supplyDays(); assert.ok(Math.min(left.food, left.water) >= 12, `${left.food} and ${left.water} days`);
+test('a voyage to another sea: its days are counted, and the stores for it', () => {
+  const { game } = rig(4), G = game.G, h = harbourById.algiers, trip = G.tripTo(h.lon, h.lat); assert.ok(trip.far && trip.days > 14 && trip.days < 45, `${trip.days} days`); assert.ok(G.tripStores(trip) > trip.days / 2 + 2); const near = G.tripTo(1.4, 51.1); assert.ok(!near.far && G.tripStores(near) <= 26);
+});
+test('a save from before the one chart: the ship is where she was', () => {
+  const { game } = rig(4), old = (x, z) => { const s = JSON.parse(JSON.stringify(game.state)); delete s.geo; Object.assign(s.pos, { x, z }); s.course = { x, z, name: 'there' }; return repairState(s); };
+  // Venice, Stockholm and Bergen by the numbers of version 1.6: middle of the band, and its scale
+  for (const [id, x0, lon0, lat0, unit] of [['venice', 40000, 14.5, 38, 320], ['stockholm', 20000, 19.3, 57.3, 860], ['bergen', -40000, 1, 58, 620]]) {
+    const h = harbourById[id], k = unit * Math.cos(lat0 * Math.PI / 180), s = old(x0 + (h.lon - lon0) * k, -(h.lat - lat0) * unit), w = toWorld(h.lon, h.lat); assert.ok(Math.hypot(s.pos.x - w.x, s.pos.z - w.z) < 1, id); assert.ok(Math.hypot(s.course.x - w.x, s.course.z - w.z) < 1); const again = repairState(JSON.parse(JSON.stringify(s))); assert.equal(again.pos.x, s.pos.x, 'it is moved once');
+  }
+  const L = toWorld(0.05, 51.5), s = old(L.x, L.z); assert.equal(s.pos.x, L.x);
+});
+test('the ways of the helmsman are made from the coast as it is now', async () => {
+  for (const W of Object.values(WORLDS)) { const w = await loadWays(readFileSync(new URL(`../data/${W.ways}`, import.meta.url)), W.id); assert.equal(w.stamp, stampOf(readFileSync(new URL(`../data/${W.coast}`, import.meta.url), 'utf8')), `run node tools/build-ways.mjs: the coast of ${W.name} has changed`); }
 });
 test('the prize for living things is given for each sea', () => {
   const t = rig(6), { game } = t, s = game.state, north = WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat).id === 'north')); for (const [i, w] of north.entries()) { const gold = s.player.gold; game.G.spotWild(w.id); assert.equal(s.player.gold > gold, i === north.length - 1, w.id); }
+});
+
+test('a ship can come from London to every find, landing, haunt and harbour of Europe', async () => {
+  const w = await loadWays(readFileSync(new URL('../data/ways-europe.bin', import.meta.url)), 'europe'), lost = [];   // water that cannot be reached is not in that grid
+  const near = (o, r) => { const p = toWorld(o.lon, o.lat), i0 = Math.round((p.x - w.x0) / 24), j0 = Math.round((p.z - w.z0) / 24), n = Math.ceil(r / 24); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (w.deep[(j0 + j) * w.w + i0 + i] && Math.hypot((i0 + i) * 24 + w.x0 - p.x, (j0 + j) * 24 + w.z0 - p.z) <= r) return true; return false; };
+  for (const P of PACKS.filter((q) => !CHARTS[q.chart].far)) { for (const x of [...(P.sights || []), ...(P.relics || []).filter((r) => !r.quest)]) if (!near(x, (x.radius || 45) + 14)) lost.push(x.id); for (const l of P.landings || []) if (!near(l, 60)) lost.push(l.id); for (const f of P.fishing || []) if (!near(f, 50)) lost.push(f.id || f.lon); for (const v of P.wildlife || []) for (const h of v.haunts) if (!near(h, (h.radius || 60) + 20)) lost.push(v.id); }
+  for (const h of WORLDS.europe.harbours) if (!near(h, 45)) lost.push(h.id); assert.deepEqual(lost, []);
 });

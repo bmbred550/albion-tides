@@ -1,11 +1,11 @@
 /** Shape of the land: regional character, height function. No three.js. */
-import { toGeo, chartOf } from '../core/geo.js';
+import { toGeo } from '../core/geo.js';
 import { shoreDist } from './coast.js';
 import { SEA_LAND } from './seas/land.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
 // [lon, lat, radius in degrees of latitude, value]
-const HOME_LAND = { hill: 16, squeeze: 0.61, hills: [
+const HOME_LAND = { hills: [
   [-3.8, 52.9, 0.55, 150], [-3.6, 52.1, 0.55, 95], [-3.2, 51.85, 0.35, 90], [-3.1, 54.5, 0.32, 140], [-2.25, 54.6, 0.6, 95], [-1.95, 53.4, 0.4, 80],
   [-2.6, 55.4, 0.5, 95], [-4.4, 55.2, 0.55, 100], [-5.2, 55.7, 0.5, 120], [-3.9, 50.6, 0.35, 70], [-5.0, 50.3, 0.4, 42], [-3.6, 51.15, 0.3, 78], [-1.05, 54.38, 0.35, 70],
   [-2.2, 51.8, 0.45, 48], [-0.6, 50.95, 0.35, 34], [0.35, 51.15, 0.3, 30], [0.2, 50.85, 0.25, 36], [-1.3, 50.6, 0.12, 34], [-2.3, 50.7, 0.35, 40], [-0.3, 54.0, 0.3, 30],
@@ -32,13 +32,14 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
   [-75.6, 19.9, 0.35, 20, 0.1, 0.1], [-74.2, 20.1, 0.35, 24, 0.55, 0], [-77.0, 19.88, 0.5, 18, 0, 0.1], [-61.07, 13.82, 0.1, 30, 0, 0.1], [-61.3, 15.5, 0.25, 26, 0, 0.1], [-61.2, 14.85, 0.2, 22, 0, 0.1], [-61.75, 16.1, 0.2, 18, 0, 0.2], [-69.2, 19.3, 0.25, 20, 0.7, 0], [-67.9, 18.1, 0.12, 22, 0.8, 0],
   [-76.3, 17.95, 0.2, 12, 0, 0.2], [-61.6, 10.8, 0.4, 24, 0, 0.1], [-62.6, 10.75, 0.6, 22, 0, 0.1], [-71.7, 12.1, 0.5, 14, 0.2, 0.7], [-68.6, 12.2, 0.7, 10, 0.4, 0.2], [-74.1, 11.32, 0.3, 24, 0, 0.1],
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
-const LANDS = { home: HOME_LAND, indies: INDIES_LAND, ...SEA_LAND };
+const SEAS = [HOME_LAND, ...Object.values(SEA_LAND)], EUROPE = { hills: SEAS.flatMap((l) => l.hills), cliffs: SEAS.flatMap((l) => l.cliffs), moors: SEAS.flatMap((l) => l.moors) };
 
 const STEP = 48, PATCH = 16;            // the grid of regional character, and the points along one side of a patch of it
 const patches = new Map(), blob = (g, lon, lat, squeeze) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1], r = g[2], q = (dx * dx + dy * dy) / (r * r); return q > 14 ? 0 : Math.exp(-q); };
-/** Character at one point of the globe, by the list of its waters: hill, cliff, chalk, red, moor. */
+/** Character at one point of the globe: hill, cliff, chalk, red, moor. */
 function character(lon, lat, f, k) {
-  const { hill: flat, squeeze, hills: HILLS, cliffs: CLIFFS, moors: MOORS } = LANDS[chartOf(lon, lat).id] || HOME_LAND;
+  const far = lon < -30, { hills: HILLS, cliffs: CLIFFS, moors: MOORS } = far ? INDIES_LAND : EUROPE, squeeze = far ? INDIES_LAND.squeeze : Math.cos(lat * Math.PI / 180);
+  const flat = far ? INDIES_LAND.hill : 16 + 8 * smooth(47, 43, lat) - (lat > 52 ? 4 * smooth(9, 12, lon) : 0);   // the common height: higher in the south, lower on the Baltic
   let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
   for (const g of HILLS) { const v = blob(g, lon, lat, squeeze); hill = Math.max(hill, g[3] * v); if (g[3] < flat * 0.75 && v > 0.4) hill = Math.min(hill, lerp(flat, g[3], v)); }
   for (const g of CLIFFS) { const v = blob(g, lon, lat, squeeze); if (!v) continue; cl = Math.max(cl, g[3] * Math.min(1, v * 1.35)); const q = v * v + 1e-9; ch += g[4] * q; red += g[5] * q; ws += q; }

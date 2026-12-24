@@ -10,7 +10,7 @@
  *   helm.rocks(list)                    other rocks from now on. true when a way that was worked out before may run into one
  */
 import { shoreDist } from './coast.js';
-import { getWays, roomOf, cornerX, cornerZ, haste, STEP, NEED } from './ways.js';
+import { getWays, roomOf, cornerX, cornerZ, haste, barred, STEP, NEED } from './ways.js';
 import { WORLDS, toWorld, chartAt } from '../core/geo.js';
 
 const ROOM = 34;                      // the water a helmsman likes to have
@@ -92,8 +92,10 @@ export function createHelm(rocks = [], sea = WORLDS.europe) {
     /** Any point will do, on land too: she goes to the nearest water she can lie in. from: { x, z } of the ship, which saves time. */
     to(x, z, from) {
       chart(); const s = near(x, z, 80, (q) => (cost(q) ? Math.max(0, LIE - depth(px(q), pz(q))) * 0.18 : Infinity)); if (s < 0) return null;
-      if (last?.square === s) return last; let start = from ? at(from.x, from.z) : -1; if (start >= 0 && !cost(start)) start = near(from.x, from.z, 6, (q) => (cost(q) ? 0 : Infinity));
-      const here = Math.hypot(px(s) - x, pz(s) - z) < cell && depth(x, z) >= LIE; return (last = here ? wayTo(s, x, z, start) : wayTo(s, px(s), pz(s), start));
+      if (Math.hypot(x - L.x, z - L.z) < cell) return helm.home; if (last?.square === s && Math.hypot(last.goal.x - x, last.goal.z - z) < 4) return last; let start = from ? at(from.x, from.z) : -1; if (start >= 0 && !cost(start)) start = near(from.x, from.z, 6, (q) => (cost(q) ? 0 : Infinity));
+      // from the middle of that square on, straight towards the place, as far as she has enough water
+      let gx = px(s), gz = pz(s); const D = Math.hypot(x - gx, z - gz), ux = (x - gx) / D, uz = (z - gz) / D; for (let d = 4; d <= Math.min(D, 60); d += 4) { if (depth(px(s) + ux * d, pz(s) + uz * d) < 7 || (world.id === 'europe' && barred(px(s) + ux * d, pz(s) + uz * d))) break; gx = px(s) + ux * d; gz = pz(s) + uz * d; } if (Math.hypot(x - gx, z - gz) < 4.1 && depth(x, z) >= LIE) { gx = x; gz = z; }
+      last = wayTo(s, gx, gz, start); last.goal = { x, z }; return last;
     },
   };
   return helm;

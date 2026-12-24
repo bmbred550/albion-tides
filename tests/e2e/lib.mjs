@@ -174,8 +174,8 @@ export class Bot {
   // ---- at sea ------------------------------------------------------------------
   async seaMap() {
     if (this.sm) return this.sm;
-    const c = await import('../../js/world/coast.js'); await c.loadCoast(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coast.json')))); const { data, w, h, x0, z0, cell } = c.getField();
-    const st = 2, W = Math.floor(w / st), H = Math.floor(h / st), v = new Uint8Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = data[j * st * w + i * st]; v[j * W + i] = d < 6 ? 0 : d < 11 ? 9 : d < 16 ? 5 : d < 26 ? 2 : 1; }
+    const c = await import('../../js/world/coast.js'); await c.loadCoast(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coast-europe.json')))); const { toWorld, BOUNDS } = await import('../../js/core/geo.js'), a = toWorld(BOUNDS.west, BOUNDS.north), b = toWorld(BOUNDS.east, BOUNDS.south), cell = 6, x0 = a.x, z0 = a.z, w = Math.floor((b.x - a.x) / cell), h = Math.floor((b.z - a.z) / cell);
+    const st = 2, W = Math.floor(w / st), H = Math.floor(h / st), v = new Uint8Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = c.shoreDist(x0 + i * st * cell, z0 + j * st * cell); v[j * W + i] = d < 6 ? 0 : d < 11 ? 9 : d < 16 ? 5 : d < 26 ? 2 : 1; }
     return (this.sm = { W, H, x0, z0, c: cell * st, ok: (i, j) => v[j * W + i], shore: c.shoreDist, clear: c.clearWater });
   }
   async route(tx, tz) {

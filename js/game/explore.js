@@ -35,7 +35,7 @@ const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AM
 const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
 const fromLondon = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
 /** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. Round England it follows the known routes. */
-export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; if (!from && c.id === 'home' && regionAt(x, z) !== 'seine') return fromLondon(x, z); const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
+export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; if (!from && c.id === 'home') return fromLondon(x, z); const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');

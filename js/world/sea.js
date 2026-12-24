@@ -127,7 +127,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   const toast = (text, kind = 'info') => bus.emit('toast', { text, kind });
 
   function seaName(x, z) {
-    const { lon, lat } = toGeo(x, z); if (world.far && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home' || regionAt(x, z) === 'seine') return REGIONS[regionAt(x, z)].name;
+    const { lon, lat } = toGeo(x, z); if (world.far && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
     if (Math.hypot(x - home.x, z - home.z) < 60) return 'London River';
     if (Math.hypot(x - hollandAt.x, z - hollandAt.z) < 260 && lat < 52.47) return 'The IJ';
     if (lowAt(lon, lat) === 'zuider') return 'The Zuiderzee'; if (lon > 4.7 && lat > 53.05 && lat < 53.42) return 'The Wadden Sea'; if (lowAt(lon, lat)) return lat < 51.85 ? 'Coast of Zeeland' : 'Coast of Holland';
@@ -209,7 +209,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
       seaward(px, pz, g); if (!g.x && !g.z) { g.x = home.x > px ? 1 : -1; }
       pl.x += g.x * Math.min(need - d, 6); pl.z += g.z * Math.min(need - d, 6); touch = Math.max(touch, 1); bump(g.x, g.z, dt, i);
     }
-    for (const r of rocks) { const dx = pl.x - r.x, dz = pl.z - r.z, m = r.spot.hit + pl.half * 0.5, d = Math.hypot(dx, dz); if (d < m) { const l = d || 1; g.x = dx / l; g.z = dz / l; pl.x += g.x * (m - d); pl.z += g.z * (m - d); touch = 1; bump(g.x, g.z, dt, 1); } }
+    for (const r of rocks) { const dx = pl.x - r.x, dz = pl.z - r.z, m = r.r + pl.half * 0.5, d = Math.hypot(dx, dz); if (d < m) { const l = d || 1; g.x = dx / l; g.z = dz / l; pl.x += g.x * (m - d); pl.z += g.z * (m - d); touch = 1; bump(g.x, g.z, dt, 1); } }
     // the bridge closes the river to anything with a mast
     if (europe && pl.x < 1012 && pl.x > 900 && Math.abs(pl.z - home.z) < 45) { pl.x += (1012 - pl.x); touch = 1; bump(1, 0, dt, 1); }
     pl.stuck = touch && pl.speed < 3 ? pl.stuck + dt : 0;
@@ -534,7 +534,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
       frame(dt, true);
       if ((slow -= dt) <= 0) { slow = 0.25; slowTick(); act = spy.t || spy.k > 0.4 ? null : findAction(); const key = act?.key || null; if (key !== promptKey) { promptKey = key; ctx.ui.setPrompt(act ? { label: act.label } : null); } }
       const sd = shoreDist(pl.x, pl.z);
-      if (!over) game.seaTick(dt * DAY, { x: pl.x, z: pl.z, heading: pl.heading, speed: pl.speed, sail: pl.sail / 4, windSpeed: wind.speed, weather: sky.weather.name, nearLand: sd < 26 || spy.t > 0 });
+      if (!over) game.seaTick(dt * DAY, { x: pl.x, z: pl.z, heading: pl.heading, speed: pl.speed / fast, sail: pl.sail / 4, windSpeed: wind.speed, weather: sky.weather.name, nearLand: sd < 26 || spy.t > 0 });
       const pos = ctx.state.pos; if (pos && !over) { pos.x = pl.x; pos.z = pl.z; pos.heading = pl.heading; }
       if (act && input.pressed('interact')) { const a = act; act = null; promptKey = null; ctx.ui.setPrompt(null); slow = 0.4; a.run(); }
     },
