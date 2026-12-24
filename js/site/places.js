@@ -2,4 +2,5 @@
 export const PLACES = {
   binham: async () => (await import('./binham.js')).createBinham,
   stjerneborg: async () => (await import('./stjerneborg.js')).createStjerneborg,
+  maeshowe: async () => (await import('./maeshowe.js')).createMaeshowe,
 };
