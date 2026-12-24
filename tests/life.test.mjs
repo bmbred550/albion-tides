@@ -8,6 +8,7 @@ import { SKILLS, PASTS } from '../js/game/data/skills.js';
 import { ICONS } from '../js/ui/icons.js';
 import { TUNE } from '../js/game/data/tuning.js';
 import { dayOf } from '../js/game/calendar.js';
+import { harbourById, LONDON, toWorld } from '../js/core/geo.js';
 
 const T = TUNE.life, SAVE = 'albion-tides-save';
 /** A captain whose opening story is over, so that the world is allowed to hurt them. */
@@ -84,4 +85,11 @@ test('saves from before captains could die are given a life, and damaged ones ar
   const t = grown(), old = JSON.parse(JSON.stringify(t.game.state)); delete old.life; old.log = [{ day: 90, text: 'Bought a Thames Hoy.' }, { day: 20, text: 'Sailed from London.' }]; const s = repairState(old); assert.ok(s.life); assert.equal(s.life.ended, null); assert.equal(s.life.day, Math.floor(s.day), 'the years before do not come at once'); assert.deepEqual(s.life.story.map((x) => x.text), ['Bought a Thames Hoy.']);
   for (const life of [{}, { hp: 'x', ill: { id: 'nonsense' }, scars: [{ id: 'no' }, null], story: [null, { day: 1 }], dying: { good: 'a' }, ended: { stats: 1 } }, { born: { y: 'a' }, dying: 7, ended: true, story: 'x', scars: 4 }]) { const m = repairState({ ...JSON.parse(JSON.stringify(t.game.state)), life }); assert.equal(m.life.ill, null); assert.deepEqual(m.life.scars, []); assert.equal(m.life.dying, null); assert.equal(m.life.ended, null); assert.ok(Array.isArray(m.life.story)); }
   const st = memStore({ 'albion-tides-lives': '{"oops' }); assert.deepEqual(createGame({ bus: createBus(), storage: st }).pastLives(), []);
+});
+
+test('time ashore abroad: a captain who never goes home grows older as well, and pays no wages for it', () => {
+  const t = rig(12), { game } = t, s = game.state, G = game.G, h = harbourById.bergen; s.story.step = 6; s.player.gold = 5000; assert.ok(game.departLondon().ok); s.day += 6; s.life.day = Math.floor(s.day); G.rng = () => 0.5;
+  Object.assign(s.pos, toWorld(h.lon, h.lat)); const d0 = s.day; game.arrivePort(); const n = Math.round(s.day - d0); assert.ok(n >= T.layUp.least && n <= T.layUp.most, `${n} days`); assert.equal(s.flags.laidUp, n);
+  const d1 = s.day; s.ship.food = s.ship.water = 12; assert.ok(game.departPort().ok); s.day += 1; game.arrivePort(); assert.equal(s.day, d1 + 1, 'a turn round the harbour is no voyage');
+  assert.ok(game.departPort().ok); s.day += 5; s.mode = 'sea'; Object.assign(s.pos, toWorld(LONDON.lon, LONDON.lat)); const gold = s.player.gold, crew = s.ship.crew; game.arrivePort(); const bill = gold - s.player.gold; assert.ok(bill <= Math.ceil(crew * 12 * TUNE.sea.wage), `wages of ${bill} for twelve days at sea`);
 });

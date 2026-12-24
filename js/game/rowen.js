@@ -37,7 +37,7 @@ const set = {
   },
   stores(G, s, days) { const n = Math.floor(Math.min(days * G.dailyUse(), G.shipStats().cargo * 0.48)); s.ship.food = s.ship.water = Math.max(4, n); },
   /** Moves the clock without living through the days between. */
-  clock(G, s, day) { s.day = day; Object.assign(s.flags, { freshDay: day, departDay: day, month: dateOf(day).month }); s.life.day = Math.floor(day); G.rt.lastEvent = day; G.refreshMarket(true); G.refreshBoards(true); },
+  clock(G, s, day) { s.day = day; Object.assign(s.flags, { freshDay: day, departDay: day, outDay: day, laidUp: 0, month: dateOf(day).month }); s.life.day = Math.floor(day); G.rt.lastEvent = day; G.refreshMarket(true); G.refreshBoards(true); },
   age(G, s, n) { G.maxHealth(); s.life.born.y -= n - G.age(); },
   place(s, pos, heading = 1.2) { const p = toWorld(...pos); s.mode = 'sea'; Object.assign(s.pos, { x: p.x, z: p.z, heading }); },
 };

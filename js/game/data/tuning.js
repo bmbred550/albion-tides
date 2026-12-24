@@ -56,6 +56,7 @@ export const TUNE = {
     maxScars: 5, immune: 3,                     // what a sickness that was lived through gives against the next one
     old: { from: 45, dc: 7, each: 2 },          // from this birthday on, a save every year: difficulty, and one more for so many years
     refit: { least: 35, perDay: 3, most: 80 }, // days in dock after a voyage
+    layUp: { least: 10, perDay: 3, most: 45 },  // the same in any other port, where the yard is in less of a hurry to be admired
     season: { days: 90, price: 40, notes: 6 },
     nurse: { price: 3, most: 60 },              // crowns a day at St Bartholomew's
     testEnd: true,                              // the button in Settings that ends a life at once, for testing. Set to false to take it away
@@ -81,10 +82,10 @@ export const TUNE = {
     page: 0.3, far: 0.6, shame: 0.67, xp: 8,    // what the chart shop gives for a copy, as a share of the Library's price; for a page of the New World; after a betrayal
     sheet: 60, title: 25, sight: 0.1,           // crowns if there is nothing left to show, fame, and how much further the pilot-book lets you see
     lesson: 20, organ: 5, yard: 0.85,           // crowns; days until the organist plays again; the shipyard's price beside London's
-    restock: 12, plates: 60, cloak: 90, fame: 14,
+    restock: 45, plates: 60, cloak: 90, fame: 14,
     call: 8,                                    // pages found before anybody in London mentions the place
   },
-  town: { fee: 0.1, restock: 12, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; days until the market has new goods; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
+  town: { fee: 0.1, restock: 45, foreign: 0.72, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; days until the market has new goods; what a town pays for goods that are not English, next to English ones; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

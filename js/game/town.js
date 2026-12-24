@@ -48,8 +48,12 @@ export function installTowns(G) {
 
   // ---- coming in and going out ---------------------------------------------------------------
   const arriveElse = G.arrivePort, departElse = G.departPort, whyNot = G.whyNot;
-  G.arrivePort = () => (townOf[G.port()] ? arrive(townOf[G.port()]) : arriveElse());
-  G.departPort = () => (townOf[G.port()] ? depart(townOf[G.port()]) : departElse());
+  G.arrivePort = () => {
+    const id = G.port(), towed = S().flags.towed, out = S().flags.outDay ?? S().flags.departDay ?? S().day, sea = S().day - out; if (townOf[id]) arrive(townOf[id]); else arriveElse();
+    if (id === 'london' || id === 'santiago' || towed || S().life.dying) return; const dock = G.layUp(sea); if (!dock.days) return;   // nobody stays long under the nose of a Spanish governor
+    const w = townOf[id] ? rec(id) : S().low; w.left = S().flags.outDay = S().day; G.toast(`She is scraped and caulked. ${dock.days} days go by in ${harbourById[id].name}.${dock.text ? ` ${dock.text}` : ''}`); G.flushEdge(); G.autosave();
+  };
+  G.departPort = () => { const r = townOf[G.port()] ? depart(townOf[G.port()]) : departElse(); if (r?.ok) S().flags.outDay = S().day; return r; };
   G.whyNot = (stocked) => { const out = whyNot(stocked); return G.townIn() ? out.map((t) => t.replace('at the tavern', 'at the quay')) : out; };
   function arrive(town) {
     const s = S(), w = rec(town.id), T = kits[town.id], towed = s.flags.towed, first = !w.ashore;
@@ -129,7 +133,7 @@ export function installTowns(G) {
     const M = town.market, s = S(), rng = G.rng, lvl = s.player.lvl.trade, may = (g) => !GOODS[g].lvl || lvl >= GOODS[g].lvl, n = (g, k) => Math.max(2, Math.round(GOODS[g].depth * k * (1 + 0.08 * (lvl - 1)) * (0.85 + rng() * 0.3))), at = (g, k) => Math.max(2, Math.round(GOODS[g].base * k * (0.93 + rng() * 0.14)));
     const guest = pick(rng, (M.guests || []).filter((g) => may(g) && !M.sells[g])), sells = Object.entries({ ...M.sells, ...(guest ? { [guest]: 0.3 } : {}) }).filter(([g]) => may(g));
     const id = Object.keys(town.houses).find((k) => town.houses[k].kind === 'market');
-    return { id, shore: true, day: s.day, kind: 'merchant', cls: 'hoy', name: town.houses[id].name, flag: M.flag, goods: sells.map(([g, k]) => ({ id: g, qty: n(g, k), price: at(g, M.cheap || 0.56) })), wants: M.wants.filter(may).map((g) => ({ id: g, qty: n(g, 0.35), price: at(g, M.dear || 1.5) })) };
+    return { id, shore: true, day: s.day, kind: 'merchant', cls: 'hoy', name: town.houses[id].name, flag: M.flag, goods: sells.map(([g, k]) => ({ id: g, qty: n(g, k), price: at(g, M.cheap || 0.56) })), wants: M.wants.filter(may).map((g) => ({ id: g, qty: n(g, 0.35), price: at(g, (M.dear || 1.5) * (GOODS[g].english ? 1 : N.foreign)) })) };
   }
   G.townGreet = () => G.townIn()?.market?.greet || null;
 

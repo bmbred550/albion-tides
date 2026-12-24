@@ -246,7 +246,7 @@ export function installVoyage(G) {
     const s = S(), reasons = G.whyNot();
     if (!reasons.length) {
       s.flags.towed = null; s.pending = [];
-      s.flags.departDay = s.day; s.flags.departGold = s.player.gold; s.flags.departFound = G.countFound(); s.flags.freshDay = s.day; s.flags.profit = 0;
+      s.flags.departDay = s.flags.outDay = s.day; s.flags.laidUp = 0; s.flags.departGold = s.player.gold; s.flags.departFound = G.countFound(); s.flags.freshDay = s.day; s.flags.profit = 0;
       G.rt.lastEvent = s.day; G.rt.warned = {}; G.rt.told = {}; G.rt.region = null; G.rt.battle = null;
       const p = toWorld(LONDON.lon, LONDON.lat); s.pos = { x: p.x, z: p.z, heading: Math.PI / 2 };
       if (s.captain.fortune < TUNE.dice.fortune) { s.captain.fortune = TUNE.dice.fortune; } // every voyage begins with a little luck in hand
@@ -256,7 +256,7 @@ export function installVoyage(G) {
     return { ok: !reasons.length, reasons };
   };
   G.arriveLondon = () => {
-    const s = S(), days = Math.max(0, s.day - (s.flags.departDay ?? s.day));
+    const s = S(), away = Math.max(0, s.day - (s.flags.departDay ?? s.day)), days = Math.max(0, away - (s.flags.laidUp || 0));   // no wages for weeks in dock abroad
     G.rt.battle = null; G.rt.region = null; if (!s.flags.towed) G.live({ sea: true, quiet: true });   // the last days, or all of them when a pilot brought her
     s.mode = 'city'; s.course = null; s.flags.voyages++;
     const bill = Math.round(s.ship.crew * days * TUNE.sea.wage * (1 - G.fx('wage'))), paid = Math.min(bill, s.player.gold);
@@ -266,7 +266,7 @@ export function installVoyage(G) {
     s.flags.hullPct = s.ship.hull / G.shipStats().maxHull; const dock = G.refit(days); G.flushEdge();
     s.bank.deposit = Math.min(s.bank.deposit * 1.002 ** days, s.bank.deposit + 100);
     G.refreshMarket(); G.checkDeliver(); G.refreshBoards();
-    const n = Math.max(1, Math.round(days));
+    const n = Math.max(1, Math.round(away));
     G.log(`Came home to London after ${plural(n, 'day')}.`);
     const a = { type: 'arrival', days: n, wages: paid, short: paid < bill, found: Math.max(0, G.countFound() - (s.flags.departFound || 0)), towed: s.flags.towed || null, dock: dock.days, spell: dock.text };
     s.flags.towed = null; s.pending = [a];

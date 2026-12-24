@@ -16,8 +16,8 @@ const REGIONS = {
   syrtis: { name: 'The Great Syrtis', danger: 3, rough: 2, at: [16.6, 33.4], haunts: [[16.6, 33.4], [13.4, 33.8], [20.0, 33.8]] },
   adriatic: { name: 'The Gulf of Venice', danger: 2, rough: 2, at: [15.4, 42.9], haunts: [[15.4, 42.9], [13.4, 44.4], [18.0, 41.4]] },
   ionian: { name: 'The Ionian Sea', danger: 2, rough: 2, at: [18.8, 37.9], haunts: [[18.8, 37.9], [20.2, 36.6], [17.4, 39.2]] },
-  aegean: { name: 'The Archipelago', danger: 3, rough: 2, at: [25.0, 38.4], haunts: [[25.0, 38.4], [24.6, 36.9], [25.2, 39.6]] },
-  marmara: { name: 'The White Sea of the Turks', danger: 1, rough: 1, at: [28.1, 40.75], haunts: [[28.1, 40.75], [27.6, 40.7]] },
+  aegean: { name: 'The Archipelago', danger: 3, rough: 2, at: [25.0, 38.4], haunts: [[25.0, 38.4], [25.0, 36.8], [25.2, 39.6]] },
+  marmara: { name: 'The White Sea of the Turks', danger: 1, rough: 1, at: [28.1, 40.75], haunts: [[28.1, 40.75], [27.8, 40.8]] },
   levant: { name: 'The Levant', danger: 2, rough: 1, at: [32.6, 34.0], haunts: [[32.6, 34.0], [30.2, 35.2], [34.2, 32.9]] },
   egypt: { name: 'The Sea of Egypt', danger: 2, rough: 1, at: [29.0, 32.2], haunts: [[29.0, 32.2], [26.0, 33.0], [31.6, 32.2]] },
 };

@@ -66,7 +66,7 @@ export function installLife(G) {
   // ---- the days ------------------------------------------------------------------------
   const world = (day, o) => {
     const s = S(), d = dateOf(day), sea = o.sea ?? s.mode === 'sea', w = G.rt.wx?.weather || 'clear';
-    return { sea, abroad: G.abroad(), month: d.month, year: d.year, fresh: Math.max(0, day - (s.flags.freshDay ?? day)), out: Math.max(0, day - (s.flags.departDay ?? day)), tired: s.ship.fatigue, hungry: sea && (s.ship.food <= 0 || s.ship.water <= 0), crowded: s.ship.crew > G.shipStats().crewMax * 0.8,
+    return { sea, abroad: G.abroad(), month: d.month, year: d.year, fresh: Math.max(0, day - (s.flags.freshDay ?? day)), out: Math.max(0, day - (s.flags.outDay ?? s.flags.departDay ?? day)), tired: s.ship.fatigue, hungry: sea && (s.ship.food <= 0 || s.ship.water <= 0), crowded: s.ship.crew > G.shipStats().crewMax * 0.8,
       storm: sea && w === 'storm', wet: sea && (w === 'storm' || w === 'rain'), marsh: sea && regionAt(s.pos.x, s.pos.z) === 'estuary', ...o };
   };
   /** Lives through every day that has passed since it was last called. o: { sea, nursed, quiet } */
@@ -200,6 +200,8 @@ export function installLife(G) {
   };
   /** The ship lies in dock after a voyage. Returns { days, text }. */
   G.refit = (days) => { if (G.tender() || days < 1.5) return { days: 0, text: '' }; const n = Math.round(clamp(T.refit.least + days * T.refit.perDay, T.refit.least, T.refit.most)); S().day += n; return { days: n, text: G.spell({ sea: false }) }; };
+  /** The same in a port abroad, after `days` at sea. Without it a captain who never goes home would hardly grow older. */
+  G.layUp = (days) => { if (G.tender() || days < 1.5) return { days: 0, text: '' }; const s = S(), n = Math.round(clamp(T.layUp.least + days * T.layUp.perDay, T.layUp.least, T.layUp.most)); s.day += n; s.flags.laidUp = (s.flags.laidUp || 0) + n; const text = G.spell({ sea: false }); s.flags.freshDay = s.day; s.flags.month = dateOf(s.day).month; return { days: n, text }; };
   /** Nursing at St Bartholomew's: days and crowns that it will about take. */
   G.nursePlan = () => { const l = L(), n = Math.min(T.nurse.most, Math.ceil((G.maxHealth() - l.hp) / T.mend.nursed) + (l.ill ? ILLS[l.ill.id].need + 3 : 0)); return { days: n, cost: n * T.nurse.price, needed: n > 0, ok: S().player.gold >= T.nurse.price }; };
   G.nurse = () => {
