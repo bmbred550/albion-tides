@@ -348,7 +348,8 @@ A third world, `africa`, from the White Cape (21 N) to the Cape of Needles (35 S
 | `js/city/guinea.js` | Earth, leaf and mat houses for the five towns |
 | `js/site/ochrecave.js`, `js/site/drawings-africa.js` | The cave of the quest and its drawings |
 
-- `state.south` is to Africa what `state.west` is to the New World. The chapter opens with the page on Gibraltar, or when a ship simply sails to the ring off Morocco.
+- `state.south` is to Africa what `state.west` is to the New World. The chapter opens with the page on Gibraltar, or when a ship simply sails to the Canary Sea. The New World opens the same way, with the pages of Land's End and Scilly or in the North Atlantic.
+- `js/game/data/crossings.js` lists every place where a ship leaves one map for another: a named water, with a blue mark on the chart, a line under it and a ring in the corner map. `G.crossings()` gives those of a world with what is still missing, `G.crossingAt(p)` the one that a ship is in. `js/world/sea.js` opens the question once when she comes in, and not when the helmsman only passes through on the way to another place; after that there is a button. A test checks that the helmsman reaches each one from every harbour.
 - In `BUILD` a Kit already stands where the find is, so `k.at(...)` there means a place in the world, not in the model: it moves the shape thousands of units away.
 
 ## One Europe (version 1.7)

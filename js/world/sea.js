@@ -117,7 +117,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   // ---------- runtime
   const wind = { dir: 0.9, speed: 0.5 }, cam = { yaw: 0, pitch: 0.27, dist: 28, idle: 9, heading: 0, x: 0, y: 0, z: 0, fov: 55, shake: 0, set: false, fight: 0, swing: 0 }, spy = { t: 0, sight: null, done: false, ship: null, far: null, back: 0, k: 0, name: '' };
   const g = { x: 0, z: 0 }, focus = new THREE.Vector3(), look = new THREE.Vector3();
-  let active = false, over = false, pace = TUNING.cruise, fast = 1, time = 0, promptKey = null, act = null, slow = 0, sailCd = 0, edgeTold = false, oldExposure = 1, aspect = 1.6, night = 0, region = '', queue = [], broadHint = false, quiet = 0, askIn = 0, wantIn = 0, strainIn = 0, gustK = 0, strain = 0, homeD = 0, cue = null, cueIn = 0;
+  let active = false, over = false, pace = TUNING.cruise, fast = 1, time = 0, promptKey = null, act = null, slow = 0, sailCd = 0, edgeTold = false, oldExposure = 1, aspect = 1.6, night = 0, region = '', queue = [], broadHint = false, quiet = 0, askIn = 0, wantIn = 0, strainIn = 0, gustK = 0, strain = 0, homeD = 0, cue = null, cueIn = 0, overAt;   // overAt: the crossing whose waters she is in
   const met = new Set(), foeInfo = { bearing: 0, dist: 0, onScreen: false, side: 1, inArc: false, inRange: false };
   const event = () => { quiet = 0; };
   bus.on('panel', event); bus.on('dock', event);
@@ -128,6 +128,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   const toast = (text, kind = 'info') => bus.emit('toast', { text, kind });
 
   function seaName(x, z) {
+    const over = game.crossingAt?.({ x, z }); if (over) return over.name;
     const { lon, lat } = toGeo(x, z); if (world.id === 'indies' && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
     if (Math.hypot(x - home.x, z - home.z) < 60) return 'London River';
     if (Math.hypot(x - hollandAt.x, z - hollandAt.z) < 260 && lat < 52.47) return 'The IJ';
@@ -245,7 +246,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     if (over) return;
     const m = TUNING.edge, dx = pl.x < E0.x + m ? 1 : pl.x > E1.x - m ? -1 : 0, dz = pl.z < E0.z + m ? 1 : pl.z > E1.z - m ? -1 : 0;
     if (!dx && !dz) { if (pl.x > E0.x + m * 3 && pl.x < E1.x - m * 3 && pl.z > E0.z + m * 3 && pl.z < E1.z - m * 3) edgeTold = false; return; }
-    if (!edgeTold) { edgeTold = true; toast('Beyond here the chart is blank. The helmsman brings her about.', 'info'); }
+    if (!edgeTold) { edgeTold = true; const [c] = (game.crossings?.() || []).sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z)); toast(`Beyond here the chart is blank.${c ? ` Ships cross to ${c.toName} from ${c.name.replace(/^The /, 'the ')}, the blue mark on the chart.` : ' The helmsman brings her about.'}`, 'info'); }
     const want = Math.atan2(dx, -dz); pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(want - pl.heading), -1, 1) * dt * 1.3);
     pl.x = clamp(pl.x, E0.x + 6, E1.x - 6); pl.z = clamp(pl.z, E0.z + 6, E1.z - 6);
   }
@@ -289,6 +290,13 @@ export async function createSea(ctx, world = WORLDS.europe) {
     for (const e of wild.list) if (e.o.hidden && e.awake && !e.o.seen && near(e) < 135 && game.canSearch(e.o.key)) return { key: e.o.key, id: e.s.id, wild: true };
     return null;
   }
+  function toCross() { letGo(null, 'info', false); Object.assign(ctx.state.pos, { x: pl.x, z: pl.z }); pl.speed *= 0.3; setSail(Math.min(1, pl.sail)); game.openOcean(); }
+  /** She has come into the waters of a crossing: the question is asked once, unless she is only passing on the way to somewhere else. */
+  function crossing() {
+    const c = game.crossingAt?.(pl)?.id || null, was = overAt; if (c === was) return; if (!c || was === undefined) { overAt = c; return; }
+    if (over || spy.t || spy.k > 0.4 || fleet.nearestHostile()?.rt.dist < 200 || !game.oceanGate(pl)) return;   // later, when it is quiet
+    overAt = c; if (!pilot || game.crossingAt(pilot.way)?.id === c) toCross();
+  }
   function findAction() {
     if (over) return null;
     let best = null, bd = 1e9;
@@ -297,7 +305,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     const foe = fleet.nearestHostile(), fight = foe && foe.fought && foe.rt.dist < 160;
     const quay = alongside(); if (quay) return { key: 'dock', label: `Dock at ${quay.name}`, run: () => { over = true; bus.emit('dock'); } };
     if (fight) return null;
-    const gate = game.oceanGate?.(pl); if (gate) return { key: 'ocean', label: gate, run: () => { pl.speed *= 0.3; setSail(Math.min(1, pl.sail)); game.openOcean(); } };
+    const gate = game.oceanGate?.(pl); if (gate) return { key: 'ocean', label: gate, run: toCross };
     for (const s of eachSight()) if (!seen(s)) { const d = near(s); if (d < range(s) && d < bd) { best = s; bd = d; } }
     if (best) return { key: `s${best.s.id}`, label: 'Use the spyglass', run: () => startSpy(best) };
     const secret = secrets.ready(); if (secret) return { key: secret.o.key, label: secret.o.look, run: () => { pl.speed *= 0.3; setSail(Math.min(1, pl.sail)); game.openSecret(secret.s.id); } };
@@ -421,7 +429,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   function wish() { if ((wishIn -= 0.25) > 0) return; const w = game.weatherWish?.({ x: pl.x, z: pl.z }); if (!w || w === sky.weather.name) { wishIn = 4; return; } wishIn = 40; if (Math.random() < 0.7) sky.setWeather(w); }
   function slowTick() {
     if (gather()) mindRocks(); showPlaces(false); wild.tick(false); secrets.tick(false); wish(); if ((wantIn -= 0.25) <= 0) { wantIn = 1; try { fleet.tendWanted(game.wantedNear?.({ x: pl.x, z: pl.z }) || []); } catch (e) { console.error(e); } }
-    targets(); pickCue(); lull(); region = seaName(pl.x, pl.z);
+    targets(); pickCue(); lull(); region = seaName(pl.x, pl.z); crossing();
     stats = game.shipStats();
     for (const p of ports) { const d = Math.hypot(p.x - pl.x, p.z - pl.z); if (d < p.r + 30 && !p.told) { p.told = true; toast(`${p.name} is closed to you. ${p.why}`, 'place'); } else if (d > 400) p.told = false; }
     // gulls gather over fish, cliffs and beaches, or follow the ship
@@ -535,7 +543,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
       if (params.resume && p && Number.isFinite(p.x)) { putShip(p.x, p.z, Number.isFinite(p.heading) ? p.heading : 0); pl.sail = params.crossed ? 3 : 1; pl.speed = params.crossed ? 6 : 0; if (params.crossed) { const n = shoreDist(pl.x, pl.z); if (n < 20) { const w = snapToShore(pl.x, pl.z, 24); pl.x = w.x; pl.z = w.z; } setTimeout(() => active && toast(chartAt(pl.x, pl.z).name, 'place'), 400); } } else {
         const from = docks.find((d) => p && d.id === portNear(p.x, p.z).id) || docks[0]; putShip(from.x, from.z, world.harbours[docks.indexOf(from)].heading ?? (world.far ? Math.PI : 1.75)); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
       }
-      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12;
+      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12; overAt = undefined;
       game.G.rt.reveal = (id) => { const e = secrets.get(id); if (!active || !e) return false; startSpy(e); return true; }; /* the game tells, the spyglass shows, then findSecret */
       pilot = null; offer = 0; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
       const c = ctx.state.course; if (c && (!params.resume || params.onward) && !reached(c)) setTimeout(() => { if (active && !pilot && ctx.state.course === c) bus.emit('course', { to: c }); }, 1200); else if (c) offer = 75;   // a course that was set on the quay

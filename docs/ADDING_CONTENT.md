@@ -79,6 +79,7 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
 - **A find in the Caribbean:** an entry in `data/seas/indies.js`, as in any other sea pack, with its shape in `js/world/seas/indies.js` and its plate in `js/ui/seas/indies.js`. The first eight finds are older: they are lines in `FAR_SIGHTS` (`data/indies.js`), with the name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
   a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
 - **A find in Africa:** the same with `data/seas/africa.js`. Something that happens on the way there goes into `data/south.js`, in the forms that `data/west.js` explains.
+- **A crossing to another map:** a line in `CROSSINGS` (`data/crossings.js`) puts the mark on the chart and asks the question there. The gate must lie more than 100 units inside the rim of the map. Its panel is opened by `G.openOcean` (`js/game/west.js`), and what a ship needs on the way out comes from `G.<side>Ready()`.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
 
 ## Another sea

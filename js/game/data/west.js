@@ -16,12 +16,12 @@ export const OPENS = { found: ['landsend', 'scilly'] };                 // these
 export const READY = { found: ['landsend', 'scilly', 'mount'], count: 12, study: { globe: 4 }, tool: ['staff'], sea: 3, days: 40 };
 export const HORN = { id: 'horn', plus: 1, more: 1, ease: 0.85 };
 /** Where the ocean begins and ends on the two charts, how near one has to be, and where the ship appears. */
-export const GATE = { out: { lon: -6.95, lat: 49.7, r: 190 }, home: { lon: -59.35, lat: 21.5, r: 420 }, land: { lon: -61.05, lat: 15.95, heading: -1.2 }, back: { lon: -6.6, lat: 49.72, heading: 1.4 } };
+export const GATE = { out: { lon: -10.7, lat: 49.7, r: 320 }, home: { lon: -59.8, lat: 20.2, r: 420 }, land: { lon: -61.05, lat: 15.95, heading: -1.2 }, back: { lon: -6.6, lat: 49.72, heading: 1.4 } };
 
 export const CHAPTER = {
   title: 'The last blank page',
   link: 'You have drawn Land\'s End, and the Isles of Scilly beyond it. The next page in the Rutter has a line down the left side in Barnaby\'s hand, and past it nothing at all. No, not nothing. Very small, in pencil: "It goes on. Fishermen from Bristol know, and will not say. Somebody will have to go."',
-  goal: 'Sail to the western edge of the chart, beyond Scilly, and stand out into the west',
+  goal: 'Sail to the North Atlantic Ocean, the blue mark at the western edge of the chart, and cross from there',
 };
 
 const SOUTH = [

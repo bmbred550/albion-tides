@@ -7,7 +7,8 @@
  */
 import { OPENS, READY, HORN, GATE, CHAPTER, ROUTES, SIDES, STOPS, SCENES, sceneById, sideOfRoute } from './data/west.js';
 import * as SOUTH from './data/south.js';
-import { chartAt, toWorld } from '../core/geo.js';
+import { CROSSINGS } from './data/crossings.js';
+import { WORLDS, chartAt, toWorld, worldAt } from '../core/geo.js';
 import { TUNE } from './data/tuning.js';
 import { monthOf, MONTHS } from './calendar.js';
 import { clamp, num, pick, plural } from './util.js';
@@ -28,7 +29,7 @@ export function repairWest(s) {
 }
 
 export function installWest(G) {
-  G.public.push('westInfo', 'southInfo', 'oceanGate', 'openOcean', 'abroad', 'chart');
+  G.public.push('westInfo', 'southInfo', 'oceanGate', 'crossings', 'crossingAt', 'openOcean', 'abroad', 'chart');
   const S = () => G.state, west = () => S().west, south = () => S().south, near = (p, g) => { const w = toWorld(g.lon, g.lat); return Math.hypot(w.x - p.x, w.z - p.z) < g.r; };
   /** The ocean that is being crossed, its journal, its numbers and its words. */
   const side = () => sideOfRoute(west().voyage?.route), book = () => S()[side()], T = () => TUNE[side()], X = () => SIDES[side()];
@@ -55,9 +56,11 @@ export function installWest(G) {
   const shipLines = (sea, days, what) => { const d = stores(); return [{ ok: G.seaRank() >= sea, icon: 'ship', text: what }, { ok: d >= days, icon: 'barrel', text: `Food and water for ${days} days${d < days ? `. You have ${Math.max(0, d)}. Fewer hands eat less` : ''}` }]; };
   const ready = (list) => ({ ok: list.every((x) => x.ok), list });
   G.southReady = () => ready(shipLines(SOUTH.READY.sea, SOUTH.READY.days, 'Any ship but the very smallest: a Thames hoy, or better'));
+  /** Pages that nobody has named to her all read the same. They become one line, which says where to look. */
+  const blanks = (list) => { const blank = (x) => !x.ok && /^A blank page/.test(x.text), some = list.filter(blank); return some.length ? [{ ok: false, icon: 'book', text: `Draw ${some.length === 1 ? 'one more landmark' : `${some.length} more landmarks`} in the far west of Cornwall and beyond it` }, ...list.filter((x) => !blank(x))] : list; };
   /** What it takes, one line each, and whether it is there. */
   G.westReady = () => {
-    const { sea, days, ...needs } = READY; return ready([...G.meets(needs).list, ...shipLines(sea, days, 'A ship that can stand rough seas: a pinnace, or better')]);
+    const { sea, days, ...needs } = READY; return ready([...blanks(G.meets(needs).list), ...shipLines(sea, days, 'A ship that can stand rough seas: a pinnace, or better')]);
   };
   /** The legs that have been sailed, 'route:leg'. A captain who has crossed knows at least one whole way. */
   const seen = () => { const w = west(); return w.crossings && !w.seen.some((k) => !k.startsWith('home:')) ? [...w.seen, ...ROUTES.south.legs.map((l) => `south:${l.id}`)] : w.seen; };
@@ -80,27 +83,31 @@ export function installWest(G) {
   /** What the journal and the red marker say about it. */
   G.westGoal = (sea) => {
     if (west().open == null) return null; const away = G.chart().id === 'indies', title = away ? 'The way home' : 'The New World';
-    if (away) return { title, text: sea ? 'Sail east, out past the islands, to the edge of the chart' : 'Fill the hold and the casks at the quay, then sail east past the islands', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : G.quayDoor() };
-    const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Everything is ready. Cast off, and sail to the western edge of the chart', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
+    if (away) return { title, text: sea ? 'Sail to the Sargasso Sea, the blue mark at the eastern edge of the chart' : 'Fill the hold and the casks at the quay, then sail to the Sargasso Sea, the blue mark on the chart', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : G.quayDoor() };
+    const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Everything is ready. Cast off, and sail to the North Atlantic Ocean, the blue mark on the chart', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
     return { title, text: lackText(lack), target: null, building: null };
   };
 
   // ---- the edge of the chart ------------------------------------------------------------------
-  G.oceanGate = (p) => {
-    if (west().voyage || G.rt.battle) return null;
-    const here = G.chart(), A = SOUTH.WORDS, g = SOUTH.GATE; if (here.id === 'africa') return near(p, g.home) ? A.home.label : near(p, g.helena) ? A.helena.label : null;
-    if (here.id === 'indies') return near(p, GATE.home) ? 'Steer for home' : null;
-    if (near(p, g.out)) return A.out.label;
-    return west().open != null && G.chart().id === 'home' && near(p, GATE.out) ? 'Stand out into the west' : null;
-  };
+  /** The crossings of a world (data/crossings.js), with their place, the name of the other side, and what is still missing for them. */
+  G.crossings = (world = worldAt(S().pos.x).id) => CROSSINGS.filter((c) => c.from === world).map((c) => {
+    const left = Math.max(0, stores()), r = c.out ? G[`${c.side}Ready`]() : { ok: left >= c.days, list: [{ ok: left >= c.days, text: `Food and water for ${c.days} days. You have ${left}` }] };
+    return { ...c, ...toWorld(c.gate.lon, c.gate.lat), r: c.gate.r, toName: WORLDS[c.to].name.replace(/^The /, 'the '), ok: r.ok, lack: r.ok ? '' : lackText(r.list.filter((x) => !x.ok)).replace(S()[c.side].open == null ? ' in the journal' : '', '') };
+  });
+  /** The crossing whose waters a ship at p is in. */
+  G.crossingAt = (p) => { const world = worldAt(p.x).id; return CROSSINGS.find((c) => c.from === world && near(p, c.gate)) || null; };
+  /** The words on the button there. */
+  G.oceanGate = (p) => { if (west().voyage || G.rt.battle) return null; const c = G.crossingAt(p); return c && `Cross to ${WORLDS[c.to].name.replace(/^The /, 'the ')}`; };
   const set = (route, words) => { west().voyage = { route, leg: 0, told: false, at: 'leg', scene: null, left: ROUTES[route].legs[0].scenes, used: [], tries: 0, from: S().day }; if (!ROUTES[route].back) book().tries++; S().course = null; page(words[1], words[0]); step(); };
   const listText = (r) => r.list.filter((x) => !x.ok).map((x) => x.text).join('. ');
+  const needs = (tab, page) => ({ label: 'See what it takes', hint: `It is in your journal, under ${page}`, icon: 'globe', run: () => G.emit('west', tab) });
   G.openOcean = () => {
-    if (west().voyage) return; const s = S(), h = horn(), away = G.abroad(), left = stores(), here = G.chart().id; if (here === 'africa' || here !== 'indies' && near(s.pos, SOUTH.GATE.out)) return openSouthward(left);
+    if (west().voyage) return; const s = S(), h = horn(), away = G.abroad(), left = stores(), here = G.chart().id; if (here === 'africa' || G.crossingAt(s.pos)?.side === 'south') return openSouthward(left);
     const go = (route) => () => set(route, away ? ['Leaving the islands', 'You turn her head to the north and east.'] : ['Leaving Scilly', 'You stand out into the west.']);
     if (away) return G.panel({ type: 'event', icon: 'home', pic: 'cross-home', theme: 'sea', place: true, title: 'The long way home', stats: true, text: `Nothing lies east of here but wind, and it is blowing the wrong way. You go north until it changes its mind, and then it takes you home. It will be about 36 days. You have food and water for ${left}.${left < 30 ? ' That is not enough, and everybody aboard can count.' : ''}`, choices: [
       { label: 'Steer for home', icon: 'home', hint: ROUTES.home.hint, run: go('home') }, { label: 'Not yet', cancel: true, quiet: true, run() {} }] });
-    const r = G.westReady(); if (!r.ok) return G.panel({ type: 'event', icon: 'globe', pic: 'west-edge', theme: 'sea', place: true, title: 'The edge of the chart', stats: true, text: `Scilly is behind you, and there is nothing in front. The crew look at the nothing, and then at you. You are not ready for this. ${listText(r)}.`, choices: [{ label: 'Turn back, for now', cancel: true, run() {} }] });
+    west().open ??= s.day;   // whoever comes here has found the page by sailing to it
+    const r = G.westReady(); if (!r.ok) return G.panel({ type: 'event', icon: 'globe', pic: 'west-edge', theme: 'sea', place: true, title: 'The edge of the chart', stats: true, text: `Scilly is behind you, and there is nothing in front. The crew look at the nothing, and then at you. You are not ready for this. ${listText(r)}.`, choices: [needs('west', 'West'), { label: 'Turn back, for now', cancel: true, run() {} }] });
     const month = monthOf(s.day), open = ROUTES.north.months.includes(month), hard = month >= 9 || month <= 1;
     G.panel({ type: 'event', icon: 'globe', pic: 'west-edge', theme: 'sea', place: true, title: 'The edge of the chart', stats: true, text: `Scilly is behind you, and there is nothing in front. You have food and water for ${left} days. Half of the crew are looking forward, and half of them are looking back.${h ? ' You take the old horn out of its cloth. It is warm, which it has no reason to be.' : ''}${hard ? ' It is late in the year for this, and the sea says so.' : ''}`, choices: [
       { label: 'South, with the trade wind', icon: 'sun', hint: ROUTES.south.hint, run: go('south') },
@@ -113,7 +120,7 @@ export function installWest(G) {
     const A = SOUTH.WORDS, away = G.abroad(), R = (id, words) => ({ label: ROUTES[id].name, icon: ROUTES[id].icon, hint: ROUTES[id].hint, run: () => set(id, words) }), not = { label: 'Not today', cancel: true, quiet: true, run() {} };
     if (away) { const k = near(S().pos, SOUTH.GATE.home) ? 'home' : 'helena', w = A[k]; return G.panel({ type: 'event', icon: 'home', pic: 'cross-volta', theme: 'sea', place: true, stats: true, title: w.title, text: w.text(left), choices: [{ ...R(k === 'home' ? 'volta' : 'helena', w.first), label: 'Steer for home' }, not] }); }
     G.openSouth(true); const r = G.southReady(), base = { type: 'event', icon: A.out.icon, pic: A.out.pic, theme: 'sea', place: true, stats: true, title: A.out.title };
-    if (!r.ok) return G.panel({ ...base, text: `${A.out.no} You are not ready for it. ${listText(r)}.`, choices: [{ label: 'Turn back, for now', cancel: true, run() {} }] });
+    if (!r.ok) return G.panel({ ...base, text: `${A.out.no} You are not ready for it. ${listText(r)}.`, choices: [needs('south', 'Africa'), { label: 'Turn back, for now', cancel: true, run() {} }] });
     G.panel({ ...base, text: A.out.text(left), choices: [R('shore', A.out.first), R('isles', A.out.first), not] });
   }
 
