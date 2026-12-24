@@ -4,7 +4,7 @@
  * A sign is [own name, colour, icon, word?]. word: a key of WORDS. Without one, the icon decides.
  */
 export const WORDS = {
-  dock: 'Dock', market: 'Market', pub: 'Pub', church: 'Church', library: 'Library', shipyard: 'Shipyard', palace: 'Palace', bank: 'Bank', tailor: 'Tailor', pharmacy: 'Pharmacy',
+  dock: 'Dock', market: 'Market', pub: 'Pub', church: 'Church', mosque: 'Mosque', library: 'Library', shipyard: 'Shipyard', palace: 'Palace', bank: 'Bank', tailor: 'Tailor', pharmacy: 'Pharmacy',
   adventurers: "Adventurers' Guild", merchants: "Merchants' Guild", navy: 'Navy Office', school: 'School', castle: 'Castle', fortress: 'Fortress', governor: 'Governor', embassy: 'Embassy', office: 'Office', prison: 'Prison',
   ferry: 'Ferry', bath: 'Bath', observatory: 'Observatory', monument: 'Monument', ruins: 'Ruins', divers: 'Divers', scholar: 'Scholar', captain: 'Captain', farm: 'Farm', smith: 'Blacksmith', maps: 'Map Shop', glass: 'Glass Shop', jeweller: 'Jeweller',
 };
