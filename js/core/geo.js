@@ -59,7 +59,7 @@ AMSTERDAM.refuge = ['holland', 'zuider'];
 export const WORLDS = {
   europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 30.3, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
   indies: { id: 'indies', name: 'The Caribbean', far: true, bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, lon0: -72.5, lat0: 17, unit: 420, even: [-90, 90], x0: -20000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
-  africa: { id: 'africa', name: 'West Africa', far: true, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -45000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
+  africa: { id: 'africa', name: 'Africa', far: true, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -45000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
 };
 const RAD = Math.PI / 180, merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD;
 for (const w of Object.values(WORLDS)) { w.kx = w.unit * Math.cos(w.lat0 * RAD); w.charts = []; w.harbours = []; }

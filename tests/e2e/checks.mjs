@@ -283,6 +283,12 @@ await check('Africa: out past the Pillars, over the page, and into another sea',
   for (let i = 0; i < 70 && await p.st(() => !window.__game.scenes['sea:africa']); i++) { await p.st(() => { const c = [...document.querySelectorAll('.sheet button:not([disabled])')].filter((b) => !/turn back|not now|stay/i.test(b.textContent)); (c.find((b) => /along the shore/i.test(b.textContent)) || c[0])?.click(); }); await p.step(0.5, false); await p.wait(350); }
   await p.page.waitForFunction(() => window.__game.scenes['sea:africa'] && window.__game.mode === 'sea' && !window.__game.switching, null, { timeout: 60000 }); await p.step(2, false); await p.shot('africa-landfall');
 });
+await check('the chart offers whole maps, one for each world she has reached', async (go) => {
+  const p = await go({ state: atSea(1.2, 51.5, (s) => { s.west.crossings = 1; s.south.crossings = 1; }) }), row = () => p.st(() => document.querySelector('.sheet .charts')?.textContent), title = async () => (await p.sheet()).title;
+  await p.st(() => window.__game.ui.openMap()); await p.wait(500); ok(await row() === 'Look at: Europe, the Caribbean, Africa', `the row says ${await row()}`); await p.shot('maps-europe');
+  for (const [id, name] of [['africa', 'Africa'], ['indies', 'The Caribbean'], ['europe', 'Europe']]) { await press(p, `.sheet .charts button[data-chart="${id}"]`); await p.wait(700); ok(await title() === name, `${id} opens ${await title()}`); ok(await p.st((id) => document.querySelector('.sheet .charts [aria-current]').dataset.chart === id, id), `${id} is not marked`); await p.shot(`maps-${id}`); }
+  await p.st(() => { const g = window.__game; g.ui.closeAll(); g.game.state.west.crossings = 0; g.game.state.south.crossings = 0; g.ui.openMap(); }); await p.wait(500); ok(!await row(), 'maps that she has not reached are listed');
+});
 for (const id of ['havana', 'domingo', 'cartagena', 'kalinago']) await check(`the Caribbean: every door in ${id} opens`, async (go) => {
   const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((id) => window.__game.mode === 'city' && window.__game.scenes[`city:${id}`], id), `${id}: the wrong place`);
   const houses = await p.st(async (id) => { const { TOWNS } = await import('/js/game/data/towns/index.js'); return Object.keys(TOWNS.find((t) => t.id === id).houses); }, id);

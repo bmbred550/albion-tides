@@ -93,7 +93,6 @@ function mapView({ box: [x0, z0, x1, z1], max, label, first, paint, tap }) {
   }); };
   m.zoom = (f, cx, cy) => { if (!m.view) return; const { w, h: hh } = fit(m.cv), v = m.view, k0 = v.k; cx ??= w / 2; cy ??= hh / 2; const wx = v.x + (cx - w / 2) / k0, wz = v.z + (cy - hh / 2) / k0; v.k *= f; clampView(); v.x = wx - (cx - w / 2) / v.k; v.z = wz - (cy - hh / 2) / v.k; clampView(); m.redraw(); };
   m.go = (x, z, k) => { if (!m.view) return; Object.assign(m.view, { x, z, k: k ?? m.view.k }); clampView(); m.redraw(); };
-  m.size = () => fit(m.cv);
   m.whole = () => { const { w, h: hh } = fit(m.cv); m.go((x0 + x1) / 2, (z0 + z1) / 2, Math.min(w / (x1 - x0), hh / (z1 - z0))); };
   m.build = (me) => {
     const cv = m.cv = h('canvas', { tabindex: '0', 'aria-label': `${label}. Drag to move, pinch or scroll to zoom.` }), ptr = new Map(); let moved = 0;
@@ -161,7 +160,8 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
   const NW = toWorld(CH.bounds.west, CH.bounds.north, CH), SE = toWorld(CH.bounds.east, CH.bounds.south, CH), W = SE.x - NW.x, H = SE.z - NW.z, sea = ui.mode === 'sea' && !away, on = (p) => worldAt(p.x) === CH;
   const lie = away ? port : portNear(game.state.pos.x, game.state.pos.z);   // the harbour that she lies in, or is nearest to
   const me = sea ? { x: ui.info?.x ?? game.state.pos.x, z: ui.info?.z ?? game.state.pos.z, h: ui.info?.heading ?? 0 } : { ...toWorld(lie.lon, lie.lat), h: Math.PI / 2 };
-  const others = Object.values(WORLDS).filter((c) => c !== CH && (c === here || !c.far || (c.id === 'africa' ? game.state.south : game.state.west)?.crossings));
+  /** The maps to choose from under the chart: this one, and every other that she has reached. */
+  const maps = Object.values(WORLDS).filter((c) => c === CH || c === here || !c.far || (c.id === 'africa' ? game.state.south : game.state.west)?.crossings);
   let sel = null, pin = null;   // sel: the mark that was tapped, pin: the point to sail to { x, z, name, home?, way?, line?, length? }
   let tgt; const marks = game.chartMarks().map((m) => ({ ...m, ...toWorld(m.lon, m.lat) })).filter(on), obj = game.objective(); tgt = obj.target && { ...toWorld(obj.target.lon, obj.target.lat), radius: obj.target.radius }; if (tgt && !on(tgt)) tgt = null;
   const areas = game.searchAreas().map((a) => ({ ...a, kind: 'area', ...toWorld(a.lon, a.lat) })).filter(on);
@@ -258,10 +258,8 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
       sel = best; const x = (ex - X(0)) / k, z = (ey - Y(0)) / k; pin = !sel ? { x, z, name: nameOf(x, z) } : sel === L ? { x: LON.x, z: LON.z, name: port.short, home: true } : sel.kind === 'dock' ? { x: sel.x, z: sel.z, name: sel.name, dock: sel.id } : sel.kind === 'area' ? { x, z, name: sel.name } : { x: sel.x, z: sel.z, name: sel.name };
       setInfo(); plot();
     } }), redraw = M.redraw;
-  /** Moves the view to one of the waters of this chart. */
-  const look = (c) => { const a = toWorld(c.bounds.west, c.bounds.north, CH), b = toWorld(c.bounds.east, c.bounds.south, CH), f = M.size(); M.go((a.x + b.x) / 2, (a.z + b.z) / 2, Math.min(f.w / (b.x - a.x), f.h / (b.z - a.z))); };
   return { kind: 'place', cls: 'chart', title: local ? 'These Waters' : CH.name, icon: 'chart', kicker: `${marks.filter((m) => m.kind === 'sight').length} of ${game.placesOn(CH.id).sights.length} sights drawn`,
     onOpen() { M.life.onOpen(); loadChart(CH.id).then(() => { redraw(); plot(was); }); }, onClose: M.life.onClose,
-    build() { setInfo(); return { body: M.build({ x: me.x, z: me.z, k: 0.3, label: sea ? 'Centre on ship' : `Centre on ${lie.short}` }), foot: [infoBar, extra, waters.length + others.length > 1 ? h('p.note.charts', null, 'Look at: ', [...waters.map((c) => [c.id, c.name, () => look(c)]), ...others.map((o) => [o.id, o.name, () => ui.choose(() => ui.openMap({ chart: o }))])].flatMap(([id, name, onClick], i) => [i ? ', ' : null, h('button.linky', { data: { k: 'other', chart: id }, onClick }, name.replace(/^The /, 'the '))]).filter(Boolean)) : null].filter(Boolean) }; } };
+    build() { setInfo(); return { body: M.build({ x: me.x, z: me.z, k: 0.3, label: sea ? 'Centre on ship' : `Centre on ${lie.short}` }), foot: [infoBar, extra, maps.length > 1 ? h('p.note.charts', null, 'Look at: ', maps.flatMap((c, i) => [i ? ', ' : null, c === CH ? h('b', { 'aria-current': 'true', data: { chart: c.id } }, c.name) : h('button.linky', { data: { k: 'other', chart: c.id }, onClick: () => ui.choose(() => ui.openMap({ chart: c })) }, c.name.replace(/^The /, 'the '))]).filter(Boolean)) : null].filter(Boolean) }; } };
 }
 export { toGeo };
