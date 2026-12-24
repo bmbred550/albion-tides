@@ -27,8 +27,8 @@ export function installWest(G) {
   const S = () => G.state, west = () => S().west, near = (p, g) => { const w = toWorld(g.lon, g.lat); return Math.hypot(w.x - p.x, w.z - p.z) < g.r; };
   /** Is the ship on the other side of the ocean? */
   G.abroad = () => !!G.chart().far;
-  /** The chart that the ship is on (CHARTS in core/geo.js). */
-  G.chart = () => chartAt(S().pos.x);
+  /** The waters that the ship is on (CHARTS in core/geo.js). */
+  G.chart = () => chartAt(S().pos.x, S().pos.z);
 
   // ---- the chapter -----------------------------------------------------------------------
   G.openChapter = () => {

@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 /**
- * Builds the coasts in data/, one for each chart (CHARTS in js/core/geo.js), from Natural Earth 10m land (public domain) in the
+ * Builds the coasts in data/, one for each world (WORLDS in js/core/geo.js), from Natural Earth 10m land (public domain) in the
  * world-atlas TopoJSON packaging.
  *   npm install --no-save world-atlas@2.0.2 polygon-clipping@0.15.7
- *   node tools/build-coast.mjs [chart, or all of them if left out]
- * A new chart is one more build() at the end. What it can ask for:
+ *   node tools/build-coast.mjs [world, or all of them if left out]
+ *   node tools/build-ways.mjs        afterwards, always: the ways of the helmsman
+ * What a build() at the end can ask for:
  *   water: [[[lon, lat, half width in world units], ...], ...]   channels cut into the land: a river, a strait, a harbour, wide enough to sail (15 or more)
- *   more: [[[lon, lat], ...], ...]   land that the source does not have    drop(ring): true for land to leave out    shape(ring): anything else
+ *   more: [[[lon, lat], ...], ...]   land that the source does not have    isles: the same, put in after the channels are cut    drop(ring): true for land to leave out    shape(ring): anything else
  *   tol: how far a shore may be from the true one, least: the smallest island, both in world units    note: for the licence line in the file
  * Output: { q, polys: [[x0,y0,dx,dy,...], ...] }, integers in units of q degrees (lon, lat).
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import clipping from 'polygon-clipping';
-import { CHARTS, toWorld as place, toGeo } from '../js/core/geo.js';
+import { WORLDS, toWorld as place, toGeo } from '../js/core/geo.js';
 import { medShape, medLands, medDrop } from './coast-med.mjs';
+import { BALTIC_WATER, BALTIC_ISLES } from './coast-baltic.mjs';
+import { WESTERN_WATER, WESTERN_ISLES } from './coast-iberia.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
-let sheet = CHARTS.home; // the chart that is being built
+let sheet = WORLDS.europe; // the world that is being built
 const toWorld = (lon, lat) => place(lon, lat, sheet);
 const topo = JSON.parse(fs.readFileSync(src, 'utf8'));
 const { scale, translate } = topo.transform;
@@ -185,13 +188,13 @@ function cut(ring, channels) {
 }
 
 const q = 0.0005;
-function build(chart, { shape = (ring) => ring, more = [], water = [], drop = () => false, tol, least, note }) {
+function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [], drop = () => false, tol, least, note }) {
   if (only && only !== chart.id) return; sheet = chart; const channels = water.map(channel);
   const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
-  for (const r of [...rings, ...more]) {
+  for (const r of [...rings, ...more, ...isles]) {
     if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
     const whole = clip(r, box); if (whole.length < 3 || drop(whole)) continue;
-    for (const piece of cut(shape(whole), channels)) {
+    for (const piece of isles.includes(r) ? [whole] : cut(shape(whole), channels)) {
     const c = simplify(piece, tol);
     if (c.length < 3 || area(c) < least) continue;
     const flat = []; let px = 0, py = 0;
@@ -203,8 +206,7 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], drop = ()
   fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
   console.log(`${chart.coast}: ${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
 }
-build(CHARTS.home, { shape: (ring) => holland(carveThames(ring)), more: DUTCH_ISLES, tol: 1.8, least: 25, note: 'Thames widened for play, Holland redrawn as in 1588' });
-build(CHARTS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });
+build(WORLDS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });
 /** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */
 const NORTH_WATER = [
   [[8.6, 53.95, 26], [8.95, 53.87, 24], [9.2, 53.86, 21], [9.42, 53.74, 19], [9.58, 53.61, 18], [9.8, 53.56, 18], [9.96, 53.545, 22], [10.02, 53.54, 15]],
@@ -216,5 +218,9 @@ const NORTH_WATER = [
   [[-2.7, 59.1, 24], [-2.86, 59.04, 20], [-2.95, 59.01, 18]],                                                    // Kirkwall
   [[-7.15, 58.3, 24], [-6.95, 58.25, 18], [-6.8, 58.21, 17]],                                                    // Loch Roag
 ];
-build(CHARTS.north, { water: NORTH_WATER, tol: 1.3, least: 20, note: 'the Elbe and some fjords widened for play' });
-build(CHARTS.med, { shape: medShape(reshore), more: medLands, drop: medDrop, tol: 1.3, least: 14, note: 'straits widened for play, the lagoon of Venice and the harbours of Alexandria redrawn' });
+/** Bends of the Thames, eased for ships at full sail: shore points inside a disc move out to its rim. [x, z, radius] */
+const EASE = [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]];
+const ease = (ring) => ring.map((g) => { const p = toWorld(...g); let hit = false; for (const [x, z, r] of EASE) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; hit = true; } } if (!hit) return g; const q = toGeo(p.x, p.z); return [q.lon, q.lat]; });
+const med = medShape(reshore);
+build(WORLDS.europe, { shape: (ring) => ease(med(holland(carveThames(ring)))), more: [...DUTCH_ISLES, ...medLands, ...WESTERN_ISLES], water: [...NORTH_WATER, ...BALTIC_WATER, ...WESTERN_WATER], isles: BALTIC_ISLES, drop: medDrop, tol: 1.8, least: 25,
+  note: 'rivers, straits, fjords and harbours widened for play, small islands added, Holland redrawn as in 1588' });

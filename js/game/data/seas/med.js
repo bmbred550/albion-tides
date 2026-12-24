@@ -451,16 +451,6 @@ const SEEKS = [
 ];
 
 /** The way in: round Finisterre and down the coast of Portugal, and through the Strait under one's own sail. */
-const PASSAGES = [
-  { id: 'finisterre', charts: ['home', 'med'], names: { home: 'the Seas of England', med: 'the Middle Sea' }, ask: { home: 'South, for the Pillars of Hercules', med: 'North, home to England' },
-    ends: { home: { at: [-6.6, 49.35], r: 110, heading: 0.6 }, med: { at: [-7.0, 36.35], r: 90, heading: 1.75 } }, days: 9, stores: { home: 'Put in at the village for bread and water', med: 'Buy bread and water at Finisterre' },
-    title: { home: 'Round Finisterre', med: 'Across the Bay of Biscay' },
-    text: {
-      home: ['The last island of England goes down behind you. After that there is Biscay, which has a way of picking a ship up, looking at her from underneath, and putting her down again. On the fourth day the cook serves soup, and it leaves again by the cabin door.\n\nThen the water turns from green to blue, and there is a long grey cape on the left. The Romans called it Finis Terrae, the end of the earth. There is a village on it, and somebody has hung out sheets.',
-        'You keep well off Lisbon, where the King of Spain keeps his ships and his opinion of the English. At night the shore smells of pines and grilled fish.\n\nOn the ninth morning the coast turns left, and so do you. It is warm. The crew have taken their coats off, and are looking at their arms with interest. Somewhere ahead, in the haze, are two mountains with a gap between them.'],
-      med: ['You turn north at Cape St Vincent, where Prince Henry had his house, and looked at the sea all day, and hardly ever went on it. The wind has been waiting for you there, and blows from exactly where you are going.\n\nThe crew put their coats on again, one button for every day.',
-        'Biscay asks for its usual fare. A barrel, a hat, and most of a dinner go over the side.\n\nThen one morning everything is grey: the sky, the sea, the gulls and the porridge. A fishing boat goes by, and a man in it says that it is not so bad today. You are nearly home.'] } },
-];
 /** What the captain can be given in the towns of this sea, in the form of ../gifts.js. Who gives it, and for what: ../towns. */
 const GIFTS = {
   twinglass: { name: 'Nane\'s tube', icon: 'spyglass', fx: { sight: 0.08 }, text: 'Two glasses in a rolled-up music book. Things far away come nearer. It will be invented in twenty years.' },
@@ -504,5 +494,5 @@ export const MED = {
   lookSays: { win: { med: 'You find the place where the plaster has come off. Behind the story there is another one, and it is older, and it has a date on it.' }, lose: { med: ['A man offers to explain it to you. He explains until the sun goes down.', 'You are sold a small piece of it. It is made of soap.'] } },
   categories: { med: { name: 'The Middle Sea', icon: 'globe', text: 'Through the Pillars, where all the old stories live. Barnaby wrote: "Warm, blue, and full of people who were here first. Take a hat. Take a book. Take the other hat."' } },
   regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sights: [...SIGHTS, ...COAST.SIGHTS], relics: [...RELICS, ...COAST.RELICS], wildlife: [...WILDLIFE, ...COAST.WILDLIFE], landings: [...LANDINGS, ...COAST.LANDINGS], fishing: FISHING, names: { ...NAMES, ...COAST.NAMES }, stars: { ...STARS, ...COAST.STARS }, leads: { ...LEADS, ...COAST.LEADS }, sets: [...SETS, ...COAST.SETS], told: { ...TOLD, ...COAST.TOLD }, idle: IDLE,
-  goods: { ...GOODS, ...COAST.GOODS }, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: [...SEEKS, ...COAST.SEEKS], passages: PASSAGES, gifts: { ...GIFTS, ...COAST.GIFTS }, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [...ROWEN, ...COAST.rowen(HERE)],
+  goods: { ...GOODS, ...COAST.GOODS }, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: [...SEEKS, ...COAST.SEEKS], gifts: { ...GIFTS, ...COAST.GIFTS }, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [...ROWEN, ...COAST.rowen(HERE)],
 };

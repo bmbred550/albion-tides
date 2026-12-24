@@ -1,6 +1,6 @@
 /** Shape of the land: regional character, height function. No three.js. */
-import { toWorld, toGeo, CHARTS, chartAt } from '../core/geo.js';
-import { shoreDist, getField } from './coast.js';
+import { toGeo, chartOf } from '../core/geo.js';
+import { shoreDist } from './coast.js';
 import { SEA_LAND } from './seas/land.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
@@ -34,43 +34,38 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
 const LANDS = { home: HOME_LAND, indies: INDIES_LAND, ...SEA_LAND };
 
-const STEP = 48;
-const grids = {};
-/** Precomputes the regional fields of one chart on a coarse grid. */
-export function initLand(id = 'home') {
-  if (grids[id]) return;
-  const B = CHARTS[id].bounds, { hill: flat, squeeze, hills: HILLS, cliffs: CLIFFS, moors: MOORS } = LANDS[id];
-  const a = toWorld(B.west - 1.2, B.north + 0.9, CHARTS[id]), b = toWorld(B.east + 1.2, B.south - 0.9, CHARTS[id]);
-  const w = Math.ceil((b.x - a.x) / STEP) + 1, h = Math.ceil((b.z - a.z) / STEP) + 1, f = new Float32Array(w * h * 5);
-  const blob = (g, lon, lat) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1]; return Math.exp(-(dx * dx + dy * dy) / (g[2] * g[2])); };
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const { lon, lat } = toGeo(a.x + i * STEP, a.z + j * STEP), k = (j * w + i) * 5;
-    let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
-    for (const g of HILLS) { const v = blob(g, lon, lat); hill = Math.max(hill, g[3] * v); if (g[3] < flat * 0.75 && v > 0.4) hill = Math.min(hill, lerp(flat, g[3], v)); }
-    for (const g of CLIFFS) { const v = blob(g, lon, lat); cl = Math.max(cl, g[3] * Math.min(1, v * 1.35)); const q = v * v + 1e-9; ch += g[4] * q; red += g[5] * q; ws += q; }
-    for (const g of MOORS) moor = Math.max(moor, g[3] * Math.min(1, blob(g, lon, lat) * 1.3));
-    f[k] = hill; f[k + 1] = cl; f[k + 2] = ch / ws; f[k + 3] = red / ws; f[k + 4] = moor;
-  }
-  grids[id] = { f, w, h, x0: a.x, z0: a.z };
-  erodeCliffs(id);
+const STEP = 48, PATCH = 16;            // the grid of regional character, and the points along one side of a patch of it
+const patches = new Map(), blob = (g, lon, lat, squeeze) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1], r = g[2], q = (dx * dx + dy * dy) / (r * r); return q > 14 ? 0 : Math.exp(-q); };
+/** Character at one point of the globe, by the list of its waters: hill, cliff, chalk, red, moor. */
+function character(lon, lat, f, k) {
+  const { hill: flat, squeeze, hills: HILLS, cliffs: CLIFFS, moors: MOORS } = LANDS[chartOf(lon, lat).id] || HOME_LAND;
+  let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
+  for (const g of HILLS) { const v = blob(g, lon, lat, squeeze); hill = Math.max(hill, g[3] * v); if (g[3] < flat * 0.75 && v > 0.4) hill = Math.min(hill, lerp(flat, g[3], v)); }
+  for (const g of CLIFFS) { const v = blob(g, lon, lat, squeeze); if (!v) continue; cl = Math.max(cl, g[3] * Math.min(1, v * 1.35)); const q = v * v + 1e-9; ch += g[4] * q; red += g[5] * q; ws += q; }
+  for (const g of MOORS) moor = Math.max(moor, g[3] * Math.min(1, blob(g, lon, lat, squeeze) * 1.3));
+  f[k] = hill; f[k + 1] = cl; f[k + 2] = ws ? ch / ws : 0; f[k + 3] = ws ? red / ws : 0; f[k + 4] = moor;
+}
+/** A patch of the grid, worked out when somebody first stands on it. */
+function patch(i, j) {
+  const n = PATCH + 1, f = new Float32Array(n * n * 5);
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const g = toGeo((i * PATCH + a) * STEP, (j * PATCH + b) * STEP); character(g.lon, g.lat, f, (b * n + a) * 5); }
+  return f;
 }
 const R = { hill: 0, cliff: 0, chalk: 0, red: 0, moor: 0 };
+let li = NaN, lj = NaN, lf = null;
 /** Regional character at a point. Returns a shared object: copy what you need. */
 export function region(x, z) {
-  const G = grids[chartAt(x).id];
-  const u = clamp((x - G.x0) / STEP, 0, G.w - 1.001), v = clamp((z - G.z0) / STEP, 0, G.h - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j;
-  const k = (j * G.w + i) * 5, m = k + 5, n = k + G.w * 5, o = n + 5, f = G.f, s = (c) => (f[k + c] * (1 - a) + f[m + c] * a) * (1 - b) + (f[n + c] * (1 - a) + f[o + c] * a) * b;
+  const S = STEP * PATCH, pi = Math.floor(x / S), pj = Math.floor(z / S);
+  if (pi !== li || pj !== lj) { const key = pi * 4096 + pj; lf = patches.get(key); if (!lf) patches.set(key, lf = patch(pi, pj)); li = pi; lj = pj; }
+  const u = (x - pi * S) / STEP, v = (z - pj * S) / STEP, i = Math.min(PATCH - 1, u | 0), j = Math.min(PATCH - 1, v | 0), a = u - i, b = v - j;
+  const w = (PATCH + 1) * 5, k = j * w + i * 5, m = k + 5, n = k + w, o = n + 5, f = lf, s = (c) => (f[k + c] * (1 - a) + f[m + c] * a) * (1 - b) + (f[n + c] * (1 - a) + f[o + c] * a) * b;
   R.hill = s(0); R.cliff = s(1); R.chalk = s(2); R.red = s(3); R.moor = s(4); return R;
 }
-/** Bites gullies and buttresses into cliffed shores, in the distance field itself so that everything agrees. */
-function erodeCliffs(id) {
-  const F = getField(id), { data, w, h, cell } = F;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = j * w + i, d = data[k]; if (d > 26 || d < -26) continue;
-    const x = F.x0 + i * cell, z = F.z0 + j * cell, c = region(x, z).cliff; if (c < 7) continue;
-    const n = 1 - Math.abs(noise2(x * 0.045 + 9, z * 0.045) * 2 - 1), m = noise2(x * 0.11, z * 0.11 + 4);
-    data[k] = d + (n * n * 7 + m * 5) * smooth(7, 15, c) * smooth(26, 12, Math.abs(d));
-  }
+/** Bites gullies and buttresses into cliffed shores, in the distances themselves, so that everything agrees. d: the distance without them. */
+export function bite(x, z, d) {
+  const c = region(x, z).cliff; if (c < 7) return d;
+  const n = 1 - Math.abs(noise2(x * 0.045 + 9, z * 0.045) * 2 - 1), m = noise2(x * 0.11, z * 0.11 + 4);
+  return d + (n * n * 7 + m * 5) * smooth(7, 15, c) * smooth(26, 12, Math.abs(d));
 }
 let coves = [];
 /** Places [{ x, z }] where the cliffs must open into a beach, so that a boat can land. */

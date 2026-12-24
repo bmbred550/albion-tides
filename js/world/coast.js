@@ -1,83 +1,75 @@
 /**
- * Coastline data and the signed shore-distance field used by everything at sea:
- * collision, foam, shallows, terrain, steering. No three.js, imports in Node.
- *   await loadCoast()        fetches the coast of England once (pass the parsed JSON to skip the fetch)
- *   await loadCoast(null, 'indies')   the same for another chart (CHARTS in ../core/geo.js)
+ * Coastline data and the signed distance to the shore, used by everything at sea: collision, foam, shallows, terrain, steering.
+ * No three.js, imports in Node.
+ *   await loadCoast(null, 'europe')   fetches the coast of a world once (WORLDS in ../core/geo.js; the id of a chart will do). Pass the parsed JSON to skip the fetch
  *   getCoastPolygons(id)     [[[x, z], ...], ...] in world units, land outer rings
  *   shoreDist(x, z)          distance to the shore: > 0 on water, < 0 on land (world units)
+ * A world is far too large for one fine grid. A coarse one (FAR) covers it all, and tells what is out at sea or deep inland. Near a shore
+ * the distance comes from fine tiles, each made when somebody first asks for a point on it.
  */
-import { CHARTS, chartAt, toWorld } from '../core/geo.js';
+import { CHARTS, WORLDS, worldAt, toWorld } from '../core/geo.js';
+import { bite } from './land.js';
 
-const CELL = 6;
-const LIMIT = 900;                 // distances are only meaningful up to this far from a shore
-/** Water widened for ships at full sail (bends of the Thames): shore points inside a disc move out to its rim. [x, z, radius] */
-const EASE = { home: [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]] };
-const polygons = {}, fields = {}, loading = {};
+const CELL = 6, SPAN = 128, REST = 40;   // a fine cell, the cells of a tile, and the cells round it in which shores are looked for
+const FAR = 48, NEAR = 228;              // a coarse cell, and the distance from which the coarse grid is good enough
+const LIMIT = 900;                       // distances are only meaningful up to this far from a shore
+const TILE = CELL * SPAN;
+const worlds = {}, loading = {};
+const idOf = (id = 'europe') => (WORLDS[id] ? id : CHARTS[id].world.id);
 
-export async function loadCoast(json, id = 'home') {
-  if (fields[id]) return polygons[id];
+export async function loadCoast(json, name) {
+  const id = idOf(name); if (worlds[id]) return worlds[id].polygons;
   loading[id] ||= (async () => {
-    json ||= await (await fetch(new URL(`../../data/${CHARTS[id].coast}`, import.meta.url))).json();
-    polygons[id] = json.polys.map((flat) => {
+    const W = WORLDS[id]; json ||= await (await fetch(new URL(`../../data/${W.coast}`, import.meta.url))).json();
+    const polygons = json.polys.map((flat) => {
       const ring = []; let a = 0, b = 0;
-      for (let i = 0; i < flat.length; i += 2) {
-        a += flat[i]; b += flat[i + 1];
-        const p = toWorld(a * json.q, b * json.q, CHARTS[id]);
-        for (const [x, z, r] of EASE[id] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
-        ring.push([p.x, p.z]);
-      }
+      for (let i = 0; i < flat.length; i += 2) { a += flat[i]; b += flat[i + 1]; const p = toWorld(a * json.q, b * json.q, W); ring.push([p.x, p.z]); }
       return ring;
     });
-    fields[id] = buildField(polygons[id], CHARTS[id]);
-    return polygons[id];
+    worlds[id] = build(polygons, W); return polygons;
   })();
   return loading[id];
 }
-export const getCoastPolygons = (id = 'home') => polygons[id] || [];
-/** { data: Float32Array, w, h, x0, z0, cell } */
-export const getField = (id = 'home') => fields[id] || null;
+export const getCoastPolygons = (id) => worlds[idOf(id)]?.polygons || [];
+/** The rectangle that the grids of a world cover: { x0, z0, x1, z1 }. */
+export const coastBox = (id) => worlds[idOf(id)]?.box || null;
 
-function buildField(polys, chart) {
-  const B = chart.bounds, a = toWorld(B.west - 0.68, B.north + 0.48, chart), b = toWorld(B.east + 0.68, B.south - 0.48, chart);
-  const w = Math.ceil((b.x - a.x) / CELL), h = Math.ceil((b.z - a.z) / CELL);
-  const x0 = a.x, z0 = a.z, n = w * h;
-  // 1. inside mask by scanline
-  const inside = new Uint8Array(n);
-  const rows = Array.from({ length: h }, () => []);
-  for (const ring of polys) {
-    for (const r of rows) r.length = 0;
-    for (let i = 0; i < ring.length; i++) {
-      const p = ring[i], q = ring[(i + 1) % ring.length];
-      const [t, u] = p[1] < q[1] ? [p, q] : [q, p];
-      if (t[1] === u[1]) continue;
-      const j0 = Math.max(0, Math.ceil((t[1] - z0) / CELL)), j1 = Math.min(h - 1, Math.ceil((u[1] - z0) / CELL) - 1);
-      const m = (u[0] - t[0]) / (u[1] - t[1]);
-      for (let j = j0; j <= j1; j++) rows[j].push(t[0] + (z0 + j * CELL - t[1]) * m);
-    }
-    for (let j = 0; j < h; j++) {
-      const xs = rows[j]; if (!xs.length) continue;
-      xs.sort((p, q) => p - q);
-      for (let k = 0; k + 1 < xs.length; k += 2) {
-        const i0 = Math.max(0, Math.ceil((xs[k] - x0) / CELL)), i1 = Math.min(w - 1, Math.floor((xs[k + 1] - x0) / CELL));
-        if (i1 >= i0) inside.fill(1, j * w + i0, j * w + i1 + 1);
-      }
-    }
+function build(polygons, W) {
+  const B = W.bounds, a = toWorld(B.west - 0.6, B.north + 0.4, W), b = toWorld(B.east + 0.6, B.south - 0.4, W), box = { x0: a.x, z0: a.z, x1: b.x, z1: b.z };
+  const nw = Math.ceil((b.x - a.x) / TILE), nh = Math.ceil((b.z - a.z) / TILE), near = Array.from({ length: nw * nh }, () => []), rows = Array.from({ length: nh }, () => []);
+  const reach = REST * CELL + 2, clampI = (v) => Math.max(0, Math.min(nw - 1, v)), clampJ = (v) => Math.max(0, Math.min(nh - 1, v));
+  /** Which stretches of shore each tile has to look at, and which it has to count to know land from water. */
+  polygons.forEach((ring, r) => { for (let i = 0; i < ring.length; i++) {
+    const p = ring[i], q = ring[(i + 1) % ring.length], x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), z0 = Math.min(p[1], q[1]), z1 = Math.max(p[1], q[1]), s = [p[0], p[1], q[0], q[1], r];
+    for (let j = clampJ(Math.floor((z0 - box.z0) / TILE)); j <= clampJ(Math.floor((z1 - box.z0) / TILE)); j++) rows[j].push(s);
+    if (edge(s, box)) continue;                            // the clip rectangle is not a shore
+    for (let j = clampJ(Math.floor((z0 - reach - box.z0) / TILE)); j <= clampJ(Math.floor((z1 + reach - box.z0) / TILE)); j++) for (let k = clampI(Math.floor((x0 - reach - box.x0) / TILE)); k <= clampI(Math.floor((x1 + reach - box.x0) / TILE)); k++) near[j * nw + k].push(s);
+  } });
+  const all = polygons.flatMap((ring, r) => ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return [p[0], p[1], q[0], q[1], r]; }));
+  const far = grid(all, all.filter((s) => !edge(s, box)), box.x0, box.z0, Math.ceil((b.x - a.x) / FAR) + 2, Math.ceil((b.z - a.z) / FAR) + 2, FAR);
+  return { polygons, box, nw, nh, near, rows, far, fw: Math.ceil((b.x - a.x) / FAR) + 2, fh: Math.ceil((b.z - a.z) / FAR) + 2, tiles: new Array(nw * nh) };
+}
+const edge = (s, B) => { const m = CELL; return (s[0] < B.x0 + m && s[2] < B.x0 + m) || (s[0] > B.x1 - m && s[2] > B.x1 - m) || (s[1] < B.z0 + m && s[3] < B.z0 + m) || (s[1] > B.z1 - m && s[3] > B.z1 - m); };
+
+/** Signed distances on a grid of w by h points. count: the stretches that tell land from water, shore: those that are measured. */
+function grid(count, shore, x0, z0, w, h, cell) {
+  const n = w * h, inside = new Uint8Array(n), rows = Array.from({ length: h }, () => []);
+  // 1. inside mask by scanline, one ring at a time
+  for (const s of count) {
+    const [ax, az, bx, bz, r] = s, up = az < bz, tx = up ? ax : bx, tz = up ? az : bz, uz = up ? bz : az; if (az === bz) continue;
+    const j0 = Math.max(0, Math.ceil((tz - z0) / cell)), j1 = Math.min(h - 1, Math.ceil((uz - z0) / cell) - 1), m = (bx - ax) / (bz - az);
+    for (let j = j0; j <= j1; j++) rows[j].push([r, tx + (z0 + j * cell - tz) * m]);
   }
+  rows.forEach((xs, j) => { xs.sort((p, q) => p[0] - q[0] || p[1] - q[1]); for (let k = 0; k + 1 < xs.length; k += 2) { const i0 = Math.max(0, Math.ceil((xs[k][1] - x0) / cell)), i1 = Math.min(w - 1, Math.floor((xs[k + 1][1] - x0) / cell)); if (i1 >= i0) inside.fill(1, j * w + i0, j * w + i1 + 1); } });
   // 2. exact nearest shore point in a narrow band, then propagated outwards (8SSED)
   const nx = new Float32Array(n).fill(1e9), nz = new Float32Array(n).fill(1e9), d2 = new Float32Array(n).fill(1e18);
-  const minX = x0 + CELL, maxX = x0 + (w - 1) * CELL, minZ = z0 + CELL, maxZ = z0 + (h - 1) * CELL;
-  const border = (p, q) => (p[0] < minX && q[0] < minX) || (p[0] > maxX && q[0] > maxX) || (p[1] < minZ && q[1] < minZ) || (p[1] > maxZ && q[1] > maxZ);
-  for (const ring of polys) for (let i = 0; i < ring.length; i++) {
-    const p = ring[i], q = ring[(i + 1) % ring.length];
-    if (border(p, q)) continue;                            // the clip rectangle is not a shore
-    const dx = q[0] - p[0], dz = q[1] - p[1], L = dx * dx + dz * dz || 1e-9, len = Math.sqrt(L);
-    const steps = Math.max(1, Math.ceil(len / CELL));
+  for (const [px, pz, qx, qz] of shore) {
+    const dx = qx - px, dz = qz - pz, L = dx * dx + dz * dz || 1e-9, steps = Math.max(1, Math.ceil(Math.sqrt(L) / cell));
     for (let s = 0; s <= steps; s++) {
-      const ci = Math.round((p[0] + dx * s / steps - x0) / CELL), cj = Math.round((p[1] + dz * s / steps - z0) / CELL);
+      const ci = Math.round((px + dx * s / steps - x0) / cell), cj = Math.round((pz + dz * s / steps - z0) / cell);
       for (let jj = Math.max(0, cj - 2); jj <= Math.min(h - 1, cj + 2); jj++) for (let ii = Math.max(0, ci - 2); ii <= Math.min(w - 1, ci + 2); ii++) {
-        const X = x0 + ii * CELL, Z = z0 + jj * CELL;
-        const t = Math.max(0, Math.min(1, ((X - p[0]) * dx + (Z - p[1]) * dz) / L));
-        const ex = p[0] + dx * t, ez = p[1] + dz * t, dd = (X - ex) ** 2 + (Z - ez) ** 2, k = jj * w + ii;
+        const X = x0 + ii * cell, Z = z0 + jj * cell, t = Math.max(0, Math.min(1, ((X - px) * dx + (Z - pz) * dz) / L));
+        const ex = px + dx * t, ez = pz + dz * t, dd = (X - ex) ** 2 + (Z - ez) ** 2, k = jj * w + ii;
         if (dd < d2[k]) { d2[k] = dd; nx[k] = ex; nz[k] = ez; }
       }
     }
@@ -88,34 +80,43 @@ function buildField(polys, chart) {
     if (dd < d2[k]) { d2[k] = dd; nx[k] = nx[m]; nz[k] = nz[m]; }
   };
   for (let j = 0; j < h; j++) {
-    const Z = z0 + j * CELL;
+    const Z = z0 + j * cell;
     for (let i = 0; i < w; i++) {
-      const k = j * w + i, X = x0 + i * CELL;
+      const k = j * w + i, X = x0 + i * cell;
       if (i) relax(k, X, Z, k - 1);
       if (j) { relax(k, X, Z, k - w); if (i) relax(k, X, Z, k - w - 1); if (i < w - 1) relax(k, X, Z, k - w + 1); }
     }
-    for (let i = w - 2; i >= 0; i--) relax(j * w + i, x0 + i * CELL, Z, j * w + i + 1);
+    for (let i = w - 2; i >= 0; i--) relax(j * w + i, x0 + i * cell, Z, j * w + i + 1);
   }
   for (let j = h - 1; j >= 0; j--) {
-    const Z = z0 + j * CELL;
+    const Z = z0 + j * cell;
     for (let i = w - 1; i >= 0; i--) {
-      const k = j * w + i, X = x0 + i * CELL;
+      const k = j * w + i, X = x0 + i * cell;
       if (i < w - 1) relax(k, X, Z, k + 1);
       if (j < h - 1) { relax(k, X, Z, k + w); if (i) relax(k, X, Z, k + w - 1); if (i < w - 1) relax(k, X, Z, k + w + 1); }
     }
-    for (let i = 1; i < w; i++) relax(j * w + i, x0 + i * CELL, Z, j * w + i - 1);
+    for (let i = 1; i < w; i++) relax(j * w + i, x0 + i * cell, Z, j * w + i - 1);
   }
-  const data = d2;                                         // reuse the buffer
-  for (let k = 0; k < n; k++) { const d = Math.min(LIMIT, Math.sqrt(data[k])); data[k] = inside[k] ? -d : d; }
-  return { data, w, h, x0, z0, cell: CELL };
+  for (let k = 0; k < n; k++) { const d = Math.min(LIMIT, Math.sqrt(d2[k])); d2[k] = inside[k] ? -d : d; }
+  return d2;
 }
 
+/** The fine distances on one tile, with one row and column more than it has cells, so that neighbours meet. */
+function tile(W, i, j) {
+  const k = j * W.nw + i, X0 = W.box.x0 + i * TILE, Z0 = W.box.z0 + j * TILE, n = SPAN + 1, m = n + 2 * REST, rest = REST * CELL;
+  const count = [...new Set([...(W.rows[j - 1] || []), ...W.rows[j], ...(W.rows[j + 1] || [])])], big = grid(count, W.near[k], X0 - rest, Z0 - rest, m, m, CELL), data = new Float32Array(n * n);
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const d = big[(b + REST) * m + a + REST]; data[b * n + a] = Math.abs(d) < 26 ? bite(X0 + a * CELL, Z0 + b * CELL, d) : d; }
+  return (W.tiles[k] = data);
+}
+const blend = (f, k, w, a, b) => (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + w] * (1 - a) + f[k + w + 1] * a) * b;
+
 export function shoreDist(x, z) {
-  const f = fields[chartAt(x).id]; if (!f) return LIMIT;
-  let u = (x - f.x0) / CELL, v = (z - f.z0) / CELL;
-  u = u < 0 ? 0 : u > f.w - 1.001 ? f.w - 1.001 : u; v = v < 0 ? 0 : v > f.h - 1.001 ? f.h - 1.001 : v;
-  const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * f.w + i, d = f.data;
-  return (d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + f.w] * (1 - a) + d[k + f.w + 1] * a) * b;
+  const W = worlds[worldAt(x).id]; if (!W) return LIMIT;
+  let u = x - W.box.x0, v = z - W.box.z0; const U = W.nw * TILE - 0.01, V = W.nh * TILE - 0.01; u = u < 0 ? 0 : u > U ? U : u; v = v < 0 ? 0 : v > V ? V : v;
+  const p = Math.min(u / FAR, W.fw - 1.001), q = Math.min(v / FAR, W.fh - 1.001), pi = p | 0, qi = q | 0, d = blend(W.far, qi * W.fw + pi, W.fw, p - pi, q - qi);
+  if (d > NEAR || d < -NEAR) return d;
+  const i = (u / TILE) | 0, j = (v / TILE) | 0, t = W.tiles[j * W.nw + i] || tile(W, i, j), a = (u - i * TILE) / CELL, b = (v - j * TILE) / CELL, ai = a | 0, bi = b | 0;
+  return blend(t, bi * (SPAN + 1) + ai, SPAN + 1, a - ai, b - bi);
 }
 export const isLand = (x, z) => shoreDist(x, z) < 0;
 

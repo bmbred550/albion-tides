@@ -3,8 +3,8 @@
  * diversions, and "Where next?". Search areas live in state.areas[sightId] = { lon, lat, radius, src }.
  * state.quests.tracked is the followed goal: a commission id, 'area:<sight>', 'trade:<region>:<good>', or null for the story.
  */
-import { LONDON, SANTIAGO, AMSTERDAM, chartAt, toWorld, toGeo, harbourById } from '../core/geo.js';
-import { chain, voyageLength, passageDays } from './passages.js';
+import { LONDON, SANTIAGO, AMSTERDAM, chartAt, worldAt, toWorld, toGeo, harbourById } from '../core/geo.js';
+import { seaRoad, sameSea } from './roads.js';
 import { LOW_IDS } from './data/holland.js';
 import { shoreDist } from '../world/coast.js';
 import { SIGHTS, WORLD_SIGHTS } from './data/sights.js';
@@ -34,12 +34,8 @@ const ROUTE = Object.values(LINE).flatMap((l) => { let sum = 0, last = null; ret
 const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AMSTERDAM.lat);
 const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
 const fromLondon = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
-/** No land on the straight line between two points. */
-const clear = (a, b) => { const D = Math.hypot(b.x - a.x, b.z - a.z); for (let s = 0; s < D;) { const d = shoreDist(a.x + (b.x - a.x) * s / D, a.z + (b.z - a.z) * s / D); if (d < 2 && s > 60 && D - s > 60) return false; s += Math.max(12, d * 0.9); } return true; };
-/** Distance by water between two points of one chart. Round England it follows the known routes. */
-const leg = (a, b) => { const D = Math.hypot(b.x - a.x, b.z - a.z); if (chartAt(a.x).id !== 'home') return D * 1.2; return Math.min(clear(a, b) ? D * 1.1 : Infinity, isLow(a.x, a.z) && isLow(b.x, b.z) ? D * 1.25 : Infinity, fromLondon(a.x, a.z) + fromLondon(b.x, b.z)); };
-/** Distance by water to a point, in world units: from London (in the Caribbean from Santiago), or from the harbour with the id `from`. */
-export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; if (!from && c.id === 'home') return fromLondon(x, z); const h = harbourById[from] || LONDON; return voyageLength(toWorld(h.lon, h.lat), { x, z }, leg); };
+/** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. Round England it follows the known routes. */
+export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; if (!from && c.id === 'home' && regionAt(x, z) !== 'seine') return fromLondon(x, z); const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -52,7 +48,7 @@ export function installExplore(G) {
     const s = S(), x = byId[id];
     if (!x || s.discoveries[id] || s.known[id] || s.areas[id]) return null;
     const p = toWorld(x.lon, x.lat), radius = TUNE.search.radius[x.rank];
-    const C = chartAt(p.x), B = C.bounds, lo = toWorld(B.west, B.north, C), hi = toWorld(B.east, B.south, C);
+    const C = worldAt(p.x), B = C.bounds, lo = toWorld(B.west, B.north, C), hi = toWorld(B.east, B.south, C);
     let best = null, score = -1e9;
     for (let i = 0; i < 24; i++) {
       const a = rand(G.rng, 0, 6.2832), d = radius * rand(G.rng, 0.38, 0.72), cx = p.x + Math.cos(a) * d, cz = p.z + Math.sin(a) * d;
@@ -64,8 +60,8 @@ export function installExplore(G) {
   };
   /** The clue in words: a landmark, never the spot. */
   G.clue = (id) => byId[id]?.hint || '';
-  /** The rings on every chart that a ship can simply sail to from here. */
-  G.searchAreas = () => Object.entries(S().areas).filter(([id, a]) => byId[id] && !S().discoveries[id] && chain(G.chart().id, chartAt(toWorld(a.lon, a.lat).x).id))
+  /** The rings on all waters that a ship can simply sail to from here. */
+  G.searchAreas = () => Object.entries(S().areas).filter(([id, a]) => byId[id] && !S().discoveries[id] && sameSea(S().pos, toWorld(a.lon, a.lat)))
     .map(([id, a]) => ({ id, sight: id, name: byId[id].name, lon: a.lon, lat: a.lat, radius: a.radius, hint: byId[id].hint, src: a.src, rank: byId[id].rank }));
 
   G.spyHint = ({ x, z } = {}) => {
@@ -124,7 +120,7 @@ export function installExplore(G) {
   G.roughFor = (region) => Math.max(0, (REGIONS[region]?.rough || 1) - G.seaRank());
 
   /** How far she is from the nearest harbour of another chart, or from London by water. */
-  const offing = (x, z) => { const c = chartAt(x); return c.id === 'home' ? routeLength(x, z) : Math.min(...c.harbours.map((h) => { const p = toWorld(h.lon, h.lat); return Math.hypot(p.x - x, p.z - z); })); };
+  const offing = (x, z) => { const c = chartAt(x, z); return c.id === 'home' ? routeLength(x, z) : Math.min(...c.harbours.map((h) => { const p = toWorld(h.lon, h.lat); return Math.hypot(p.x - x, p.z - z); })); };
   // ---- diversions ------------------------------------------------------------
   G.nextDiversion = ({ x, z, homeward } = {}) => {
     if (G.abroad()) return null;
@@ -158,8 +154,8 @@ export function installExplore(G) {
   /** Estimates for a voyage to a place and back. */
   G.tripTo = (lon, lat) => {
     const p = toWorld(lon, lat), region = regionAt(p.x, p.z), st = G.shipStats(), port = S().mode === 'city' && G.port() !== 'london' ? G.port() : null, days = (routeLength(p.x, p.z, port) * 2) / (st.speed * CRUISE * 0.75) / REAL_DAY;
-    const h = harbourById[port] || LONDON, from = toWorld(h.lon, h.lat), told = 2 * passageDays(from, p);   // days in a passage pass at one stroke
-    return { days: Math.max(1, Math.round(days + told + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region), far: chartAt(from.x) !== chartAt(p.x) };
+    const h = harbourById[port] || LONDON, from = toWorld(h.lon, h.lat);
+    return { days: Math.max(1, Math.round(days + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region), far: chartAt(from.x, from.z) !== chartAt(p.x, p.z) };
   };
   /** Days of food and water worth taking on such a trip. In another sea there are other harbours, so the way out is enough. */
   G.tripStores = (t) => (t.far ? clamp(Math.ceil(t.days * 0.75) + 3, 7, 45) : clamp(Math.ceil(t.days * 1.5) + 3, 7, 26));

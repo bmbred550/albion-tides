@@ -1,6 +1,6 @@
 /** The other ships: spawning, routes, pirates, gunnery and sinking. */
 import * as THREE from 'three';
-import { CHARTS, toWorld } from '../core/geo.js';
+import { WORLDS, toWorld } from '../core/geo.js';
 import { buildShip } from './ship.js';
 import { shoreDist, seaward, clearWater, snapToShore } from './coast.js';
 import { waveHeight } from './water.js';
@@ -24,8 +24,8 @@ export function float(obj, x, z, heading, half, beam, t, heel, dt, st) {
   obj.position.set(x, st.y, z); obj.rotation.set(st.pitch, -heading, st.roll, 'YXZ');
 }
 
-export function createFleet({ scene, game, bus, quality, water, fx, player, chart = CHARTS.home }) {
-  const B = chart.bounds, HOME = toWorld(chart.port.lon, chart.port.lat), SAFES = chart.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north, chart), EDGE2 = toWorld(B.east, B.south, chart);
+export function createFleet({ scene, game, bus, quality, water, fx, player, world = WORLDS.europe }) {
+  const B = world.bounds, SAFES = world.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north, world), EDGE2 = toWorld(B.east, B.south, world);
   const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m;
   const ships = [], WANT = quality.level === 'low' ? 7 : 10, detail = quality.level === 'low' ? 0 : 1;
   let spawnIn = 0;
