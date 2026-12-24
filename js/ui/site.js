@@ -54,7 +54,7 @@ export function createSiteUi(ui) {
   }
   text.addEventListener('click', () => say('')); // a tap puts the words away
   bus.on('site:pick', pick);
-  bus.on('site', (e) => { audio.play(e.what === 'ring' ? `bell${e.note}` : SOUND[e.what]); if (e.what === 'open') bus.emit('shake', 0.2); });
+  bus.on('site', (e) => { audio.play(game.siteView()?.def.sounds?.[e.what] || (e.what === 'ring' ? `bell${e.note}` : SOUND[e.what])); if (e.what === 'open') bus.emit('shake', 0.2); });
   return {
     el,
     show(on) { el.hidden = !on; say(''); shown = ''; due = null; for (const b of live.values()) b.remove(); live.clear(); if (on) { const v = game.siteView(); if (v && v.at === v.def.start && !Object.keys(v.got).length) say(v.def.enter); } },

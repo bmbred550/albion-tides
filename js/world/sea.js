@@ -64,7 +64,7 @@ export async function createSea(ctx, chart = CHARTS.home) {
   const landings = here.landings.map((l) => { const w = toWorld(l.lon, l.lat), p = snapToShore(w.x, w.z, 6); return { l, x: p.x, z: p.z, gx: w.x, gz: w.z, r: Math.max(20, l.radius || 26), built: null }; });
   const fishing = here.fishing.map((f) => { const w = toWorld(f.lon, f.lat), p = shoreDist(w.x, w.z) < 22 ? snapToShore(w.x, w.z, 26) : w; return { f, x: p.x, z: p.z, gx: w.x, gz: w.z, r: f.radius || 40, built: null }; });
   const keepClear = [...(england ? [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }, { x: hollandAt.x, z: hollandAt.z + 40, r: 100 }] : []), ...docks.slice(england ? 2 : 0).map((d) => ({ x: d.x, z: d.z, r: 105 })), ...relicGround(chart), ...ports.map((p) => ({ x: p.x, z: p.z, r: p.r + 8 })), ...sights.filter((s) => shoreDist(s.x, s.z) < 0).map((s) => ({ x: s.x, z: s.z, r: 16 })), ...landings.map((l) => ({ x: l.x, z: l.z, r: 14 }))];
-  const coves = [...landings, ...sights.filter((q) => SEA_OPEN.includes(q.spot.model))]; setCoves(coves); // cliffs open for a boat, and for what would be hidden on top of them
+  const coves = [...landings, ...sights.filter((q) => SEA_OPEN.includes(q.spot.model)), ...relicGround(chart).filter((q) => SEA_OPEN.includes(q.model))]; setCoves(coves); // cliffs open for a boat, and for what would be hidden on top of them
   const terrain = createTerrain(scene, { quality, keepClear, chart: chart.id });
   const places = [...chart.harbours.map((p, i) => ({ ...(p.id === 'london' ? { x: 1010, z: 1108 } : { x: docks[i].x, z: docks[i].z }), build: () => TOWN_VIEWS[p.id](terrain.material, p).mesh, mesh: null })),
     ...ports.map((p) => { p.build = () => buildPort(p, terrain.material).mesh; return p; }),

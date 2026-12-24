@@ -102,19 +102,21 @@ export function installExplore(G) {
   };
   /** After a discovery: the next lead and a finished set. */
   G.afterFind = (id) => {
-    const s = S(), lead = follow(id), set = setOf[id], out = { lead, set: null };
+    const s = S(), lead = follow(id);
     delete s.areas[id]; if (s.quests.tracked === `area:${id}`) s.quests.tracked = null;
-    if (set) {
-      const got = set.sights.filter((x) => s.discoveries[x]).length;
-      out.set = { id: set.id, name: set.name, got, of: set.sights.length };
-      if (got === set.sights.length && !s.sets[set.id]) {
-        s.sets[set.id] = s.day; G.addGold(SET_BONUS.gold); G.addFame(SET_BONUS.fame); G.log(`Finished the set: ${set.name}.`, 'book');
-        out.set.done = { ...SET_BONUS, perk: set.perk };
-      }
+    return { lead, set: G.setStep(id) };
+  };
+  /** How far the named set of a find has come, and the prize when it is whole. */
+  G.setStep = (id) => {
+    const s = S(), set = setOf[id]; if (!set) return null;
+    const got = set.sights.filter(G.isFound).length, out = { id: set.id, name: set.name, got, of: set.sights.length };
+    if (got === set.sights.length && !s.sets[set.id]) {
+      s.sets[set.id] = s.day; G.addGold(SET_BONUS.gold); G.addFame(SET_BONUS.fame); G.log(`Finished the set: ${set.name}.`, 'book');
+      out.done = { ...SET_BONUS, perk: set.perk };
     }
     return out;
   };
-  G.sets = () => SETS.map((x) => ({ ...x, got: x.sights.filter((id) => S().discoveries[id]).length, done: !!S().sets[x.id], bonus: SET_BONUS }));
+  G.sets = () => SETS.map((x) => ({ ...x, got: x.sights.filter(G.isFound).length, done: !!S().sets[x.id], bonus: SET_BONUS }));
 
   // ---- rough water ---------------------------------------------------------
   /** How rough a sea the ship can stand: 1 to 5. Oak doubling adds a half for each grade. */

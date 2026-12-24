@@ -23,7 +23,11 @@ import { LUEBECK } from './luebeck.js';
 import { DANZIG } from './danzig.js';
 import { VISBY } from './visby.js';
 import { STOCKHOLM } from './stockholm.js';
+import { VENICE } from './venice.js';
+import { CONSTANTINOPLE } from './constantinople.js';
+import { ALEXANDRIA } from './alexandria.js';
+import { ALGIERS } from './algiers.js';
 import { REVAL } from './reval.js';
 
-export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

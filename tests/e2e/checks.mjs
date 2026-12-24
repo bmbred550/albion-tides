@@ -70,7 +70,7 @@ await check('the calendar opens, and keeps the secrets of nature', async (go) =>
   await p.st(() => window.__game.ui.closeAll()); const d = await p.st(() => window.__game.game.state.day); await p.step(6); ok(await p.st(() => window.__game.game.state.day) > d + 0.01, 'the city clock stands still');
 });
 await check('a creature in season is found with the spyglass, and not out of season', async (go) => {
-  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; s.wild.porpoise = s.ident.porpoise = 1; }) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
+  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; s.wild.porpoise = s.ident.porpoise = 1; }) }); await p.st(() => { window.__game.game.G.rng = () => 0.6; }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
   ok(!(await near(20.4)), 'a whale in April'); ok(await near(140.4), 'no whale in August'); await p.step(0.5); await p.st(() => window.__game.ctx.input.press('spyglass')); await p.step(3.5); ok(/Minke Whale/.test((await p.sheet())?.text), 'not found'); await p.shot('minke');
 });
 await check('towed home, reload: can be hit again', async (go) => {
@@ -251,6 +251,22 @@ await check('the Baltic: round the Skaw to Copenhagen with the helmsman, and the
   let p = await rowen('skaw', 'sea'); await p.st(async () => { const { toWorld, harbourById } = await import('/js/core/geo.js'), h = harbourById.copenhagen; window.__game.game.G.rng = () => 0.5; window.__to = { ...toWorld(h.lon, h.lat), name: h.name, dock: h.id }; window.__game.ctx.bus.emit('course', { to: window.__to }); });
   for (let i = 0; i < 40 && await p.st(() => window.__game.mode === 'sea'); i++) { await p.step(4, false); await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return; G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); }); await p.wait(60); }
   await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(await p.st(() => window.__game.game.G.port() === 'copenhagen'), 'another port'); await p.shot('baltic-copenhagen'); await p.page.close();
+});
+await check('the Middle Sea: the helmsman takes her round Finisterre to Algiers', async (go) => {
+  const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
+  const p = await rowen('finisterre', 'sea'); let gate = 0;
+  await p.st(async () => { const { toWorld, harbourById } = await import('/js/core/geo.js'), h = harbourById.algiers; window.__game.game.G.rng = () => 0.5; window.__to = { ...toWorld(h.lon, h.lat), name: h.name, dock: h.id }; window.__game.ctx.bus.emit('course', { to: window.__to }); });
+  for (let i = 0; i < 90 && await p.st(() => window.__game.mode === 'sea'); i++) {
+    gate += await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return 0; const b = [...document.querySelectorAll('.sheet button')].filter((q) => /South, for the Pillars|Go on/.test(q.textContent)).pop(); if (b) { b.click(); return 1; }
+      G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); return 0; }); await p.step(4, false); await p.wait(60); }
+  await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(gate, 'no story on the way');
+  ok(await p.st(() => window.__game.game.G.port() === 'algiers'), 'another port'); await p.shot('med-algiers');
+});
+for (const id of ['venice', 'constantinople', 'alexandria', 'algiers']) await check(`the Middle Sea: every door in ${id} opens`, async (go) => {
+  const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
+  const p = await rowen(id, 'city'), houses = await p.st(async (id) => { const { TOWNS } = await import('/js/game/data/towns/index.js'); return Object.keys(TOWNS.find((t) => t.id === id).houses); }, id);
+  for (const b of houses) { ok(await p.st((b) => { const g = window.__game; g.ui.closeAll(); g.game.G.openBuilding(b); g.step(0.1); return !!document.querySelector('.sheet'); }, b), `${b} does not open`); }
+  await p.shot(`med-${id}`);
 });
 await check('the Baltic: the lock of the lions opens, and the great rings are behind it', async (go) => {
   const p = await go({ query: '&rowen=hven', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); await p.st(() => { const G = window.__game; G.game.G.enterSite(G.game.state.quests.active.find((q) => q.seek === 'newstar').id); }); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 });

@@ -9,6 +9,7 @@ import { CHARTS } from '../js/core/geo.js';
 import { setUp, change, CHANGES } from '../js/game/rowen.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
+import { SEEKS } from '../js/game/data/seeks.js';
 import { ICONS } from '../js/ui/icons.js';
 
 const fresh = (seed = 3) => { const storage = memStore(), t = rig(seed, { storage }); t.panels.length = 0; return { ...t, storage }; };
