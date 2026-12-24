@@ -60,16 +60,16 @@ export const SEEK = { id: 'carp', find: 'sunken', field: 'relics', title: 'Fish 
 /** For data/sites.js. North is up (-z), metres, the water at 0. The pillars stand five metres apart, and the boat goes between them. */
 export const SITE = {
   name: 'Under the street of Lausus', start: 'stair', enter: 'Fifty-two steps, and then the lamp shines on black water, and on a pillar, and on the pillar behind it, and on the one behind that. It is quite warm. Something large turns over in the dark, and goes back to sleep.', out: { node: 'stair', at: [2.5, 2.2, 6.4], label: 'Up to the kitchen' },
-  sounds: { ring: 'chain', step: 'splash' },
+  sounds: { ring: 'ratchet', step: 'splash' },
   nodes: {
     stair: { name: 'The landing', at: [2.5, 3.1, 0.3], look: 0, tilt: -6, to: ['hole'] },
     hole: { name: 'Under the kitchen', at: [2.5, -7.5, -0.5], look: 0, to: ['stair', 'middle'] },
     middle: { name: 'In the middle of the lake', at: [2.5, -17.5, -0.5], look: 0, to: ['hole', 'chains', 'weep'] },
     chains: { name: 'The five chains', at: [2.5, -21.6, -0.5], look: 0, tilt: 8, to: ['middle'] },
     weep: { name: 'The pillar that weeps', at: [-7.5, -17.5, -0.5], look: 325, tilt: -8, to: ['middle', 'heads'] },
-    heads: { name: 'The two heads', at: [-7.5, -30.6, -0.6], look: 0, tilt: -14, to: ['weep', 'door'] },
-    door: { name: 'The wall behind them', at: [-7.5, -36.9, -0.6], look: 0, to: ['heads', 'chamber'] },
-    chamber: { name: 'What is behind the door', at: [-7.5, -42.1, -0.6], look: 0, tilt: 4, to: ['door'] },
+    heads: { name: 'The two heads', at: [-7.5, -30.6, -0.4], look: 0, tilt: -14, to: ['weep', 'door'] },
+    door: { name: 'The wall behind them', at: [-7.5, -36.9, -0.4], look: 0, to: ['heads', 'chamber'] },
+    chamber: { name: 'What is behind the door', at: [-7.5, -42.1, -0.4], look: 0, tilt: 4, to: ['door'] },
   },
   gates: {
     heads: { from: 'weep', until: 'water', shut: 'An iron grating hangs between these pillars and goes down into the water. Behind it, an arm\'s length down, your lamp shines on a road of flat stones. It is a very good road. It is a pity about the lake.' },
@@ -84,7 +84,7 @@ export const SITE = {
     sun: { kind: 'pulls', group: 'water', value: 0, near: ['chains'], label: 'The sun', at: [2.5, 1.35, -24.6] },
     lamp: { kind: 'pulls', group: 'water', value: 4, near: ['chains'], label: 'The lamp', at: [3.3, 1.35, -24.6] },
     stag: { kind: 'pulls', group: 'water', value: 1, near: ['chains'], label: 'The stag', at: [4.1, 1.35, -24.6] },
-    marks: { kind: 'read', page: 'marks', near: ['weep'], view: { from: [-8.1, 1.15, -18.1], at: [-9.75, 0.3, -19.7] }, label: 'The pillar with the eyes', text: 'It is carved all over with eyes, and water runs down out of every one. In the middle a mason has cut his mark. It makes no sense at all. The water under it is as still as a looking-glass.' },
+    marks: { kind: 'read', page: 'marks', near: ['weep'], view: { from: [-8.1, 1.15, -18.1], at: [-9.68, -0.12, -19.68] }, label: 'The pillar with the eyes', text: 'It is carved all over with eyes, and water runs down out of every one. In the middle a mason has cut his mark. It makes no sense at all. The water under it is as still as a looking-glass.' },
     crank: { kind: 'take', page: 'crank', near: ['heads'], view: { from: [-8.7, 0.35, -32.7], at: [-9.9, -0.2, -34.2] }, label: 'The head that stands on its head', text: 'A woman\'s face as large as a cartwheel, with snakes for hair, and a pillar standing on her chin. You do look at her. Nothing happens, except that you notice what she has between her teeth. It is a crank of bronze. You say "excuse me", and take it.', gone: 'She looks at you, the wrong way up. You have the feeling that she is relieved.' },
     sister: { kind: 'read', page: 'crank', near: ['heads'], view: { from: [-6.3, 0.35, -32.7], at: [-5.1, -0.2, -34.2] }, label: 'The head on its side', text: 'Her sister lies on one ear. She has the same snakes and the same nose. She is looking at the other one\'s mouth.' },
     row: { kind: 'dial', steps: 12, start: 8, names: ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ϛ', 'Ζ', 'Η', 'Θ', 'Ι', 'ΙΑ', 'ΙΒ'], near: ['door'], view: { from: [-8.7, 0.95, -38.0], at: [-9.35, 0.75, -39.8] }, label: 'The wheel on the left', text: 'A wheel of bronze with twelve letters on it: one for each row of the pillars. The Greeks counted with their alphabet.' },

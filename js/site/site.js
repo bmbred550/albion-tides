@@ -33,7 +33,7 @@ export function createSite(ctx) {
   function pose(dt) {
     if (move) {
       const m = move; m.t = Math.min(1, m.t + dt / m.time); const k = ease(m.t); pos.lerpVectors(m.from, m.to, k); if (m.via) { const b = Math.sin(k * Math.PI); pos.x += m.via[0] * b; pos.z += m.via[1] * b; } if (m.walk) pos.y += Math.abs(Math.sin(k * 9)) * 0.045;
-      yaw = m.y0 + m.dy * k; pitch = m.p0 + (m.p1 - m.p0) * k; if (m.walk && Math.floor(k * 3.2) !== stepped) { stepped = Math.floor(k * 3.2); bus.emit('sfx', 'step'); } if (m.t >= 1) { move = null; yaw = wrap(yaw); pos.copy(m.to); }
+      yaw = m.y0 + m.dy * k; pitch = m.p0 + (m.p1 - m.p0) * k; if (m.walk && Math.floor(k * 3.2) !== stepped) { stepped = Math.floor(k * 3.2); bus.emit('sfx', def.sounds?.step || 'step'); } if (m.t >= 1) { move = null; yaw = wrap(yaw); pos.copy(m.to); }
     } else {
       const s = input.isTouch ? 0.0052 : 0.0036; yaw -= input.look.dx * s; pitch += input.look.dy * s; yaw += input.move.x * dt * 1.9; pitch = Math.max(-1, Math.min(1.1, pitch));
       if (close && (Math.abs(input.look.dx) > 26 || input.move.y < -0.5)) act.back();

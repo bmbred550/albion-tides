@@ -161,7 +161,7 @@ const FOLK = {
   place: (w) => (w.z > 44 ? 'quay' : w.kind === 'stall' ? 'square' : w.x > 6 && w.z < 12 && w.z > -14 ? 'church' : w.z < 30 && w.z > -12 ? 'square' : 'any'), walkers: 30, pigeons: [[-8, 2], [-30, -4]], hens: [47, -17], dog: [14, 55],
 };
 
-export const VENICE_PLAN = {
+export const PLAN = {
   id: 'venice', name: 'Venice', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: S.TREES, mill: null, folk: FOLK,
   groundMask: S.ground({ streets: STREETS, stoneStreets: true, grass: 0, paved: [[0, -25, 280, 170]] }),

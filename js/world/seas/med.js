@@ -7,6 +7,7 @@ import { Kit } from '../kit.js';
 import { seaward } from '../coast.js';
 import { waveHeight } from '../water.js';
 import { rng } from '../noise.js';
+import { townView } from '../harbour.js';
 
 /** [min, max] distance from the shore (below 0 on land), and how near a hull may come. */
 export const RULE = {
@@ -265,4 +266,34 @@ export const WILD_WATER = { flamingo: 9, loggerhead: 14, monkseal: 12, storkroad
 export const RELICS = { shore: RELIC_SHORE, build: RELIC };
 /** How a find shows itself from afar: see ../sea.js. */
 export const CUE = { foamrock: 'splash', chainrocks: 'birds', burntisles: 'birds', scylla: 'splash', drownedvilla: 'glint' };
-export const TOWNS = {};
+/** A dome of rings on a drum, in the local frame of the kit. */
+const cupola = (k, x, y, z, r, c, wall, n = 14) => { k.cyl(x, y - r * 0.3, z, r * 1.04, r * 1.02, r * 0.34, wall, n); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2; k.cyl(x, y + Math.sin(a) * r * 0.86, z, Math.cos(a) * r, Math.max(0.02, Math.cos(b) * r), (Math.sin(b) - Math.sin(a)) * r * 0.86, c, n, false); } k.cyl(x, y + r * 0.84, z, r * 0.05, 0.02, r * 0.5, '#d8b25a', 5); };
+const turret = (k, x, z, h, s = 1) => { k.cyl(x, -3, z, 0.95 * s, 0.75 * s, h * 0.72 + 3, '#ded8c8', 8); k.cyl(x, h * 0.72, z, 1.25 * s, 1.25 * s, 0.7 * s, '#cfc8b4', 8); k.cyl(x, h * 0.75, z, 0.62 * s, 0.58 * s, h * 0.13, '#ded8c8', 8); k.cyl(x, h * 0.88, z, 0.85 * s, 0, h * 0.2, '#66727a', 8, false); };
+/** A great mosque: a dome on a square house, half domes before and behind, small ones at the corners. */
+const mosque = (k, r, wall, lead, towers) => { k.box(0, -3, 0, r * 2.5, r * 1.15 + 3, r * 2.5, wall); for (const e of [-1, 1]) { cupola(k, 0, r * 1.15, e * r * 0.95, r * 0.72, lead, wall); for (const f of [-1, 1]) cupola(k, e * r * 0.98, r * 1.15, f * r * 0.98, r * 0.3, lead, wall, 8); k.box(e * r * 1.3, -3, 0, r * 0.3, r * 1.2 + 3, r * 0.5, wall); } k.box(0, r * 1.1, 0, r * 1.7, r * 0.5, r * 1.7, wall); cupola(k, 0, r * 1.75, 0, r, lead, wall, 18); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.window(-r + i * r * 0.4, r * 0.35, e * r * 1.26, r * 0.12, r * 0.3, e < 0 ? Math.PI : 0); for (const [x, z] of towers) turret(k, x * r, z * r, r * 3.4, r / 7); };
+const PALE = ['#e9e2d0', '#dfd6c0', '#e6dcc4', '#d8cdb4'], TERRA = ['#b5673f', '#a85c3a', '#bf7448'], BEIGE = ['#cbb48a', '#bfa67c', '#d6c29a'];
+export const TOWNS = {
+  venice: townView({ seed: 1587, houses: 130, reach: 72, walls: ['#c9836a', '#d8b48a', '#b8604a', '#e2cda8', '#c79a76'], roofs: TERRA, shape: 'side', size: [2.9, 4, 5.2], churches: [[-44, 26, '#b56a52', TERRA[1], true, 0.8], [46, 22, '#c08066', TERRA[0], true, 0.75]], stone: '#d9d2c0', cranes: [], boats: [[-34, 5], [-24, 6, 1, 0], [-12, 5, 0.9, 0], [10, 6, 0.9, 0], [22, 5, 1.6], [32, 7, 1, 0], [44, 5, 1.5]],
+    extras(k, { at, take, ground, sea }) { // the Doge's Palace, the domes of Saint Mark, the bell tower, and two pillars on the quay
+      const set = (u, v, q) => { const p = at(u, v), y = ground(p.x, p.z); take(p.x, p.z, q); k.at(p.x, y, p.z, sea(p.x, p.z)); };
+      set(9, 8, 8); k.box(0, -3, 0, 13, 5.4, 8, '#e6dcca'); for (let i = 0; i < 9; i++) k.box(-5.6 + i * 1.4, 0, 4.05, 0.8, 1.7, 0.1, '#4a4038'); k.box(0, 2.4, 0, 13.3, 4.4, 8.3, '#e3bfa6'); for (let i = 0; i < 6; i++) k.box(-5 + i * 2, 3.4, 4.2, 0.9, 2, 0.1, '#54443a'); k.battlement(0, 6.8, 0, 13.3, 8.3, '#f1e9da', 9);
+      set(8, 24, 8); k.box(0, -3, 0, 11, 7.5, 9, '#d8cbb0'); for (const [x, z, r] of [[0, 0, 2.5], [-3.6, 0, 1.8], [3.6, 0, 1.8], [0, 3.2, 1.9], [0, -3.2, 1.8]]) cupola(k, x, 5.4, z, r, '#8c979c', '#d8cbb0', 12);
+      set(-5, 19, 4); k.box(0, -3, 0, 3.4, 20, 3.4, '#b5604a', 0.97); k.box(0, 17, 0, 3.7, 3, 3.7, '#efe7d6'); for (const e of [-0.8, 0.8]) k.box(e, 17.5, 1.86, 0.8, 1.9, 0.05, '#4a4038'); k.box(0, 20, 0, 3, 1.8, 3, '#b5604a'); k.spire(0, 21.8, 0, 2.2, 5.6, '#6fa39a'); k.rock(0, 27.6, 0, 0.35, '#e0b860', 3, 1, 0);
+      for (const u of [-5.5, -0.5]) { const p = at(u, 2); k.at(p.x, 1.4, p.z, sea(p.x, p.z)); k.cyl(0, -1, 0, 0.4, 0.34, 6.4, '#b8aca0', 10); k.box(0, 5.4, 0, 1.1, 0.5, 1.1, '#d8cbb0'); k.rock(0, 6.3, 0, 0.5, '#5d8069', 4, 0.9, 1); take(p.x, p.z, 1.5); } } }),
+  constantinople: townView({ seed: 1453, houses: 150, reach: 80, high: 24, walls: ['#a8644a', '#c9a27a', '#8a5a3c', '#d8c4a0', '#b87a58'], roofs: TERRA, shape: 'side', size: [2.8, 4, 4.4], stone: '#9a917e', cranes: [], boats: [[-40, 6], [-30, 5, 1, 0], [-16, 6, 1.6], [-4, 5, 0.9, 0], [14, 5, 1, 0], [28, 6, 1.6], [42, 5]],
+    extras(k, { at, take, ground, sea, free }) { // the sea wall, Hagia Sophia, the mosque of Suleiman, the trees of the palace
+      for (let u = -70; u <= 70; u += 4) { const p = at(u, 3); if (!p.ok) continue; k.at(p.x, ground(p.x, p.z), p.z, sea(p.x, p.z)); k.box(0, -3, 0, 4.3, 5.6, 1.1, '#a89c84'); k.battlement(0, 2.6, 0, 4.3, 1.1, '#a89c84', 3); if (u % 20 === 10) { k.box(0, -3, 0.3, 2.8, 8, 2.8, '#9c9078'); k.battlement(0, 5, 0.3, 2.8, 2.8, '#9c9078', 3); } }
+      const set = (u, v, q) => { const p = at(u, v), y = ground(p.x, p.z); take(p.x, p.z, q); k.at(p.x, y, p.z, sea(p.x, p.z)); };
+      set(6, 26, 15); mosque(k, 7, '#cf9a80', '#8a959a', [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]); set(-38, 34, 15); mosque(k, 6.4, '#d8d0bc', '#7f8a90', [[-1.6, 1.5], [1.6, 1.5], [-1.6, 3], [1.6, 3]]); set(-62, 26, 8); mosque(k, 3.4, '#d8d0bc', '#7f8a90', [[1.6, 1.4]]);
+      for (let i = 0; i < 26; i++) { const p = at(36 + (i % 7) * 5, 12 + ((i / 7) | 0) * 7 + (i % 3)); if (p.ok && free(p.x, p.z, 1.6)) { k.at(p.x, ground(p.x, p.z), p.z, i); k.cyl(0, -1, 0, 0.9, 0.1, 6 + (i % 4), '#3f5a3c', 6, false); take(p.x, p.z, 1.6); } } set(50, 22, 6); k.box(0, -3, 0, 9, 7, 5, '#ddd4be'); cupola(k, -2.4, 4.9, 0, 1.7, '#7f8a90', '#ddd4be'); cupola(k, 2.4, 4.9, 0, 1.7, '#7f8a90', '#ddd4be'); k.box(4.6, -3, -1, 2.4, 11, 2.4, '#ddd4be'); k.spire(4.6, 8, -1, 1.9, 4, '#7f8a90'); } }),
+  alexandria: townView({ seed: 331, houses: 90, reach: 66, walls: BEIGE, roofs: BEIGE, shape: 'steps', size: [3.2, 4, 3.4], stone: '#b8a582', cranes: [-14], boats: [[-28, 5, 1.5], [-18, 6, 1, 0], [18, 5, 1], [27, 6, 1.6], [40, 5]],
+    extras(k, { at, take, ground, sea, free }) { // the tall pillar on its hill, two mosques, palms, mounds of rubbish
+      const set = (u, v, q) => { const p = at(u, v), y = ground(p.x, p.z); take(p.x, p.z, q); k.at(p.x, y, p.z, sea(p.x, p.z)); return p; };
+      set(24, 48, 9); k.rock(0, -2, 0, 9, '#c4ab7c', 5, 0.45, 2, '#cdb88c'); k.box(0, 1, 0, 3, 2.6, 3, '#b8a582'); k.cyl(0, 3.6, 0, 1.15, 0.98, 14, '#b9735c', 14); k.cyl(0, 17.6, 0, 1, 1.7, 1.6, '#c9b088', 10); set(-14, 26, 9); mosque(k, 3.6, '#d9c8a0', '#cbb48a', [[1.6, 1.5]]); set(44, 24, 7); mosque(k, 2.6, '#d9c8a0', '#cbb48a', [[-1.7, 1.5]]);
+      for (let i = 0; i < 24; i++) { const p = at(-60 + ((i * 37) % 120), 9 + (i * 13) % 34); if (!p.ok || !free(p.x, p.z, 1.5)) continue; take(p.x, p.z, 1.5); k.at(p.x, ground(p.x, p.z), p.z, i); k.cyl(0, -1, 0, 0.24, 0.17, 6.4, '#8a6f4c', 6); for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, c = Math.cos(a), s = Math.sin(a); k.quad([0, 5.4, 0], [c * 1.3 - s * 0.3, 6, s * 1.3 + c * 0.3], [c * 2.6, 4.7, s * 2.6], [c * 1.3 + s * 0.3, 6, s * 1.3 - c * 0.3], j % 2 ? '#5f7a3c' : '#6f8a48'); } } } }),
+  algiers: townView({ seed: 1516, houses: 170, reach: 58, deep: 80, high: 40, walls: PALE, roofs: PALE, shape: 'steps', size: [2.7, 3.2, 3.2], stone: '#a89c84', cranes: [], boats: [[-30, 5, 1.6], [-20, 6, 1, 0], [18, 5, 1.6], [28, 6, 1.6], [38, 5, 1, 0]],
+    extras(k, { at, take, ground, sea, H }) { // the mole with its tower, the wall, the fort on top of the hill
+      const set = (u, v, q) => { const p = at(u, v), y = ground(p.x, p.z); take(p.x, p.z, q); k.at(p.x, y, p.z, sea(p.x, p.z)); return p; };
+      const a = at(-12, 0), b = { x: a.x + (H.x - a.x) * 0.55 - 6, z: a.z + (H.z - a.z) * 0.55 }; for (let i = 0; i < 9; i++) { k.at(a.x + (b.x - a.x) * i / 8, 0, a.z + (b.z - a.z) * i / 8, 0); k.box(0, -4, 0, 4.4, 5.6, 4.4, '#a89c84'); } k.at(b.x, 1.5, b.z, 0); k.cyl(0, -4, 0, 4.6, 4.3, 7, '#cfc4a8', 12); k.battlement(0, 3, 0, 7, 7, '#cfc4a8', 4); k.cyl(0, 3, 0, 1.6, 1.3, 8, '#e4dcc8', 8); k.cyl(0, 11, 0, 1.7, 1.7, 0.5, '#cfc4a8', 8); cupola(k, 0, 12.2, 0, 1.1, '#e4dcc8', '#e4dcc8', 8);
+      set(4, 15, 8); mosque(k, 3.2, '#f0eadb', '#f0eadb', []); k.box(6, -3, 0, 2.2, 15, 2.2, '#efe8d8'); k.box(6, 12, 0, 1.2, 2.2, 1.2, '#efe8d8'); set(0, 74, 9); k.box(0, -4, 0, 12, 8, 8, '#cdbf9e', 0.97); k.battlement(0, 4, 0, 12, 8, '#cdbf9e', 6); k.box(3.4, 4, 0, 3, 4, 3, '#d8ccb0'); } }),
+};

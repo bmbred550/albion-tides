@@ -89,7 +89,7 @@ const FOLK = {
   place: (w) => (w.z > 44 ? 'quay' : w.kind === 'stall' ? 'square' : w.z < -30 ? 'church' : Math.abs(w.x) < 14 && w.z > -8 && w.z < 18 ? 'square' : 'any'), walkers: 26, pigeons: [[56, 43], [-4, 6]], hens: [44, -24], dog: [-30, 47.6],
 };
 
-export const ALEXANDRIA_PLAN = {
+export const PLAN = {
   id: 'alexandria', name: 'Alexandria', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: S.TREES, mill: null, folk: FOLK,
   groundMask: S.ground({ streets: STREETS, grass: 0.12, paved: [[0, 3, 12, 12]] }),
