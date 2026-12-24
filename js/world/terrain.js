@@ -12,14 +12,15 @@ const g2 = { x: 0, z: 0 };
 
 const terrainMaterial = (tropic) => seaMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
   key: tropic ? 'terrain-indies' : 'terrain',
-  vHead: 'attribute vec4 reg; attribute vec2 inl; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp;',
-  vBegin: 'vReg = reg; vInl = inl; vWp = (modelMatrix * vec4(position, 1.0)).xyz;',
-  fHead: /* glsl */`const float TROPIC = ${tropic ? '1.0' : '0.0'}; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp;
+  vHead: 'attribute vec4 reg; attribute vec2 inl; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp; varying vec3 vNear;',
+  vBegin: 'vReg = reg; vInl = inl; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vNear = (modelViewMatrix * vec4(position, 1.0)).xyz;',
+  fHead: /* glsl */`const float TROPIC = ${tropic ? '1.0' : '0.0'}; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp; varying vec3 vNear;
     vec3 gN;
     vec4 nz(vec2 p) { return texture2D(uNoise, p); }`,
   // reg: chalk, red, moor, wood. inl: distance inland, cliff height
   fColor: /* glsl */`
-    vec3 gn = normalize(cross(dFdx(vWp), dFdy(vWp))); if (gn.y < 0.0) gn = -gn; gN = gn;
+    // the slope, from places as the eye sees them: 40000 units out, on another chart, places in the world are too coarse for this
+    vec3 gn = normalize((vec4(cross(dFdx(vNear), dFdy(vNear)), 0.0) * viewMatrix).xyz); if (gn.y < 0.0) gn = -gn; gN = gn;
     float dist = length(vToPoint);
     vec4 a = nz(vWp.xz * 0.0031), b = nz(vWp.xz * 0.021), c = nz(vWp.xz * 0.13);
     float fine = mix(c.g, 0.5, smoothstep(150.0, 700.0, dist));

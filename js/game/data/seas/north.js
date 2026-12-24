@@ -3,6 +3,7 @@
  * Scottish side of the chart of England. Real places at their real positions. What is real and what is invented: docs/GAME_DESIGN.md.
  * This file is the model for a sea of your own; docs/ADDING_CONTENT.md explains every key.
  */
+import * as finds from './north-finds.js';
 const REGIONS = {
   hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-5.95, 58.4]] },
   orkney: { name: 'The Northern Isles', danger: 2, rough: 3, at: [-2.0, 59.35], haunts: [[-2.3, 59.45], [-3.7, 58.85], [-0.6, 59.9]] },
@@ -14,6 +15,8 @@ const REGIONS = {
 };
 export const NORTH = {
   chart: 'north', regions: REGIONS,
+  sights: finds.SIGHTS, relics: finds.RELICS, secrets: finds.SECRETS, wildlife: finds.WILDLIFE, names: finds.names, stars: finds.stars, leads: finds.leads, told: finds.told, idle: finds.idle,
+  seeks: finds.seeks, sets: finds.sets, landings: finds.landings, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
   regionAt(lon, lat) {
     if (lon > 6 && lat < 55.7) return 'bight';
     if (lon > 6 && lat < 58) return 'jutland';
@@ -43,5 +46,11 @@ export const NORTH = {
       tries: ['Buy the stick with the cuts from Nils on the quay, and take it to the College in Edinburgh one day.', 'Ask for the smoke test in the Kontor of the Hansa.', 'Read the old ledgers there: they ring water to search on your chart.'] },
     { id: 'hamburg', title: 'Ashore in Hamburg', tests: 'The city on the Elbe, and the pirate\'s cup', at: 'city', pos: [9.96, 53.545], date: [1589, 9, 12, 9.5], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 20, gold: 1500, pages: [{ stars: 1 }, 'farne', 'bamburgh'], tools: ['lead', 'staff'],
       tries: ['Try the pirate\'s cup in the Upright Anchor.', 'Read the painted shields in St Nicholas\'.', 'Learn some German at the Johanneum.'] },
+    { id: 'orkney', title: 'Off Orkney', tests: 'Stones, birds, a mill under the sea, and the wreck of the Armada', at: 'sea', pos: [-2.55, 59.2], date: [1589, 6, 14, 13], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 2 }, 'race', 'mousa'], without: ['kirkwall', 'brodgar', 'callanish', 'kilda', 'bonxie'], letters: ['watchman'],
+      tries: ['Open the chart. The places here are ringed, and a tap sails you there. The great red church is the nearest.', 'Mousa and the Farne Islands are in the Rutter, so the story of the Great Griffin has opened. Look for a mast in a cliff on Fair Isle.', 'Read the letter from the night watchman. It is June. Sail north past Shetland, and be on deck at midnight.', 'Watch for a black fin off Shetland, and for a brown bird that robs the others.'], set: (G) => { for (const id of ['kirkwall', 'brodgar', 'callanish', 'kilda', 'swelkie', 'faroes', 'staffa']) G.openArea(id, 'rumour'); } },
+    { id: 'fjords', title: 'Before the Pulpit', tests: 'The Norwegian fjords', at: 'sea', pos: [5.9, 59.05], date: [1589, 5, 20, 11], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 2 }, 'whitby', 'lindisfarne'], without: ['lysefjord', 'folgefonna', 'seaeagle'],
+      tries: ['Sail into the narrow fjord to the east and look up.', 'The ice is in the Hardanger Fjord, and the church with the snakes is at the far end of the Sogne Fjord. A tap on the chart sails you there.', 'Lindisfarne is in the Rutter, so the carved church can be fully understood. Without it the page stays half known.'], set: (G) => { for (const id of ['lysefjord', 'folgefonna', 'urnes', 'skaw']) G.openArea(id, 'rumour'); } },
+    { id: 'redrock', title: 'Off the red rock', tests: 'The German Bight, and the pirate\'s last mast', at: 'sea', pos: [7.6, 54.3], date: [1589, 9, 3, 12], levels: 9, skills: 5, study: 6, speech: { german: 6 }, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 1 }, 'reculver', 'dunwich'], without: ['heligoland', 'rungholt', 'marienhafe', 'ambershore', 'skaw'], letters: ['goldmast'],
+      tries: ['Draw the red rock with the spyglass. The tower and the drowned town are linked to it.', 'Then draw Rungholt, on the mudflats to the north-east. When both pages are understood, a story opens.', 'Read the carpenter\'s letter, and find the steeple that is too big for its village.'], set: (G) => { for (const id of ['heligoland', 'rungholt', 'ambershore', 'skaw']) G.openArea(id, 'rumour'); } },
   ],
 };
