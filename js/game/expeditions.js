@@ -6,7 +6,7 @@
 import { toWorld } from '../core/geo.js';
 import { SEEKS, seekById } from './data/seeks.js';
 import { TALES, PAGES } from './data/tales.js';
-import { LANDINGS } from './data/sights.js';
+import { WORLD_LANDINGS as LANDINGS } from './data/sights.js';
 import { personById } from './data/people.js';
 import { TUNE } from './data/tuning.js';
 import { entryById } from './discoveries.js';
