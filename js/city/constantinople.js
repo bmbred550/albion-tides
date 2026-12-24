@@ -13,7 +13,7 @@ import { CONSTANTINOPLE as TOWN } from '../game/data/towns/constantinople.js';
 const WALK = [{ x0: -66, x1: 66, z0: -62, z1: 59.1 }, { x0: -13.6, x1: -10.4, z0: 50, z1: 74.4 }], SPAWN = { x: 2, z: 52, yaw: N }, SHIP_BERTH = { x: 24, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -34, 9], [0, 4, 0, 5, 28], [-62, 24, 62, 24, 7], [-62, -21, 62, -21, 7], [-42, 46, -42, -48, 7], [40, 46, 40, -48, 7], [-40, -44, 40, -44, 9], [0, -46, 0, -47, 22]];
 const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
-const SIGNS = { iskele: ['The Landing', '#1f4f6b', 'harbour'], bedesten: ['Covered Market', '#8a2f2a', 'market'], kahve: ['Plane Tree', '#4a5a2f', 'tavern'], elci: ['English House', '#7a2430', 'palace'], hamam: ['The Bath', '#2f6f80', 'harbour'], rasat: ['The Star-Shed', '#23305a', 'library'], kayik: ['Boat Across', '#2f5a86', 'harbour'], tersane: ['Galley Yard', '#5a4a30', 'shipyard'] };
+const SIGNS = { iskele: ['The Landing', '#1f4f6b', 'harbour'], bedesten: ['Covered Market', '#8a2f2a', 'market'], kahve: ['Plane Tree', '#4a5a2f', 'tavern'], elci: ['English House', '#7a2430', 'palace', 'embassy'], hamam: ['The Bath', '#2f6f80', 'harbour', 'bath'], rasat: ['The Star-Shed', '#23305a', 'library', 'observatory'], kayik: ['Boat Across', '#2f5a86', 'harbour', 'ferry'], tersane: ['Galley Yard', '#5a4a30', 'shipyard'] };
 
 /** A rich man's stone house, as the Genoese left them: grey and rose in stripes, small windows, an upper floor on corbels. */
 function genoese(W, { w, d, floors = 3, sides = '' }) {
@@ -105,7 +105,7 @@ export const PLAN = {
   id: 'constantinople', name: 'Constantinople', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: S.TREES, mill: null, folk: FOLK,
   groundMask: S.ground({ streets: STREETS, stoneStreets: true, grass: 0.55, paved: [[0, 5, 30, 26], [52, 22, 22, 6]] }),
-  townMap: S.townMap({ streets: STREETS, labels: [['Galata', -10, -31, 5], ['T H E   G O L D E N   H O R N', 0, 84, 5, '#1f5560']] }),
+  townMap: S.townMap({ streets: STREETS, labels: [['the town', -10, -31, 5], ['T H E   H A R B O U R', 0, 84, 5, '#1f5560']] }),
   scenery: S.far({ ridges: [[-1.7, 1.7, 170, 40, 160, 7], [-1.9, 1.9, 380, 70, 200, 15], [2.0, 4.3, 355, 26, 140, 9, -3.6]], colours: ['#7f9a56', '#6a8a5a', '#8a9f96'], land: '#93a05c' }),
   ground: { tint: [1.14, 1.02, 0.9] }, water: { far: 470, deep: [0.02, 0.11, 0.18], shallow: [0.06, 0.26, 0.32], lamps: 0.7 },
   boats: [(b) => { S.caique(b, -15.4, 66, 0.04); S.caique(b, -8.6, 70, 3.1); }, (b) => { S.caique(b, 4, 82, 1.2); S.caique(b, -38, 92, -1.1); S.caique(b, 46, 70, 0.4); S.caique(b, 62, 98, 2.2); S.caique(b, -64, 74, 0.8); }],

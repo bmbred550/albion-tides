@@ -61,7 +61,7 @@ export const PLAN = plan({
   id: 'reval', name: 'Reval', seed: 1219, land: 'fields', STREETS, squares: [SQUARE], greens: [[0, -78, 14, 24]], inner: [-66, -58, 132, 118],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64.6, x1: 64.6, z0: -56.6, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 9, z: 52.5, yaw: N * 0.94 }, tint: [1.0, 1.0, 0.99],
-  labels: [['T H E   G U L F', 14, 92, 6, 0, true], ['Market', 5, -11, 3.6], ['Fat Margaret', -15.5, 48, 3], ['St Olaf', -26, 22, 3], ['Long Street', 0, 30, 2.6]],
+  labels: [['T H E   S E A', 14, 92, 6, 0, true], ['Square', 5, -11, 3.6], ['Tower', -15.5, 48, 3], ['Great church', -26, 22, 3], ['Main street', 0, 30, 2.6]],
   folk: {
     nodes: { a: [-60, 53], b: [-30, 53], c: [0, 52], d: [24, 52], e: [38, 52], f: [56, 53], g: [38, 70], h: [0, 44], i: [0, 24], j: [-26, 24], k: [-46, 24], l: [24, 24], m: [46, 24], n: [0, 10], o: [0, 0], p: [-11, 1], q: [16, 0], r: [-10, -23.4], s: [20, -20], t: [22, -10], u: [32, -26], v: [-46, -26], w: [46, -26], x: [-46, -45], y: [46, -45], z: [-8, -45], ab: [-46, 0], ac: [46, 0] },
     ways: 'a-b b-c c-d d-e e-f e-g c-h h-i i-j j-k i-l l-m i-n n-o o-p o-q p-r q-t t-s r-v s-u u-w v-x w-y x-z z-y k-ab ab-v m-ac ac-w r-s'.split(' ').map((s) => s.split('-')),

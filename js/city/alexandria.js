@@ -14,7 +14,7 @@ import { ALEXANDRIA as TOWN } from '../game/data/towns/alexandria.js';
 const WALK = [{ x0: -66, x1: 66, z0: -64, z1: 59.1 }, { x0: 44.4, x1: 47.6, z0: 50, z1: 74.4 }], SPAWN = { x: 2, z: 52, yaw: N }, SHIP_BERTH = { x: 20, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -44, 8], [-60, 22, 60, 22, 7], [0, 2, 0, 3, 28], [-38, 46, -38, -30, 6], [38, 46, 38, -30, 6], [-56, -26, 56, -26, 6], [0, -44, 0, -46, 20], [-50, 34, -50, 36, 12]];
 const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
-const SIGNS = { gumruk: ['The Sea Gate', '#1f4f6b', 'harbour'], fondaco: ['Spice Fondaco', '#8a3b26', 'market'], nakhla: ['Date Palm', '#4a6a2f', 'tavern'], hafr: ["Digger's Yard", '#6a5030', 'library'], ghattas: ['The Divers', '#2f6f8f', 'harbour'], nil: ['The Nile Boat', '#2f5a86', 'harbour'], amud: ['The Pillar', '#5b5344', 'library'] };
+const SIGNS = { gumruk: ['The Sea Gate', '#1f4f6b', 'harbour'], fondaco: ['Spice Fondaco', '#8a3b26', 'market'], nakhla: ['Date Palm', '#4a6a2f', 'tavern'], hafr: ["Digger's Yard", '#6a5030', 'library', 'ruins'], ghattas: ['The Divers', '#2f6f8f', 'harbour', 'divers'], nil: ['The Nile Boat', '#2f5a86', 'harbour', 'ferry'], amud: ['The Pillar', '#5b5344', 'library', 'monument'] };
 const RED = '#d8a090';
 
 /** An obelisk with rows of cut signs. */
@@ -95,7 +95,7 @@ export const PLAN = {
   id: 'alexandria', name: 'Alexandria', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: S.TREES, mill: null, folk: FOLK,
   groundMask: S.ground({ streets: STREETS, grass: 0.12, paved: [[0, 3, 12, 12]] }),
-  townMap: S.townMap({ streets: STREETS, labels: [['the old city', -34, -44, 5], ['T H E   E A S T   H A R B O U R', 0, 84, 5, '#1f5560']], roof: '#f4e6c4' }),
+  townMap: S.townMap({ streets: STREETS, labels: [['the old city', -34, -44, 5], ['T H E   H A R B O U R', 0, 84, 5, '#1f5560']], roof: '#f4e6c4' }),
   scenery: S.far({ ridges: [[-1.7, 1.7, 260, 9, 200, 7], [2.05, 2.7, 420, 6, 60, 3, -3.6]], colours: ['#dcc48e', '#cdb27c', '#c9b48c'], land: '#dcc692' }),
   ground: { tint: [1.62, 1.36, 0.98] }, water: { far: 470, deep: [0.01, 0.2, 0.28], shallow: [0.05, 0.42, 0.44], lamps: 0.4 },
   boats: [(b) => { S.felucca(b, 50, 68, 0.1, 1); }, (b) => { K.rowBoat(b, -34, 65, 1.4, '#2f7f8f', 0); K.rowBoat(b, 36, 66, 1.7, '#e0a63a', 0); S.felucca(b, -40, 96, 1.1, 0.9); S.felucca(b, 74, 84, -0.8, 0.9); K.rowBoat(b, 8, 92, 2.2, '#c24a34', 0); }],

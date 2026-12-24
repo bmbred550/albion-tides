@@ -56,7 +56,7 @@ export const PLAN = plan({
   id: 'luebeck', name: 'Lübeck', seed: 1143, land: 'fields', STREETS, squares: [SQUARE], greens: [[22, -84, 16, 24], [-38, -84, 16, 24]], inner: [-66, -58, 132, 118],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64.6, x1: 64.6, z0: -56.6, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 11, z: 52.5, yaw: N * 0.92 }, tint: [1.06, 0.97, 0.92],
-  labels: [['T H E   T R A V E', 22, 92, 6, 0, true], ['Market', 0, -9, 3.6], ['Holsten Gate', 0, 46.6, 3], ['Salt stores', -44, 49, 3]],
+  labels: [['T H E   R I V E R', 22, 92, 6, 0, true], ['Square', 0, -9, 3.6], ['Gate', 0, 46.6, 3], ['Storehouses', -44, 49, 3]],
   folk: {
     nodes: { a: [-60, 53], b: [-30, 53], c: [0, 52], d: [26, 53], e: [38, 52], f: [50, 54], g: [38, 70], h: [0, 44], i: [0, 24], j: [-24, 24], k: [-46, 24], l: [24, 24], m: [46, 24], n: [0, 8], o: [0, 2], p: [-19, 1], q: [19, 1], r: [-20, -20], s: [20, -20], t: [-33, -21.4], u: [32, -26], v: [-46, -26], w: [46, -26], x: [-46, -43], y: [46, -43], z: [-18, -43], aa: [18, -43], ab: [-46, 0], ac: [46, 0] },
     ways: 'a-b b-c c-d d-e e-f e-g c-h h-i i-j j-k i-l l-m i-n n-o o-p o-q p-r q-s r-t t-v s-u u-w v-x w-y x-z y-aa z-aa k-ab ab-v m-ac ac-w r-s'.split(' ').map((s) => s.split('-')),

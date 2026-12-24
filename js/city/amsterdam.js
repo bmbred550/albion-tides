@@ -22,7 +22,7 @@ const WALK = [{ x0: -66, x1: 66, z0: -60, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 
 const SPAWN = { x: 11, z: 52, yaw: Math.PI };
 const SHIP_BERTH = { x: 22, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [-10, 50, -10, 0, 8], [10, 50, 10, 0, 8], [-60, 20, 60, 20, 7], [0, 4, 0, -28, 48], [-38, 46, -38, -52, 7], [38, 46, 38, -52, 7], [0, -26, 0, -56, 8], [-60, -17, 60, -17, 7], [-60, -55, 60, -55, 7]];
-const SIGNS = { kade: ['Pile Money', '#1f4f6b', 'harbour'], waag: ['Weigh House', '#8a3b26', 'market'], kaart: ['Open Compass', '#23405a', 'library'], herberg: ['Dry Herring', '#7a4a1f', 'tavern'], kerk: ['Old Church', '#5b5344', 'church'], werf: ['The Lastage', '#4a5a36', 'shipyard'] };
+const SIGNS = { kade: ['Pile Money', '#1f4f6b', 'harbour'], waag: ['Weigh House', '#8a3b26', 'market'], kaart: ['Open Compass', '#23405a', 'library', 'maps'], herberg: ['Dry Herring', '#7a4a1f', 'tavern'], kerk: ['Old Church', '#5b5344', 'church'], werf: ['The Lastage', '#4a5a36', 'shipyard'] };
 
 /* ------------------------------------------------------------------ houses */
 /** A tall window with small panes above and a wooden shutter below, as the Dutch built them. In a wall frame. */
@@ -214,7 +214,7 @@ function townMap(W) {
   g.fillStyle = '#5a4632'; for (let x = -73; x < 74; x += 1.9) if (Math.abs(x + 14) > 9) for (const z of [104, 107]) { g.beginPath(); g.arc(x, z, 0.45, 0, 7); g.fill(); }
   for (const p of W.plan) { g.save(); g.translate(p.x, p.z); g.rotate(-p.rot); g.lineWidth = 0.4; g.strokeStyle = '#5a3b22'; g.fillStyle = p.id ? '#dcae48' : p.kind === 'house' ? '#c98a72' : '#b8a68c'; if (p.kind === 'tower') { g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); g.stroke(); } else { g.fillRect(-p.w / 2, -p.d / 2, p.w, p.d); g.strokeRect(-p.w / 2, -p.d / 2, p.w, p.d); if (!p.id) { g.lineWidth = 0.25; g.beginPath(); g.moveTo(0, -p.d / 2); g.lineTo(0, p.d / 2); g.stroke(); } } g.restore(); }
   for (const [, x, z, s] of W.trees) { if (Math.abs(x) > 72 || z < -68) continue; g.strokeStyle = '#42692c'; g.fillStyle = 'rgba(92,130,58,.85)'; g.lineWidth = 0.3; g.beginPath(); g.arc(x, z, 1.5 * s, 0, 7); g.fill(); g.stroke(); }
-  g.textAlign = 'center'; const label = (t, x, z, s) => { g.font = `italic ${s}px Georgia, serif`; g.fillText(t, x, z); }; g.fillStyle = '#1f5560'; label('T H E   I J', 34, 92, 6.5); g.save(); g.translate(1.2, 33); g.rotate(-P2); label('Damrak', 0, 0, 3.6); g.restore(); g.fillStyle = '#6d4c2c'; label('The Dam', 15.5, -16, 3.4); g.restore();
+  g.textAlign = 'center'; const label = (t, x, z, s) => { g.font = `italic ${s}px Georgia, serif`; g.fillText(t, x, z); }; g.fillStyle = '#1f5560'; label('T H E   H A R B O U R', 34, 92, 6.5); g.save(); g.translate(1.2, 33); g.rotate(-P2); label('Canal', 0, 0, 3.6); g.restore(); g.fillStyle = '#6d4c2c'; label('Square', 15.5, -16, 3.4); g.restore();
   g.strokeStyle = '#6b4826'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36); return { image: c, bounds: B };
 }
 

@@ -14,7 +14,7 @@ function castleRock(W) {
 }
 export const PLAN = makeTown({
   id: 'edinburgh', name: 'Edinburgh', seed: 1583, houses: T.houses, people: T.folk,
-  signs: { shore: ['The Shore', '#1f4f6b', 'harbour'], booths: ['Luckenbooths', '#8a3b26', 'market'], howff: ['Drowned Herring', '#6a4a1f', 'tavern'], giles: ['St Giles\'', '#5b5344', 'church'], yard: ['Newhaven', '#4a5a36', 'shipyard'], college: ['The College', '#23405a', 'library'] },
+  signs: { shore: ['The Shore', '#1f4f6b', 'harbour'], booths: ['Luckenbooths', '#8a3b26', 'market'], howff: ['Drowned Herring', '#6a4a1f', 'tavern'], giles: ['St Giles\'', '#5b5344', 'church'], yard: ['Newhaven', '#4a5a36', 'shipyard'], college: ['The College', '#23405a', 'library', 'school'] },
   style: { mat: 'stone', walls: STONE, roofs: SLATE, frame: '#d8ccb4', gable: 'steps', face: 'gable', floors: [2, 4], stairs: 0.4, shop: 0.2, trim: '#e6d8bc', width: 5.8, h1: 2.6, pitch: 0.7, doors: ['#4a5a46', '#6a3a2c', '#33475a', '#5a4a34'] },
   sites: {
     shore: { at: 'quayWest', w: 11, d: 8, floors: 2, face: 'side', more: (W, K, h) => { K.barrel(W, 4.4, 5); K.crate(W, -4.4, 5, 0.8, 0, 0.3); h.flagOn(4.6, 6, 0, 5); } },
@@ -27,7 +27,7 @@ export const PLAN = makeTown({
   square: 'cross', jetty: true, flag: { ground: '#2f5f9a', cross: '#f4f0e4' }, cannons: 3, ground: { tint: [0.92, 0.94, 0.98], paved: 0.85, grass: true, lawns: [[-60, -60, -46, -52]] },
   trees: { town: [[0, -60, -20, 0.8], [1, 62, -18, 0.8], [0, 60, -48, 0.9], [0, -13, 13, 0.6]], wild: [0, 1], n: 90, bushes: 90, bushColours: ['#3a4a2a', ['#7f8f4c', '#97994f', '#8a7a58']] }, plain: '#758a52',
   ridges: [[0.35, 1.6, 150, 60, 130, 7], [-1.8, -0.7, 260, 34, 150, 19], [-0.6, 0.5, 380, 46, 160, 4], [2.2, 4.1, 520, 40, 120, 11, -3.4]], hills: ['#76864c', '#66784a', '#7a8278'],
-  water: { deep: [0.03, 0.11, 0.16], shallow: [0.10, 0.24, 0.27] }, labels: [['T H E   F I R T H   O F   F O R T H', 14, 82, 5.2], ['Market Cross', 0, 11, 3, '#6d4c2c']], map: { house: '#a8a294' },
+  water: { deep: [0.03, 0.11, 0.16], shallow: [0.10, 0.24, 0.27] }, labels: [['T H E   S E A', 14, 82, 5.2], ['Square', 0, 11, 3, '#6d4c2c']], map: { house: '#a8a294' },
   look: peopleOf({ coats: [0x5a6a4a, 0x4a5a6a, 0x7a4a34, 0x6a5a44, 0x3a3a44, 0x8a6a3a, 0x54685a], hairs: [0xc8683a, 0x7a5030, 0x4a3020, 0xb88a50], cloaks: 0.45 }), at: { jennet: [8, 0, 53.4] },
   barks: { any: ['It is not raining. This is only the air.', 'Mind your head! Water coming down!', 'He says he is a cousin of the King. We are all cousins of the King.', 'That is my close. I was born up there, on the ninth stair.', 'Aye.', 'He went to England. He came back quieter.'], quay: ['Oysters! Caller oysters!', 'Coal from Fife! Black as your sins!', 'She is English. Be polite, and count the ropes.', 'The bar is bad today. It was bad yesterday, too.'], square: ['Bannocks! Hot! They will not stay hot!', 'Feel the weight of that wool!', 'Seven booths, and not one honest elbow.'], church: ['Two hours and ten minutes. I timed him with a pie.', 'The crown is stone. The rest of us have to manage with hats.'], night: ['Lights! Hang out your lights!', 'Somebody is piping. Somebody should stop him.', 'Listen. The gun on the rock.'] },
   extras: (W) => castleRock(W),

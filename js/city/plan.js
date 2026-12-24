@@ -3,7 +3,7 @@
  * a list of what makes it itself. The frame is London's: x east, z south, metres, the quay at z = 60 and water beyond it.
  *
  * spec: {
- *   id, name, seed, houses (the HOUSES of js/game/data/towns/<id>.js), signs: { house: [short name, colour, icon] },
+ *   id, name, seed, houses (the HOUSES of js/game/data/towns/<id>.js), signs: { house: [short name, colour, icon, word on the map? (js/game/data/places.js)] },
  *   style: { mat, walls: [...], roofs: [...], roofMat, shutters: [...], frame, gable: 'steps' | 'plain' | 'boards' | 'bell' | 'flat', face: 'gable' | 'side', floors: [least, most], jetty, stairs (0..1), shop (0..1), width, trim },
  *   sites: { house: { at: a name out of SLOTS or [x, z, turn], w, d, kind: 'house' | 'hall' | 'church' | 'shed' | 'tower' | 'arcade', ... } }, every house of the town once,
  *   church (options of a site with kind 'church'), rows: null (the common streets) or [[from, to, line, side, options], ...], streets, skip: [[x0, z0, x1, z1], ...] (no houses here),

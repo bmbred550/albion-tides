@@ -46,7 +46,7 @@ export const PLAN = plan({
   id: 'danzig', name: 'Danzig', seed: 1444, land: 'fields', STREETS, squares: [], greens: [[-62, -58, 8, 26], [52, -58, 14, 100]], inner: [-66, -58, 132, 118], waters: [], bridges: [],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64, x1: 64, z0: -56, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 9, z: 52.5, yaw: N * 1.05 }, tint: [1.04, 0.98, 0.94], water: { deep: [0.04, 0.075, 0.07], shallow: [0.09, 0.14, 0.12] },
-  labels: [['T H E   M O T T L A U', 4, 92, 6, 0, true], ['Long Market', 14.4, 8, 3.6, P2], ['The Crane', -9, 49.4, 3], ['Granary Island', 0, 109, 3.4]],
+  labels: [['T H E   R I V E R', 4, 92, 6, 0, true], ['Square', 14.4, 8, 3.6, P2], ['Crane', -9, 49.4, 3], ['Granaries', 0, 109, 3.4]],
   folk: {
     nodes: { a: [-60, 53], b: [-26, 52], c: [2, 54], d: [16, 51], e: [30, 52], f: [38, 54], g: [60, 53], h: [38, 72], i: [16, 34], j: [13, 28], k: [13, 18], l: [7.6, 12], m: [18.6, 12], n: [13, -4], o: [13, -21.4], p: [-26, 18], q: [44, 18], r: [-26, -10], s: [44, -10], t: [-26, -31.6], u: [44, -31.6], v: [-1, -31.6], w: [27, -31.6], x: [-40, -35], y: [3.8, -23], z: [22.4, -23] },
     ways: 'a-b b-c c-d d-e e-f f-g f-h d-i i-j j-k k-l k-m l-n m-n n-o b-p p-k k-q p-r q-s r-t s-u t-v v-y y-o o-z z-w w-u t-x'.split(' ').map((s) => s.split('-')),

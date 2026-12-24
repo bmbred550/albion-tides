@@ -7,7 +7,7 @@ import { REGIONS, regionAt } from '../game/data/seas.js';
 import { TUNE } from '../game/data/tuning.js';
 import { CRUISE } from '../game/voyage.js';
 import { plural } from '../game/util.js';
-import { PLACE } from './buildings.js';
+import { thePlace } from '../game/data/places.js';
 
 const lands = {}, loading = {};               // by chart
 const setCoast = (id, polys) => {
@@ -112,16 +112,15 @@ const labeller = (g, w, boxes, size = 13) => (t, x, y, col, bold) => {
 };
 const arrowhead = (g, x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -11); g.quadraticCurveTo(7, -1, 4.5, 9); g.lineTo(-4.5, 9); g.quadraticCurveTo(-7, -1, 0, -11); g.fillStyle = '#17465a'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke(); g.restore(); };
 
-const placeName = (q) => PLACE[q.id] || q.name;
 /** The streets of a town. Tap a house to be shown the way. */
 export function townSheet(ui) {
   const { game } = ui, info = ui.info, b = info.mapBounds, list = info.markers, goal = game.objective().building; let sel = list.find((q) => q.id === info.way) || null;
   const bar = h('div.chart-info'), extra = h('div.chart-extra');
   const setInfo = () => {
     bar.textContent = ''; extra.textContent = '';
-    if (!sel) { const g = list.find((q) => q.id === goal); bar.append(h('strong', null, g ? `Your goal: ${placeName(g)}` : info.town || 'London'), h('span', null, 'Tap a house to be shown the way.')); return; }
-    bar.append(h('strong', null, placeName(sel)), h('span', null, sel.name === placeName(sel) ? '' : sel.name)); const on = info.way === sel.id;
-    extra.append(h('button.btn.primary', { data: { k: 'way' }, onClick: () => { const id = on ? null : sel.id; ui.choose(() => { ui.bus.emit('way', { id }); if (id) ui.toast(`Follow the golden trail to ${placeName(sel).replace(/^The /, 'the ')}.`, 'place'); }); } }, icon('pin'), on ? 'Stop showing the way' : 'Show me the way'));
+    if (!sel) { const g = list.find((q) => q.id === goal); bar.append(h('strong', null, g ? `Your goal: ${g.name}` : info.town || 'London'), h('span', null, 'Tap a house to be shown the way.')); return; }
+    bar.append(h('strong', null, sel.name), h('span', null, sel.own === sel.name ? '' : `The sign says: ${sel.own}`)); const on = info.way === sel.id;
+    extra.append(h('button.btn.primary', { data: { k: 'way' }, onClick: () => { const id = on ? null : sel.id; ui.choose(() => { ui.bus.emit('way', { id }); if (id) ui.toast(`Follow the golden trail to ${thePlace(sel.name)}.`, 'place'); }); } }, icon('pin'), on ? 'Stop showing the way' : 'Show me the way'));
   };
   const M = mapView({ box: [b.minX, b.minZ, b.maxX, b.maxZ], max: 7, label: `Map of ${info.town || 'London'}`, first: (w, hh) => { const k = Math.max(Math.min(w / (b.maxX - b.minX), hh / (b.maxZ - b.minZ)), 1.75); return { x: (b.minX + b.maxX) / 2, z: hh / k < 200 ? info.z - 30 : (b.minZ + b.maxZ) / 2, k }; },
     paint(g, w, hh, X, Y, k) {
@@ -130,7 +129,7 @@ export function townSheet(ui) {
       for (const q of [...list].sort((p, o) => (o === sel) - (p === sel) || (o.id === goal) - (p.id === goal))) {
         const x = X(q.x), y = Y(q.z), hot = q.id === goal; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fillStyle = hot ? C.verm : '#17465a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
         if (q === sel) { g.beginPath(); g.arc(x, y, 12, 0, 7); g.lineWidth = 2.5; g.strokeStyle = C.verm; g.stroke(); }
-        label(q.name.replace("The Mermaid's Elbow", 'Tavern').replace('Harbour Office', 'Harbour'), x, y, hot ? C.verm : C.ink, true);
+        label(q.name, x, y, hot ? C.verm : C.ink, true);
       }
       arrowhead(g, X(info.x), Y(info.z), info.heading);
     },

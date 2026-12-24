@@ -43,7 +43,7 @@ export const PLAN = plan({
   id: 'visby', name: 'Visby', seed: 1361, land: 'rocks', STREETS, squares: [[-11, -24, 23.6, 28]], greens: [[-62, -58, 26, 34], [40, -46, 24, 66], [-28, -60, 60, 24], [18, -24, 12, 16]], inner: [-66, -60, 132, 120],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64, x1: 64, z0: -60, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 10, z: 52.5, yaw: N * 1.05 }, tint: [1.04, 1.02, 0.95], water: { deep: [0.02, 0.085, 0.105], shallow: [0.08, 0.2, 0.19] },
-  labels: [['T H E   B A L T I C', 10, 92, 6, 0, true], ['Market', 1, -13, 3.2], ['Powder Tower', -50, 56, 3], ['St Nicholas', -52, -4, 2.8], ['St Catherine', 24, -8, 2.6], ['The Field', 56, -40, 2.8]],
+  labels: [['T H E   S E A', 10, 92, 6, 0, true], ['Square', 1, -13, 3.2], ['Tower', -50, 56, 3], ['Church ruin', -52, -4, 2.8], ['Church ruin', 24, -8, 2.6], ['Field', 56, -40, 2.8]],
   folk: {
     nodes: { a: [-58, 54], b: [-34, 53], c: [0, 53.6], d: [16, 51], e: [38, 53], f: [58, 53], g: [38, 72], h: [0, 22], i: [-34, 22], j: [34, 22], k: [0, 1], l: [0, -12], m: [-34, -28], n: [-3, -27], o: [34, -28], p: [13, -27], q: [34, -50], r: [12, -41.4], s: [44.6, -9], t: [45, -22], u: [34, -9] },
     ways: 'a-b b-c c-d d-e e-f e-g c-h h-i h-j b-i h-k k-l l-n n-m n-p p-o i-m j-u u-o o-q p-r u-s s-t'.split(' ').map((s) => s.split('-')),

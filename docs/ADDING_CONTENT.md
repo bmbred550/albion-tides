@@ -114,6 +114,8 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
 2. `js/game/data/towns/<id>.js`, and its line in `data/towns/index.js`, whose comment lists every key. `js/game/town.js` runs the quay, market, inn, church, yard and school.
    What only this town has goes into `choices`, `talk`, `text`, `arrive` and `goal`, which get a small toolkit `T`.
 3. `js/city/<id>.js`, which exports `PLAN`. `makeTown(spec)` in `js/city/plan.js` builds it from a description: house style, places, church, hills, people, words.
+   A sign is `[own name, colour, icon, word?]`. The town map never shows the own name, only a plain word such as Pub, Dock or Library, the same in every town.
+   The icon decides the word; where that is wrong, add a key of `WORDS` (`js/game/data/places.js`) as the fourth item. `labels` on the map are plain words too.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 

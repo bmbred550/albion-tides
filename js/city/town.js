@@ -289,7 +289,7 @@ export function townMap(W) {
   }
   for (const [, x, z, s] of W.trees) { g.fillStyle = 'rgba(92,120,58,.85)'; g.beginPath(); g.arc(x, z, 1.9 * s, 0, 7); g.fill(); g.strokeStyle = '#42592c'; g.lineWidth = 0.35; g.stroke(); }
   g.fillStyle = '#4a321d'; g.textAlign = 'center'; const label = (t, x, z, s, a = 0) => { g.save(); g.translate(x, z); g.rotate(a); g.font = `italic ${s}px Georgia, serif`; g.fillText(t, 0, 0); g.restore(); };
-  g.fillStyle = '#28505c'; label('T H E   R I V E R   T H A M E S', 45, 92, 8); g.fillStyle = '#6d4c2c'; label('Cheapside', -64, -0.3, 4.4); label('Tower', 109, -1, 5);
+  g.fillStyle = '#28505c'; label('T H E   R I V E R', 45, 92, 8); g.fillStyle = '#6d4c2c'; label('Main street', -64, -0.3, 4.4); label('Tower', 109, -1, 5);
   g.restore();
   g.strokeStyle = '#6b4826'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36);
   return { image: c, bounds: B };

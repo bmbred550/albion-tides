@@ -9,7 +9,7 @@ export const HOUSES = {
   inn: { name: 'The Blue Anchor', prompt: 'Enter the Blue Anchor', icon: 'tavern', who: 'mette', sign: ['Blue Anchor', '#2f4f7a', 'tavern'] },
   church: { name: 'Our Lady', prompt: 'Enter Our Lady', icon: 'church', who: 'hans', sign: ['Our Lady', '#5b5344', 'church'] },
   yard: { name: 'The Forge at Bremerholm', prompt: 'Enter the King\'s yard', icon: 'shipyard', who: 'bagge', sign: ['Bremerholm', '#4a5a36', 'shipyard'] },
-  castle: { name: 'Copenhagen Castle', prompt: 'Ask for the King', icon: 'crown', who: 'kaas', sign: ['The Castle', '#8a1f2d', 'palace'] },
+  castle: { name: 'Copenhagen Castle', prompt: 'Ask for the King', icon: 'crown', who: 'kaas', sign: ['The Castle', '#8a1f2d', 'palace', 'castle'] },
 };
 const L = (o) => ({ build: 'slim', skin: 0xf0c8a4, hair: 0xc09a5c, hairStyle: 'short', beard: 'none', coat: 0x2b2a2e, trim: 0xf4f0e6, hose: 0x2b2a2e, dress: null, apron: null, cloak: null, hat: 0x26242a, hatStyle: 'tall', ruff: true, ...o });
 const far = (id) => (s) => !!(s.discoveries[id] || s.secrets?.[id]?.found);
