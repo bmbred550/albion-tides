@@ -3,13 +3,14 @@
  * createGame({ bus, rng?, storage? }) returns the API in docs/ARCHITECTURE.md plus the
  * methods the panels need. Each module adds functions to the shared object G.
  */
-import { LONDON, chartOf, worldOf, toWorld, fromOld } from '../core/geo.js';
+import { LONDON, WORLDS, chartOf, worldOf, toWorld, fromOld, fromNarrow } from '../core/geo.js';
 import { makeRng, clamp, num } from './util.js';
 import { SHIPS, UPGRADES } from './data/ships.js';
 import { installSantiago } from './santiago.js';
 import { installAmsterdam, freshLow, repairLow } from './amsterdam.js';
 import { installTowns, repairTowns } from './town.js';
 import { installCastle } from './castle.js';
+import { installMonsoon, freshMonsoon } from './monsoon.js';
 import { installWest, freshWest, freshSouth, repairWest } from './west.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING, WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
@@ -65,7 +66,7 @@ function safeStorage(given) {
 export function freshState({ name, avatar, shipName } = {}) {
   const p = toWorld(LONDON.lon, LONDON.lat), T = TUNE.start;
   return {
-    v: SAVE_VERSION, geo: 2, day: T.hour, mode: 'city',
+    v: SAVE_VERSION, geo: 3, day: T.hour, mode: 'city',
     player: { name: String(name || 'Robin Thorne').trim().slice(0, 24) || 'Robin Thorne', avatar: { ...DEFAULT_LOOK, ...(avatar || {}) }, gold: T.gold, fame: 0,
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
     ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: T.crew, food: T.food, water: T.water, fatigue: 0, morale: T.morale, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
@@ -76,7 +77,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), south: freshSouth(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -97,7 +98,8 @@ export function repairState(raw) {
   };
   const s = merge(base, raw);
   s.v = SAVE_VERSION;
-  if (num(raw.geo) < 2) { fromOld(s.pos); if (Number.isFinite(s.course?.x)) fromOld(s.course); } s.geo = 2;   // until 1.6 every sea lay on a chart of its own
+  if (num(raw.geo) < 2) { fromOld(s.pos); if (Number.isFinite(s.course?.x)) fromOld(s.course); }   // until 1.6 every sea lay on a chart of its own
+  if (num(raw.geo) < 3) { fromNarrow(s.pos); if (Number.isFinite(s.course?.x)) fromNarrow(s.course); for (const q of s.quests.active) for (const p of [q?.point, ...(Array.isArray(q?.points) ? q.points : [])]) if (Number.isFinite(p?.x)) fromNarrow(p); } s.geo = 3;
   if (!SHIPS[s.ship.classId]) s.ship.classId = 'balinger';
   s.ship.cargo = s.ship.cargo.filter((c) => c && GOODS[c.id] && num(c.qty) > 0).map((c) => ({ id: c.id, qty: Math.floor(c.qty), cost: num(c.cost) }));
   for (const c of Object.keys(CAREERS)) s.player.lvl[c] = clamp(Math.round(num(s.player.lvl[c], 1)), 1, MAX_LEVEL);
@@ -232,7 +234,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installExpeditions(G);
   installSite(G);
   installVoyage(G);
-  installWest(G);
+  installMonsoon(G); installWest(G);
   installBattle(G);
   installCity(G);
   installSantiago(G);   // after installCity and installVoyage: it answers for them abroad
@@ -254,7 +256,7 @@ export function createGame({ bus, rng, storage } = {}) {
     get state() { return G.state; },
     sights: SIGHTS.map((s) => ({ ...s })), landings: LANDINGS.map((s) => ({ ...s })), fishing: FISHING.map((s) => ({ ...s })), cityFolk: PEOPLE,
     /** Everything that stands on the coasts of one world (WORLDS in core/geo.js), for the sea scene. */
-    placesOn: (id) => { const world = id === 'indies' || id === 'africa' ? id : 'europe', on = (list) => list.filter((o) => !o.crossing && worldOf(o.lon, o.lat).id === world).map((o) => ({ ...o })); return { sights: on(WORLD_SIGHTS), landings: on(WORLD_LANDINGS), fishing: on(WORLD_FISHING) }; },
+    placesOn: (id) => { const world = WORLDS[id]?.id || 'europe', on = (list) => list.filter((o) => !o.crossing && worldOf(o.lon, o.lat).id === world).map((o) => ({ ...o })); return { sights: on(WORLD_SIGHTS), landings: on(WORLD_LANDINGS), fishing: on(WORLD_FISHING) }; },
     /** What the title screen should own up to: null | 'blocked' | 'old' | 'unreadable'. */
     get saveTrouble() { return !store.works ? 'blocked' : trouble; },
     hasSave() { try { return !!readSave(); } catch { return false; } },

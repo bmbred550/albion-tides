@@ -267,3 +267,5 @@ export const TOWNS = {
       strew(k, o, r, 17, 30, 8, 34, 2.8, (i) => { k.puff(0, 0.4, 0, 2.6, 2.5, 2.6, '#a08a56', '#d9c48e', { seed: i, lump: 0.05, seg: 10, rings: 6 }); k.box(0, 0, 2.3, 1, 1.4, 0.5, DARK); }); strew(k, o, r, 60, 60, 6, 50, 1.2, (i) => k.rock(0, 0.5, 0, 0.8 + r() * 0.7, i % 5 ? '#7d8a56' : '#d9a0a8', i, 0.8, 0)); for (const u of [-6, 14]) { const p = o.at(u, 12); if (!p.ok) continue; k.at(p.x, o.ground(p.x, p.z), p.z, 0); k.glow = 1.6; k.spire(0, 0, 0, 0.4, 1, FIRE, 5); k.glow = 0.1; for (let i = 0; i < 6; i++) k.puff(i * 0.5, 2 + i * 1.7, 0, 0.5 + i * 0.22, 0.6 + i * 0.1, 0.5 + i * 0.2, '#a9aaa8', '#e6e6e2', { seed: i }); k.glow = 0; }
     } }),
 };
+/** For the coasts further on (./zanj.js, ./india.js). */
+export const DRAW = { local, wood, foam, mountain, strand, thorn, baobab, wader, dugout, smoke, at, add, once, easeOff, setter, strew, clayhut };

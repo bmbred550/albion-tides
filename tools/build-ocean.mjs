@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds js/ui/ocean-land.js, the small outlines behind the maps of the two oceans in the journal, from Natural Earth 110m land
+ * Builds js/ui/ocean-land.js, the small outlines behind the maps of the oceans in the journal, from Natural Earth 110m land
  * (public domain) in the world-atlas TopoJSON packaging.
  *   node tools/build-ocean.mjs path/to/land-110m.json
  * Output: one SVG path in the units of js/ui/west.js: x = (lon + 90) * 3, y = (70 - lat) * 4.
@@ -33,7 +33,7 @@ for (const g of topo.objects.land.geometries || [topo.objects.land]) for (const 
 }
 return path;
 }
-const path = draw({ w: -92, e: 12, s: 2, n: 72 }), south = draw({ w: -80, e: 60, s: -46, n: 48 });
+const path = draw({ w: -92, e: 12, s: 2, n: 72 }), south = draw({ w: -80, e: 60, s: -46, n: 48 }), east = draw({ w: 8, e: 108, s: -44, n: 36 });
 const out = fileURLToPath(new URL('../js/ui/ocean-land.js', import.meta.url));
-fs.writeFileSync(out, `/** The lands round the North Atlantic, made by tools/build-ocean.mjs from Natural Earth (public domain). */\nexport const LAND = '${path}';\nexport const LAND_SOUTH = '${south}';\n`);
-console.log(`${path.length + south.length} characters`);
+fs.writeFileSync(out, `/** The lands round the North Atlantic, made by tools/build-ocean.mjs from Natural Earth (public domain). */\nexport const LAND = '${path}';\nexport const LAND_SOUTH = '${south}';\nexport const LAND_EAST = '${east}';\n`);
+console.log(`${path.length + south.length + east.length} characters`);

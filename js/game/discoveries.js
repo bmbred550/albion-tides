@@ -7,6 +7,7 @@
  *   stars   how hard it is, 1 to 5 (data/stars.js): what a page takes besides its own field. G.starsOf(id) is null until it is found or a letter speaks of it
  * To add a kind of discovery, add a line to KINDS.
  */
+import { JOURNAL } from './data/west.js';
 import { chartOf, toWorld } from '../core/geo.js';
 import { WORLD_SIGHTS } from './data/sights.js';
 import { WILDLIFE } from './data/wildlife.js';
@@ -36,7 +37,7 @@ export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((
 export const entryById = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 /** On the other side of the ocean: a page of the New World, or a creature that lives only there. */
 export const farAway = (e) => !!CATEGORIES[e.cat]?.far || (e.kind === 'wild' && e.def.haunts.every((h) => chartOf(h.lon, h.lat).far));
-/** Which far waters it belongs to, 'indies' or 'africa', or null at home. */
+/** Which far waters it belongs to, 'indies', 'africa', 'zanj' or 'india', or null at home. */
 export const sideOf = (e) => (!farAway(e) ? null : CATEGORIES[e.cat]?.far ? CATEGORIES[e.cat].side || 'indies' : chartOf(e.def.haunts[0].lon, e.def.haunts[0].lat).id);
 const low = (t) => t.replace(/^(The|A|An) /, (m) => m.toLowerCase());
 
@@ -46,8 +47,8 @@ export function installDiscoveries(G) {
   G.foundOn = (id) => { const e = entryById[id]; return e ? KINDS[e.kind].day(S(), id) ?? null : null; };
   G.isFound = (id) => G.foundOn(id) != null;
   G.countFound = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && G.isFound(e.id) ? 1 : 0), 0);
-  /** Pages that nobody has heard of yet are not counted and not shown: the New World and Africa, each until its chapter opens. */
-  const heardOf = (side) => side == null || S()[side === 'africa' ? 'south' : 'west'].open != null;
+  /** Pages that nobody has heard of yet are not counted and not shown: the New World, Africa and India, each until its chapter opens. */
+  const heardOf = (side) => side == null || S()[JOURNAL[side]].open != null;
   const listed = (e) => heardOf(sideOf(e)) || G.isFound(e.id);
   G.total = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && listed(e) ? 1 : 0), 0);
 

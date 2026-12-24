@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa, India). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -352,10 +352,28 @@ A third world, `africa`, from the White Cape (21 N) to the Cape of Needles (35 S
 - `js/game/data/crossings.js` lists every place where a ship leaves one map for another: a named water, with a blue mark on the chart, a line under it and a ring in the corner map. `G.crossings()` gives those of a world with what is still missing, `G.crossingAt(p)` the one that a ship is in. `js/world/sea.js` opens the question once when she comes in, and not when the helmsman only passes through on the way to another place; after that there is a button. A test checks that the helmsman reaches each one from every harbour.
 - In `BUILD` a Kit already stands where the find is, so `k.at(...)` there means a place in the world, not in the model: it moves the shape thousands of units away.
 
+## East Africa, Arabia and India (version 1.11)
+
+The world `africa` now reaches from the White Cape round the Cape of Good Hope to Hormuz, in one piece: there is no gate at the Cape. It has two waters (`CHARTS`), `africa` and `zanj`. A fourth world, `india`, holds the coast from the Indus to the Ganges, with Ceylon.
+
+| File | What |
+|---|---|
+| `data/east.js` | The crossing: its three gates, the ways, the pages, the landfall, the words. `side: 'monsoon'` on a route picks `TUNE.monsoon` |
+| `data/monsoon.js` | The wind for each month (`TOWARDS`), the pilots, what they shout, what is said on the bench, and all the numbers (`N`) |
+| `js/game/monsoon.js` | What season and language do to a crossing, and the pilots' bench (`G.pilotBench`, used by the towns) |
+| `data/seas/zanj*.js`, `india*.js`, `east-rowen.js` | The two sea packs, the linked finds, the test points |
+| `js/city/monsoon.js` | Coral houses, palm roofs, wind towers and temples for the eight towns |
+| `js/world/seas/{zanj,india}.js`, `js/ui/seas/{zanj,india}.js` | Shapes at sea, plates in the Rutter |
+| `js/ui/ocean-land.js` | The small map of the crossing, made by `tools/build-ocean.mjs` |
+
+- `state.monsoon` holds the pilot (`pilot`), when each one was last listened to (`heard`) and the counters. Season and language only change rolls, days and losses. No code may use them to refuse a crossing; `tests/east.test.mjs` sails in the worst month without a word and expects to arrive.
+- A new flag for merchants needs three things: names (`shipNames` of a pack), a drawing (`FLAGS` in `js/world/ship.js`) and a language with that flag (`flags` in `speech`). Without names no ship can be made, and the sea does not open. A test checks it.
+- In a Rowen point the month of `date` counts from 1.
+
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only the Caribbean and Africa are other worlds, because the ocean between them and Europe is told and not drawn.
+Only the Caribbean, Africa and India are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.

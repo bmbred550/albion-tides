@@ -1,0 +1,28 @@
+/** Muscat on foot, 1589: white cubes in a crack between black rocks, wind towers, shade over the lanes, and a fort looking down from each side. */
+import { makeTown, peopleOf } from './plan.js';
+import { mat } from './guinea.js';
+import { bazaar, mosque } from './southern.js';
+import { PALMS, PEOPLE, SOLDIER, coralHouse, jar, pilotBench, shade, stool, stronghold } from './monsoon.js';
+import { MUSCAT as T } from '../game/data/towns/muscat.js';
+
+/** A black rock with nothing on it, as large as a church. */
+const crag = (b, r, x, z, s, h) => { for (let i = 0; i < 9; i++) { const a = i * 0.7, q = s * (i ? 0.55 : 0); b.blob('stone', x + Math.cos(a) * q, h * 0.2, z + Math.sin(a) * q * 0.8, s * (i ? 0.5 : 0.75), h * (i ? 0.45 + r() * 0.4 : 0.95), s * (i ? 0.5 : 0.7), '#4a3e38', i % 2 ? '#8a7464' : '#7a6658', r, 0.3, 8, 6); } };
+export const PLAN = makeTown({
+  id: 'muscat', name: 'Muscat', seed: 1588, houses: T.houses, people: T.folk,
+  signs: { marsa: ['The Cove', '#1f4f6b', 'harbour'], pilots: ['The Nakhodas', '#24406a', 'moonstar', 'captain'], suq: ['The Suq', '#9a3b26', 'market'], sath: ['The Wind Tower', '#2f6f7a', 'tavern'], qahwa: ['Umm Salma', '#7a4a2c', 'cup', 'pub'] },
+  style: { mat: 'lime', walls: ['#fffaf0', '#fbf0da', '#f3e2c2', '#fff6e2'], roofs: ['#f3e4c4'], width: 7, deep: 7.8, gap: 0.2, trim: '#f3e4c4', leaf: 0, tall: 0.5, towers: 0.35, house: coralHouse },
+  sites: {
+    marsa: { at: 'quayWest', w: 13, d: 8, floors: 2, roof: 'flat', draw: coralHouse, more: (W, K) => { K.barrel(W, 5.4, 5.4); K.sack(W, 4.4, 5.4); K.crate(W, -5.4, 5.4, 0.9); } },
+    pilots: { at: 'quayEast', w: 14, d: 7.4, draw: pilotBench },
+    suq: { at: 'squareWest', w: 18, d: 7.4, draw: (W) => bazaar(W, { n: 4, bay: 4.2, d: 7, h: 4.2, c: '#f3e2c2' }), more: (W, K) => { mat(W, -5.6, 6, 'pots'); mat(W, 5.8, 6, 'pepper'); K.horse(W, 8.4, 6.6, 0.4, '#c9b08a'); } },
+    sath: { at: 'squareEast', w: 11, d: 9, floors: 2, roof: 'flat', c: '#fffaf0', draw: (W, S, o) => coralHouse(W, { ...S, towers: 1 }, o) },
+    qahwa: { at: 'shoreEast', w: 11, d: 7, draw(W, S, o) { const { b, r } = W; shade(W, o.w, o.d, 2.8); b.box('cloth', 0, 0.02, 0, 7.4, 0.06, 4.4, '#a83a30', { skip: 'd' }); b.box('cloth', 0, 0.09, 0, 6.6, 0.03, 3.6, '#d9a85a', { skip: 'd' }); b.lathe('flat', 0, 0.1, 0, [[0.7, 0], [0.8, 0.3], [0.5, 0.34]], 11, '#8a7a6a'); b.blob('flat', 0, 0.46, 0, 0.4, 0.14, 0.4, '#ff7a2c', '#ffc04a', r, 0.1, 7, 4); for (const [x, z, s] of [[0, 0, 1.2], [1.4, 0.4, 1], [1.9, -0.4, 0.8]]) { b.lathe('flat', x, x ? 0.12 : 0.55, z, [[0.26 * s, 0], [0.3 * s, 0.14 * s], [0.13 * s, 0.4 * s], [0.18 * s, 0.56 * s], [0.02, 0.8 * s]], 10, '#d9a03c'); b.pole('flat', [x + 0.2 * s, (x ? 0.12 : 0.55) + 0.3 * s, z], [x + 0.46 * s, (x ? 0.12 : 0.55) + 0.52 * s, z], 0.05, 0.03, 5, '#d9a03c'); } for (let i = 0; i < 6; i++) b.lathe('flat', -2 + (i % 3) * 0.36, 0.12, -0.6 + (i > 2) * 0.4, [[0.06, 0], [0.12, 0.14]], 8, '#fff8ea', { cap: false }); for (let i = 0; i < 4; i++) stool(b, -4 + i * 0.1, -2 + i * 1.2); } },
+  },
+  square: 'well', stalls: [[-13, 9, 0.35, 0], [12, 10, -0.3, 1]], jetty: true, flag: ['#fffdf4', '#2f5a9a', '#fffdf4'], cannons: 4, skip: [[-68, -56, -46, -8], [46, -56, 68, -8]], ground: { tint: [1.2, 1.04, 0.84], paved: 0.25, grass: false }, plain: '#8a7462', walkers: 34, guards: [[-50, 52, 0], [57.6, 54.4, 0]],
+  trees: PALMS([[1, -12, 14, 0.9], [1, 12, 14, 0.9], [1, 12, -16, 0.9], [1, -30, 30, 0.8], [1, 28, 30, 0.8], [1, -8, 55, 0.8]], { n: 0, bushes: 0 }),
+  ridges: [[-1.6, -0.35, 130, 74, 26, 4], [0.3, 1.6, 130, 80, 26, 9], [-0.5, 0.5, 220, 92, 46, 12], [1.5, 2.3, 150, 58, 30, 15], [-2.3, -1.5, 150, 62, 30, 19]], hills: ['#6a584c', '#7d695a', '#94806e'], water: { deep: [0.01, 0.2, 0.22], shallow: [0.12, 0.5, 0.42] },
+  labels: [['G U L F   O F   O M A N', 12, 86, 4.8], ['Square', 0, 11, 3, '#6d4c2c'], ['Fortress', -58, -28, 2.6, '#6d4c2c'], ['Fortress', 58, -28, 2.6, '#6d4c2c'], ['Mosque', 0, -40, 2.4, '#6d4c2c']], look: peopleOf(PEOPLE('arab', [0xffffff, 0xf4efe2, 0xe9dcc0, 0x2b2622, 0x2f5f8a, 0x8a5a2e])), guard: SOLDIER,
+  barks: { any: ['Walk on the shady side. Only the Portuguese walk on the other.', 'Yamin! No, the other yamin!', 'A knife does not melt here. Only the handle.', 'My shadow has gone home already.'], quay: ['Nazzil! Down with the sail!', 'Horses for India! They are not looking forward to it.', 'Everybody writes his name on the rock. There is room for yours.'], square: ['Dates! Fifty kinds, and this one is the best, and so is that one!', 'Incense, incense!', 'Make way, there is a bell coming!'], church: ['It is cool inside. That is not the reason, but it is cool.'], night: ['Now one can breathe. Everybody is on the roof.', 'All is well on this side. Ask the other fort about the other.'] },
+  before(W) { const { b, r } = W; b.at(0, 0, -40, 0, () => mosque(W, { w: 14, big: 4.4, h: 6, minarets: [[1, 1]], mh: 14, rings: 1, c: '#fffaf0', half: false, porch: true })); W.plan.push({ x: 0, z: -40, w: 18, d: 18, rot: 0, kind: 'mosque' }); for (const e of [-1, 1]) { crag(b, r, e * 59, -31.5, 20, 16); W.solid(e * 58, -32, 26, 30, 14); b.at(e * 58, 15, -31, -e * 0.3, () => stronghold({ ...W, solid() {}, round() {} }, { w: 17, d: 11, h: 6, c: '#e2c698' })); W.plan.push({ x: e * 58, z: -30, w: 22, d: 28, rot: 0, kind: 'fort' }); } for (const [x, z, s, h] of [[-86, 8, 15, 22], [88, 4, 16, 26], [-84, 44, 12, 14], [86, 42, 13, 16], [-36, -74, 16, 20], [34, -76, 18, 26]]) crag(b, r, x, z, s, h); },
+  extras(W, K, h) { for (const e of [-1, 1]) h.flagOn(e * 58, 20, -31, 9, 3, 1.8); for (const [x, z] of [[-3, 30], [3, 33]]) jar(W.b, x, z, 0.85, '#b5743c'); for (const [x, z, k] of [[-8, -13, 'cloth']]) if (h.free(x, z, 1.5)) mat(W, x, z, k, 0.2); },
+});

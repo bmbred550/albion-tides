@@ -1,12 +1,15 @@
 /**
  * The crossings: every place where a ship leaves one map for another. Each is a named water at the edge of its map, with a mark on the
- * chart. A ship that is sailed or sent there is asked at once whether she will cross. The voyage itself is told: see west.js and south.js.
+ * chart. A ship that is sailed or sent there is asked at once whether she will cross. The voyage itself is told: see west.js, south.js and east.js.
  *   { id, side: the voyage that starts here (SIDES in west.js), out: true on the way out, from, to: ids of WORLDS, gate: { lon, lat, r },
  *     name: of the water, where: for the line under the chart, turn: which way the arrow on the mark points, degrees from north, days: of food to take home }
  * A new crossing needs a line here, and its panel in G.openOcean (../west.js). What it asks of the ship going out is G.<side>Ready().
  */
 import { GATE as WEST } from './west.js';
 import { GATE as SOUTH } from './south.js';
+import { DOORS } from './east.js';
+
+const door = (id) => DOORS.find((d) => d.id === id);
 
 export const CROSSINGS = [
   { id: 'atlantic', side: 'west', out: true, from: 'europe', to: 'indies', gate: WEST.out, name: 'The North Atlantic Ocean', where: 'West of the Isles of Scilly', turn: 250 },
@@ -14,4 +17,7 @@ export const CROSSINGS = [
   { id: 'sargasso', side: 'west', from: 'indies', to: 'europe', gate: WEST.home, name: 'The Sargasso Sea', where: 'North-east of the islands', turn: 60, days: 40 },
   { id: 'tropic', side: 'south', from: 'africa', to: 'europe', gate: SOUTH.home, name: 'The Tropic of Cancer', where: 'Off the desert, in the north of the map', turn: 0, days: 18 },
   { id: 'southatlantic', side: 'south', from: 'africa', to: 'europe', gate: SOUTH.helena, name: 'The South Atlantic Ocean', where: 'North-west of the Cape. The way home is by Saint Helena', turn: 315, days: 16 },
+  { id: 'indian', side: 'monsoon', out: true, from: 'africa', to: 'india', gate: door('malindi'), name: 'The Indian Ocean', where: 'East of Malindi, out of sight of the land', turn: 65 },
+  { id: 'arabian', side: 'monsoon', out: true, from: 'africa', to: 'india', gate: door('sur'), name: 'The Arabian Sea', where: 'Off the last corner of Arabia, beyond Muscat', turn: 110 },
+  { id: 'laccadive', side: 'monsoon', from: 'india', to: 'africa', gate: door('malabar'), name: 'The Laccadive Sea', where: 'West of Calicut', turn: 265, days: 24 },
 ];

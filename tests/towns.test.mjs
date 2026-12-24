@@ -46,7 +46,7 @@ for (const T of TOWNS) {
   });
   test(`${T.id}: its water can be reached from the open sea`, () => {
     const h = harbourById[T.id], p = toWorld(h.lon, h.lat), W = worldAt(p.x), L = toWorld(W.port.lon, W.port.lat); assert.ok(shoreDist(p.x, p.z) > 5, `${T.id} lies on land`);
-    const helm = helms[W.id] ||= createHelm([], W), way = helm.to(p.x, p.z, L); assert.ok(way && Math.hypot(way.x - p.x, way.z - p.z) < h.dockRadius); const left = way.left(L.x, L.z); assert.ok(left < 40000, 'no way to the first harbour');
+    const helm = helms[W.id] ||= createHelm([], W), way = helm.to(p.x, p.z, L); assert.ok(way && Math.hypot(way.x - p.x, way.z - p.z) < h.dockRadius); const left = way.left(L.x, L.z); assert.ok(left < 80000, 'no way to the first harbour');
     const road = seaRoad(L, p); if (!W.far) assert.ok(road > left * 0.7 - 300 && road < left * 1.4 + 300, `the road is ${Math.round(road)}, the helmsman says ${Math.round(left)}`);
   });
 }

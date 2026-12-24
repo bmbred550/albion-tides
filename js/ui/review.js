@@ -198,6 +198,12 @@ export const STOPS = [
     text: 'From the bank of birds to the Cape of Needles: of the 29 finds, six take one glance, thirteen take a study, and the rest want earlier pages.',
     ways: [{ label: '1 star: the Table', run: place('tablemountain', {}) }, { label: '2 stars: the Cape of Good Hope, no studies', run: place('goodhope', {}) }, { label: '2 stars: the same, with the study', run: place('goodhope', { globe: 6, folk: 6, relics: 6 }) },
       { label: '3 stars: the Cape of Needles, with the study', note: 'But without an earlier page', run: place('agulhas', { globe: 7 }) }, { label: '3 stars: the same, with an earlier page', run: place('agulhas', { globe: 7 }, ['goodhope']) }, { label: 'A creature: the great white shark', run: creature('whiteshark', { nature: 8 }, ['crosscape']) }] },
+  { id: 'zanj', icon: 'gem', title: 'Discoveries of East Africa and Arabia', at: 'sea', pos: [40.3, -3.4],
+    text: 'From the Place of Thunder to the Jewel in the Ring: the finds beyond the Cape of Good Hope, some for one glance and some for a long study.',
+    ways: [{ label: '1 star: the Place of Thunder', run: place('holewall', {}) }, { label: '2 stars: the Pillar at Malindi, no studies', run: place('gamapillar', {}) }, { label: '2 stars: the same, with the study', run: place('gamapillar', { globe: 6, folk: 6, relics: 6 }) }, { label: 'The Trees That Bleed', run: place('dragontrees', { globe: 8, folk: 8, nature: 8, relics: 8 }) }, { label: 'A creature: the dodo', run: creature('dodo', { nature: 9 }, ['landtortoise']) }] },
+  { id: 'india', icon: 'gem', title: 'Discoveries of India and Ceylon', at: 'sea', pos: [75.5, 11.0],
+    text: 'From the fort at Diu to the forest of the tiger: the finds beyond the monsoon sea.',
+    ways: [{ label: '1 star: the Bridge That the Monkeys Built', run: place('monkeybridge', {}) }, { label: '2 stars: the Fishing Machines, no studies', run: place('spidernets', {}) }, { label: '2 stars: the same, with the study', run: place('spidernets', { globe: 6, folk: 6, relics: 6 }) }, { label: 'The Chariot of the Sun', run: place('blackpagoda', { globe: 8, folk: 8, relics: 8 }, ['sevenpagodas']) }, { label: 'A creature: the great whale', run: creature('bluewhale', { nature: 9 }) }] },
   { id: 'suncradle', icon: 'letter', title: 'Where the Sun was born, step by step', at: 'sea', pos: [-74.02, 20.05],
     text: 'The friar\'s page, the five-star quest of the Caribbean. Start at the beginning, or jump to a step. The answers are below.',
     ways: [

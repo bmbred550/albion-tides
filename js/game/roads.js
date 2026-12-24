@@ -4,7 +4,7 @@
  *   seaRoad(a, b)   a, b: { x, z } in world units. The length in units of sailing time, like way.left in js/world/helm.js: where she runs fast it counts for less.
  *                   Infinity when no ship can simply sail there (the New World).
  */
-import { chartAt, toWorld, worldAt } from '../core/geo.js';
+import { WORLDS, chartAt, toWorld, toGeo, worldAt } from '../core/geo.js';
 
 /** Corners of the way, in open water: id: [lon, lat]. */
 const NODES = {
@@ -41,10 +41,16 @@ const corner = (p) => { let id = null, bd = 160; const ids = Object.keys(NODES);
 const cut = (a, b) => { const m = corner(a), n = corner(b); return !!m && !!n && m !== n; };
 /** The nearest corners: those of the same waters, so that a road does not start on the other side of a country. In a harbour it is the harbour itself. */
 const gates = (p) => { const c = chartAt(p.x, p.z), l = net.at.map((q, i) => ({ i, d: straight(p, q) * 1.2, s: Math.hypot(q.x - p.x, q.z - p.z) * (chartAt(q.x, q.z) === c ? 1 : 1.6) })).sort((a, b) => a.s - b.s); return l.slice(0, l[0].s < 160 ? 1 : 2); };
-/** Africa has a simple shape: five capes to go round. Each is a corner in open water, and a line from the cape into the land that no ship crosses. */
-const CAPES = [[-18.2, 14.7, 2, 15], [-8.2, 3.7, 6, 19], [8.1, -0.8, 21, 0], [11.3, -17.3, 21, -17], [17.9, -34.6, 21, -30]];
+/** Africa and Arabia have a simple shape: some capes to go round. Each is a corner in open water, and a line from the cape into the land that no ship crosses. RIDGES: more such lines, inland, so that no road goes through between two capes. */
+const CAPES = [[-18.2, 14.7, 2, 15], [-8.2, 3.7, 6, 19], [8.1, -0.8, 21, 0], [11.3, -17.3, 21, -17], [17.9, -34.6, 24, -30], [20.2, -35.3, 24, -30], [36.2, -24.2, 24, -23], [41.4, -15.2, 21, -15], [41.2, -10.6, 21, -9], [42.6, -1.6, 21, 2], [51.9, 12.1, 30, 8], [43.3, 12.4, 46, 16], [52.9, 15.2, 50, 20], [60.4, 22.7, 50, 22], [56.8, 26.7, 50, 23], [50, -11.4, 47, -18], [45, -26.4, 47, -18], [50.9, -15.6, 47, -18]];
+const RIDGES = [[[30, 32], [21, 19]], [[2, 15], [21, 19]], [[6, 19], [21, 19]], [[21, 19], [21, -17]], [[21, -17], [24, -30]], [[21, 2], [30, 8]], [[30, 8], [30, 32]], [[-20, 32], [60, 32]], [[41.6, 14], [46, 16]], [[46, 16], [50, 20]], [[50, 20], [50, 23]], [[50, 22], [40, 32]], [[43.2, 11.4], [30, 8]]];
+const straits = (a, b) => [a, b].filter((p) => { const g = toGeo(p.x, p.z); return g.lon > 32 && g.lon < 43.3 && g.lat > 12.6; }).length === 1;
 function roundAfrica(a, b) {
-  const at = (lon, lat) => toWorld(lon, lat), walls = CAPES.map(([x, y, u, v]) => { const p = at(x, y), q = at(u, v), k = 90 / Math.hypot(q.x - p.x, q.z - p.z); return [{ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }, q]; });
+  if (straits(a, b)) { const g = toWorld(43.3, 12.55, WORLDS.africa); return aroundCapes(a, g) + aroundCapes(g, b); }   // the Red Sea has one door
+  return aroundCapes(a, b);
+}
+function aroundCapes(a, b) {
+  const at = (lon, lat) => toWorld(lon, lat, WORLDS.africa), walls = RIDGES.map(([p, q]) => [at(...p), at(...q)]).concat(CAPES.map(([x, y, u, v]) => { const p = at(x, y), q = at(u, v), k = 90 / Math.hypot(q.x - p.x, q.z - p.z); return [{ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }, q]; }));
   const turn = (p, q, r) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)), cross = (p, q, [r, s]) => turn(p, q, r) !== turn(p, q, s) && turn(r, s, p) !== turn(r, s, q);
   const pts = [a, ...CAPES.map(([x, y]) => at(x, y)), b], n = pts.length, best = new Array(n).fill(Infinity), todo = new Set(pts.keys()); best[0] = 0;
   while (todo.size) { const i = [...todo].reduce((m, k) => (best[k] < best[m] ? k : m)); todo.delete(i); for (const j of todo) if (!walls.some((w) => cross(pts[i], pts[j], w))) best[j] = Math.min(best[j], best[i] + Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z)); }

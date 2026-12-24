@@ -24,8 +24,9 @@ export function givePage(s, id, tier = 2, day = s.day - 30) {
   s.ident[id] = tier; s.paid[id] = TUNE.study.paid[tier]; delete s.areas[id];
 }
 export function takePage(s, id) { for (const m of [s.discoveries, s.wild, s.secrets, s.ident, s.paid, s.notes]) delete m[id]; }
-/** All finds with up to that many stars. Africa's only where a point lies there, or where everything is found. */
-const upTo = (stars, P) => { const south = stars > 3 || (P.pos && chartOf(...P.pos).id === 'africa'); return ENTRIES.filter((e) => e.stars <= stars && (south || sideOf(e) !== 'africa')).map((e) => e.id); };
+/** All finds with up to that many stars. Those of Africa and India only where a point lies on that side of the world, or where everything is found. */
+const REACH = { africa: ['africa'], zanj: ['africa', 'zanj'], india: ['africa', 'zanj', 'india'] };
+const upTo = (stars, P) => { const reach = (P.pos && REACH[chartOf(...P.pos).id]) || []; return ENTRIES.filter((e) => e.stars <= stars && (stars > 3 || !REACH[sideOf(e)] || reach.includes(sideOf(e)))).map((e) => e.id); };
 
 const set = {
   levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); }, 3); },

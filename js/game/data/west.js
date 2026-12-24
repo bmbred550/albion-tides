@@ -11,6 +11,7 @@
  *         win and lose as { text, gain } (gain as in G.applyGain), or `out` instead of a roll. Losses are for an average ship.
  */
 import * as SOUTHWARD from './south.js';
+import * as EASTWARD from './east.js';
 
 export const OPENS = { found: ['landsend', 'scilly'] };                 // these two pages open the chapter
 export const READY = { found: ['landsend', 'scilly', 'mount'], count: 12, study: { globe: 4 }, tool: ['staff'], sea: 3, days: 40 };
@@ -49,6 +50,7 @@ export const ROUTES = {
   south: { name: 'South, with the trade wind', icon: 'sun', legs: SOUTH, hint: 'The way that the Spanish go. About 40 days', pic: 'cross-trades' },
   north: { name: 'North, by the marks on the horn', icon: 'moonstar', legs: NORTH, needs: 'horn', months: [3, 4, 5, 6, 7], hint: 'From island to island, as the Norse went. About 50 days, but never long without land', pic: 'cross-north' },
   home: { back: true, name: 'Home, with the great stream', icon: 'home', legs: HOME, hint: 'North to the west wind, and then with it. About 36 days', pic: 'cross-home' },
+  ...EASTWARD.ROUTES,                                                   // to India and back again: side: 'monsoon'
   ...SOUTHWARD.ROUTES,                                                  // to Africa and home again: side: 'south'
 };
 /** Which ocean a route belongs to: 'west' or 'south'. It is also where its journal is kept in the state, and its numbers in TUNE. */
@@ -66,7 +68,7 @@ export const LANDFALL = {
     miss: ['It is France. You say good morning, and leave. Four more days.', 'It is Ireland, and it has rocks. Four more days.', 'It is nothing at all, with rain on it. Four more days.'] },
 };
 
-export const STOPS = { ...SOUTHWARD.STOPS,
+export const STOPS = { ...SOUTHWARD.STOPS, ...EASTWARD.STOPS,
   gomera: { icon: 'anchor', title: 'A quiet bay in Gomera', text: 'The harbour of San Sebastián is Spanish, with a tower. The next bay is also Spanish, but it has only goats, a spring, and a man called Tomé who will sell anything to anybody after dark.', choices: [
     { label: 'Fill the ship by night', hint: 'Water, limes and goat. You pay for what you load', skill: 'craft', speech: 'spanish', dc: 12, past: 'warrener', win: { text: 'Limes by the sack, and forty goats\' worth of cheese. Tomé counts your money twice and your crew once, and wishes you a long life, somewhere else.', fresh: true, fill: 45, gain: { morale: 8 } }, lose: { text: 'Half the casks are aboard when a bell begins to ring. You go, with what you have. There is a hole in the sail which is the shape of a Spanish opinion.', fresh: true, fill: 28, gain: { hull: -12, morale: -4 } } },
     { label: 'Walk up to the governor and ask', hint: 'In good Spanish, with a straight face', needs: { speech: { spanish: 2 } }, skill: 'tongue', speech: 'spanish', dc: 14, past: 'player', lean: 'bold', win: { text: 'You are, you explain, from the part of Flanders that is loyal. He has never been so well flattered in such strange Spanish. He sends you oranges.', fresh: true, fill: 50, gain: { morale: 14, fame: 4 } }, lose: { text: 'He listens to the end, for the pleasure of it. Then he sends for the guard. You reach the boat without your hat, or two of your hands.', fill: 0, gain: { crew: -2, morale: -8, hurt: 4, cause: 'shot' } } },
@@ -140,7 +142,7 @@ export const SCENES = [
     { label: 'Have seen it coming', hint: 'Ice that is worn smooth is ready to turn', needs: { study: { globe: 5 } }, out: { text: 'You had seen the tide mark halfway up the side, and you are already half a mile off. The crew watch it go over, and then they watch you.', gain: { morale: 14, xp: ['adventure', 50] } } },
     { label: 'Go a long way round', lean: 'careful', out: { text: 'There is another behind it, and another behind that. It is a long way round.', gain: { days: 5, tired: 6 } } }]),
 ];
-SCENES.push(...SOUTHWARD.SCENES);
+SCENES.push(...SOUTHWARD.SCENES, ...EASTWARD.SCENES);
 export const sceneById = Object.fromEntries(SCENES.map((x) => [x.id, x]));
 
 /** What the captain writes when a crossing is over. */
@@ -153,8 +155,11 @@ const WORDS = {
   rescue: 'The pumps have stopped keeping up. A Bristol ship with a hold full of cod finds you low in the water, and passes a rope without being asked.',
   log: { turned: 'Stood out into the west, and turned back.', out: (d) => `Crossed the ocean to the New World in ${d} days.`, home: (d) => `Came home from the New World in ${d} days.`, storyOut: (d) => `Crossed the ocean in ${d} days, and saw the New World.`, storyHome: 'Came home from the New World.' },
 };
-/** Everything that differs between the two oceans. */
+/** Everything that differs between the three crossings. */
 export const SIDES = {
   west: { gate: GATE, council: COUNCIL, landfall: LANDFALL, ends: ENDS, words: WORDS, pics: ['west-land', 'west-home', 'west-back'] },
   south: { gate: SOUTHWARD.GATE, council: SOUTHWARD.COUNCIL, landfall: SOUTHWARD.LANDFALL, ends: SOUTHWARD.ENDS, words: SOUTHWARD.WORDS, pics: ['south-land', 'south-home', 'south-back'] },
+  monsoon: EASTWARD.SIDE,
 };
+/** Where the journal of each crossing is kept in the state, by the chart (core/geo.js) on its far side. */
+export const JOURNAL = { indies: 'west', africa: 'south', zanj: 'south', india: 'monsoon' };

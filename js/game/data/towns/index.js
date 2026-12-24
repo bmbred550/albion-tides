@@ -47,6 +47,14 @@ import { ELMINA } from './elmina.js';
 import { GWATO } from './gwato.js';
 import { MPINDA } from './mpinda.js';
 import { HOERIKWA } from './hoerikwa.js';
+import { MALINDI } from './malindi.js';
+import { MOMBASA } from './mombasa.js';
+import { KILWA } from './kilwa.js';
+import { SOFALA } from './sofala.js';
+import { MUSCAT } from './muscat.js';
+import { CALICUT } from './calicut.js';
+import { GOA } from './goa.js';
+import { COLOMBO } from './colombo.js';
 
-export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS, HAVANA, DOMINGO, CARTAGENA, KALINAGO, RIBEIRA, ELMINA, GWATO, MPINDA, HOERIKWA];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS, HAVANA, DOMINGO, CARTAGENA, KALINAGO, RIBEIRA, ELMINA, GWATO, MPINDA, HOERIKWA, MALINDI, MOMBASA, KILWA, SOFALA, MUSCAT, CALICUT, GOA, COLOMBO];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

@@ -75,6 +75,8 @@ export const TUNE = {
   },
   /** The way to Africa (data/south.js), by the same rules, and meant to be the gentle one. */
   south: { gloom: 0.5, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 2, reward: { out: { fame: 60, xp: ['adventure', 400], fortune: 1 }, home: { gold: 400, fame: 80, xp: ['adventure', 500], fortune: 1 } } },
+  /** The monsoon sea (data/east.js). What the season and the pilot do is in data/monsoon.js. */
+  monsoon: { gloom: 0.55, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 3, reward: { out: { fame: 120, xp: ['adventure', 700], fortune: 2 }, home: { gold: 600, fame: 90, xp: ['adventure', 600], fortune: 1 } } },
   santiago: {
     most: 12, close: 7, forget: 4,              // how many people can notice an English ship, when it becomes official, and days for one of them to forget
     paper: 40, gift: 60, fine: 40,              // days that the lieutenant's paper holds; crowns
