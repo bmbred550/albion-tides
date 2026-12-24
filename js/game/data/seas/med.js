@@ -4,6 +4,7 @@
  * One long thread runs through it: the Seven Wonders of the old lists, what became of each, and where the pieces went.
  */
 import { PAGES, TALE, SEEK, SITE } from './med-tale.js';
+import * as COAST from './med-coasts.js';
 
 const REGIONS = {
   pillars: { name: 'The Strait and the Alboran Sea', danger: 3, rough: 2, at: [-4.2, 36.1], haunts: [[-4.2, 36.1], [-6.4, 36.0], [-2.4, 36.2]] },
@@ -34,13 +35,14 @@ const regionAt = (lon, lat) => {
   return lon < 15.4 ? 'sicily' : 'ionian';
 };
 const FLAGS = {
-  pillars: ['spain', 'algiers', 'england', 'portugal'], barbary: ['algiers', 'spain', 'algiers', 'france'], balearic: ['spain', 'genoa', 'algiers'], lions: ['genoa', 'france', 'spain'], tyrrhene: ['genoa', 'spain', 'malta'],
-  sicily: ['malta', 'spain', 'algiers', 'venice'], syrtis: ['turkey', 'malta', 'algiers'], adriatic: ['venice', 'venice', 'turkey'], ionian: ['venice', 'turkey', 'malta', 'england'], aegean: ['turkey', 'venice', 'malta'],
+  pillars: ['spain', 'algiers', 'england', 'portugal'], barbary: ['algiers', 'spain', 'algiers', 'france'], balearic: ['spain', 'genoa', 'algiers'], lions: ['genoa', 'france', 'spain', 'tuscany'], tyrrhene: ['genoa', 'spain', 'tuscany', 'malta'],
+  sicily: ['malta', 'spain', 'algiers', 'venice'], syrtis: ['turkey', 'malta', 'algiers'], adriatic: ['venice', 'ragusa', 'venice', 'turkey'], ionian: ['venice', 'turkey', 'ragusa', 'malta', 'england'], aegean: ['turkey', 'venice', 'malta'],
   marmara: ['turkey', 'turkey', 'venice', 'england'], levant: ['turkey', 'venice', 'malta', 'england'], egypt: ['turkey', 'venice', 'france'],
 };
 const SHIP_NAMES = {
   venice: ['Santa Maria della Salute', 'Il Leone', 'La Bella Gondoliera', 'San Marco e Compagni', 'Speranza', 'La Contarina', 'Buona Notte'], genoa: ['San Giorgio', 'La Paziente', 'Il Conto Aperto', 'La Doria', 'Santa Brigida'],
   turkey: ['Hilal', 'Yıldız', 'Deniz Aslanı', 'Mavi Kuş', 'Şükür', 'Gül'], algiers: ['The Moon of Algiers', 'El Faras', 'The Three Brothers', 'The Red Heron', 'The Patience'], malta: ['San Giovanni', 'La Vittoria', 'Santa Fede', 'La Capitana'],
+  tuscany: ['Santo Stefano', 'La Fiorenza', 'Il Giglio', 'La Nuova Livorno'], ragusa: ['Sveti Vlaho', 'The Neutral', 'San Biagio', 'The Patient Argosy', 'Libertas'],
 };
 
 const turks = { flag: 'turkey', names: ['Balık', 'Two Uncles', 'Sardalya', 'The Patient Hook', 'Martı'] }, guards = (flag, ...names) => ({ flag, names });
@@ -418,7 +420,7 @@ const IDLE = ['"You have seen more than Ulysses, Captain, and you did it in less
 
 /** Languages of this chart, in the form of data/speech.js. */
 const SPEECH = {
-  italian: { name: 'Italian', flags: ['venice', 'genoa', 'malta'], land: { west: 7.6, east: 18.6, south: 36.4, north: 45.9 }, text: 'Venice, Genoa and everything between, each in its own way.', first: 'Italian. The hands speak first, and the mouth translates.' },
+  italian: { name: 'Italian', flags: ['venice', 'genoa', 'malta', 'tuscany', 'ragusa'], land: { west: 7.6, east: 18.6, south: 36.4, north: 45.9 }, text: 'Venice, Genoa and everything between, each in its own way.', first: 'Italian. The hands speak first, and the mouth translates.' },
   greek: { name: 'Greek', land: { west: 19.3, east: 27.2, south: 34.8, north: 41 }, text: 'The islands, and every boat between them.', first: 'Greek. You learned the letters at school. They have been saying them wrong at school.' },
   turkish: { name: 'Turkish', flags: ['turkey'], land: { west: 27.2, east: 36.6, south: 35.8, north: 41.6 }, text: 'Constantinople, Asia, and anybody with an official paper.', first: 'Turkish. The verb comes last, and until then everybody waits politely.' },
   arabic: { name: 'Arabic', land: { west: 11.6, east: 36.6, south: 30, north: 34.8 }, text: 'Egypt, Syria and the shore of the desert.', first: 'Arabic. Half of the stars have been speaking it to you for years: Aldebaran, Rigel, Vega.' },
@@ -488,7 +490,7 @@ const ROWEN = [
   { ...HERE, id: 'corsair', title: 'A sail with red pennants', tests: 'Corsairs, and three ways past them', at: 'sea', pos: [3.4, 37.5], date: [1589, 7, 4, 10], levels: { battle: 6 }, skills: { nerve: 4, hand: 3, tongue: 3 }, ship: 'barque', study: 3, speech: { sabir: 4 }, pages: [{ stars: 1 }], crew: 24, pirate: true,
     tries: ['A corsair is close by. Fight, talk, or run.', 'If you lose, look at what is left of you, and where you wake up.', 'Start again with a pass from Algiers, and show it to him.'] },
   { ...HERE, id: 'wonders', title: 'Among the wonders', tests: 'Linked finds and the old wonders of the world', at: 'sea', pos: [26.3, 36.9], date: [1589, 6, 10, 10], days: 40, study: { globe: 6, nature: 5, relics: 7, folk: 6 }, speech: { greek: 6, turkish: 5, italian: 5 }, pages: [...DOOR, 'delos', 'santorini', 'scylla'], tools: ['lead', 'staff', 'glass'],
-    tries: ['Open the chart. The finds of this sea are ringed, and a tap sails you there.', 'The Colossus comes first. It opens the tomb of Mausolus, and that opens more.', 'Look for the lump of green bronze off Cerigotto. One must know a good deal to see that it is not a stone.'], set: (G) => { for (const x of SIGHTS) G.openArea(x.id, 'rumour'); } },
+    tries: ['Open the chart. The finds of this sea are ringed, and a tap sails you there.', 'The Colossus comes first. It opens the tomb of Mausolus, and that opens more.', 'Look for the lump of green bronze off Cerigotto. One must know a good deal to see that it is not a stone.'], set: (G) => { for (const x of [...SIGHTS, ...COAST.SIGHTS]) G.openArea(x.id, 'rumour'); } },
   { ...HERE, id: 'storks', title: 'The road of the storks', tests: 'A sight for the last days of August', at: 'sea', pos: [28.85, 40.9], date: [1589, 8, 26, 10], study: { nature: 7, globe: 4 }, pages: [{ stars: 1 }, 'flamingo'],
     tries: ['Look up, with the spyglass.', 'Come back in December, and there is only sky.'] },
   { ...HERE, id: 'carp', title: 'Five stars: fish from the cellar', tests: 'The riddle quest of this sea, from its letter', at: 'city', open: 'adventurers', study: { globe: 6, relics: 7, nature: 4, folk: 5 }, skills: { wits: 5, eyes: 4 }, speech: { greek: 6, arabic: 5, latin: 6 }, pages: [...DOOR, 'delphi', 'colossus', 'mausoleum', 'alexlight', 'olympia', 'andromeda'], tools: ['lead', 'staff'],
@@ -501,6 +503,6 @@ export const MED = {
   chart: 'med', looks: { med: { icon: 'globe', ask: 'How do you look at it?', look: { label: 'Look behind it, where nobody else does', hint: 'The back is where the builder signed', skill: 'eyes', past: 'scholar', mate: 'griet' }, folk: { label: 'Ask the grandmother of the house', hint: 'She had it from hers', skill: 'tongue', past: 'merchant', mate: 'kit' } } },
   lookSays: { win: { med: 'You find the place where the plaster has come off. Behind the story there is another one, and it is older, and it has a date on it.' }, lose: { med: ['A man offers to explain it to you. He explains until the sun goes down.', 'You are sold a small piece of it. It is made of soap.'] } },
   categories: { med: { name: 'The Middle Sea', icon: 'globe', text: 'Through the Pillars, where all the old stories live. Barnaby wrote: "Warm, blue, and full of people who were here first. Take a hat. Take a book. Take the other hat."' } },
-  regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: NAMES, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
-  goods: GOODS, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, passages: PASSAGES, gifts: GIFTS, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: ROWEN,
+  regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sights: [...SIGHTS, ...COAST.SIGHTS], relics: [...RELICS, ...COAST.RELICS], wildlife: [...WILDLIFE, ...COAST.WILDLIFE], landings: [...LANDINGS, ...COAST.LANDINGS], fishing: FISHING, names: { ...NAMES, ...COAST.NAMES }, stars: { ...STARS, ...COAST.STARS }, leads: { ...LEADS, ...COAST.LEADS }, sets: [...SETS, ...COAST.SETS], told: { ...TOLD, ...COAST.TOLD }, idle: IDLE,
+  goods: { ...GOODS, ...COAST.GOODS }, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: [...SEEKS, ...COAST.SEEKS], passages: PASSAGES, gifts: { ...GIFTS, ...COAST.GIFTS }, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [...ROWEN, ...COAST.rowen(HERE)],
 };

@@ -262,7 +262,7 @@ await check('the Middle Sea: the helmsman takes her round Finisterre to Algiers'
   await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(gate, 'no story on the way');
   ok(await p.st(() => window.__game.game.G.port() === 'algiers'), 'another port'); await p.shot('med-algiers');
 });
-for (const id of ['venice', 'constantinople', 'alexandria', 'algiers']) await check(`the Middle Sea: every door in ${id} opens`, async (go) => {
+for (const id of ['venice', 'constantinople', 'alexandria', 'algiers', 'livorno', 'ragusa']) await check(`the Middle Sea: every door in ${id} opens`, async (go) => {
   const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
   const p = await rowen(id, 'city'), houses = await p.st(async (id) => { const { TOWNS } = await import('/js/game/data/towns/index.js'); return Object.keys(TOWNS.find((t) => t.id === id).houses); }, id);
   for (const b of houses) { ok(await p.st((b) => { const g = window.__game; g.ui.closeAll(); g.game.G.openBuilding(b); g.step(0.1); return !!document.querySelector('.sheet'); }, b), `${b} does not open`); }

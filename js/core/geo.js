@@ -23,6 +23,8 @@ export const HARBOURS = [
   { id: 'constantinople', name: 'Constantinople', short: 'Constantinople', lon: 28.99, lat: 41.02, dockRadius: 28, heading: 3.5 },
   { id: 'alexandria', name: 'Alexandria', short: 'Alexandria', lon: 29.9, lat: 31.235, dockRadius: 28, heading: -0.6 },
   { id: 'algiers', name: 'Algiers', short: 'Algiers', lon: 3.09, lat: 36.8, dockRadius: 28, heading: 0.8 },
+  { id: 'livorno', name: 'Livorno', short: 'Livorno', lon: 10.272, lat: 43.53, dockRadius: 28, heading: -1.6 },
+  { id: 'ragusa', name: 'Ragusa', short: 'Ragusa', lon: 18.1, lat: 42.612, dockRadius: 28, heading: 3.6 },
   { id: 'copenhagen', name: 'Copenhagen', short: 'Copenhagen', lon: 12.64, lat: 55.702, dockRadius: 24, heading: 1.2 },
   { id: 'luebeck', name: 'Travemünde, the port of Lübeck', town: 'Lübeck', short: 'Lübeck', lon: 10.9, lat: 53.975, dockRadius: 26, heading: 0.6 },
   { id: 'danzig', name: 'Danzig', short: 'Danzig', lon: 18.68, lat: 54.42, dockRadius: 26, heading: 0.6 },

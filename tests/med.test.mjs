@@ -43,3 +43,22 @@ test('a ship can come from the Pillars of Hercules to every find, landing and ha
   const lost = []; for (const x of [...MED.sights, ...MED.relics.filter((r) => !r.quest)]) if (!near(x.lon, x.lat, (x.radius || 45) + 12)) lost.push(x.id); for (const l of MED.landings) if (!near(l.lon, l.lat, 60)) lost.push(l.id); for (const h of CHARTS.med.harbours || []) if (!near(h.lon, h.lat, 45)) lost.push(h.id); for (const f of MED.fishing) if (!near(f.lon, f.lat, 50)) lost.push(f.id || f.lon); for (const w of MED.wildlife) for (const h of w.haunts || []) if (!near(h.lon ?? h[0], h.lat ?? h[1], (h.radius || 60) + 20)) lost.push(w.id);
   assert.deepEqual(lost, []);
 });
+
+test('Livorno: two answers for Galileo, three rowers set free, and a boy in Algiers who hears of it', () => {
+  const t = town('livorno'), G = t.game.G, s = t.game.state, w = s.towns.livorno, go = (id) => { t.panels.length = 0; t.game.openBuilding(id); };
+  go('professor'); press(t, /iron balls/); press(t, /Both together/); assert.equal(w.fall, 1);
+  go('professor'); press(t, /look at the lamp/); press(t, /wide swing takes longer/); assert.ok(!w.lamp && !G.hasTool('pulsestring')); go('professor'); assert.ok(t.panels.at(-1).choices.find((c) => /look at the lamp/.test(c.label)).disabled);
+  s.day += 1; go('professor'); press(t, /look at the lamp/); press(t, /same time/); assert.ok(w.lamp && G.hasTool('pulsestring'));
+  const gold = s.player.gold; for (let i = 0; i < 3; i++) { go('fortress'); press(t, /^Pay for/); } assert.equal(w.freed, 3); assert.equal(gold - s.player.gold, 70 + 120 + 70); go('fortress'); assert.ok(!t.panels.at(-1).choices.some((c) => /^Pay for/.test(c.label)));
+  const a = town('algiers'), A = a.game.G; a.game.talkTo?.('yunes'); assert.ok(!a.panels.some((p) => p.choices?.some((c) => /with the socks/.test(c.label)))); a.game.state.towns.livorno = { freed: 3 };
+  a.panels.length = 0; (a.game.talkTo ?? a.game.talk)('yunes'); press(a, /with the socks/); assert.ok(a.game.state.towns.algiers.father && A.hasTool('conduct'));
+});
+
+test('Ragusa: three cases, one a day, whatever is decided; and a tree that takes its time', () => {
+  for (let way = 0; way < 3; way++) {
+    const t = town('ragusa'), G = t.game.G, s = t.game.state, go = (id) => { t.panels.length = 0; t.game.openBuilding(id); };
+    for (let i = 0; i < 3; i++) { go('rector'); press(t, /^Sit beside him/); const p = t.panels.at(-1); t.panels.length = 0; p.choices[way].run(); assert.equal(s.towns.ragusa.cases, i + 1); go('rector'); if (i < 2) assert.ok(t.panels.at(-1).choices.find((c) => /^Sit beside him/.test(c.label)).disabled); s.day += 1; }
+    assert.ok(G.hasTool('libertas'));
+    go('boat'); press(t, /Plant something/); press(t, /acorn/); go('boat'); press(t, /Look at your slate/); assert.ok(!s.towns.ragusa.green); s.day += 61; go('boat'); press(t, /Look at your slate/); assert.ok(s.towns.ragusa.green); go('boat'); press(t, /Sit beside your oak/);
+  }
+});

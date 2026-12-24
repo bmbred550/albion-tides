@@ -43,6 +43,7 @@ const PEOPLE = [
     { t: 'The Sultan has written that we must not take English ships. We put the letter on our head, and kissed it. Then we asked the captains whether they could read.' },
     { t: 'A pass costs money. No pass costs more. I like to be clear.' } ] },
   { id: 'yunes', name: 'Yunes', role: 'Eight years old, watches for sails', building: null, look: L({ build: 'child', coat: 0xe0a63a, beard: 'none', hatStyle: 'none' }), lines: [
+    { t: 'He brought me shoes! They are much too big. He says that he will wait.', if: (s) => !!s.towns?.algiers?.father },
     { t: 'I saw your sail before anybody! I get a fig for every sail. Yours was two figs, because it was ugly.' },
     { t: 'Do you have snow in your country? Zohra says that it is salt that melts. I would eat it.' },
     { t: 'The hill is all steps. If you drop an orange at the top, you get it back at the harbour. Mostly.' } ] },
@@ -80,6 +81,12 @@ function cornishman(T) {
   ].filter(Boolean);
 }
 
+/** The father of Yunes rows in Livorno (./livorno.js). Once he has been paid free, there is something to tell the boy. */
+function sailWatcher(T) {
+  const { G, s, w } = T; if ((s.towns.livorno?.freed || 0) < 3 || w.father) return []; return [{ label: 'Ask who the man with the socks is', icon: 'crew', lean: 'kind', run() {
+    w.father = 1; G.lean('kind'); G.addMorale(16); G.addFame(12); const f = G.addFortune(1), pass = G.hasTool('conduct') ? null : G.giveGift('conduct'); T.event({ title: 'Three figs', text: `Yunes does not hear you. He is standing at the very end of the mole with his hand over his eyes. "A small one", he says. "From Livorno. Brown sail. There is a man in front who is not doing anything. He is only standing." Then he does not say anything any more, and then he runs.\n\nHamid has kneeled down on the stones, so as not to be too tall. He holds out the shoes. Later the boy comes to you with both fists full, and is very strict about it: one fig for the sail, one for his father, and one because you are crying.${pass ? '\n\nRamdan has seen it all from his chair. He sends for scissors and paper. "This one has paid", he says.' : ''}`, rewards: ['Morale +16', 'Fame +12', f ? 'Fortune +1' : null, pass].filter(Boolean), outcome: true, choices: [T.go()] }); } }];
+}
+
 export const ALGIERS = {
   id: 'algiers', name: 'Algiers', theme: 'algiers', speech: 'sabir', houses: HOUSES, folk: PEOPLE,
   say: {
@@ -105,5 +112,6 @@ export const ALGIERS = {
       { label: `Pay for a paper for the month: ${fee} crowns`, icon: 'coin', run() { T.pay(fee); w.pass = s.day + 30; free('He writes it himself. It says, as far as you can make out: THIS ONE HAS PAID. He hangs it round your neck on a string.'); } },
       { label: 'Say that you are at war with Spain, and hungry', icon: 'speech', check: G.odds(ck), hint: 'Both are true', run: () => G.attempt({ title: 'Paper?', icon: 'flag', check: ck, settle: (r) => { w.pass = s.day + (r.ok ? 30 : 10); const n = r.ok ? 0 : Math.min(s.player.gold, fee * 2); if (n) T.pay(n); return { text: r.ok ? '"With SPAIN?" says Ramdan. He turns round and shouts it down the mole, and forty galleys cheer. He gives you his second cushion, and some figs.' : `He does understand hungry. He sends for soup, and while you are eating it four men look through your cabin, very neatly. ${n} crowns. The soup was good.`, then: () => free('You may go into the town.') }; } }) }] }); return true;
   },
+  talk: { yunes: sailWatcher },
   goal: (T) => (!T.G.hasTool('conduct') ? { text: T.s.towns.constantinople?.letter ? 'You have a letter for the secretary, with the Sultan\'s name on it' : 'The Pasha\'s secretary can give a ship a pass against the corsairs', building: 'jenina' } : (T.w.freed || 0) < CAPTIVES.length ? { text: 'Brother Jorge has a list, and a purse that is too small', building: 'bagno' } : null),
 };
