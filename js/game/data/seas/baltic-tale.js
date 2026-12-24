@@ -66,8 +66,8 @@ export const LANDING = { id: 'hven', name: 'Hven', lon: 12.687, lat: 55.897, rad
 export const SITE = {
   name: 'Under the grass of Hven', start: 'steps', enter: 'Thirteen steps down into the grass. It is quite still down here. You had not known how much noise the wind was making.', out: { node: 'steps', at: [0, 2.3, 10], label: 'Up to the wind' },
   nodes: {
-    steps: { name: 'The steps', at: [0, 6], look: 0, to: ['porch'] },
-    porch: { name: 'The three lions', at: [0, 1.7], look: 0, to: ['steps', 'warm'] },
+    steps: { name: 'The steps', at: [0, 6.6], look: 0, to: ['porch'] },
+    porch: { name: 'The three lions', at: [0, 3.1], look: 0, to: ['steps', 'warm'] },
     warm: { name: 'The warm room', at: [0, -4.6], look: 0, to: ['porch', 'quadrant', 'sextant', 'rings'] },
     quadrant: { name: 'The west room', at: [-9, -5], look: 270, to: ['warm'] },
     sextant: { name: 'The east room', at: [8.8, -5], look: 90, to: ['warm'] },
@@ -85,7 +85,7 @@ export const SITE = {
     belt: { kind: 'read', page: 'belt', near: ['warm'], view: { from: [1.6, 1.65, -6.2], at: [1.95, 1.6, -7.75] }, label: 'A plate of brass', text: 'It is for his assistants, and the tone is not friendly. It says how the great rings are set. There are two of them, and he has underlined the word TWO.' },
     starlog: { kind: 'read', page: 'starlog', near: ['quadrant'], view: { from: [-10.4, 1.7, -5], at: [-12.45, 1.75, -5] }, label: 'Chalk on the wall', text: 'Four lines of chalk, with glass over them so that nobody shall wipe them away. It is the star. He has kept the first day on which he was sure.' },
     jepp: { kind: 'take', page: 'sight', near: ['sextant'], view: { from: [10, 1.25, -5.3], at: [11.3, 0.55, -5.9] }, label: 'Under the table', text: 'There is a man under the table, about as tall as the table. "I am Jepp", he says. "I sit here, and say what is going to happen. You are going to ask me for something." He holds up a brass sight. "He told me to give it to nobody. Are you anybody?" You think about this, and say no. "Good", says Jepp.', gone: '"You are going to go away now", says Jepp. He is quite right.' },
-    fit: { kind: 'lever', needs: 'jepp', near: ['rings'], view: { from: [0.95, 1.6, -13.9], at: [1.25, 1.55, -15.6] }, label: 'An empty bracket', act: 'Put in the sight', no: 'Two screws, and between them nothing at all. One could turn these rings for a year and not be looking at anything.', text: 'It slides in with a click like a good answer. When you put your eye to it, the whole cage of rings becomes one line.', again: 'It sits as if it had been born there.' },
+    fit: { kind: 'lever', needs: 'jepp', near: ['rings'], view: { from: [0.95, 1.6, -13.9], at: [1.25, 1.55, -15.6] }, label: 'The bracket', act: 'Put in the sight', no: 'Two screws, and between them nothing at all. One could turn these rings for a year and not be looking at anything.', text: 'It slides in with a click like a good answer. When you put your eye to it, the whole cage of rings becomes one line.', again: 'It sits as if it had been born there.' },
     pole: { kind: 'dial', steps: 45, start: 20, by: 2, near: ['rings'], view: { from: [-1.35, 1.6, -13.6], at: [-1.9, 1.35, -15] }, label: 'The first ring', text: 'The ring that is fixed to the ground. A small gold star on the rim: this end points to the Pole.', unit: 'degrees' },
     height: { kind: 'dial', steps: 46, start: 42, by: 2, near: ['rings'], view: { from: [1.95, 1.6, -13.6], at: [2.5, 1.35, -15] }, label: 'The second ring', text: 'The ring that turns inside the first. There is a red line all round the middle of the cage, and that is where it begins to count.', unit: 'degrees' },
     lid: { kind: 'lever', near: ['rings'], label: 'The rope of the lid', act: 'Open the sky', view: { from: [0, 1.6, -13.4], at: [0, 1.5, -15.4] }, solve: 'star' },
