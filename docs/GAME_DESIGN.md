@@ -475,6 +475,13 @@ The coast between the English and the Middle Sea, which was empty water when the
 
 **Moved or invented:** all other people, and every talk with the famous ones. The missing line and the three lines round it are ours, not Camões's. Miguel's answer about America comes a year early, and the windmill stands nearer. The trial with two dogs, the portrait on Notre-Dame and the donkey are invented. The caves of Altamira were found in 1868; the captain sees a little more than anybody could. In Paris the gate to Notre-Dame stands at the end of the quay. Languages are simplified: people in Lisbon speak "Spanish".
 
+## Speed and distance (version 1.8.2)
+
+Up to 1.8.1 each sea had its own swiftness (1 round England, up to 3.8 in the Middle Sea), and the gauge showed the speed of the picture times 0.3. The first ship could read more than 30 knots off Italy.
+Now one number, 2.2, holds in open water on every sea of Europe. Near a shore, in a fight, in a race and at the spyglass it is 1. The gauge shows true knots: miles of the chart against days of the calendar.
+The first ship makes about 3 knots along a shore and 6 to 7 in open water. The best ship with the best sails makes 9 to 12 in a strong wind. Above 9 knots only a quarter of what wind and canvas add still counts.
+A day at sea is still 50 seconds. With the first ship: London to Amsterdam 3 minutes and 4 days, to Lisbon 8 and 9, to Constantinople 21 and 25.
+
 ## Life at sea
 
 Ten hands use one cask each of food and water a day. Fatigue slows the ship and the guns; more hands share the watch.

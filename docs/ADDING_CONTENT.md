@@ -84,7 +84,7 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
 
 A sea beyond the first chart is a set of files of its own. `north` (the Norse Seas) is the model; copy its four files.
 
-1. `js/core/geo.js`: a line in `CHARTS` (world, name, bounds, `swift`, and `claims(lon, lat)`, which places are its own) and a line in `HARBOURS` for each town. The waters of Europe share one map, one scale and one scene: a ship sails across the line without noticing.
+1. `js/core/geo.js`: a line in `CHARTS` (world, name, bounds, `swift: SWIFT` like every other sea of Europe, and `claims(lon, lat)`, which places are its own) and a line in `HARBOURS` for each town. The waters of Europe share one map, one scale and one scene: a ship sails across the line without noticing.
 2. The coast of Europe is one file. Widen channels and add small islands in a list like `tools/coast-baltic.mjs`, run `node tools/build-coast.mjs europe`, and then always `node tools/build-ways.mjs`, which works out where a ship can go. Add the corners of the new sea to `js/game/roads.js`.
 3. `js/game/data/seas/<id>.js`: one object with everything that is said and found there, added to `PACKS` in `js/game/data/packs.js`. All the shared lists read every pack,
    so no shared list has to be edited. Keys, all in the form of the list with the same name: `regions`, `regionAt(lon, lat)`, `flags`, `sheet` (compass roses and names of

@@ -56,29 +56,33 @@ for (const w of Object.values(WORLDS)) { w.kx = w.unit * Math.cos(w.lat0 * RAD);
 /** North of the middle line of a world, in world units, and back again. */
 const northing = (w, lat) => { const [s, n] = w.even; return lat > n ? (n - w.lat0) * w.unit + (merc(lat) - merc(n)) * w.kx : lat < s ? (s - w.lat0) * w.unit + (merc(lat) - merc(s)) * w.kx : (lat - w.lat0) * w.unit; };
 const latitude = (w, y) => { const [s, n] = w.even, N = (n - w.lat0) * w.unit, Z = (s - w.lat0) * w.unit, un = (m) => (2 * Math.atan(Math.exp(m * RAD)) - Math.PI / 2) / RAD; return y > N ? un(merc(n) + (y - N) / w.kx) : y < Z ? un(merc(s) + (y - Z) / w.kx) : w.lat0 + y / w.unit; };
+/** How much faster a ship runs with open water all round her. The same on every sea of Europe, so that no water feels quicker than another. The Caribbean is drawn 2.6 times smaller, so there she needs no help. */
+const SWIFT = 2.2;
+/** Knots in one world unit a second: a degree of latitude is 60 sea miles, and a second at sea is 86,400 / 50 seconds of the calendar (TUNE.day.sea). */
+export const knotsOf = (w, day = 50) => (60 / w.unit) * (3600 / (86400 / day));
 /**
  * The waters of a world: which pack of finds, people and ships (js/game/data/packs.js) a place belongs to. A ship sails from one to the next without noticing.
  *   claims(lon, lat): the first chart that claims a place has it, and England has the rest.
  *   far: the other side of the ocean (G.abroad()). tropic: palms, white sand, warm water. dry: a land of olives, cypresses and stubble; it can be a function of (lon, lat).
- *   swift: how much faster a ship runs there with open water all round her, so that long ways do not take long evenings. port: the first harbour, or home.
+ *   swift: how much faster a ship runs there with open water all round her, so that long ways do not take long evenings (SWIFT, unless there is a good reason). port: the first harbour, or home.
  */
 export const CHARTS = {
-  home: { id: 'home', world: WORLDS.europe, name: 'The Seas of England', bounds: BOUNDS, port: LONDON, swift: 1 },
+  home: { id: 'home', world: WORLDS.europe, name: 'The Seas of England', bounds: BOUNDS, port: LONDON, swift: SWIFT },
   indies: { id: 'indies', world: WORLDS.indies, name: 'The Caribbean', far: true, tropic: true, bounds: WORLDS.indies.bounds, port: SANTIAGO, swift: 1, claims: (lon) => lon < -30 },
   /** From the Hebrides to the Skaw, and from the Elbe to Stad. */
-  north: { id: 'north', world: WORLDS.europe, name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, swift: 2.5,
+  north: { id: 'north', world: WORLDS.europe, name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, swift: SWIFT,
     claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
   /** From the Bosphorus to Colchis, and up to the ice of Azov. It stands before the Middle Sea, which claims everything south of 46.5. */
-  black: { id: 'black', world: WORLDS.europe, name: 'The Black Sea', bounds: { west: 27.3, east: 42.1, south: 40.6, north: 47.5 }, swift: 3,
+  black: { id: 'black', world: WORLDS.europe, name: 'The Black Sea', bounds: { west: 27.3, east: 42.1, south: 40.6, north: 47.5 }, swift: SWIFT,
     claims: (lon, lat) => lon > 27 && lon < 43 && lat < 48 && (lat > 41.15 || (lon > 32 && lat > 40.6)) },
   /** From the Skaw to Narva, and from Lübeck to the Åland Islands. */
-  baltic: { id: 'baltic', world: WORLDS.europe, name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, swift: 2,
+  baltic: { id: 'baltic', world: WORLDS.europe, name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, swift: SWIFT,
     claims: (lon, lat) => lat > 53 && lat < 66 && (lon > 10.6 || (lon > 9.5 && lat > 54.2 && lat < 57.5)) },
   /** From the mouth of the Seine, and up to Paris, to the Pillars of Hercules. */
-  iberia: { id: 'iberia', world: WORLDS.europe, name: 'The Seas of France and Spain', bounds: { west: -11, east: 2.9, south: 34.6, north: 49.8 }, dry: (lon, lat) => lat < 42, swift: 3.2,
+  iberia: { id: 'iberia', world: WORLDS.europe, name: 'The Seas of France and Spain', bounds: { west: -11, east: 2.9, south: 34.6, north: 49.8 }, dry: (lon, lat) => lat < 42, swift: SWIFT,
     claims: (lon, lat) => lon > -30 && ((lat < 48.9 && (lon < -5.75 || (lat > 42.9 && lon < 1))) || (lat > 48 && lat < 49.72 && lon > -0.7 && lon < 3.2)) },
   /** From Tarifa to Jaffa. */
-  med: { id: 'med', world: WORLDS.europe, name: 'The Middle Sea', tropic: true, dry: true, bounds: { west: -5.75, east: 36.4, south: 30.6, north: 45.9 }, swift: 3.8,
+  med: { id: 'med', world: WORLDS.europe, name: 'The Middle Sea', tropic: true, dry: true, bounds: { west: -5.75, east: 36.4, south: 30.6, north: 45.9 }, swift: SWIFT,
     claims: (lon, lat) => lon > -30 && lat < 46.5 },
 };
 const LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims);

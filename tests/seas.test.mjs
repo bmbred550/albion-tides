@@ -100,3 +100,11 @@ test('a ship can come from London to every find, landing, haunt and harbour of E
   for (const P of PACKS.filter((q) => !CHARTS[q.chart].far)) { for (const x of [...(P.sights || []), ...(P.relics || []).filter((r) => !r.quest)]) if (!near(x, (x.radius || 45) + 14)) lost.push(x.id); for (const l of P.landings || []) if (!near(l, 60)) lost.push(l.id); for (const f of P.fishing || []) if (!near(f, 50)) lost.push(f.id || f.lon); for (const v of P.wildlife || []) for (const h of v.haunts) if (!near(h, (h.radius || 60) + 20)) lost.push(v.id); }
   for (const h of WORLDS.europe.harbours) if (!near(h, 45)) lost.push(h.id); assert.deepEqual(lost, []);
 });
+
+test('no sea of Europe is quicker than another, and no ship is faster than a ship of the time', async () => {
+  const { knotsOf, CHARTS: C, WORLDS: W } = await import('../js/core/geo.js'), { hullSpeed } = await import('../js/world/ways.js'), { SHIPS } = await import('../js/game/data/ships.js'), { TUNE } = await import('../js/game/data/tuning.js');
+  assert.equal(new Set(Object.values(C).filter((c) => !c.far).map((c) => c.swift)).size, 1, 'one swiftness for all of Europe');
+  const best = Math.max(...Object.values(SHIPS).map((s) => s.speed)) * 1.18, slow = Math.min(...Object.values(SHIPS).map((s) => s.speed));
+  for (const c of Object.values(C)) { const kn = (speed, wind) => hullSpeed(speed * TUNE.sea.cruise * c.swift * wind * knotsOf(c.world, TUNE.day.sea), TUNE.sea.hull);
+    const top = kn(best, 1.1 * 1.26), first = kn(slow, 0.95); assert.ok(top > 9 && top < 12.6, `${c.id}: the best ship in the strongest gust makes ${top.toFixed(1)} knots`); assert.ok(first > 5 && first < 9, `${c.id}: the first ship in a fair wind makes ${first.toFixed(1)}`); }
+});

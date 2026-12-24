@@ -7,6 +7,7 @@ export const TUNE = {
   start: { gold: 90, debt: 500, food: 9, water: 9, crew: 8, morale: 75, hour: 0.35 },
   sea: {
     cruise: 2.45,                               // ship speed outside battle is multiplied by this
+    hull: 9,                                    // knots. Beyond it only a quarter of what wind and canvas add still counts: no hull of the time is faster than 10 or 11
     eventGap: 0.9, eventRate: 1.6,              // days between two events, and chance per day after that
     foodPerHand: 0.1,                           // casks for each sailor and day; the same for water
     wage: 0.5,                                  // crowns for each sailor and day

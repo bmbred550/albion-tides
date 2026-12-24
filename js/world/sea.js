@@ -9,10 +9,10 @@
  * { bearing, dist, onScreen, side, inArc, inRange }, escape 0..1, gust 0..1, strain 0..1 (canvas in danger), race { you, rival, left } | null.
  */
 import * as THREE from 'three';
-import { toWorld, toGeo, WORLDS, chartAt, worldAt, portNear } from '../core/geo.js';
+import { knotsOf, toWorld, toGeo, WORLDS, chartAt, worldAt, portNear } from '../core/geo.js';
 import { loadCoast, getCoastPolygons, shoreDist, seaward, isLand, snapToShore } from './coast.js';
 import { groundHeight, setCoves } from './land.js';
-import { loadWays, haste } from './ways.js';
+import { loadWays, haste, hullSpeed } from './ways.js';
 import { createSky } from './sky.js';
 import { createWater, wave, waveHeight } from './water.js';
 import { createTerrain } from './terrain.js';
@@ -31,6 +31,7 @@ import { TOWN_VIEWS, SEA_CUE, SEA_OPEN } from './seas/index.js';
 import { placeSight, buildSight, buildLanding, buildShoal } from './sights.js';
 import { clamp, lerp, wrapAngle, smooth } from './noise.js';
 import { CRUISE } from '../game/voyage.js';
+import { TUNE } from '../game/data/tuning.js';
 import { REGIONS, regionAt } from '../game/data/seas.js';
 import { lowAt } from '../game/data/holland.js';
 import { U, seaMaterial } from './shade.js';
@@ -50,7 +51,7 @@ export const TUNING = {
 /** world: one of WORLDS (../core/geo.js). Each has a scene of its own; inside it a ship sails from one sea to the next without a break. */
 export async function createSea(ctx, world = WORLDS.europe) {
   const { game, input, bus, quality } = ctx;
-  await Promise.all([loadCoast(null, world.id), loadWays(null, world.id)]); const europe = world.id === 'europe', port = world.port;
+  await Promise.all([loadCoast(null, world.id), loadWays(null, world.id)]); const europe = world.id === 'europe', port = world.port, knot = knotsOf(world, TUNE.day.sea);   // against the calendar; a fight is sailed in slower time, and the log line knows it
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.6, 6500);
   const sky = createSky(scene, { quality, bus }), water = createWater(scene, { quality }), fx = createFx(scene, { quality });
 
@@ -188,7 +189,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     pace = lerp(pace, hot ? TUNING.battle : TUNING.cruise, 1 - Math.exp(-dt / (hot ? 1.1 : 2.5)));
     fast = lerp(fast, hot || fun.race || spy.t || fleet.chased() || pl.sail < 3 ? 1 : haste(chartAt(pl.x, pl.z).swift || 1, shoreDist(pl.x, pl.z)), 1 - Math.exp(-dt / 2.2));   // with open water all round her she makes a long way short
     const vmax = stats.speed * pace * fast, off = Math.abs(wrapAngle(wind.dir + Math.PI - pl.heading));
-    const goal = vmax * TUNING.sail[pl.sail] * polar(off) * (0.74 + 0.36 * wind.speed) * (1 + TUNING.gust * gustK) * (fleet.chased() ? TUNING.run : 1);
+    const drive = vmax * TUNING.sail[pl.sail] * polar(off) * (0.74 + 0.36 * wind.speed) * (1 + TUNING.gust * gustK) * (fleet.chased() ? TUNING.run : 1), goal = hullSpeed(drive * knot, TUNE.sea.hull) / knot;
     // a full press of canvas in a strong wind costs canvas
     const hard = pl.sail === 4 ? clamp((wind.speed + gustK * 0.08 - TUNING.strainFrom) / 0.25, 0, 1) * (off > 0.6 ? 1 : 0.4) : 0; strain = lerp(strain, hard, 1 - Math.exp(-dt * 2));
     if (hard > 0.02 && !over && (strainIn -= dt) <= 0) { strainIn = 1; game.strainSails?.(hard * 0.0045);   // a gale costs about a quarter of the canvas in a minute, a strong breeze a twentieth
@@ -540,7 +541,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     },
     resize(w, h) { aspect = w / h; camera.aspect = aspect; camera.fov = aspect < 0.8 ? 64 : 55; camera.updateProjectionMatrix(); fx.resize(h * (quality.pixelRatio || 1), camera.fov); },
     hudInfo() {
-      hud.x = pl.x; hud.z = pl.z; hud.heading = ((pl.heading % 6.28319) + 6.28319) % 6.28319; hud.speed = pl.speed; hud.sail = pl.sail; hud.windDir = ((wind.dir % 6.28319) + 6.28319) % 6.28319; hud.windSpeed = wind.speed; hud.weather = sky.weather.name; hud.region = region; hud.coast = api.coastPolygons;
+      hud.x = pl.x; hud.z = pl.z; hud.heading = ((pl.heading % 6.28319) + 6.28319) % 6.28319; hud.speed = pl.speed; hud.knots = pl.speed * knot * TUNING.cruise / pace; hud.sail = pl.sail; hud.windDir = ((wind.dir % 6.28319) + 6.28319) % 6.28319; hud.windSpeed = wind.speed; hud.weather = sky.weather.name; hud.region = region; hud.coast = api.coastPolygons;
       hud.reloadSides.port = clamp(1 - pl.reload[0] / (stats.reload || 4), 0, 1); hud.reloadSides.starboard = clamp(1 - pl.reload[1] / (stats.reload || 4), 0, 1); hud.camera = cam.heading + cam.yaw;
       const f = fleet.nearestHostile(), R = hud.reloadSides, off = Math.abs(wrapAngle(wind.dir + Math.PI - pl.heading)); hud.windFavour = clamp((polar(off) - 0.42) / 0.58, 0, 1); hud.gust = gustK; hud.strain = strain; hud.race = null; if (fun.race) { hud.race = raceInfo; raceInfo.you = fun.race.you; raceInfo.rival = fun.race.rival; raceInfo.left = fun.race.left; }
       hud.helm = pilot ? { to: pilot.name, home: pilot.home, left: pilot.left, seconds: pilot.left / Math.max(9, pl.speed / fast) } : null; hud.offer = !pilot && offer > 0 && !over ? ctx.state.course : null;

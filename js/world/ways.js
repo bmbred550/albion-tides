@@ -53,4 +53,6 @@ export const stampOf = (text) => { let h = 2166136261; for (let i = 0; i < text.
 
 /** How much faster she runs with `room` of open water round her, on waters with this `swift`. */
 export const haste = (swift, room) => { const t = Math.max(0, Math.min(1, (room - 90) / 170)); return 1 + (swift - 1) * t * t * (3 - 2 * t); };
+/** What a hull makes of the speed that wind and canvas would give her: beyond `hull` only a quarter still counts. */
+export const hullSpeed = (drive, hull) => (drive > hull ? hull + (drive - hull) / 4 : drive);
 export const swiftAt = (x, z) => haste(chartAt(x, z).swift || 1, shoreDist(x, z));

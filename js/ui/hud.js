@@ -129,7 +129,7 @@ export function createHud(ui) {
       const goal = o.target && toWorld(o.target.lon, o.target.lat), way1 = goal && (!sea || worldAt(goal.x) === worldAt(info.x)) ? goal : null, target = way1 && { x: way1.x, z: way1.z, radius: o.target.radius };
       if (sea) {
         const st = game.shipStats(), days = game.supplyDays(), sh = s.ship, lv = Math.round(sail01(info.sail) * 4);
-        chip(speed, 'speed', `${((info.speed || 0) * 0.3).toFixed(1)} kn`); speed.title = SAILS[lv];
+        chip(speed, 'speed', `${(info.knots || 0).toFixed(1)} kn`); speed.title = SAILS[lv];
         chip(windT, 'wind', `${info.windSpeed > 0.92 ? 'Gale' : info.windSpeed > 0.72 ? 'Strong wind' : info.windSpeed > 0.4 ? 'Fair wind' : 'Light wind'}`);
         chip(place, 'pin', `${game.regionName(info.x, info.z).replace(/^The /, '')} ${formatGeo(info.x, info.z)}`);
         vital('health', String(hp), hp / top, hp <= top / 3 || me.ill); vit.health.el.classList.toggle('ill', !!me.ill);
