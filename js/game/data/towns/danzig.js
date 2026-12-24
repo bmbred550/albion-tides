@@ -4,7 +4,7 @@
  */
 export const HOUSES = {
   quay: { name: 'The Grain Quay', prompt: 'Speak to the grain-measurer', icon: 'harbour', who: 'matthis', sign: ['Grain Quay', '#1f4f6b', 'harbour'] },
-  hall: { name: 'The Town Hall', prompt: 'Enter the Town Hall', icon: 'merchants', who: 'dorothea', sign: ['Town Hall', '#8a3b26', 'merchants'] },
+  hall: { name: 'The Town Hall', prompt: 'Enter the Town Hall', icon: 'merchants', who: 'giese', sign: ['Town Hall', '#8a3b26', 'merchants'] },
   inn: { name: 'The Artus Court', prompt: 'Enter the Artus Court', icon: 'tavern', who: 'eberhard', sign: ['Artus Court', '#7a4a1f', 'tavern'] },
   church: { name: 'Saint Mary\'s', prompt: 'Enter Saint Mary\'s', icon: 'church', who: 'veit', sign: ["Saint Mary's", '#5b5344', 'church'] },
   yard: { name: 'The Crane', prompt: 'Speak to the crane-master', icon: 'shipyard', who: 'jurgen', sign: ['The Crane', '#4a5a36', 'shipyard'] },
@@ -17,7 +17,7 @@ export const TOWNSFOLK = [
     { t: 'It comes down the Vistula on rafts, from places that I cannot say. The rafts are sold for timber, and the men walk home. It is five hundred miles. They sing.' },
     { t: 'If I put down this scoop, a baker in Lisbon would look up.' },
     { t: 'The grain has a smell when it is going to catch fire. Like bread, but sorry.' } ] },
-  { id: 'dorothea', name: 'Dorothea Giese', role: 'Trades under her own name', building: 'hall', look: L({ dress: 0x6a2f3a, coat: 0x6a2f3a, hairStyle: 'bun', hatStyle: 'hood', hat: 0x3a2a30 }), lines: [
+  { id: 'giese', name: 'Dorothea Giese', role: 'Trades under her own name', building: 'hall', look: L({ dress: 0x6a2f3a, coat: 0x6a2f3a, hairStyle: 'bun', hatStyle: 'hood', hat: 0x3a2a30 }), lines: [
     { t: 'We have a king. He lives in Kraków. In 1577 he came to visit, with cannon, because we had not answered his letters. We answered then.' },
     { t: 'They are choosing a Swede to be King of Poland now. The Poles choose their kings. I have always thought that it was brave of them to go on doing it.' },
     { t: 'My great-uncle was painted by Holbein, in London, with a carnation. He was as deaf as a post, and it does not show.' } ] },
@@ -65,10 +65,39 @@ export const BARKS = {
 };
 /** What the turner makes out of a piece of raw amber. */
 export const WORKS = [
-  { id: 'glass', label: 'A burning-glass', text: 'He boils the lump in oil for a day and a night until it is as clear as wine, and then he grinds it. You hold it up. The whole world is gold, and has an edge to it. "I would not look at your creditors through it", says Stenzel. "They look rich."', gain: 'An amber glass: +1 on every roll that uses your eyes' },
-  { id: 'king', label: 'A chess king', text: 'He is no longer than your finger, and he looks tired, and very wise, and a little like somebody that you know. In the middle of him there is a bubble of air. "He has been holding that breath since before the Flood", says Stenzel.', gain: 'An amber king: people who like fine things listen to you. +1 on every roll that uses your tongue' },
-  { id: 'gnat', label: 'Leave the gnat in it', text: 'He only takes off the crust. Then he gives it back, and you both look at it for a long time. She has six legs and one wing up, and she is just about to go. "I never touch the good ones", says Stenzel.', gain: 'Your crew keep her in the binnacle, for luck: one more Fortune' },
+  { id: 'glass', label: 'A burning-glass', text: 'He boils the lump in oil for a day and a night until it is as clear as wine, and then he grinds it. You hold it up. The whole world is gold, and has an edge to it. "I would not look at your creditors through it", says Stenzel. "They look rich."', gain: 'An amber glass: +1 whenever you use your eyes' },
+  { id: 'king', label: 'A chess king', text: 'He is no longer than your finger, and he looks tired, and very wise, and a little like somebody that you know. In the middle of him there is a bubble of air. "He has been holding that breath since before the Flood", says Stenzel.', gain: 'An amber king: people listen to you. +1 whenever you use your tongue' },
+  { id: 'gnat', label: 'Leave the gnat in it', text: 'He only takes off the crust. Then he gives it back, and you both look at it for a long time. She has six legs and one wing up, and she is just about to go. "I never touch the good ones", says Stenzel.', gain: 'Luck for the binnacle: Fortune +1, and storms do 15% less harm' },
 ];
 export const TEST = { title: 'Three pieces', text: 'He puts three yellow stones on a cloth. "One of them is amber", he says. "One is glass, from Venice. One is honest resin, from a tree that is still alive. A man from Nuremberg wants to sell me all the three. You have good hands. Which one?"', right: 'You warm each of them in your fist, and rub it on your sleeve, and hold it over a crumb of straw. One of them picks up the straw. "Ha!" says Stenzel.', wrong: 'You choose with great assurance. He takes your piece, lays it on the bench, and hits it with a hammer. You are both covered with Venice.' };
 /** Düringer's clock was made between 1464 and 1470. */
 export const CLOCK = { text: 'It has three floors. On the lowest there is a wheel with every day for more than sixty years on it. Above that go the sun and the moon, round and round, past the beasts of the sky. On the top the twelve apostles walk out of one door and in at another, and look as if they had forgotten something.\n\nYou stand before the middle one with your notebook. If the Earth stands still, this is how it all has to go.', ok: 'You see it at last: how much brass it takes to keep the Earth in the middle. There is a wheel upon a wheel upon a wheel, only so that nothing need move under our feet. Somebody came here to buy paper, and looked up at this, and laughed.', no: 'You follow the moon with your finger, and lose her behind the Scorpion. When you look up it is evening, and Veit is standing there with the key.' };
+
+export const DANZIG = {
+  id: 'danzig', name: 'Danzig', theme: 'hansa', speech: 'german', folk: TOWNSFOLK, say: SAY,
+  houses: {
+    quay: { ...HOUSES.quay, kind: 'quay', stock: [[10, 'Enough for Visby or Stockholm'], [22, 'Enough for London'], [30, 'Enough for Narva and back']], food: 'Rye bread, rye porridge, rye beer. He asks if you would also like some rye.', mend: 'The Crane lifts the mast out, looks at it, and puts it in again. It is better.', hire: 'They came down the river on a raft, and have been wondering how to get home.' },
+    hall: { ...HOUSES.hall, kind: 'market' },
+    inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights at the cousin\'s', nights: NIGHTS, listen: 'What is said in passing' },
+    church: { ...HOUSES.church, kind: 'church', listen: { label: 'Wait for noon', hint: 'Adam and Eve will ring it. You will be calm afterwards', text: 'Adam pulls, and Eve pulls, and the whole church holds its breath. Twelve apostles go by. Death looks round the door, sees how many people there are, and goes in again.' }, box: { label: 'A candle for the raftsmen', text: 'There are eleven hundred of them on the river, says Veit, and tonight one of them will fall in. The candle is for the one who pulls him out.' }, read: { label: 'Follow the great clock', title: 'The great clock', hint: 'Sun, moon and saints, all in brass', study: 'globe', dc: 13, win: CLOCK.ok, lose: CLOCK.no, tip: ['frauenburg', 'amber'] } },
+    yard: { ...HOUSES.yard, kind: 'yard', price: 0.86, work: [['sails', 'A taller mainmast', 'It goes up in the hook as if it weighed nothing, turns once to look at the town, and comes down into your ship with a sigh.', 'The ship is faster'], ['hold', 'Lift out the lower deck', 'Four men walk for an hour, and your ship is one floor deeper than she was.', 'The hold is bigger']] },
+    own: { ...HOUSES.own },
+  },
+  fee: 'The clerk has counted your masts, and charges {n} crowns for them.',
+  market: { flag: 'hansa', sells: { rye: 0.9, amber: 0.35, wax: 0.4, timber: 0.6, hemp: 0.4 }, guests: ['furs', 'aqua', 'iron'], wants: ['broadcloth', 'herring', 'salt', 'pewter', 'wine', 'oil', 'books'], cheap: 0.53, dear: 1.5, greet: '"English cloth? Do not smile. If you smile, it costs more. There. Now we can talk."' },
+  idle: ['"Rye is at thirty-one", says somebody, in passing.', '"The King has written again", says the steward. "We have put it with the others."'],
+  text: { church: (T) => `${SAY.church}${T.w.read ? '' : `\n\n${CLOCK.text.split('\n\n')[0]}`}` },
+  choices: {
+    own: (T) => {
+      const { G, s, w } = T, made = WORKS.find((x) => G.hasTool(GIFT_OF[x.id])), wait = Math.ceil((w.tested ?? -99) + 3 - s.day), check = { skill: 'craft', study: 'nature', dc: 13, ashore: true, past: 'merchant' };
+      const cut = () => T.event({ icon: 'gem', title: 'What shall it be?', text: 'He weighs the lump in his hand. It is as large as a hen\'s egg, and has something dark in the middle. "I can make one thing of it", says Stenzel, "and then it is that thing. For another forty million years. So take your time."', choices: WORKS.map((x) => ({ label: x.label, icon: 'gem', hint: x.gain, run() { w.lump = 0; const got = G.giveGift(GIFT_OF[x.id]), more = x.id === 'gnat' && G.addFortune(1) ? ['Fortune +1'] : []; T.back('own', x.label, x.text, [got, ...more]); } })) });
+      if (made) return [{ label: 'Hold it up to the window with him', icon: 'gem', hint: 'He likes to see them again', run: () => T.back('own', made.label, 'He holds it up to the light and says nothing for a while. "You have been carrying it in your pocket", he says. "That is right. They like to be warm."', []) }];
+      if (w.lump) return [{ label: 'Let him cut your piece', icon: 'gem', hint: 'One thing, and only one', run: cut }];
+      return [{ label: 'Tell three yellow stones apart', icon: 'gem', check: G.odds(check), hint: wait > 0 ? `He is still sweeping up. Come again in ${wait} ${wait === 1 ? 'day' : 'days'}` : 'If you are right, you may keep it', disabled: wait > 0, run: () => T.event({ icon: 'gem', title: TEST.title, text: TEST.text, choices: [{ label: 'Take one', icon: 'hand', check: G.odds(check), run: () => G.attempt({ title: TEST.title, icon: 'gem', check, settle: (r) => { w.tested = s.day; if (r.ok) w.lump = 1; return { text: r.ok ? `${TEST.right} "Keep it. I shall cut it for you, too. For nothing. It is not often that somebody asks the stone."` : TEST.wrong, then: () => T.open('own') }; } }) }, { label: 'Not today', cancel: true, run: () => T.open('own') }] }) },
+        { label: 'Buy a raw piece', icon: 'coin', hint: '180 crowns, and no riddles', disabled: T.poor(180), run() { T.pay(180); w.lump = 1; cut(); } }];
+    },
+  },
+  goal: (T) => (!T.w.tested && !T.w.lump && !WORKS.some((x) => T.G.hasTool(GIFT_OF[x.id])) ? { text: 'Look in at the House of Burning Stone, or cast off from the grain quay', building: 'own' } : null),
+};
+/** The gift (GIFTS in ../seas/baltic.js) that each piece of his work is. */
+const GIFT_OF = { glass: 'amberglass', king: 'amberking', gnat: 'gnat' };

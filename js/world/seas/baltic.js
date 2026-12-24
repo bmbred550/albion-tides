@@ -8,6 +8,7 @@ import { shoreDist, seaward } from '../coast.js';
 import { groundHeight } from '../land.js';
 import { waveHeight } from '../water.js';
 import { rng } from '../noise.js';
+import { townView } from '../harbour.js';
 
 /** [min, max] distance from the shore (below 0 on land), and how near a hull may come. */
 export const RULE = {
@@ -207,3 +208,28 @@ function elk(spot, material) {
 }
 export const WILD = { longtail, elk };
 export const WILD_WATER = { longtail: 40, elk: 12 };
+
+// ----- the towns
+
+const RED = ['#a5563f', '#8f4a3a', '#b8684a', '#c98a66', '#9a5240'], TILES = ['#a84f38', '#8c4636', '#b5603f', '#9c5a40'];
+/** A round tower with a hat, at the place that is set. */
+const tower = (k, x, z, R, h, wall, hat, up = 1.4) => { k.cyl(x, -3, z, R, R * 0.96, h + 3, wall, 10); k.spire(x, h, z, R * 1.16, R * up * 1.6, hat, 10); };
+export const TOWNS = {
+  copenhagen: townView({ seed: 1588, houses: 105, walls: [...RED, '#d8b98a', '#e6d3ab'], roofs: TILES, shape: 'steps', size: [2.5, 4.4, 4.4], churches: [[14, 34, '#a05a44', COPPER, true, 1.35], [34, 22, '#96503c', COPPER, true, 0.85]], cranes: [24, 40],
+    extras(k, { at, put, take }) { const p = at(-22, 13); put(p, undefined, 1); k.box(0, -3, 0, 19, 9, 9, '#a5563f'); k.roof(0, 6, 0, 19, 4, 9, '#8c4636', '#a5563f'); tower(k, 9.5, 2.5, 2.6, 13, '#8f4a3a', '#3f6f9a', 2); k.cyl(9.5, 21, 2.5, 0.1, 0.1, 3, '#c9a13a', 5); for (const y of [21.6, 22.6, 23.6]) k.box(9.5, y, 2.5, 1.3 - (y - 21.6) * 0.3, 0.4, 0.3, '#e0b63a'); tower(k, -9, 3, 2.2, 8, '#a5563f', COPPER); take(p.x, p.z, 13); } }),
+  luebeck: townView({ seed: 1463, houses: 120, walls: RED, roofs: TILES, shape: 'steps', size: [2.3, 4.6, 5.2], churches: [[-40, 26, '#96503c', COPPER, true, 1], [-20, 34, '#a05a44', COPPER, true, 1.45], [-6, 40, '#a05a44', COPPER, true, 1.2], [16, 34, '#96503c', COPPER, true, 1.15], [38, 26, '#8f4a3a', COPPER, true, 1]], cranes: [-24, 24],
+    extras(k, { at, put, take }) { const p = at(2, 8); put(p); for (const e of [-1, 1]) tower(k, e * 4.4, 0, 3, 8, '#8f4a3a', '#5a636c', 1.7); k.box(0, -3, 0, 7, 11, 4, '#a5563f'); k.box(0, 0, 2.05, 2.4, 4, 0.2, '#231c17'); for (let i = 0; i < 3; i++) k.box(0, 8 + i * 1.2, 1, 6 - i * 2, 1.2, 0.8, '#a5563f'); take(p.x, p.z, 9);
+      const q = at(20, 8); for (let i = 0; i < 5; i++) { put(at(15 + i * 3, 7)); k.box(0, -3, 0, 2.7, 9.5, 6, '#8f4a3a'); k.roof(0, 6.5, 0, 6, 2.4, 2.7, '#8c4636', '#8f4a3a'); } take(q.x, q.z, 9); } }),
+  danzig: townView({ seed: 1343, houses: 120, walls: [...RED, '#e6d3ab', '#d9b48a'], roofs: TILES, shape: 'steps', size: [2.2, 4.8, 6], churches: [[-22, 40, '#a05a44', '#8c4636', false, 1.7], [20, 34, '#96503c', COPPER, true, 0.95], [40, 26, '#a05a44', COPPER, true, 0.85]], cranes: [30],
+    extras(k, { at, put, take }) { // the Crane, black and broad, with its beak over the water; and the thin spire of the town hall
+      const p = at(0, 2); put(p); for (const e of [-1, 1]) k.cyl(e * 4, -3, 0, 2.6, 2.5, 11, '#8f4a3a', 10); k.box(0, 3, 1, 6.4, 13, 6, '#3f342c'); k.box(0, 11, 4.6, 4.6, 5, 4.4, '#4a3d33'); k.roof(0, 16, 1.6, 6.6, 3, 9, '#5a4a3e', '#3f342c'); k.box(0, 4.4, 6.4, 0.16, 7, 0.16, '#d8c9a4'); take(p.x, p.z, 9);
+      const q = at(-4, 30); put(q); k.box(0, -3, 0, 5, 17, 5, '#a05a44'); k.box(0, 14, 0, 3.6, 7, 3.6, '#a05a44'); k.spire(0, 21, 0, 2.3, 11, COPPER, 8); take(q.x, q.z, 6); } }),
+  visby: townView({ seed: 1361, houses: 55, reach: 44, quayLength: 20, walls: ['#e6e1d2', '#d8d2c0', '#5b4636', '#cfc6b2'], roofs: ['#a84f38', '#8c4636', '#6b5a48'], shape: 'steps', size: [2.5, 4.4, 3.6], stone: '#cfc8b4', churches: [[-4, 32, '#dcd5c2', '#4f463e', true, 1.1]], cranes: [], boats: [[-15, 5, 1.1, 0], [12, 5, 1.3], [19, 6, 1, 0]],
+    extras(k, { at, put, take, ground }) { const W = '#d8d2c0'; let last = null; for (let i = 0; i <= 26; i++) { // the wall goes up from the water, round the back, and down again
+        const a = Math.PI * i / 26, p = at(-Math.cos(a) * 50, 5 + Math.sin(a) * 40); if (!p.ok) { last = null; continue; } put(p, 0); if (i % 2 === 0) { k.box(0, -4, 0, 3, 12, 3, W); k.battlement(0, 8, 0, 3, 3, W, 2); } take(p.x, p.z, 2.4);
+        if (last) { const dx = p.x - last.x, dz = p.z - last.z, l = Math.hypot(dx, dz), mx = (p.x + last.x) / 2, mz = (p.z + last.z) / 2; k.at(mx, Math.min(ground(p.x, p.z), ground(last.x, last.z)), mz, Math.atan2(-dz, dx)); k.box(0, -4, 0, l + 0.6, 9, 1, W); } last = p; }
+      for (const [u, v] of [[-22, 24], [20, 26]]) { const p = at(u, v); put(p, 0.4); for (const e of [-1, 1]) { k.box(0, -3, e * 2.6, 11, 10, 0.7, W); for (const x of [-3.4, 0, 3.4]) k.box(x, 1.6, e * 2.6, 1.2, 4, 0.9, '#6f7a74'); } k.box(-5.2, -3, 0, 0.7, 14, 5.6, W); take(p.x, p.z, 7); } } }),
+  stockholm: townView({ seed: 1523, houses: 100, reach: 54, walls: ['#d8a06a', '#c98a56', '#e6c088', '#b8684a', '#a8483a', '#e6d3ab'], roofs: ['#6b5a54', '#8c4636', '#5a636c', '#7a4a3a'], shape: 'steps', size: [2.4, 4.4, 5], stone: '#8f8578', churches: [[14, 28, '#b5694c', COPPER, true, 1.25], [34, 24, '#a05a44', COPPER, true, 0.85]], cranes: [24],
+    extras(k, { at, put, take }) { const p = at(-18, 15); put(p, undefined, 1); const G = '#cbbd9f'; k.box(0, -4, 0, 24, 13, 16, G); k.roof(0, 9, 5.4, 24, 3.4, 5.4, COPPER, G); k.roof(0, 9, -5.4, 24, 3.4, 5.4, COPPER, G); for (const x of [-8, -4, 0, 4, 8]) for (const y of [2, 5.6]) k.window(x, y, 8.05, 1.1, 1.7); k.cyl(3, 0, -1, 4.2, 4, 19, '#b8ab90', 14); k.spire(3, 19, -1, 4.6, 5, COPPER, 14); k.cyl(3, 23, -1, 0.12, 0.12, 4, '#c9a13a', 5); for (const [x, y] of [[-0.9, 25.6], [0.9, 25.6], [0, 26.8]]) k.box(3 + x, y, -1, 1, 0.7, 0.4, '#e0b63a'); tower(k, -12, 8, 2.4, 11, G, COPPER); tower(k, 12, 8, 2.4, 11, G, COPPER); take(p.x, p.z, 17); } }),
+};
+export const CUE = {};

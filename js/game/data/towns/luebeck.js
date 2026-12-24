@@ -74,3 +74,29 @@ export const DANCE = {
 };
 /** The Adler von Lübeck was broken up in 1588. */
 export const ADLER = { title: 'Three thousand oaks', text: 'Klaus walks round your ship twice, and puts his hand flat on her side as one does with a horse. Then he goes to the great wreck and chooses, for a long time. The planks that he brings are black, and as hard as a bill. "She never got her battle", he says. "Perhaps with you."', gain: 'Planks of the Eagle: a stronger hull' };
+
+export const LUEBECK = {
+  id: 'luebeck', name: 'Lübeck', theme: 'hansa', speech: 'german', folk: TOWNSFOLK, say: SAY,
+  houses: {
+    quay: { ...HOUSES.quay, kind: 'quay', stock: [[10, 'Enough for Copenhagen'], [20, 'Enough for London'], [30, 'Enough for the whole of this sea']], food: 'Salt herring, salt pork, salt butter, and a small bag of salt, as a present.', mend: 'It is mended by the guild of menders. The guild of hammerers sends an observer.', hire: 'They come with their own spoons, and ask which bench is theirs.' },
+    hall: { ...HOUSES.hall, kind: 'market' },
+    inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights at the guild', nights: NIGHTS, listen: 'What they say on the benches' },
+    church: { ...HOUSES.church, kind: 'church', listen: { label: 'Listen to the great organ', hint: 'You will be calm afterwards', text: 'It starts under the floor, and comes up through your boots. By the time it has reached the roof you have forgotten which of your troubles was the big one.' }, box: { label: 'Put a coin in the seafarers\' box', text: 'It is a small iron ship with a slot in the deck. The coin goes down into the hold, and you hear it land on a great many others.' } },
+    yard: { ...HOUSES.yard, kind: 'yard', price: 0.88, work: [['hull', 'New oak along the waterline', 'It is old oak, he says, and that is the point. New oak still has opinions.', 'The hull is stronger'], ['hold', 'Shift the bulkheads', 'He finds you the room of eleven barrels, behind a wall that nobody could explain.', 'The hold is bigger']] },
+  },
+  fee: 'The clerk asks for {n} crowns of harbour money, half of it for the river and half for the view.',
+  market: { flag: 'hansa', sells: { salt: 0.7, rye: 0.6, wine: 0.4, hbeer: 0.4, tar: 0.4 }, guests: ['furs', 'wax', 'amber'], wants: ['herring', 'stockfish', 'broadcloth', 'books', 'copper', 'cheese', 'pewter'], cheap: 0.55, dear: 1.5, greet: '"Peace at home, Captain, and friendship out of doors. This is the door. Shall we begin?"' },
+  idle: ['"The queen of the Hansa does not gossip", says the clerk. "She remarks."', '"Eleven of the seven spires are being mended", says somebody. You decide not to count.'],
+  choices: {
+    church: (T) => {
+      const { G, s, w } = T, have = G.hasTool('dance'), spent = s.flags['spent-dance'], wait = Math.ceil((w.danced ?? -99) + 20 - s.day), near = s.life.scars.length;
+      const check = { skill: 'nerve', study: 'folk', dc: 14, ashore: true, mods: near ? [{ label: 'You have been close to it before', n: 2 * near }] : [] };
+      return [{ label: have ? 'Nod to the thin one' : 'Go into the chapel on the north side', icon: 'moonstar', hint: have ? 'The Dance of Death' : spent ? 'He has asked somebody else, once. He will not do it twice' : 'The Dance of Death, painted on three walls', run() {
+        w.seen = 1; const step = !have && !spent && wait <= 0; T.event({ icon: 'moonstar', pic: 'luebeck-dance', title: DANCE.title, text: have || spent ? DANCE.known : DANCE.text, choices: [
+          step && { label: 'Put out your hand, and step into the gap', icon: 'hand', check: G.odds(check), run() { G.attempt({ title: DANCE.title, icon: 'moonstar', check, settle: (r) => { w.danced = s.day; if (!r.ok) return { text: DANCE.fail, then: () => T.open('church') }; G.calm(3); const got = G.giveGift('dance'); return { text: DANCE.pass, rewards: [got, DANCE.gain], then: () => T.open('church') }; } }); } },
+          { label: !have && !spent && wait > 0 ? `Not yet. Come again in ${wait} days` : 'Go back into the light', cancel: true, run: () => T.open('church') }].filter(Boolean) }); } }];
+    },
+    yard: (T) => [!T.G.hasTool('eagle') && { label: 'Ask for planks of the Eagle', icon: 'shield', hint: '320 crowns. Black oak from the biggest ship in the world', disabled: T.poor(320), run() { T.pay(320); const got = T.G.giveGift('eagle'); T.back('yard', ADLER.title, ADLER.text, ['-320 crowns', got, 'Enemy shot does 8% less damage']); } }],
+  },
+  goal: (T) => (!T.w.seen ? { text: 'Walk about the town, look in at St Mary\'s, or cast off from the quay', building: 'church' } : null),
+};

@@ -273,14 +273,14 @@ const IDLE = ['"You have seen more of this sea than the herring, Captain."', '"I
 
 /** What the captain can be given in the towns of this sea, in the form of ../gifts.js. Who gives it, and for what: ../towns. */
 const GIFTS = {
-  kingspass: { name: 'The King\'s pass', icon: 'scroll', text: 'So much wax that it has to be carried flat. You pay nothing in Copenhagen any more.' },
+  kingspass: { name: 'The King\'s pass', icon: 'letter', text: 'So much wax that it has to be carried flat. You pay nothing in Copenhagen any more.' },
   kingletter: { name: 'A King\'s letter to Tycho Brahe', icon: 'letter', text: 'On the outside, in a round hand: To Tycho, at the Stars. One word is crossed out.' },
   mizzen: { name: 'The King\'s mizzen', icon: 'wind', fx: { speed: 0.04 }, text: 'It stands two feet farther aft, on the advice of a boy of eleven. He was right.' },
   eagle: { name: 'Planks of the Eagle', icon: 'shield', fx: { armour: 0.08 }, text: 'Black oak from the biggest ship in the world. She never got her battle.' },
   dance: { name: 'A place in the dance', icon: 'health', text: 'Death knows your face. Once, when he comes for you, he will ask somebody else.',
     saves: 'It is quite quiet, and there is music. He holds out his hand, very politely, and you see that it is the thin one from Lübeck. You tell him that you know this dance, and that you are not on his card today. He looks. He turns over the card. He goes and asks somebody else.' },
   amberglass: { name: 'An amber burning-glass', icon: 'spyglass', dice: { eyes: 1 }, text: 'The whole world is gold, and has an edge to it.' },
-  amberking: { name: 'An amber king', icon: 'crown', dice: { tongue: 1 }, text: 'He looks tired, and very wise, and people like to be asked what they think of him.' },
+  amberking: { name: 'An amber king', icon: 'palace', dice: { tongue: 1 }, text: 'He looks tired, and very wise, and people like to be asked what they think of him.' },
   gnat: { name: 'A gnat that is just about to go', icon: 'gem', fx: { storm: 0.15 }, text: 'She lives in the binnacle. The crew touch wood, and then they touch her.' },
   runestaff: { name: 'A rune-staff', icon: 'moonstar', dice: { globe: 1 }, text: 'Seven signs for the days, nineteen for the moon, and a horn, a fish and a key for the feasts.' },
 };
@@ -309,7 +309,7 @@ const ROWEN = [
     tries: ['Go into St Mary\'s, and step into the gap in the painting.', 'Ask the shipbreaker for planks of the Eagle.', 'If you got into the dance, start a fight afterwards and lose it.'] },
   { ...HERE, id: 'danzig', title: 'Ashore in Danzig', tests: 'The grain town, and the amber turner', at: 'city', pos: [18.68, 54.42], date: [1589, 8, 20, 9.5], study: 4, speech: { german: 4 }, pages: [{ stars: 1 }, 'amber'], without: ['kalmar'],
     tries: ['Tell the three stones apart at the House of Burning Stone, and choose what he makes of yours.', 'Follow the clock in St Mary\'s.', 'Sell English cloth at the Town Hall.'] },
-  { ...HERE, id: 'visby', title: 'Ashore in Visby', tests: 'The ruined town, and silver in the turnips', at: 'city', pos: [18.27, 57.645], date: [1589, 7, 12, 9.5], study: 5, speech: { danish: 4 }, pages: [{ stars: 1 }], without: ['kalmar'],
+  { ...HERE, id: 'visby', title: 'Ashore in Visby', tests: 'The ruined town, and silver in the turnips', at: 'city', pos: [18.235, 57.645], date: [1589, 7, 12, 9.5], study: 5, speech: { danish: 4 }, pages: [{ stars: 1 }], without: ['kalmar'],
     tries: ['Knock at Ragnvald\'s farm. Walk over the field first, then choose where to dig.', 'What you do with the silver is up to you, and people will remember it.'] },
   { ...HERE, id: 'stockholm', title: 'Ashore in Stockholm', tests: 'The Swedish city, and the clerk who reads runes', at: 'city', pos: [18.13, 59.325], date: [1589, 6, 24, 9.5], study: 5, speech: { swedish: 4 }, pages: [{ stars: 1 }, 'picturestone', 'ales', 'raukar', 'olaf', 'kalmar'],
     tries: ['Climb to the attic of the Chancery and tell him what you have seen with your own eyes. He gives you three things.', 'Walk round the dragon in the Great Church. It is easier for somebody who has seen the painting in Lübeck.'] },

@@ -21,7 +21,7 @@ export const HARBOURS = [
   { id: 'copenhagen', name: 'Copenhagen', short: 'Copenhagen', lon: 12.64, lat: 55.702, dockRadius: 24, heading: 1.2 },
   { id: 'luebeck', name: 'Travemünde, the port of Lübeck', town: 'Lübeck', short: 'Lübeck', lon: 10.9, lat: 53.975, dockRadius: 26, heading: 0.6 },
   { id: 'danzig', name: 'Danzig', short: 'Danzig', lon: 18.68, lat: 54.42, dockRadius: 26, heading: 0.6 },
-  { id: 'visby', name: 'Visby', short: 'Visby', lon: 18.27, lat: 57.645, dockRadius: 26, heading: -1.2 },
+  { id: 'visby', name: 'Visby', short: 'Visby', lon: 18.235, lat: 57.645, dockRadius: 26, heading: -1.2 },
   { id: 'stockholm', name: 'Stockholm', short: 'Stockholm', lon: 18.13, lat: 59.325, dockRadius: 26, heading: 1.571 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
