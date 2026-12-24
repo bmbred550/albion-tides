@@ -98,6 +98,7 @@ function lion(T) {
 
 export const VENICE = {
   id: 'venice', name: 'Venice', theme: 'venice', speech: 'italian', houses: HOUSES, folk: PEOPLE,
+  call: { title: 'Round Finisterre', hook: 'Sir Edward Osborne of the Turkey Company sells currants, and has a cold. "Currants come from the Middle Sea", he says. "So do lemons, wars and Homer. My ships go round Finisterre in nine days. You might look at it for me, and tell me if it is as warm as they say."', way: 'south from the Isles of Scilly and round Finisterre, then as far as the sea goes to the north', needs: { found: ['scilly'] }, pay: 160 },
   say: {
     first: 'First there is nothing, and then there is a line on the water, and then the line has towers on it. No walls. No gate. No land, so far as you can see. "Where is the ground?" asks the cabin boy, and the pilot thinks about it. "There is some in the churches", he says.',
     again: ['The line, the towers, and then the smell. You are almost sure that it has sunk a little.', 'Four black boats come out to meet you, and each of them has a cousin with a hotel.'],

@@ -252,6 +252,22 @@ await check('the Baltic: round the Skaw to Copenhagen with the helmsman, and the
   for (let i = 0; i < 40 && await p.st(() => window.__game.mode === 'sea'); i++) { await p.step(4, false); await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return; G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); }); await p.wait(60); }
   await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(await p.st(() => window.__game.game.G.port() === 'copenhagen'), 'another port'); await p.shot('baltic-copenhagen'); await p.page.close();
 });
+await check('the Middle Sea: the helmsman takes her round Finisterre to Algiers', async (go) => {
+  const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
+  const p = await rowen('finisterre', 'sea'); let gate = 0;
+  await p.st(async () => { const { toWorld, harbourById } = await import('/js/core/geo.js'), h = harbourById.algiers; window.__game.game.G.rng = () => 0.5; window.__to = { ...toWorld(h.lon, h.lat), name: h.name, dock: h.id }; window.__game.ctx.bus.emit('course', { to: window.__to }); });
+  for (let i = 0; i < 90 && await p.st(() => window.__game.mode === 'sea'); i++) {
+    gate += await p.st(() => { const G = window.__game; if (G.mode !== 'sea' || G.switching) return 0; const b = [...document.querySelectorAll('.sheet button')].filter((q) => /South, for the Pillars|Go on/.test(q.textContent)).pop(); if (b) { b.click(); return 1; }
+      G.ui.closeAll(); for (const [k, s] of Object.entries(G.scenes)) if (k.startsWith('sea')) s.debug.fleet.clear(); if (!G.game.state.course) G.ctx.bus.emit('course', { to: window.__to }); return 0; }); await p.step(4, false); await p.wait(60); }
+  await p.page.waitForFunction(() => window.__game.mode === 'city' && !window.__game.switching, null, { timeout: 60000 }); ok(gate, 'no story on the way');
+  ok(await p.st(() => window.__game.game.G.port() === 'algiers'), 'another port'); await p.shot('med-algiers');
+});
+for (const id of ['venice', 'constantinople', 'alexandria', 'algiers']) await check(`the Middle Sea: every door in ${id} opens`, async (go) => {
+  const rowen = async (id, mode) => { const p = await go({ query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); ok(await p.st((m) => window.__game.mode === m, mode), `${id}: the wrong place`); return p; };
+  const p = await rowen(id, 'city'), houses = await p.st(async (id) => { const { TOWNS } = await import('/js/game/data/towns/index.js'); return Object.keys(TOWNS.find((t) => t.id === id).houses); }, id);
+  for (const b of houses) { ok(await p.st((b) => { const g = window.__game; g.ui.closeAll(); g.game.G.openBuilding(b); g.step(0.1); return !!document.querySelector('.sheet'); }, b), `${b} does not open`); }
+  await p.shot(`med-${id}`);
+});
 await check('the Baltic: the lock of the lions opens, and the great rings are behind it', async (go) => {
   const p = await go({ query: '&rowen=hven', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); await p.st(() => { const G = window.__game; G.game.G.enterSite(G.game.state.quests.active.find((q) => q.seek === 'newstar').id); }); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 });
   ok(await p.st(() => { const g = window.__game.game; g.siteMove('porch'); for (const k of ['mercury', 'venus', 'mars', 'jupiter', 'saturn']) g.siteTouch(k); return g.siteMove('warm').ok && g.siteMove('rings').ok; }), 'the gate is shut'); await p.step(2, false); await p.shot('baltic-rings');
