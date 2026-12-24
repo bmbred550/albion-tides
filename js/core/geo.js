@@ -23,6 +23,7 @@ export const HARBOURS = [
   { id: 'danzig', name: 'Danzig', short: 'Danzig', lon: 18.68, lat: 54.42, dockRadius: 26, heading: 0.6 },
   { id: 'visby', name: 'Visby', short: 'Visby', lon: 18.235, lat: 57.645, dockRadius: 26, heading: -1.2 },
   { id: 'stockholm', name: 'Stockholm', short: 'Stockholm', lon: 18.13, lat: 59.325, dockRadius: 26, heading: 1.571 },
+  { id: 'reval', name: 'Reval', short: 'Reval', lon: 24.764, lat: 59.482, dockRadius: 26, heading: 0.5 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**

@@ -289,6 +289,8 @@ const GIFTS = {
   amberglass: { name: 'An amber burning-glass', icon: 'spyglass', dice: { eyes: 1 }, text: 'The whole world is gold, and has an edge to it.' },
   amberking: { name: 'An amber king', icon: 'palace', dice: { tongue: 1 }, text: 'He looks tired, and very wise, and people like to be asked what they think of him.' },
   gnat: { name: 'A gnat that is just about to go', icon: 'gem', fx: { storm: 0.15 }, text: 'She lives in the binnacle. The crew touch wood, and then they touch her.' },
+  physiccase: { name: 'The apothecary\'s case', icon: 'health', dice: { craft: 1 }, text: 'Twelve little drawers, a glass and a knife. It smells of cloves, and makes one look twice at a beetle.' },
+  silverparrot: { name: 'A silver parrot', icon: 'target', dice: { nerve: 1 }, text: 'On a chain, for the King of the Parrot in Reval. It looks as if nothing could happen to it.' },
   runestaff: { name: 'A rune-staff', icon: 'moonstar', dice: { globe: 1 }, text: 'Seven signs for the days, nineteen for the moon, and a horn, a fish and a key for the feasts.' },
 };
 
@@ -320,6 +322,8 @@ const ROWEN = [
     tries: ['Knock at Ragnvald\'s farm. Walk over the field first, then choose where to dig.', 'What you do with the silver is up to you, and people will remember it.'] },
   { ...HERE, id: 'stockholm', title: 'Ashore in Stockholm', tests: 'The Swedish city, and the clerk who reads runes', at: 'city', pos: [18.13, 59.325], date: [1589, 6, 24, 9.5], study: 5, speech: { swedish: 4 }, pages: [{ stars: 1 }, 'picturestone', 'ales', 'raukar', 'olaf', 'kalmar'],
     tries: ['Climb to the attic of the Chancery and tell him what you have seen with your own eyes. He gives you three things.', 'Walk round the dragon in the Great Church. It is easier for somebody who has seen the painting in Lübeck.'] },
+  { ...HERE, id: 'reval', title: 'Ashore in Reval', tests: 'The town under the spire: an apothecary, a parrot, and an old man in a lake', at: 'city', pos: [24.764, 59.482], date: [1589, 5, 20, 9.5], study: 5, speech: { german: 4 }, pages: [{ stars: 1 }, 'porpoise', 'puffin', 'minke', 'seal'], without: ['narva'],
+    tries: ['Tell the apothecary of three beasts that you have seen.', 'Shoot at the parrot with the Black Heads. They only do it from April to August.', 'Walk out to the lake in the evening, and think before you answer.', 'The altar in the Holy Ghost is by the same hand as the painting in Lübeck and the dragon in Stockholm. See those first.'] },
   { ...HERE, id: 'baltic', title: 'In the middle of the Baltic', tests: 'The finds of this sea', at: 'sea', pos: [18.98, 57.95], date: [1589, 6, 20, 10], days: 40, study: { globe: 6, nature: 5, relics: 6, folk: 6 }, speech: { german: 6, danish: 6, swedish: 6 }, pages: [...NORTH, 'dover', 'tilbury', 'kullen'], tools: ['lead', 'staff', 'glass'],
     tries: ['The picture stones of Gotland are close by, and the stone men a little north of them.', 'Open the chart: the finds of this sea are ringed, and a tap sails you there.', 'Some pages open others. Find both that belong together, and a link comes up.'], set: (G) => { for (const x of SIGHTS) G.openArea(x.id, 'rumour'); } },
   { ...HERE, id: 'iceroad', title: 'The frozen sea', tests: 'A linked find that is there only in the dead of winter', at: 'sea', pos: [19.15, 60.05], date: [1590, 2, 2, 11], days: 30, study: { globe: 6, folk: 4 }, speech: { swedish: 4 }, pages: [...NORTH, 'rising', 'olaf'], tries: ['Look along the edge of the ice for a row of fir trees.', 'Come back in June, and there is nothing there at all.'] },
