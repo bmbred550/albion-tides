@@ -5,6 +5,7 @@
  */
 import { MED_DRAW } from './drawings-med.js';
 import { BALTIC_DRAW } from './drawings-baltic.js'; // the pages of another sea: one file, one line here, one line in DRAW
+import { BLACK_DRAW } from './drawings-black.js';
 import { NORTH_DRAW } from './drawings-north.js'; // the pages of another sea: one file, one line here, one line in DRAW
 
 const INK = '#2a2118', TAU = Math.PI * 2;
@@ -57,7 +58,7 @@ const DRAW = {
     g.fillStyle = '#d9caa4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#33302c'; g.lineWidth = w * 0.045; g.beginPath(); g.arc(w * 0.22, h * 0.5, w * 0.1, 0, TAU); g.stroke(); line(g, [w * 0.32, h * 0.5], [w * 0.84, h * 0.5]); g.fillStyle = '#33302c'; g.fillRect(w * 0.76, h * 0.5, w * 0.09, h * 0.2); g.fillRect(w * 0.64, h * 0.5, w * 0.05, h * 0.13);
   },
   ...BALTIC_DRAW,
-  ...MED_DRAW,
+  ...MED_DRAW, ...BLACK_DRAW,
 };
 /** A moon as many days old as said, lit on the right while it grows. */
 export function moon(g, x, y, r, age, dark = '#20282a', light = '#eef0ea') {

@@ -3,5 +3,6 @@ export const PLACES = {
   binham: async () => (await import('./binham.js')).createBinham,
   stjerneborg: async () => (await import('./stjerneborg.js')).createStjerneborg,
   sunken: async () => (await import('./cistern.js')).createCistern,
+  sataplia: async () => (await import('./sataplia.js')).createSataplia,
   maeshowe: async () => (await import('./maeshowe.js')).createMaeshowe,
 };
