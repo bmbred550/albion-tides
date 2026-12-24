@@ -376,7 +376,7 @@ const LANDINGS = [
   { id: 'cerigo', name: 'Cerigo', lon: 22.99, lat: 36.15, radius: 32, flavour: 'They call it the Eye of Crete, and Venice keeps a man here to do the looking. He knows every sail that goes round the Morea. "Yours is new", he says, and writes it down.' },
   { id: 'patmos', name: 'Patmos', lon: 26.55, lat: 37.32, radius: 30, flavour: 'St John wrote about the end of the world in a cave on this hill. A monk shows you the crack in the rock where the Voice came in. Outside, his washing is drying in a light breeze.' },
   { id: 'kekova', name: 'The Sunken Steps', lon: 29.87, lat: 36.17, radius: 32, flavour: 'Stairs go down from the beach into clear green water, and doors, and a street. A stone coffin stands in the shallows like a boat at anchor. Three goats are using it to get to the good leaves.' },
-  { id: 'stablegate', name: 'The Water Gate', lon: 28.99, lat: 40.985, radius: 30, flavour: 'A small door in the sea wall of the old city, with a cat on each side of it. Behind it are stairs, and behind the stairs the largest dome in the world, and a street that smells of fish. It is a mile to the fish market.' },
+  { id: 'stablegate', name: 'The Water Gate', lon: 28.8, lat: 40.95, radius: 30, flavour: 'A small door in the sea wall of the old city, with a cat on each side of it. Behind it are stairs, and behind the stairs the largest dome in the world, and a street that smells of fish. It is a mile to the fish market.' },
   { id: 'cyrene', name: 'The Harbour of Apollonia', lon: 21.97, lat: 32.92, radius: 34, flavour: 'Half of the harbour is under the sea, and half of it is under the sheep. They used to sell a herb here that was worth its weight in silver. They sold all of it. The last stalk was sent to Nero.' },
 ];
 const FISHING = [
@@ -445,7 +445,7 @@ const SEEKS = [
 
 /** The way in: round Finisterre and down the coast of Portugal, and through the Strait under one's own sail. */
 const PASSAGES = [
-  { id: 'finisterre', charts: ['home', 'med'], names: { home: 'the Seas of England', med: 'the Middle Sea' }, ask: { home: 'North, home to England', med: 'South, for the Pillars of Hercules' },
+  { id: 'finisterre', charts: ['home', 'med'], names: { home: 'the Seas of England', med: 'the Middle Sea' }, ask: { home: 'South, for the Pillars of Hercules', med: 'North, home to England' },
     ends: { home: { at: [-6.6, 49.35], r: 110, heading: 0.6 }, med: { at: [-7.0, 36.35], r: 90, heading: 1.75 } }, days: 9,
     title: { home: 'Round Finisterre', med: 'Across the Bay of Biscay' },
     text: {
@@ -489,7 +489,7 @@ const ROWEN = [
     tries: ['Look up, with the spyglass.', 'Come back in December, and there is only sky.'] },
   { ...HERE, id: 'carp', title: 'Five stars: fish from the cellar', tests: 'The riddle quest of this sea, from its letter', at: 'city', open: 'adventurers', study: { globe: 6, relics: 7, nature: 4, folk: 5 }, skills: { wits: 5, eyes: 4 }, speech: { greek: 6, arabic: 5, latin: 6 }, pages: [...DOOR, 'delphi', 'colossus', 'mausoleum', 'alexlight', 'olympia', 'andromeda'], tools: ['lead', 'staff'],
     tries: ['Take the letter with five stars at the guild, and break the seal.', 'The first answer is a page that Rowen has drawn already.', 'After that it leads to the island of Djerba, and to a house in Constantinople with a cat on its step.'] },
-  { ...HERE, id: 'sunken', title: 'Five stars: under the city', tests: 'The Sunken Palace, by boat, with its locks', at: 'sea', pos: [28.99, 40.96], date: [1589, 9, 3, 11], study: { globe: 6, relics: 7, nature: 4, folk: 5 }, skills: { wits: 5, eyes: 4 }, speech: { greek: 6, latin: 6 }, pages: [...DOOR, 'delphi', 'colossus', 'mausoleum', 'alexlight', 'olympia', 'andromeda'], tools: ['lead', 'staff'], letters: ['carp'], tale: { step: 3, pages: ['lausus', 'gilles', 'margin'] },
+  { ...HERE, id: 'sunken', title: 'Five stars: under the city', tests: 'The Sunken Palace, by boat, with its locks', at: 'sea', pos: [28.78, 40.9], date: [1589, 9, 3, 11], study: { globe: 6, relics: 7, nature: 4, folk: 5 }, skills: { wits: 5, eyes: 4 }, speech: { greek: 6, latin: 6 }, pages: [...DOOR, 'delphi', 'colossus', 'mausoleum', 'alexlight', 'olympia', 'andromeda'], tools: ['lead', 'staff'], letters: ['carp'], tale: { step: 3, pages: ['lausus', 'gilles', 'margin'] },
     tries: ['The house with the cat is close by. Go in, and down through the floor.', 'Look at the water as well as at the walls. The notebook in the journal holds what is needed.'] },
 ];
 
