@@ -239,7 +239,7 @@ const FOLK = {
   place: (w) => (w.z > 44 ? 'quay' : w.kind === 'stall' ? 'square' : w.x > 30 && w.z < -8 ? 'church' : 'any'), walkers: 30, pigeons: [[-6, 0], [14, -22]], hens: [-26, 21], dog: [24, 52],
 };
 
-export const AMSTERDAM_PLAN = {
+export const PLAN = {
   id: 'amsterdam', name: 'Amsterdam', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill, scenery, folk: FOLK,
   ground: { tint: [1.12, 0.98, 0.9] }, water: { far: 460, deep: [0.030, 0.085, 0.080], shallow: [0.085, 0.165, 0.140], lamps: 0.8, bank: [0.34, 0.27, 0.22] },

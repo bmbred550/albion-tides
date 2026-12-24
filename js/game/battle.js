@@ -1,5 +1,6 @@
 /** Ships met at sea, gunfire, boarding and prizes. */
 import { toWorld } from '../core/geo.js';
+import { packOf } from './data/packs.js';
 import { regionAt, REGIONS, MERCHANT_FLAGS, SHIP_NAMES, FISHER_NAMES, NAVY_NAMES, PIRATE_NAMES, PIRATE_TIERS, VILLAINS } from './data/seas.js';
 import { PATROL_NAMES, TURTLER_NAMES } from './data/indies.js';
 import { STORY } from './data/story.js';
@@ -9,7 +10,11 @@ import { clamp, pick, rand, randInt } from './util.js';
 
 export const BOARD_AT = 0.45; // share of hull left at which an enemy may be boarded
 let serial = 1;
+/** Who fishes and who keeps the peace in a sea: { flag, names }, or one for each region. */
+const CREWS = { home: { fishers: { flag: 'england', names: FISHER_NAMES }, navy: { flag: 'england', names: NAVY_NAMES } }, indies: { fishers: { flag: 'spain', names: TURTLER_NAMES }, navy: { flag: 'spain', names: PATROL_NAMES } } };
+
 export function installBattle(G) {
+  const locals = (kind, region) => { const id = REGIONS[region].chart || 'home', c = (CREWS[id] || packOf(id))?.[kind] || CREWS.home[kind], q = c[region] || c; return { name: pick(G.rng, q.names), flag: q.flag }; };
   G.public.push('spawnNpc', 'hailShip', 'battleStart', 'playerHit', 'npcHit', 'battleEnd', 'boardable', 'board', 'boardOdds', 'wantedNear', 'challenged', 'sizeUp');
   const S = () => G.state;
 
@@ -57,9 +62,9 @@ export function installBattle(G) {
       return { id: `n${serial++}`, kind: 'merchant', cls: pick(rng, ['hoy', 'flyboat', 'barque']), name: pick(rng, SHIP_NAMES[flag]), flag, hull, maxHull: hull, guns: 4, gunDamage: 5, gunRange: 28, speed: rand(rng, 6, 8), turn: 0.35,
         crew: randInt(rng, 8, 16), maxCrew: 16, gold: randInt(rng, 60, 180), goods: G.stockFor(rng, region, 1, true), wants: G.wantsFor(rng, region), stubborn: rand(rng, -0.05, 0.15), hostile: false, mood: 'calm', region };
     }
-    if (rest < (G.soughtGood(region) ? 0.95 : 0.86)) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', name: pick(rng, G.abroad() ? TURTLER_NAMES : FISHER_NAMES), flag: G.abroad() ? 'spain' : 'england', hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
+    if (rest < (G.soughtGood(region) ? 0.95 : 0.86)) return { id: `n${serial++}`, kind: 'fisher', cls: 'balinger', ...locals('fishers', region), hull: 50, maxHull: 50, guns: 0, gunDamage: 0, gunRange: 0, speed: rand(rng, 3, 5), turn: 0.4, crew: 5, maxCrew: 5, gold: 10,
       goods: [{ id: rng() < 0.6 ? 'herring' : 'stockfish', qty: randInt(rng, 5, 10), price: 8 }].map((g) => ({ ...g, price: Math.round(GOODS[g.id].base * 0.55) })), wants: [], hostile: false, mood: 'calm', region };
-    return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', name: pick(rng, G.abroad() ? PATROL_NAMES : NAVY_NAMES), flag: G.abroad() ? 'spain' : 'england', hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
+    return { id: `n${serial++}`, kind: 'navy', cls: 'pinnace', ...locals('navy', region), hull: 180, maxHull: 180, guns: 12, gunDamage: 8, gunRange: 38, speed: 9, turn: 0.5, crew: 40, maxCrew: 40, gold: 100, goods: [], wants: [], hostile: false, mood: 'calm', region };
   };
 
   /** The enemy lose interest. */

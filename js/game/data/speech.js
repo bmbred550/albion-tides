@@ -1,18 +1,20 @@
 /**
  * Languages: what the captain can speak. They are not a field of study (fields.js has Linguistics, the science of how languages work).
  * A language begins with a lesson or by hearing it, and grows each time it is used. TUNE.speech has the numbers.
- *   flags: masters under these flags speak it. land: { west, east, south, north } in degrees, where people ashore and fishermen speak it.
+ *   flags: masters under these flags speak it. land: { west, east, south, north } in degrees, or several such boxes, where people ashore and fishermen speak it.
  *   text: under its name. first: said when the captain hears it for the first time.
  * A choice uses one with `speech: 'welsh'` (its level goes on the dice) or `needs: { speech: { welsh: 2 } }` (only there for those who can).
  */
+import { merged, PACKS } from './packs.js';
 export const SPEECH = {
   latin: { name: 'Latin', text: 'Priests, scholars and old books.', first: 'Latin. Everybody who grew up speaking it is dead, and they still correct you.', book: true },
   french: { name: 'French', flags: ['france'], text: 'Half of the masters in the Channel.', first: 'French. You catch one word in nine, and it is "cheese".' },
-  flemish: { name: 'Flemish', flags: ['flanders', 'hansa'], land: { west: 2.5, east: 6.3, south: 51.0, north: 53.6 }, text: 'Flanders, Holland and, with some goodwill, the Hansa.', first: 'Flemish. It sounds like English from the next room.' },
+  flemish: { name: 'Flemish', flags: ['flanders'], land: { west: 2.5, east: 6.3, south: 51.0, north: 53.6 }, text: 'Flanders and Holland.', first: 'Flemish. It sounds like English from the next room.' },
   spanish: { name: 'Spanish', flags: ['spain', 'portugal'], land: { west: -86, east: -59, south: 8, north: 26 }, text: 'Spain and, with an apology, Lisbon.', first: 'Spanish. It arrives all at once, like rain.' },
-  danish: { name: 'Danish', flags: ['denmark'], text: 'Masters from the cold side of the German Ocean.', first: 'Danish. There are words in there that you know, keeping warm.' },
+  danish: { name: 'Danish', flags: ['denmark'], land: [{ west: 4.3, east: 12.95, south: 54.95, north: 72 }, { west: -8, east: -6, south: 61.2, north: 62.6 }], text: 'Denmark, Norway and the Faroes, each a little hurt that you call it that.', first: 'Danish. There are words in there that you know, keeping warm.' },
   cornish: { name: 'Cornish', land: { west: -6.6, east: -4.3, south: 49.8, north: 50.95 }, text: 'Cornwall, once you are over the Tamar.', first: 'Cornish. It was here before the road, and the road goes round it.' },
   welsh: { name: 'Welsh', land: { west: -5.6, east: -3.1, south: 51.35, north: 53.5 }, text: 'Wales, and Welsh sailors in a storm.', first: 'Welsh. They seem to be singing. It is about the price of eggs.' },
+  ...merged('speech'),
 };
 export const SPEECH_IDS = Object.keys(SPEECH);
 /** For each level, 0 to 5. */

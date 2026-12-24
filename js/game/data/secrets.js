@@ -8,6 +8,7 @@
  * from Hastings in July 1798, Gerard's goose tree at the Pile of Foulders (1597), the drowned town of Dunwich, marsh lights,
  * St Elmo's fire, and the northern lights.
  */
+import { all } from './packs.js';
 export const SECRETS = [
   { id: 'wisps', name: 'The Marsh Lanterns', model: 'wisps', lon: 0.66, lat: 51.495, radius: 150, months: [3, 4, 5, 6, 7, 8], hours: [21, 5], sky: ['clear', 'breeze', 'fog'], dc: 11, notice: 'craft', fits: 'on a warm, still night',
     clues: ['"There are lanterns that nobody carries. Follow one, and you will be found in the spring."', 'The lanterns with no bearers dance over the Essex marshes, where the Thames grows wide.', 'They come out in the warm half of the year, from spring to September, late at night, and never in rain.'],
@@ -72,5 +73,6 @@ export const SECRETS = [
       { label: 'Steer north, under it', skill: 'hand', dc: 13, lean: 'bold', win: 'It passes right over the mast-heads, and the sails turn green. The compass needle swings a little, and thinks better of it.', lose: 'You run into a bank of sea fog. It glows, faintly, like the inside of a pea.' }],
     short: 'Green spears of light march over the north, silent as snow. People will say that it means war. It only means winter.', pay: 160,
     lore: 'The northern lights were seen from London itself several times in the 1560s and 1570s, and printed pamphlets explained that they were armies, or dragons, or a warning. They are in fact a wind from the Sun, caught by the magnetism of the Earth and guided down towards the poles, where it lights up the thin high air. The green is oxygen. So is the red, higher up.' },
+  ...all('secrets'),
 ];
 export const secretById = Object.fromEntries(SECRETS.map((s) => [s.id, s]));

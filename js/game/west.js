@@ -23,10 +23,12 @@ export function repairWest(s) {
 const W = TUNE.west;
 
 export function installWest(G) {
-  G.public.push('westInfo', 'oceanGate', 'openOcean', 'abroad');
+  G.public.push('westInfo', 'oceanGate', 'openOcean', 'abroad', 'chart');
   const S = () => G.state, west = () => S().west, near = (p, g) => { const w = toWorld(g.lon, g.lat); return Math.hypot(w.x - p.x, w.z - p.z) < g.r; };
   /** Is the ship on the other side of the ocean? */
-  G.abroad = () => chartAt(S().pos.x).id !== 'home';
+  G.abroad = () => !!G.chart().far;
+  /** The chart that the ship is on (CHARTS in core/geo.js). */
+  G.chart = () => chartAt(S().pos.x);
 
   // ---- the chapter -----------------------------------------------------------------------
   G.openChapter = () => {
@@ -62,7 +64,7 @@ export function installWest(G) {
   G.oceanGate = (p) => {
     if (west().voyage || G.rt.battle) return null;
     if (G.abroad()) return near(p, GATE.home) ? 'Steer for home' : null;
-    return west().open != null && near(p, GATE.out) ? 'Stand out into the west' : null;
+    return west().open != null && G.chart().id === 'home' && near(p, GATE.out) ? 'Stand out into the west' : null;
   };
   const listText = (r) => r.list.filter((x) => !x.ok).map((x) => x.text).join('. ');
   G.openOcean = () => {

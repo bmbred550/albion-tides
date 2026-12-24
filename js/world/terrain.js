@@ -1,5 +1,6 @@
 /** Streams the land around the camera in chunks with three levels of detail, plus woods, rocks and villages. */
 import * as THREE from 'three';
+import { CHARTS } from '../core/geo.js';
 import { seaMaterial, sceneryMaterial } from './shade.js';
 import { shoreDist, seaward } from './coast.js';
 import { region, cliffAt, groundHeight, initLand } from './land.js';
@@ -139,7 +140,7 @@ function treeGeometries(tropic) {
  * keepClear: [{ x, z, r }] where no trees or villages may stand.
  */
 export function createTerrain(scene, { quality, keepClear = [], chart = 'home' }) {
-  initLand(chart); const tropic = chart !== 'home';
+  initLand(chart); const tropic = !!CHARTS[chart].tropic;
   const low = quality.level === 'low', mat = terrainMaterial(tropic), scenery = sceneryMaterial(), trees = treeGeometries(tropic);
   // `vInRock` lets the lighting use flat facets on rock and smooth normals on grass
   const base = mat.onBeforeCompile;

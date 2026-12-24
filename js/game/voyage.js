@@ -1,9 +1,8 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { adventureById } from './data/adventures.js';
-import { LONDON, SANTIAGO, AMSTERDAM, toWorld } from '../core/geo.js';
-import { LOW_IDS } from './data/holland.js';
-import { SIGHTS, LANDINGS, FISHING } from './data/sights.js';
-import { FAR_SIGHTS, FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
+import { LONDON, chartAt, portNear, toWorld } from '../core/geo.js';
+import { WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
+import { FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
 import { regionAt, REGIONS } from './data/seas.js';
@@ -20,8 +19,8 @@ export const sightReward = (s) => RANK[s.rank];
 export function installVoyage(G) {
   G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'strainSails', 'groundHull', 'resume', 'settlePlan', 'settle', 'openNext', 'provision', 'whyNot', 'loadAdvice', 'goalDays', 'reserved', 'sellAdvice');
   const S = () => G.state;
-  /** The harbour that a tow or a pilot makes for: the one on that chart, and on the Dutch side Amsterdam. */
-  G.refuge = () => (G.abroad() ? SANTIAGO : LOW_IDS.includes(regionAt(S().pos.x, S().pos.z)) ? AMSTERDAM : LONDON);
+  /** The harbour that a tow or a pilot makes for. On the chart of England it is London, or the town that looks after that sea (refuge, in core/geo.js); a town of data/towns only once she has been there. Elsewhere it is the nearest. */
+  G.refuge = () => { const { x, z } = S().pos, c = chartAt(x); if (c.id !== 'home') return portNear(x, z); const r = regionAt(x, z); return c.harbours.find((h) => h.refuge?.includes(r) && (h.id === 'amsterdam' || S().towns[h.id]?.ashore)) || LONDON; };
   G.goodName = (id) => GOODS[id].name;
   G.supplyDays = () => { const u = G.dailyUse(); return { food: S().ship.food / u, water: S().ship.water / u }; };
   G.tired = (n) => { S().ship.fatigue = clamp(S().ship.fatigue + n, 0, 100); };
@@ -133,7 +132,7 @@ export function installVoyage(G) {
 
   // ---- discoveries -------------------------------------------------------
   G.discoverAt = (id) => {
-    const s = S(), x = SIGHTS.find((o) => o.id === id) || FAR_SIGHTS.find((o) => o.id === id);
+    const s = S(), x = WORLD_SIGHTS.find((o) => o.id === id);
     if (!x || s.discoveries[id]) return false;
     const r = RANK[x.rank], first = !Object.keys(s.discoveries).length, quick = s.day - (G.rt.lastFind ?? -9) < 1.4; G.rt.lastFind = s.day;
     s.discoveries[id] = s.day; s.known[id] = true;
@@ -151,7 +150,7 @@ export function installVoyage(G) {
 
   // ---- landings ----------------------------------------------------------
   G.openLanding = (id) => {
-    const far = FAR_LANDINGS.find((o) => o.id === id), l = far || LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l); const A = far && FAR_ASHORE;
+    const far = FAR_LANDINGS.find((o) => o.id === id), l = far || WORLD_LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l); const A = far && FAR_ASHORE;
     const s = S(), used = ((s.flags.landings ||= {})[id] ||= {});
     const fresh = (k) => !(s.day - (used[k] ?? -99) < 3);
     const again = () => G.openLanding(id);
@@ -204,7 +203,7 @@ export function installVoyage(G) {
 
   // ---- fishing: haul now, or push your luck --------------------------------
   G.fish = (id) => {
-    const f = FISHING.find((o) => o.id === id); if (!f) return;
+    const f = WORLD_FISHING.find((o) => o.id === id); if (!f) return;
     const s = S(), used = (s.flags.fished ||= {});
     if (s.day - (used[id] ?? -99) < 2.5) return G.toast('These waters need a couple of days to fill again.', 'info');
     if (G.cargoFree() < 1) return G.toast('There is no room in the hold for fish.', 'bad');
@@ -343,7 +342,7 @@ export function installVoyage(G) {
     s.ship.morale = Math.max(s.ship.morale, 35);
     const insured = !!s.bank.insured; s.bank.insured = 0;
     s.flags.towed = { gold, lost, insured }; s.mode = 'city'; s.pending = [{ type: 'towed' }];
-    const p = toWorld(port.lon, port.lat); s.pos = { x: p.x, z: p.z, heading: far ? Math.PI : Math.PI / 2 };
+    const p = toWorld(port.lon, port.lat); s.pos = { x: p.x, z: p.z, heading: port.heading ?? (far ? Math.PI : Math.PI / 2) };
     G.log(away ? `Towed into ${port.short}, poorer and wiser.` : 'Towed home to London, poorer and wiser.');
     G.rt.battle = null; G.autosave();
     G.emit('gameover', { text });

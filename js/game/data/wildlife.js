@@ -7,6 +7,7 @@
  */
 const M = (a, b) => { const out = []; for (let m = a; ; m = (m + 1) % 12) { out.push(m); if (m === b) return out; } };
 const ALL = M(0, 11);
+import { all } from './packs.js';
 export const WILDLIFE = [
   { id: 'gull', rumour: '"There is a white devil on the river that takes the bread out of a man\'s hand. Everybody knows him. Nobody has ever thought to draw him."', name: 'Herring Gull', model: 'gull', kind: 'Seabird', pay: 20, peak: [3, 4, 5, 6],
     haunts: [{ lon: 0.8, lat: 51.47, months: ALL }], where: 'in the mouth of the Thames', when: 'All year',
@@ -52,6 +53,7 @@ export const WILDLIFE = [
     haunts: [{ lon: -4.05, lat: 49.92, months: M(10, 2) }], where: 'in the western Channel, south of Plymouth', when: 'November to March',
     short: 'A hundred of them come from every side to ride at your bow. For some reason it is impossible to be gloomy about it.',
     lore: 'Common dolphins come close to the coasts of the western Channel in winter, after sardines and other shoaling fish. Look for the hourglass of yellow and grey along the side. They ride the bow wave of a ship because it is free, and seemingly because it is fun.' },
+  ...all('wildlife'),
 ];
 export const wildById = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]));
 /** Months in which it can be seen anywhere. */

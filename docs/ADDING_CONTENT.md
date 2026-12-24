@@ -79,10 +79,37 @@ It can then be opened with `?rowen=<id>`.
 - **A find in the Caribbean:** a line in `FAR_SIGHTS` (`data/indies.js`), with its name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
   a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
-- **Another town:** a plan with the fields of `SANTIAGO_PLAN` (`js/city/santiago.js`), and a factory in `js/main.js`.
 
-- **Another town on the same chart as London:** as Amsterdam does. Its place goes into `harbours` in `js/core/geo.js`, its rules wrap the common ones (`js/game/amsterdam.js`), its plan is `js/city/amsterdam.js`,
-  its view from the sea is `js/world/amsterdam.js`, and `js/main.js` chooses the scene by harbour. A find on its coast is a line in `LOW_SIGHTS` (`data/holland.js`).
+## Another sea
+
+A sea beyond the first chart is a set of files of its own. `north` (the Norse Seas) is the model; copy its four files.
+
+1. `js/core/geo.js`: a line in `CHARTS` (bounds, scale, a band of x of its own, and `claims(lon, lat)`, which places are its own) and a line in `HARBOURS` for each town.
+   Every chart needs at least one harbour. Read `unit` and `bounds` from the chart and never write them into code.
+2. `tools/build-coast.mjs`: a line for the chart, then run it. It writes `data/coast-<id>.json`. Channels that a ship must pass can be dredged there.
+3. `js/game/data/seas/<id>.js`: one object with everything that is said and found there, added to `PACKS` in `js/game/data/packs.js`. All the shared lists read every pack,
+   so no shared list has to be edited. Keys, all in the form of the list with the same name: `regions`, `regionAt(lon, lat)`, `flags`, `sheet` (compass roses and names of
+   lands on the chart), `sights`, `landings`, `fishing`, `names`, `stars`, `leads`, `short`, `sets`, `categories`, `goods`, `trade` (old goods sold or wanted there), `speech`,
+   `told` (`{ find: 'what people say about it' }`, for rumours), `idle` (what they say when there is nothing to tell), `relics` (linked finds), `secrets`, `wildlife`, `seeks`,
+   `tales`, `pages`, `sites`, `shipNames`, `fishers`, `navy`, `villains`, `passages`, `rowen`.
+   A pack must not import the shared lists, because they import it.
+4. `js/world/seas/<id>.js`: the shapes: `RULE`, `HIT`, `BUILD`, `LIVE` for finds, `TOWNS` for towns seen from the sea, `RELICS`, `CUE`. Add it to `LOOKS` in `js/world/seas/index.js`.
+   Hills, cliffs and moors are an entry in `js/world/seas/land.js`.
+5. A way in: an entry in `passages`. A **seam** is a line in open water where one chart takes over from the other. A **gate** is a longer way that is told and costs days.
+   `js/game/data/passages.js` explains both. The helmsman, the pilot and the search areas find their way over them by themselves.
+
+`tests/towns.test.mjs` tests every town and every passage without a line for them.
+
+## Another town
+
+1. A line in `HARBOURS` (`js/core/geo.js`).
+2. `js/game/data/towns/<id>.js`, and its line in `data/towns/index.js`, whose comment lists every key. `js/game/town.js` runs the quay, market, inn, church, yard and school.
+   What only this town has goes into `choices`, `talk`, `text`, `arrive` and `goal`, which get a small toolkit `T`.
+3. `js/city/<id>.js`, which exports `PLAN`. `makeTown(spec)` in `js/city/plan.js` builds it from a description: house style, places, church, hills, people, words.
+   For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
+4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
+
+`main.js` finds the scene by the id. There is nothing to register.
 
 ## Looks
 

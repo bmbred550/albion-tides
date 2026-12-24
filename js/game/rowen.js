@@ -10,7 +10,7 @@ import { REGIONS } from './data/seas.js';
 import { TUNE } from './data/tuning.js';
 import { ENTRIES, entryById } from './discoveries.js';
 import { dateOf, dayOf } from './calendar.js';
-import { toWorld, LONDON, SANTIAGO, AMSTERDAM } from '../core/geo.js';
+import { toWorld, harbourById } from '../core/geo.js';
 import { clamp } from './util.js';
 
 /** A number for all of them, or { id: number }. */
@@ -77,7 +77,7 @@ export const CHANGES = [
   { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
   { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },
   { id: 'hour', label: 'Time of day', list: [[6, 'Dawn'], [12, 'Noon'], [19, 'Dusk'], [23.5, 'Night']], again: true, run: (G, s, v) => set.clock(G, s, hourTo(s, v)) },
-  { id: 'place', label: 'Go to', list: [['london', 'London'], ['amsterdam', 'Amsterdam'], ['santiago', 'Santiago de Cuba'], ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { s.course = null; const port = { london: LONDON, santiago: SANTIAGO, amsterdam: AMSTERDAM }[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); } },
+  { id: 'place', label: 'Go to', list: [...Object.values(harbourById).map((h) => [h.id, h.town || h.name]), ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { s.course = null; const port = harbourById[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); } },
 ];
 /** Applies a change. Returns what has to happen when the sheet is closed, or null. */
 export function change(game, id, value) {

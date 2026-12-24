@@ -1,3 +1,4 @@
+import { all, merged } from './packs.js';
 /** What the discovery card says first (about 25 words), the lead each sight gives to the next, and the named sets. */
 export const SHORT = {
   tilbury: 'A king\'s blockhouse, guns trained on the narrowest reach of the river. The sentry waves. He has been told to stop doing that.',
@@ -69,6 +70,7 @@ export const LEADS = {
   edam: ['muiden', 'The cheese boats go down to the Vecht, and pay toll there under a wall. They have paid it for three hundred years, and nobody has asked why.'],
   muiden: ['brittenburg', 'There is a brick in the kitchen wall with Latin on it. The cook says that it came out of the sea at Katwijk.'],
   brittenburg: ['plompe', '"The sea only borrowed that one", says the fisherman. "If you want to see it collect, go down to Schouwen, where they laughed at the merman."'],
+  ...merged('leads'),
 };
 /** Named collections. Finishing one pays 150 crowns and fame, and gives a small perk for good. */
 export const SET_BONUS = { gold: 150, fame: 25 };
@@ -84,5 +86,6 @@ export const SETS = [
   { id: 'saints', name: 'The Saints\' Islands', sights: ['catherine', 'peel', 'lindisfarne', 'farne'], perk: 'Wages cost 10% less. The crew swears less, too.', fx: { wage: 0.1 } },
   { id: 'dykes', name: 'Behind the Dykes', sights: ['brill', 'muiden', 'edam', 'plompe'], perk: 'Dutch blocks and tackle: the ship sails 2% faster.', fx: { speed: 0.02 } },
   { id: 'shallows', name: 'The Shallow Sea', sights: ['spoonbill', 'wad', 'urk', 'brittenburg'], perk: 'You know how to feel your way: the ship turns 5% faster.', fx: { turn: 0.05 } },
+  ...all('sets'),
 ];
 export const setOf = Object.fromEntries(SETS.flatMap((x) => x.sights.map((id) => [id, x])));

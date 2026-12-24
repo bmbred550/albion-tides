@@ -1,6 +1,7 @@
 /** Shape of the land: regional character, height function. No three.js. */
 import { toWorld, toGeo, CHARTS, chartAt } from '../core/geo.js';
 import { shoreDist, getField } from './coast.js';
+import { SEA_LAND } from './seas/land.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
 // [lon, lat, radius in degrees of latitude, value]
@@ -31,7 +32,7 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
   [-75.6, 19.9, 0.35, 20, 0.1, 0.1], [-74.2, 20.1, 0.35, 24, 0.55, 0], [-77.0, 19.88, 0.5, 18, 0, 0.1], [-61.07, 13.82, 0.1, 30, 0, 0.1], [-61.3, 15.5, 0.25, 26, 0, 0.1], [-61.2, 14.85, 0.2, 22, 0, 0.1], [-61.75, 16.1, 0.2, 18, 0, 0.2], [-69.2, 19.3, 0.25, 20, 0.7, 0], [-67.9, 18.1, 0.12, 22, 0.8, 0],
   [-76.3, 17.95, 0.2, 12, 0, 0.2], [-61.6, 10.8, 0.4, 24, 0, 0.1], [-62.6, 10.75, 0.6, 22, 0, 0.1], [-71.7, 12.1, 0.5, 14, 0.2, 0.7], [-68.6, 12.2, 0.7, 10, 0.4, 0.2], [-74.1, 11.32, 0.3, 24, 0, 0.1],
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
-const LANDS = { home: HOME_LAND, indies: INDIES_LAND };
+const LANDS = { home: HOME_LAND, indies: INDIES_LAND, ...SEA_LAND };
 
 const STEP = 48;
 const grids = {};
@@ -39,7 +40,7 @@ const grids = {};
 export function initLand(id = 'home') {
   if (grids[id]) return;
   const B = CHARTS[id].bounds, { hill: flat, squeeze, hills: HILLS, cliffs: CLIFFS, moors: MOORS } = LANDS[id];
-  const a = toWorld(B.west - 1.2, B.north + 0.9), b = toWorld(B.east + 1.2, B.south - 0.9);
+  const a = toWorld(B.west - 1.2, B.north + 0.9, CHARTS[id]), b = toWorld(B.east + 1.2, B.south - 0.9, CHARTS[id]);
   const w = Math.ceil((b.x - a.x) / STEP) + 1, h = Math.ceil((b.z - a.z) / STEP) + 1, f = new Float32Array(w * h * 5);
   const blob = (g, lon, lat) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1]; return Math.exp(-(dx * dx + dy * dy) / (g[2] * g[2])); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {

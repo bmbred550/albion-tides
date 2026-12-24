@@ -1,0 +1,15 @@
+/**
+ * The seas beyond the first chart, one file each in ./seas. A pack is plain data and holds everything that is said and found on its
+ * chart; the shared lists (REGIONS, SIGHTS, NAMES, GOODS and so on) read every pack from here. To add a sea: write ./seas/<id>.js in the
+ * form of ./seas/north.js, add it to PACKS, and add its chart to CHARTS in js/core/geo.js. docs/ADDING_CONTENT.md has the whole list.
+ * A pack must not import the shared data files, because they import it.
+ */
+import { NORTH } from './seas/north.js';
+
+export const PACKS = [NORTH];
+/** One list out of all packs: all('sights'). */
+export const all = (key) => PACKS.flatMap((p) => p[key] || []);
+/** One object out of all packs: merged('names'). */
+export const merged = (key) => Object.assign({}, ...PACKS.map((p) => p[key] || {}));
+/** The pack of a chart, or null. */
+export const packOf = (chart) => PACKS.find((p) => p.chart === chart) || null;

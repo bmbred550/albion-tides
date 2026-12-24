@@ -18,7 +18,7 @@ export function createStjerneborg({ THREE, art, quality }) {
   const plate = (w, h, map, more) => new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshLambertMaterial({ map, transparent: true, ...more }))), put = (o, x, y, z, ry = 0, to = group) => { o.position.set(x, y, z); o.rotation.y = ry; to.add(o); return o; };
 
   // ---- the hollow
-  const great = dome(RINGS.x, RINGS.z, 4.4, 3.3, 1.7), hatch = (x, y, z) => Math.max(Math.hypot(x - RINGS.x, z - RINGS.z) - 2.05, 4 - y, y - 6.4); // the round hole that the lid covers
+  const great = dome(RINGS.x, RINGS.z, 4.4, 3.3, 1.7), hatch = (x, y, z) => Math.max(Math.hypot(x - RINGS.x, z - RINGS.z) - 2.05, 4 - y); // the round hole that the lid covers, open at the top
   const skins = carve([
     { kind: 'wall', f: room(-3, 3, -0.95, 7, 2.6, 1.3) }, { kind: 'wall', f: stairs(-1.25, 1.25, 7, 13.4, 0.62, 2.7) }, { kind: 'wall', f: tunnel([0, 0], [0, -2.6], 1.05, 1.9) }, { kind: 'wall', f: room(-3.4, 3.4, -8, -2, 2.5, 1.5) },
     { kind: 'wall', f: tunnel([-2.6, -5], [-6.6, -5], 0.95, 1.85) }, { kind: 'wall', f: tunnel([2.6, -5], [6.6, -5], 0.95, 1.85) }, { kind: 'wall', f: tunnel([0, -7.4], [0, -12.6], 1, 1.9) },
@@ -33,7 +33,7 @@ export function createStjerneborg({ THREE, art, quality }) {
   const lion = (x, y, z, s, mouth) => { k.at(x, y, z, 0, s); const c = '#c6bda6', d = '#a89e87'; k.box(0, 0, 0, 0.66, 0.08, 0.3, d); k.box(0, 0.08, 0, 0.34, 0.4, 0.22, c, 0.86); for (const e of [-1, 1]) { k.box(e * 0.13, 0.08, 0.16, 0.1, 0.32, 0.1, c); k.box(e * 0.13, 0.06, 0.22, 0.13, 0.07, 0.14, d); } for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; k.rock(Math.cos(a) * 0.2, 0.62 + Math.sin(a) * 0.2, 0.06, 0.1, i % 2 ? d : '#b7ad96', i, 0.9, 0); } k.rock(0, 0.63, 0.15, 0.17, c, 5, 0.95, 1); k.box(0, 0.5, 0.28, 0.13, 0.1, 0.12, c); k.box(0, mouth ? 0.46 : 0.49, 0.27, 0.11, 0.03, 0.11, '#3a2a22'); for (const e of [-1, 1]) k.box(e * 0.07, 0.68, 0.29, 0.035, 0.03, 0.03, '#2a2118'); k.cyl(0, 0.82, 0.05, 0.12, 0.15, 0.09, GILT, 9); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.cyl(Math.cos(a) * 0.13, 0.9, 0.05 + Math.sin(a) * 0.13, 0.03, 0.001, 0.1, GILT, 4); } k.at(0, 0, 0); };
   k.box(0, 2.62, -0.86, 3.6, 0.16, 0.5, '#c6bda6'); lion(-1.15, 2.78, -0.8, 0.86, true); lion(0, 2.78, -0.8, 1.05, true); lion(1.15, 2.78, -0.8, 0.86, true);
   { const m = paint(1024, 110, (g, w, h) => { g.fillStyle = '#38414a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b25a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#ecc66a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '37px "IM Fell English SC", Georgia, serif'; g.fillText('Not wealth, nor rank, but order. The swiftest first;', w / 2, 36); g.fillText('who goes the longest way comes last.', w / 2, 78); }); put(plate(3.3, 0.36, m), 0, 2.42, -0.69); }
-  put(plate(2.7, 2.7, canvasTex(draw('heavens', low ? 512 : 900, low ? 512 : 900, { wall: true })), { polygonOffset: true, polygonOffsetFactor: -2 }), -2.93, 1.72, 2.6, Math.PI / 2);
+  put(plate(2.35, 2.35, canvasTex(draw('heavens', low ? 512 : 900, low ? 512 : 900, { wall: true })), { polygonOffset: true, polygonOffsetFactor: -2 }), -2.93, 1.5, 2.6, Math.PI / 2);
   for (const z of [1, 4.4]) { k.box(2.8, 1.5, z, 0.3, 0.1, 0.3, IRON); k.cyl(2.76, 1.6, z, 0.05, 0.045, 0.24, '#e9dfc4', 7); }
   k.box(-2.6, 0, 5.4, 0.5, 0.44, 1.6, PINE); k.box(2.55, 0, 2.7, 0.55, 0.44, 1.8, PINE);
   /* the panel of knobs on either side of the gate */

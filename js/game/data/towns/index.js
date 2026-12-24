@@ -1,0 +1,22 @@
+/**
+ * The towns that are only data. One file each, one line here; the place of the harbour stands in HARBOURS (js/core/geo.js), the streets in
+ * js/city/<id>.js, the look from the sea in TOWNS of js/world/seas/<sea>.js. ../../town.js runs them all. A town is:
+ *   id, name, theme (vignette.js), speech (the language of the town, or none)
+ *   houses: { id: { name, prompt, icon, who, kind, ...options } }. kind: quay | market | inn | church | yard | school, whose options are explained
+ *     over each of them in town.js, or none for a house that has only the town's own choices. One of them must be the quay, one the market.
+ *   folk: people, in the form of PEOPLE (people.js); a line may have `if: (s, T) => ...`
+ *   say: { first, again (one text or several, by turns), towed, <house>: the text inside }
+ *   fee: 'words with {n}' for harbour money, or none        market: { flag, sells: { good: amount 0..1 }, guests: [good], wants: [good], cheap, dear, greet }
+ *   call: { title, hook, way, needs, pay }: the card in "Where next?" that tells of the town (home chart only; needs is asked by G.meets)
+ *   tells: [finds] that people talk about, or none for all finds of its chart that have a line in `told`.   idle: [lines] when there is no news
+ *   choices: { house: (T) => [choice, ...] }, text: { house: (T) => text or null }, talk: { person: (T) => [choice, ...] }: whatever only this town has.
+ *     T is the toolkit in town.js: T.s the state, T.w this town's own record (keep small plain values there), T.back(house, title, text, rewards), T.tip([finds])
+ *   arrive: (T, { first, towed, text, done, card }) => true if the town has shown a panel of its own (a toll, a quarantine); end it with card({ text, choices: [done] })
+ *   goal: (T) => ({ text, building }) or null: what the line at the top says while the captain walks about
+ */
+import { EDINBURGH } from './edinburgh.js';
+import { BERGEN } from './bergen.js';
+import { HAMBURG } from './hamburg.js';
+
+export const TOWNS = [EDINBURGH, BERGEN, HAMBURG];
+export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

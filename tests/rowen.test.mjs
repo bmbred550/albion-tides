@@ -5,6 +5,7 @@ import { rig, memStore } from './helpers.mjs';
 import { createGame } from '../js/game/game.js';
 import { createBus } from '../js/core/bus.js';
 import { POINTS } from '../js/game/data/rowen.js';
+import { CHARTS } from '../js/core/geo.js';
 import { setUp, change, CHANGES } from '../js/game/rowen.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
@@ -13,7 +14,7 @@ import { ICONS } from '../js/ui/icons.js';
 const fresh = (seed = 3) => { const storage = memStore(), t = rig(seed, { storage }); t.panels.length = 0; return { ...t, storage }; };
 /** Is the ship on water? A point in other waters can have its own answer here. */
 const coast = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
-const afloat = async (s) => { await loadCoast(coast('coast.json')); await loadCoast(coast('coast-indies.json'), 'indies'); return shoreDist(s.pos.x, s.pos.z) > 4; };
+const afloat = async (s) => { await loadCoast(coast('coast.json')); for (const c of Object.values(CHARTS)) await loadCoast(coast(c.coast), c.id); return shoreDist(s.pos.x, s.pos.z) > 4; };
 
 test('Rowen: every starting point is set up as it says, silently, and lives through a reload', async () => {
   assert.equal(new Set(POINTS.map((p) => p.id)).size, POINTS.length); assert.ok(ICONS.crew);

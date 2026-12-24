@@ -5,6 +5,7 @@
  */
 import { INDIES_REGIONS } from './indies.js';
 import { LOW_IDS } from './holland.js';
+import { PACKS, merged } from './packs.js';
 const ISLES = Object.keys(INDIES_REGIONS);
 export const GOODS = {
   coal: { name: 'Newcastle coal', cat: 'fuel', base: 14, depth: 90, from: ['northsea', 'north'], icon: 'coal' },
@@ -41,7 +42,10 @@ export const GOODS = {
   knives: { name: 'Sheffield knives', cat: 'metal', base: 36, depth: 60, english: true, wants: ['irish', 'bristol', 'north', 'estuary', ...ISLES], icon: 'knife' },
   pewter: { name: 'London pewter', cat: 'metal', base: 62, depth: 45, english: true, wants: ['channel', 'west', 'irish', 'northsea', ...LOW_IDS, ...ISLES], icon: 'cup' },
   books: { name: 'Printed books', cat: 'luxury', base: 90, depth: 25, english: true, wants: ['west', 'bristol', 'dover', 'north', ...LOW_IDS], icon: 'book', lvl: 4 },
+  ...merged('goods'),
 };
+/* Goods that are sold or wanted in the seas of the packs as well: trade: { from: { good: [regions] }, wants: { good: [regions] } }. */
+for (const p of PACKS) for (const k of ['from', 'wants']) for (const [id, list] of Object.entries(p.trade?.[k] || {})) GOODS[id][k] = [...(GOODS[id][k] || []), ...list];
 export const CATS = { fuel: 'Fuel', fish: 'Fish', provisions: 'Provisions', cloth: 'Cloth', stuffs: 'Raw stuffs', stores: 'Ship stores', metal: 'Metals', drink: 'Drink', luxury: 'Luxuries' };
 /** London news that moves a price for a while. */
 export const MARKET_EVENTS = [

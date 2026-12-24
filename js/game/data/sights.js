@@ -1,9 +1,16 @@
 import { SHORT, LEADS, setOf } from './lore.js';
 import { LOW_SIGHTS, LOW_LANDINGS } from './holland.js';
+import { FAR_SIGHTS, FAR_LANDINGS } from './indies.js';
+import { all } from './packs.js';
+import { chartOf } from '../../core/geo.js';
+
+/** A pack may also put things on the chart of England, such as what stands on the English side of its sea. */
+const here = (x) => chartOf(x.lon, x.lat).id === 'home', there = (x) => !here(x);
 /**
  * Discoveries. Coordinates are real (decimal degrees), nudged by at most a couple of
  * kilometres towards the water where the thing itself stands a little inland.
  * radius is in world units (1 = 100 m). rank 1-4 sets the reward.
+ * SIGHTS, LANDINGS and FISHING hold the chart of England. WORLD_SIGHTS, WORLD_LANDINGS and WORLD_FISHING hold every chart.
  */
 export const SIGHTS = [
   { id: 'tilbury', name: 'Tilbury Fort', kind: 'Fortress', lon: 0.375, lat: 51.452, radius: 30, model: 'castle', rank: 1, hint: 'on the north bank of the Thames, facing Gravesend',
@@ -68,10 +75,11 @@ export const SIGHTS = [
     lore: 'Monks made the Lindisfarne Gospels here in about the year 700. The Viking raid of 793 shocked all Christendom. Twice a day the tide covers the road to the island, and twice a day somebody misjudges it.' },
   { id: 'bass', name: 'The Bass Rock', kind: 'Wildlife', lon: -2.64, lat: 56.077, radius: 55, model: 'island', rank: 4, hint: 'in the mouth of the Firth of Forth',
     lore: 'A plug of old volcano rises sheer from the sea, white with gannets. The bird takes its learned name, Morus bassanus, from this very rock. The young ones were eaten at the best tables in Edinburgh, apparently on purpose.' },
-  ...LOW_SIGHTS,
+  ...LOW_SIGHTS, ...all('sights').filter(here),
 ];
+export const WORLD_SIGHTS = [...SIGHTS, ...all('sights').filter(there), ...FAR_SIGHTS];
 /* Adds { short, leadsTo, set } to every sight. */
-for (const s of SIGHTS) { s.short = SHORT[s.id] || s.short; s.leadsTo = LEADS[s.id]?.[0] || null; s.set = setOf[s.id]?.id || null; }
+for (const s of WORLD_SIGHTS) { s.short = SHORT[s.id] || s.short; s.leadsTo = LEADS[s.id]?.[0] || null; s.set = setOf[s.id]?.id || null; }
 /** Beaches and coves. A boat can be sent ashore, but none of them is a port. */
 export const LANDINGS = [
   { id: 'pegwell', name: 'Pegwell Bay', lon: 1.4, lat: 51.315, radius: 26, flavour: 'Wide mud, wading birds and a smell of salt hay. Hengist and Horsa are supposed to have landed here, also without permission.' },
@@ -82,8 +90,9 @@ export const LANDINGS = [
   { id: 'ravenglass', name: 'Ravenglass', lon: -3.44, lat: 54.35, radius: 30, flavour: 'Three rivers meet behind the dunes, and a Roman bath-house still stands to its full height in the trees.' },
   { id: 'robinhood', name: 'Robin Hood\'s Bay', lon: -0.52, lat: 54.43, radius: 28, flavour: 'Cottages stacked like crates above a scar of rock. Everybody here is a fisherman, and nobody smells of fish.' },
   { id: 'blakeney', name: 'Blakeney Point', lon: 0.98, lat: 52.985, radius: 30, flavour: 'Marsh, samphire and creeks that move about in the night. Wild geese complain overhead.' },
-  ...LOW_LANDINGS,
+  ...LOW_LANDINGS, ...all('landings').filter(here),
 ];
+export const WORLD_LANDINGS = [...LANDINGS, ...all('landings').filter(there), ...FAR_LANDINGS];
 export const FISHING = [
   { id: 'whitstable', name: 'Whitstable Oyster Beds', lon: 1.03, lat: 51.395, radius: 30, good: 'oysters', rate: 1 },
   { id: 'rye', name: 'Rye Bay', lon: 0.86, lat: 50.84, radius: 34, good: 'herring', rate: 1.1 },
@@ -93,4 +102,6 @@ export const FISHING = [
   { id: 'smalls', name: 'The Smalls', lon: -5.7, lat: 51.72, radius: 50, good: 'stockfish', rate: 1.4 },
   { id: 'zuiderzee', name: 'The Zuiderzee Herring', lon: 5.35, lat: 52.6, radius: 44, good: 'herring', rate: 1.4 },
   { id: 'manx', name: 'Manx Herring Grounds', lon: -4.95, lat: 54.02, radius: 46, good: 'herring', rate: 1.7 },
+  ...all('fishing').filter(here),
 ];
+export const WORLD_FISHING = [...FISHING, ...all('fishing').filter(there)];

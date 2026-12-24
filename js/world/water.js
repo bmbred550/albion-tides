@@ -1,5 +1,6 @@
 /** The sea: Gerstner waves shared by GPU and CPU, shading, wakes. */
 import * as THREE from 'three';
+import { CHARTS } from '../core/geo.js';
 import { U, SKY_GLSL, rippleTexture } from './shade.js';
 import { getField, shoreDist } from './coast.js';
 import { smooth } from './noise.js';
@@ -64,7 +65,7 @@ export function createWater(scene, { quality, chart = 'home' }) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(ix);
 
   const mat = new THREE.ShaderMaterial({
-    uniforms: wu, transparent: true, defines: { ...(low ? { LOW: 1 } : {}), ...(chart === 'home' ? {} : { TROPIC: 1 }) },
+    uniforms: wu, transparent: true, defines: { ...(low ? { LOW: 1 } : {}), ...(CHARTS[chart].tropic ? { TROPIC: 1 } : {}) },
     vertexShader: /* glsl */`
       uniform float uTime; varying vec2 vP; varying vec3 vW; varying float vSd; uniform float uGeoFade; ${WAVE_GLSL}
       void main() {

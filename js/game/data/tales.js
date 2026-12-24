@@ -9,6 +9,7 @@
  *     report   a talk in London that ends the tale (building), with a last choice
  *   every step: title, goal (for the HUD), text (what the notebook says), hints (three, from riddle to plain), page: a notebook page it gives.
  */
+import { merged } from './packs.js';
 export const PAGES = {
   leaf: { name: 'The burnt leaf', text: '"...and because the Kyng his men wyl come, we haue parted the Abbot his engyn. The hand that telleth the See is gone where no man goeth. Of the two thynges that make it goe, one hangs with the systers, and one went down with the musick."' },
   table: { name: 'The tide table', draw: 'table', text: 'Cut into lead, and very old. "Flod at London brigge." On the day of the new moon the flood is at three of the clock. After that there is a line for every day. The lead has melted below the third.' },
@@ -17,6 +18,7 @@ export const PAGES = {
   painting: { name: 'The painted wall', draw: 'painting', text: 'A fiddler walks down into the ground with a dog at his heel. A thin moon hangs over them. Beside it the painter has made strokes with the brush, as a man does who is counting days.' },
   prints: { name: 'Prints in the dust', draw: 'prints', text: 'A man\'s shoes and a dog\'s feet go in. Only the dog\'s feet come out.' },
   key: { name: 'The winding key', draw: 'key', text: 'Iron, as long as your arm. It was lying under his hand. He was not lost. He was going to work.' },
+  ...merged('pages'),
 };
 export const TALES = {
   seaclock: {
@@ -56,4 +58,5 @@ export const TALES = {
         hints: ['Dr Bewick is waiting in the Library, and pretending not to.', 'Sail home to London.', 'Go to the Library.'] },
     ],
   },
+  ...merged('tales'),
 };
