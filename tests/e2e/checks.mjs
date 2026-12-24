@@ -70,7 +70,7 @@ await check('the calendar opens, and keeps the secrets of nature', async (go) =>
   await p.st(() => window.__game.ui.closeAll()); const d = await p.st(() => window.__game.game.state.day); await p.step(6); ok(await p.st(() => window.__game.game.state.day) > d + 0.01, 'the city clock stands still');
 });
 await check('a creature in season is found with the spyglass, and not out of season', async (go) => {
-  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; s.wild.porpoise = s.ident.porpoise = 1; }) }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
+  const p = await go({ state: atSea(1.3, 51.6, (s) => { s.captain.skills.eyes = 6; s.captain.study.nature = 999; s.wild.porpoise = s.ident.porpoise = 1; }) }); await p.st(() => { window.__game.game.G.rng = () => 0.6; }); const near = (day) => p.st((n) => { const G = window.__game, d = G.scenes.sea.debug; G.game.state.day = n; d.teleportGeo(-0.15, 54.62); d.fleet.clear(); const o = d.wild.list.find((e) => e.s.id === 'minke'); if (o) { d.teleport(o.x + 40, o.z + 20, 0); } return !!o; }, day);
   ok(!(await near(20.4)), 'a whale in April'); ok(await near(140.4), 'no whale in August'); await p.step(0.5); await p.st(() => window.__game.ctx.input.press('spyglass')); await p.step(3.5); ok(/Minke Whale/.test((await p.sheet())?.text), 'not found'); await p.shot('minke');
 });
 await check('towed home, reload: can be hit again', async (go) => {
