@@ -34,8 +34,8 @@ const ROUTE = Object.values(LINE).flatMap((l) => { let sum = 0, last = null; ret
 const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AMSTERDAM.lat);
 const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
 const fromLondon = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
-/** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. Round England it follows the known routes. */
-export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; if (!from && c.id === 'home') return fromLondon(x, z); const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
+/** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. */
+export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -120,7 +120,7 @@ export function installExplore(G) {
   G.roughFor = (region) => Math.max(0, (REGIONS[region]?.rough || 1) - G.seaRank());
 
   /** How far she is from the nearest harbour of another chart, or from London by water. */
-  const offing = (x, z) => { const c = chartAt(x, z); return c.id === 'home' ? routeLength(x, z) : Math.min(...c.harbours.map((h) => { const p = toWorld(h.lon, h.lat); return Math.hypot(p.x - x, p.z - z); })); };
+  const offing = (x, z) => { const c = chartAt(x, z); return c.id === 'home' ? fromLondon(x, z) : Math.min(...c.harbours.map((h) => { const p = toWorld(h.lon, h.lat); return Math.hypot(p.x - x, p.z - z); })); };
   // ---- diversions ------------------------------------------------------------
   G.nextDiversion = ({ x, z, homeward } = {}) => {
     if (G.abroad()) return null;
@@ -128,7 +128,7 @@ export function installExplore(G) {
     if (G.rt.battle || s.story.step < 2 || s.day - (G.rt.lastDiv ?? -9) < TUNE.sea.diversionGap || !Number.isFinite(x) || offing(x, z) < 230) return null;
     const tales = offing(x, z) > 520 && s.story.step >= 3 ? G.seaScenes() : []; // a longer adventure now and then
     if (tales.length && G.rng() < TUNE.sea.taleChance) { const a = pick(G.rng, tales); G.rt.lastDiv = s.day; return { id: `scene:${a.id}`, kind: a.id === 'doctor' ? 'castaway' : 'signal', label: a.hook, hail: { empty: 'A silent ship', coop: 'A great noise of hens', doctor: 'A man and a cow' }[a.id] }; }
-    const river = G.chart().id === 'home' && routeLength(x, z) < 480, fits = (d) => (river ? d.river : !d.river) && (!d.home || homeward);
+    const river = G.chart().id === 'home' && fromLondon(x, z) < 480, fits = (d) => (river ? d.river : !d.river) && (!d.home || homeward);
     let pool = DIVERSIONS.filter((d) => !seen.includes(d.id) && fits(d));
     if (!pool.length) { s.flags.divs = seen.filter((id) => !fits(DIVERSIONS.find((d) => d.id === id) || {})).concat(seen.filter((id) => fits(DIVERSIONS.find((d) => d.id === id) || {})).slice(-2)); pool = DIVERSIONS.filter((d) => !s.flags.divs.includes(d.id) && fits(d)); }
     const d = pick(G.rng, pool); G.rt.lastDiv = s.day; s.flags.divs.push(d.id);
@@ -159,7 +159,14 @@ export function installExplore(G) {
   };
   /** Days of food and water worth taking on such a trip. In another sea there are other harbours, so the way out is enough. */
   G.tripStores = (t) => (t.far ? clamp(Math.ceil(t.days * 0.75) + 3, 7, 45) : clamp(Math.ceil(t.days * 1.5) + 3, 7, 26));
-  G.public.push('tripStores');
+  /** A harbour to fill the casks in on the way to a place that is too far for one hold: its name, or null when she can carry enough. The one that makes the longer half shortest. */
+  G.stopOver = (lon, lat) => {
+    const to = toWorld(lon, lat), at = harbourById[S().mode === 'city' ? G.port() : 'london'] || LONDON, a = toWorld(at.lon, at.lat), st = G.shipStats(), days = (w) => w / (st.speed * CRUISE * 0.75) / REAL_DAY, whole = seaRoad(a, to);
+    if (!Number.isFinite(whole) || chartAt(to.x, to.z).far || days(whole) * 1.2 <= G.provision(60, Infinity).days) return null; let best = null, bd = days(whole) * 0.85;
+    for (const h of Object.values(harbourById)) { const p = toWorld(h.lon, h.lat), one = days(seaRoad(a, p)), two = days(seaRoad(p, to)); if (!(one > 1 && two > 1) || one + two > days(whole) * 1.25) continue; const d = Math.max(one, two); if (d < bd) { bd = d; best = h; } }
+    return best && (best.short || best.name);
+  };
+  G.public.push('tripStores', 'stopOver');
   const danger = (tier) => { const st = G.shipStats(), t = PIRATE_TIERS[tier], us = (st.maxHull * st.cannons * st.gunDamage) / st.reload, them = (t.hull * t.guns * t.gunDamage) / 5.6; return us > them * 2.4 ? 1 : us > them * 1.15 ? 2 : 3; };
   const strong = (c, tier) => { const t = PIRATE_TIERS[tier]; return (c.hull * c.cannons * c.gunDamage) / c.reload > ((t.hull * t.guns * t.gunDamage) / 5.6) * 1.15; };
   /** Names the cheapest ship that would do, so that the player knows what to save for. */

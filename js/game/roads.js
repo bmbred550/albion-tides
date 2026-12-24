@@ -9,6 +9,7 @@ import { chartAt, toWorld, worldAt } from '../core/geo.js';
 /** Corners of the way, in open water: id: [lon, lat]. */
 const NODES = {
   london: [0.05, 51.5], nore: [1.5, 51.5], downs: [1.55, 51.08], beachy: [0.2, 50.6], wight: [-1.3, 50.4], start: [-3.5, 50.05], lizard: [-5.2, 49.85], landsend: [-5.95, 50.05], seine: [0.0, 49.55], rouen: [1.05, 49.42], paris: [2.352, 48.85],
+  hague: [-2.1, 49.85], saintmichel: [-1.51, 48.7], caernarfon: [-4.4, 53.1], patras: [21.0, 38.2], delphi: [22.43, 38.38], corinth: [22.95, 37.97], urnes: [7.32, 61.3], folgefonna: [6.3, 60.205],
   severn: [-4.7, 51.2], david: [-5.6, 51.8], irish: [-4.95, 53.2], man: [-5.0, 54.4], mull: [-5.9, 55.2], minch: [-7.0, 56.6], wrath: [-5.4, 58.9], pentland: [-2.6, 59.35], shetland: [-0.6, 60.2],
   yarmouth: [1.95, 52.5], humber: [0.7, 53.6], tyne: [-0.8, 55.0], forth: [-2.0, 56.1], dee: [-1.7, 57.15], buchan: [-1.6, 57.9], broad: [2.9, 52.3], texel: [4.5, 52.98], ij: [4.905, 52.396], dogger: [3.2, 54.6],
   bight: [6.8, 54.3], elbe: [8.4, 54.0], hamburg: [9.96, 53.545], jutland: [7.6, 56.4], naze: [6.8, 57.7], stavanger: [5.0, 58.9], bergen: [4.6, 60.4], stad: [4.4, 62.0],
@@ -18,14 +19,14 @@ const NODES = {
   sirte: [17.5, 33.0], gabes: [11.6, 34.4], zante: [20.4, 37.4], matapan: [22.5, 36.1], athens: [23.7, 37.4], aegean: [25.2, 37.9], lemnos: [25.0, 39.6], hellespont: [26.6, 40.32], bosphorus: [28.97, 41.0], livorno: [10.272, 43.53], crete: [25.0, 34.4], rhodes: [28.0, 35.8], cyprus: [32.2, 34.2], alexandria: [29.8, 31.4], jaffa: [34.4, 32.2],
   mouth: [29.3, 41.4], burgas: [28.2, 42.6], varna: [28.1, 43.15], danube: [30.2, 44.9], dnieper: [31.3, 46.2], tarkhan: [32.1, 45.2], cherson: [33.2, 44.4], ayudag: [34.4, 44.35], caffa: [35.6, 44.9], kerch: [36.55, 45.1], azov: [36.8, 45.9], tanais: [38.6, 46.8], anapa: [37.1, 44.6], pitsunda: [40.1, 43.0], phasis: [41.4, 42.1], trebizond: [39.7, 41.15], ares: [38.4, 41.15], sinope: [35.3, 42.2], amasra: [32.3, 41.95], euxine: [33.6, 43.2],
 };
-const WAYS = `london nore downs beachy wight start lizard landsend david irish man mull minch wrath pentland shetland, landsend severn david, start landsend, beachy seine wight, seine rouen paris, seine start,
+const WAYS = `london nore downs beachy wight start lizard landsend david irish man mull minch wrath pentland shetland, landsend severn david, start landsend, beachy seine wight, seine rouen paris, seine start, seine hague saintmichel, hague start, saintmichel ushant, david caernarfon irish, bergen urnes, bergen folgefonna, zante patras delphi corinth,
 nore yarmouth humber tyne forth dee buchan pentland, nore broad texel ij, broad downs, yarmouth broad, texel dogger tyne, humber dogger naze, texel bight elbe hamburg, yarmouth texel, bight jutland naze stavanger bergen stad, dogger jutland, buchan stavanger, forth naze, shetland bergen, buchan naze,
 naze skaw kattegat sound copenhagen koge ruegen bornholm danzig, kattegat belt fehmarn ruegen, fehmarn koge, fehmarn luebeck, gotland visby oeland, sandhamn stockholm, bornholm oeland gotland landsort sandhamn aland hangoe reval narva, danzig east gotland, danzig oeland, east hangoe, sandhamn hangoe, east riga, gotland sandhamn, buchan skaw,
 start ushant, lizard ushant penmarch gironde santander ortegal, penmarch ortegal, ushant ortegal finisterre roca vincent cadiz pillars, roca lisbon, cadiz seville, vincent pillars, landsend ortegal,
 pillars alboran algiers sardinia skerki passero, alboran ebro lions genoa elba tiber naples messina, algiers ebro, lions bonifacio algiers, lions elba, bonifacio sardinia, elba bonifacio, tiber sardinia, naples sardinia, naples skerki, messina squillace, skerki malta passero squillace otranto ragusa ancona venice, malta gabes sirte alexandria, malta sirte, otranto zante, squillace zante matapan athens aegean, passero matapan, passero zante, matapan aegean lemnos hellespont bosphorus, livorno elba, livorno genoa, athens lemnos, matapan crete alexandria, malta crete, matapan rhodes, aegean rhodes cyprus jaffa alexandria cyprus, crete rhodes alexandria,
 bosphorus mouth burgas varna danube dnieper tarkhan cherson ayudag caffa kerch azov tanais, caffa kerch anapa pitsunda phasis trebizond ares sinope amasra mouth, danube tarkhan, varna cherson, euxine cherson, euxine sinope, euxine amasra, euxine ayudag, euxine mouth, euxine varna, ayudag sinope, caffa anapa, sinope anapa`;
-const winds = (a, b) => (a === 'paris' || b === 'paris' ? 3 : RIVER.has(a) || RIVER.has(b) ? 1.9 : 1.1);   // no river goes round so many corners as the Seine
-const RIVER = new Set(['rouen', 'paris', 'ij', 'hamburg', 'seville', 'stockholm', 'hellespont', 'bosphorus']);   // narrow water, where the helmsman takes his time
+const winds = (a, b) => (a === 'paris' || b === 'paris' ? 5 : RIVER.has(a) || RIVER.has(b) ? 1.9 : 1.1);   // no river goes round so many corners as the Seine
+const RIVER = new Set(['london', 'urnes', 'folgefonna', 'delphi', 'rouen', 'paris', 'ij', 'hamburg', 'seville', 'stockholm', 'hellespont', 'bosphorus']);   // narrow water, where the helmsman takes his time
 const swift = (a, b) => 1 / ((1 / quick(a) + 1 / quick(b)) / 2), quick = (p) => 1 + ((chartAt(p.x, p.z).swift || 1) - 1) * 0.8;   // a fifth of a long way lies near a shore, where nobody runs fast
 const straight = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) / swift(a, b);
 let net = null;
@@ -35,11 +36,14 @@ function make() {
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
   return { at, D };
 }
+/** Is there a country between two near places? Hamburg and Lübeck are a day apart on a cart, and a week apart on the water. Two harbours that both are corners of the net are never joined by a straight line. */
+const corner = (p) => { let id = null, bd = 160; const ids = Object.keys(NODES); net.at.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; id = ids[i]; } }); return id; };
+const cut = (a, b) => { const m = corner(a), n = corner(b); return !!m && !!n && m !== n; };
 /** The nearest corners: those of the same waters, so that a road does not start on the other side of a country. In a harbour it is the harbour itself. */
 const gates = (p) => { const c = chartAt(p.x, p.z), l = net.at.map((q, i) => ({ i, d: straight(p, q) * 1.2, s: Math.hypot(q.x - p.x, q.z - p.z) * (chartAt(q.x, q.z) === c ? 1 : 1.6) })).sort((a, b) => a.s - b.s); return l.slice(0, l[0].s < 160 ? 1 : 2); };
 export function seaRoad(a, b) {
   if (worldAt(a.x) !== worldAt(b.x)) return Infinity; if (worldAt(a.x).far) return Math.hypot(a.x - b.x, a.z - b.z) * 1.2;
-  net ||= make(); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 ? straight(a, b) * 1.2 : Infinity;
+  net ||= make(); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 && !cut(a, b) ? straight(a, b) * 1.2 : Infinity;
   for (const m of gates(a)) for (const n of gates(b)) best = Math.min(best, m.d + net.D[m.i][n.i] + n.d); return best;
 }
 /** Can a ship simply sail from one to the other? */

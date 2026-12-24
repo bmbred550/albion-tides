@@ -236,7 +236,10 @@ fill the Rutter, finish the sets, earn titles, hunt Black Sorley. Data: `js/game
 **Trade between foreign towns.** A town pays 1.5 times the London price for English wares, and 0.72 of that for anything else. Its stores fill up again after 45 days.
 Without these two a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what any other trade did.
 
-**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. In open water she runs faster, so a long way costs fewer days than its length.
+**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. The length of a way comes from
+`js/game/roads.js`, which was held against the helmsman's own ways for 3,600 trips (version 1.9.1): nine in ten are between 8% short and 21% long.
+A ship with a big crew cannot carry more than 20 days, and Venice is 25 away: the quay then names a harbour to fill the casks in (`G.stopOver`). Venice without a stop
+costs a captain about a third of the health, and one in twenty comes to the edge of death (simulated, 600 captains).
 
 Best-effort trading by the test bot, five-day voyages:
 

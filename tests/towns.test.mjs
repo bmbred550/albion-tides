@@ -67,3 +67,12 @@ test('the town maps show plain words, never the own name of a house', () => {
   }
   assert.ok(n >= TOWNS.length * 5 + 24, `only ${n} signs were read`);
 });
+
+test('trip times are honest: the road between two harbours goes round the land, as the helmsman does', async () => {
+  const at = (id) => toWorld(harbourById[id].lon, harbourById[id].lat), helm = createHelm([], WORLDS.europe);
+  for (const [a, b] of [['hamburg', 'luebeck'], ['london', 'paris'], ['constantinople', 'varna'], ['bergen', 'hamburg'], ['venice', 'livorno']]) { const q = at(a), way = helm.to(at(b).x, at(b).z, q), left = way.left(q.x, q.z), road = seaRoad(q, at(b)); assert.ok(road > left * 0.65 && road < left * 1.4, `${a} to ${b}: ${Math.round(road)}, the helmsman says ${Math.round(left)}`); }
+});
+test('a ship that cannot carry enough for the whole way is told where to fill her casks', () => {
+  const t = rig(3), { game } = t, s = game.state, G = game.G, v = harbourById.venice, l = harbourById.lisbon; Object.assign(s.ship, { classId: 'galleon', crew: 76, food: 0, water: 0, cargo: [] });
+  const stop = G.stopOver(v.lon, v.lat); assert.ok(['Lisbon', 'Seville', 'Algiers'].includes(stop), stop); assert.equal(G.stopOver(l.lon, l.lat), null); s.ship.classId = 'surveyor'; s.ship.crew = 12; assert.equal(G.stopOver(v.lon, v.lat), null);
+});

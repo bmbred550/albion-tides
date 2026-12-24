@@ -51,10 +51,11 @@ const B = {
     const { game } = ui, s = game.state, sh = s.ship, stat = game.shipStats(), days = game.supplyDays(), use = game.dailyUse(), done = act(ui, refresh), tab = st.tab || 'sail', o = game.objective();
     const goal = game.goalDays(), want = (st.days ??= goal), used = game.cargoUsed(), goods = used - Math.ceil(sh.food) - Math.ceil(sh.water);
     const trip = o.target && !o.free ? game.tripTo(o.target.lon, o.target.lat) : null;
+    const stop = trip && game.stopOver(o.target.lon, o.target.lat);
     const opts = [...new Set([Math.min(goal, 6), goal, Math.max(goal + 4, 12)])];
     const plans = opts.map((d) => { const p = game.provision(d), ok = p.days >= d; return h('button.btn', { disabled: !ok, 'aria-pressed': String(want === d), data: { k: `p${d}` }, onClick: () => { st.days = d; refresh(); } }, h('b', null, `${d} days`), h('small', null, !ok ? (p.short === 'gold' ? 'Too dear' : 'No room') : p.casks ? `${fmt(p.cost)} crowns` : 'Aboard already')); });
     const sail = [
-      h('div.callout', null, h('b', null, o.title || 'The open sea'), h('p', null, o.text), trip ? h('p.facts', null, icon('chart'), h('span', null, `About ${trip.days} days there and back, ${trip.minutes} minutes at the helm.`)) : null, trip?.rough > 0 ? h('p.w-warn', null, `Too rough for a ${stat.className}: the seas will wear her hull and tire the crew. A bigger ship or oak doubling stands more.`) : null,
+      h('div.callout', null, h('b', null, o.title || 'The open sea'), h('p', null, o.text), trip ? h('p.facts', null, icon('chart'), h('span', null, `About ${trip.days} days there and back, ${trip.minutes} minutes at the helm.`)) : null, stop ? h('p.facts', null, icon('barrel'), h('span', null, `She cannot carry enough for all of it. Fill the casks at ${stop} on the way.`)) : null, trip?.rough > 0 ? h('p.w-warn', null, `Too rough for a ${stat.className}: the seas will wear her hull and tire the crew. A bigger ship or oak doubling stands more.`) : null,
         s.story.step >= 3 ? h('button.btn.small', { data: { k: 'next' }, onClick: () => ui.choose(() => ui.openNext()) }, 'Choose another goal') : null),
       h('div.ministats', null, [['hull', `Hull ${Math.round((sh.hull / stat.maxHull) * 100)}%`], ['crew', `${sh.crew} hands`], ['food', `Food ${Math.floor(days.food)} days`], ['water', `Water ${Math.floor(days.water)} days`]].map(([ic, t]) => h('span', null, icon(ic), t))),
       h('h3', null, 'Food and water for'), h('div.row.three', null, plans)];
