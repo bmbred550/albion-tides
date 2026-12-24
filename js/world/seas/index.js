@@ -11,8 +11,9 @@ import { buildSantiago } from '../santiago.js';
 import * as north from './north.js';
 import * as baltic from './baltic.js';
 import * as med from './med.js';
+import * as black from './black.js';
 
-const LOOKS = [north, baltic, med], merge = (k) => Object.assign({}, ...LOOKS.map((m) => m[k] || {}));
+const LOOKS = [north, baltic, med, black], merge = (k) => Object.assign({}, ...LOOKS.map((m) => m[k] || {}));
 export const SEA_RULE = merge('RULE'), SEA_HIT = merge('HIT'), SEA_BUILD = merge('BUILD'), SEA_LIVE = merge('LIVE'), SEA_CUE = merge('CUE'), SEA_WILD = merge('WILD'), SEA_WILD_WATER = merge('WILD_WATER');
 /** Models that must stand low by the water: the cliffs open round them. */
 export const SEA_OPEN = LOOKS.flatMap((m) => m.OPEN || []);

@@ -1,5 +1,6 @@
 /**
  * The finds of the Middle Sea as they look from the water, in the same form as ../lowsights.js.
+ * The small things (heap, hut, boat ...) are exported for the seas next door.
  * BUILD draws into a Kit whose front (+z) looks out to sea; LIVE, RELIC and WILD return { object, update }.
  */
 import { FLYING, ball, flamingoBody, flamingoNeck, hull, limb, monkhead, paddle, turtle, wing } from '../beasts.js';
@@ -25,33 +26,33 @@ const RELIC_SHORE = { bucentaur: 45, skycity: 60, twoposts: 12, knightscastle: -
 const MARBLE = '#f0eadb', AGED = '#ddd2ba', HONEY = '#dcc08c', SAND = '#e3cf9b', GREY = '#8f8b83', DARK = '#5d5953', BLACK = '#3b3634', TILE = '#b9694a', GOLD = '#d9ac3c', GRASS = '#8a8f4e', SCRUB = '#71803f', DOOR = '#2c211a', WOOD = '#5a4028', RED = '#a8382c', LEAD = '#7f8c92', GRANITE = '#a8665a', SEA = '#2f7f8f';
 
 /** Both faces of a thin sheet: flags, sails, wings. */
-function sheet(k, a, b, c, d, color) { k.quad(a, b, c, d, color); k.quad(d, c, b, a, color); }
-function disc(k, x, y, z, a, b, color, n = 22) { for (let i = 0; i < n; i++) { const p = i / n * 6.2832, q = (i + 1) / n * 6.2832; k.tri([x + Math.cos(q) * a, y, z + Math.sin(q) * b], [x + Math.cos(p) * a, y, z + Math.sin(p) * b], [x, y, z], color); } }
+export function sheet(k, a, b, c, d, color) { k.quad(a, b, c, d, color); k.quad(d, c, b, a, color); }
+export function disc(k, x, y, z, a, b, color, n = 22) { for (let i = 0; i < n; i++) { const p = i / n * 6.2832, q = (i + 1) / n * 6.2832; k.tri([x + Math.cos(q) * a, y, z + Math.sin(q) * b], [x + Math.cos(p) * a, y, z + Math.sin(p) * b], [x, y, z], color); } }
 /** A rounded heap: earth, ash or sand. */
-function heap(k, x, z, a, b, h, colors, y0 = -0.5, n = 18, pow = 0.9) {
+export function heap(k, x, z, a, b, h, colors, y0 = -0.5, n = 18, pow = 0.9) {
   const M = 5, P = (i, j) => { const t = i / n * 6.2832, q = j / M; return [x + Math.cos(t) * a * q, y0 + (h - y0) * (1 - q * q) ** pow, z + Math.sin(t) * b * q]; };
   for (let i = 0; i < n; i++) for (let j = 0; j < M; j++) { const c = colors[(i * 7 + j * 5 + (i * j) % 3) % colors.length]; if (j) k.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), c); else k.tri(P(0, 0), P(i + 1, 1), P(i, 1), c); }
 }
-function flag(k, x, y, z, w, color, mark) { k.box(x, y - 5, z, 0.14, 5, 0.14, WOOD); sheet(k, [x, y - 2, z], [x + w, y - 2.1, z + 0.3], [x + w, y - 0.1, z + 0.3], [x, y, z], color); if (mark) sheet(k, [x + w * 0.35, y - 1.5, z + 0.14], [x + w * 0.65, y - 1.5, z + 0.24], [x + w * 0.65, y - 0.6, z + 0.24], [x + w * 0.35, y - 0.6, z + 0.14], mark); }
+export function flag(k, x, y, z, w, color, mark) { k.box(x, y - 5, z, 0.14, 5, 0.14, WOOD); sheet(k, [x, y - 2, z], [x + w, y - 2.1, z + 0.3], [x + w, y - 0.1, z + 0.3], [x, y, z], color); if (mark) sheet(k, [x + w * 0.35, y - 1.5, z + 0.14], [x + w * 0.65, y - 1.5, z + 0.24], [x + w * 0.65, y - 0.6, z + 0.24], [x + w * 0.35, y - 0.6, z + 0.14], mark); }
 /** A column with a foot and a head. Broken ones have no head. */
-function column(k, x, y, z, h, r = 0.5, color = MARBLE, whole = true) { k.box(x, y, z, r * 2.7, 0.3, r * 2.7, color); k.cyl(x, y + 0.3, z, r, r * 0.84, h - (whole ? 0.8 : 0.3), color, 10); if (whole) { k.cyl(x, y + h - 0.5, z, r * 0.84, r * 1.3, 0.25, color, 10); k.box(x, y + h - 0.25, z, r * 2.6, 0.25, r * 2.6, color); } }
+export function column(k, x, y, z, h, r = 0.5, color = MARBLE, whole = true) { k.box(x, y, z, r * 2.7, 0.3, r * 2.7, color); k.cyl(x, y + 0.3, z, r, r * 0.84, h - (whole ? 0.8 : 0.3), color, 10); if (whole) { k.cyl(x, y + h - 0.5, z, r * 0.84, r * 1.3, 0.25, color, 10); k.box(x, y + h - 0.25, z, r * 2.6, 0.25, r * 2.6, color); } }
 /** Round arches standing across x: a row of n, each w wide. */
-function arches(k, x, y, z, w, h, n, color, d = 1) {
+export function arches(k, x, y, z, w, h, n, color, d = 1) {
   const p = w * 0.22, R = (w - p) / 2; for (let i = 0; i <= n; i++) k.box(x + (i - n / 2) * w, y, z, p, h, d, color);
   for (let i = 0; i < n; i++) { const c = x + (i - n / 2 + 0.5) * w; for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI, b = (j + 1) / 8 * Math.PI, X = (t) => c + Math.cos(t) * R, Y = (t) => y + h + Math.sin(t) * R, T = y + h + R + p; for (const e of [1, -1]) { const q = [[X(a), Y(a), z + e * d / 2], [X(a), T, z + e * d / 2], [X(b), T, z + e * d / 2], [X(b), Y(b), z + e * d / 2]]; if (e < 0) q.reverse(); k.quad(...q, color); } k.quad([X(a), Y(a), z + d / 2], [X(b), Y(b), z + d / 2], [X(b), Y(b), z - d / 2], [X(a), Y(a), z - d / 2], color, -0.1); } }
   k.box(x, y + h + R + p, z, n * w + p, 0.3, d * 1.1, color);
 }
-function cypress(k, x, y, z, h) { k.cyl(x, y - 0.5, z, 0.18, 0.14, h * 0.2 + 0.5, WOOD, 5); k.cyl(x, y + h * 0.12, z, h * 0.09, h * 0.12, h * 0.25, '#2f4a33', 7, false); k.cyl(x, y + h * 0.37, z, h * 0.12, 0, h * 0.63, '#35523a', 7, false); }
+export function cypress(k, x, y, z, h) { k.cyl(x, y - 0.5, z, 0.18, 0.14, h * 0.2 + 0.5, WOOD, 5); k.cyl(x, y + h * 0.12, z, h * 0.09, h * 0.12, h * 0.25, '#2f4a33', 7, false); k.cyl(x, y + h * 0.37, z, h * 0.12, 0, h * 0.63, '#35523a', 7, false); }
 function palm(k, x, y, z, h, seed = 0) { k.cyl(x, y - 0.6, z, 0.26, 0.17, h + 0.6, '#8a6b45', 6); for (let i = 0; i < 9; i++) { const a = i * 0.698 + seed, c = Math.cos(a), s = Math.sin(a), L = h * 0.42; sheet(k, [x, y + h, z], [x + c * L * 0.55 - s * 0.3, y + h + 0.5, z + s * L * 0.55 + c * 0.3], [x + c * L, y + h - L * 0.4, z + s * L], [x + c * L * 0.55 + s * 0.3, y + h + 0.5, z + s * L * 0.55 - c * 0.3], i % 2 ? '#5d7f3a' : '#4d6f33'); } }
-function olive(k, x, y, z, q, i = 1) { k.cyl(x, y - 0.4, z, 0.2, 0.15, q + 0.4, '#6b5a42', 5); k.rock(x, y + q * 1.35, z, q * 0.8, i % 2 ? '#7d8a5c' : '#6f7d50', i, 0.75, 1); }
-function hut(k, x, y, z, w, h, d, wall = MARBLE, roof = TILE) { k.box(x, y - 2, z, w, h + 2, d, wall); if (roof) k.roof(x, y + h, z, w, w * 0.28, d, roof, wall, 0.15); else k.box(x, y + h, z, w * 1.04, 0.2, d * 1.04, wall); k.window(x + w * 0.22, y + h * 0.5, z + d / 2, w * 0.14, h * 0.24); k.box(x - w * 0.18, y, z + d / 2 + 0.02, w * 0.2, h * 0.55, 0.05, DOOR); }
-function minaret(k, x, y, z, h, color = MARBLE) { k.box(x, y - 1, z, 1.3, 2.6, 1.3, color); k.cyl(x, y + 1.6, z, 0.5, 0.42, h, color, 8); k.cyl(x, y + h * 0.75, z, 0.5, 0.85, 0.3, color, 8); k.cyl(x, y + h + 1.6, z, 0.55, 0, h * 0.24, LEAD, 8, false); }
-function domed(k, x, y, z, r, color = LEAD, n = 14) { for (let j = 0; j < 4; j++) { const a = j / 4 * 1.5708, b = (j + 1) / 4 * 1.5708; k.cyl(x, y + Math.sin(a) * r, z, Math.cos(a) * r, Math.cos(b) * r, (Math.sin(b) - Math.sin(a)) * r, color, n, false); } k.box(x, y + r, z, 0.12, r * 0.3, 0.12, GOLD); }
+export function olive(k, x, y, z, q, i = 1) { k.cyl(x, y - 0.4, z, 0.2, 0.15, q + 0.4, '#6b5a42', 5); k.rock(x, y + q * 1.35, z, q * 0.8, i % 2 ? '#7d8a5c' : '#6f7d50', i, 0.75, 1); }
+export function hut(k, x, y, z, w, h, d, wall = MARBLE, roof = TILE) { k.box(x, y - 2, z, w, h + 2, d, wall); if (roof) k.roof(x, y + h, z, w, w * 0.28, d, roof, wall, 0.15); else k.box(x, y + h, z, w * 1.04, 0.2, d * 1.04, wall); k.window(x + w * 0.22, y + h * 0.5, z + d / 2, w * 0.14, h * 0.24); k.box(x - w * 0.18, y, z + d / 2 + 0.02, w * 0.2, h * 0.55, 0.05, DOOR); }
+export function minaret(k, x, y, z, h, color = MARBLE) { k.box(x, y - 1, z, 1.3, 2.6, 1.3, color); k.cyl(x, y + 1.6, z, 0.5, 0.42, h, color, 8); k.cyl(x, y + h * 0.75, z, 0.5, 0.85, 0.3, color, 8); k.cyl(x, y + h + 1.6, z, 0.55, 0, h * 0.24, LEAD, 8, false); }
+export function domed(k, x, y, z, r, color = LEAD, n = 14) { for (let j = 0; j < 4; j++) { const a = j / 4 * 1.5708, b = (j + 1) / 4 * 1.5708; k.cyl(x, y + Math.sin(a) * r, z, Math.cos(a) * r, Math.cos(b) * r, (Math.sin(b) - Math.sin(a)) * r, color, n, false); } k.box(x, y + r, z, 0.12, r * 0.3, 0.12, GOLD); }
 /** A person, small, for scale. */
-function person(k, x, y, z, color, hat) { k.box(x, y, z, 0.7, 1.4, 0.5, color, 0.8); k.box(x, y + 1.4, z, 0.4, 0.45, 0.4, '#c99a72'); if (hat) k.box(x, y + 1.8, z, 0.55, 0.3, 0.55, hat); }
+export function person(k, x, y, z, color, hat) { k.box(x, y, z, 0.7, 1.4, 0.5, color, 0.8); k.box(x, y + 1.4, z, 0.4, 0.45, 0.4, '#c99a72'); if (hat) k.box(x, y + 1.8, z, 0.55, 0.3, 0.55, hat); }
 /** An open boat along z. */
-function boat(k, x, y, z, l, color = '#7a5638') { k.box(x, y - 0.3, z, l * 0.3, 0.9, l * 0.7, color, 1.15, true); for (const e of [-1, 1]) { k.quad([x - l * 0.17, y + 0.6, z + e * l * 0.35], [x, y + 0.9, z + e * l * 0.55], [x, y - 0.2, z + e * l * 0.48], [x - l * 0.15, y - 0.3, z + e * l * 0.35], color); k.quad([x, y + 0.9, z + e * l * 0.55], [x + l * 0.17, y + 0.6, z + e * l * 0.35], [x + l * 0.15, y - 0.3, z + e * l * 0.35], [x, y - 0.2, z + e * l * 0.48], color); k.quad([x - l * 0.15, y - 0.3, z + e * l * 0.35], [x, y - 0.2, z + e * l * 0.48], [x, y + 0.9, z + e * l * 0.55], [x - l * 0.17, y + 0.6, z + e * l * 0.35], color); k.quad([x + l * 0.17, y + 0.6, z + e * l * 0.35], [x, y + 0.9, z + e * l * 0.55], [x, y - 0.2, z + e * l * 0.48], [x + l * 0.15, y - 0.3, z + e * l * 0.35], color); } }
-function lateen(k, x, y, z, h, color = MARBLE) { k.cyl(x, y, z, 0.13, 0.09, h * 0.8, WOOD, 5); k.tri([x, y + 0.6, z + h * 0.45], [x, y + 0.9, z - h * 0.4], [x, y + h * 1.15, z - h * 0.15], color); k.tri([x, y + 0.9, z - h * 0.4], [x, y + 0.6, z + h * 0.45], [x, y + h * 1.15, z - h * 0.15], color); }
+export function boat(k, x, y, z, l, color = '#7a5638') { k.box(x, y - 0.3, z, l * 0.3, 0.9, l * 0.7, color, 1.15, true); for (const e of [-1, 1]) { k.quad([x - l * 0.17, y + 0.6, z + e * l * 0.35], [x, y + 0.9, z + e * l * 0.55], [x, y - 0.2, z + e * l * 0.48], [x - l * 0.15, y - 0.3, z + e * l * 0.35], color); k.quad([x, y + 0.9, z + e * l * 0.55], [x + l * 0.17, y + 0.6, z + e * l * 0.35], [x + l * 0.15, y - 0.3, z + e * l * 0.35], [x, y - 0.2, z + e * l * 0.48], color); k.quad([x - l * 0.15, y - 0.3, z + e * l * 0.35], [x, y - 0.2, z + e * l * 0.48], [x, y + 0.9, z + e * l * 0.55], [x - l * 0.17, y + 0.6, z + e * l * 0.35], color); k.quad([x + l * 0.17, y + 0.6, z + e * l * 0.35], [x, y + 0.9, z + e * l * 0.55], [x, y - 0.2, z + e * l * 0.48], [x + l * 0.15, y - 0.3, z + e * l * 0.35], color); } }
+export function lateen(k, x, y, z, h, color = MARBLE) { k.cyl(x, y, z, 0.13, 0.09, h * 0.8, WOOD, 5); k.tri([x, y + 0.6, z + h * 0.45], [x, y + 0.9, z - h * 0.4], [x, y + h * 1.15, z - h * 0.15], color); k.tri([x, y + 0.9, z - h * 0.4], [x, y + 0.6, z + h * 0.45], [x, y + h * 1.15, z - h * 0.15], color); }
 
 export const BUILD = {
   therock(k, r) { // a lion lying down, with a tower on his flank and apes on his back
@@ -177,9 +178,9 @@ export const LIVE = { firemountain };
 
 // ----- the linked finds
 
-const facing = (spot) => { const f = { x: 0, z: 0 }; seaward(spot.x, spot.z, f, 12); return Math.atan2(f.x, f.z); };
+export const facing = (spot) => { const f = { x: 0, z: 0 }; seaward(spot.x, spot.z, f, 12); return Math.atan2(f.x, f.z); };
 /** A find that stands still: draw(k, r) into a Kit whose front looks out to sea. */
-const still = (seed, draw) => (spot, material) => { const k = new Kit(); draw(k, rng(seed)); const m = new THREE.Mesh(k.geometry(), material); m.position.set(spot.x, spot.y || 0, spot.z); m.rotation.y = facing(spot); return { object: m }; };
+export const still = (seed, draw) => (spot, material) => { const k = new Kit(); draw(k, rng(seed)); const m = new THREE.Mesh(k.geometry(), material); m.position.set(spot.x, spot.y || 0, spot.z); m.rotation.y = facing(spot); return { object: m }; };
 
 /** The Bucintoro: gold from the water to the flag, forty-two oars, and a crowd of small boats round her. */
 function bucentaur(spot, material) {
@@ -317,10 +318,10 @@ export const RELICS = { shore: RELIC_SHORE, build: RELIC };
 /** How a find shows itself from afar: see ../sea.js. */
 export const CUE = { foamrock: 'splash', chainrocks: 'birds', burntisles: 'birds', scylla: 'splash', drownedvilla: 'glint' };
 /** A dome of rings on a drum, in the local frame of the kit. */
-const cupola = (k, x, y, z, r, c, wall, n = 14) => { k.cyl(x, y - r * 0.3, z, r * 1.04, r * 1.02, r * 0.34, wall, n); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2; k.cyl(x, y + Math.sin(a) * r * 0.86, z, Math.cos(a) * r, Math.max(0.02, Math.cos(b) * r), (Math.sin(b) - Math.sin(a)) * r * 0.86, c, n, false); } k.cyl(x, y + r * 0.84, z, r * 0.05, 0.02, r * 0.5, '#d8b25a', 5); };
+export const cupola = (k, x, y, z, r, c, wall, n = 14) => { k.cyl(x, y - r * 0.3, z, r * 1.04, r * 1.02, r * 0.34, wall, n); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI / 2, b = (i + 1) / 5 * Math.PI / 2; k.cyl(x, y + Math.sin(a) * r * 0.86, z, Math.cos(a) * r, Math.max(0.02, Math.cos(b) * r), (Math.sin(b) - Math.sin(a)) * r * 0.86, c, n, false); } k.cyl(x, y + r * 0.84, z, r * 0.05, 0.02, r * 0.5, '#d8b25a', 5); };
 const turret = (k, x, z, h, s = 1) => { k.cyl(x, -3, z, 0.95 * s, 0.75 * s, h * 0.72 + 3, '#ded8c8', 8); k.cyl(x, h * 0.72, z, 1.25 * s, 1.25 * s, 0.7 * s, '#cfc8b4', 8); k.cyl(x, h * 0.75, z, 0.62 * s, 0.58 * s, h * 0.13, '#ded8c8', 8); k.cyl(x, h * 0.88, z, 0.85 * s, 0, h * 0.2, '#66727a', 8, false); };
 /** A great mosque: a dome on a square house, half domes before and behind, small ones at the corners. */
-const mosque = (k, r, wall, lead, towers) => { k.box(0, -3, 0, r * 2.5, r * 1.15 + 3, r * 2.5, wall); for (const e of [-1, 1]) { cupola(k, 0, r * 1.15, e * r * 0.95, r * 0.72, lead, wall); for (const f of [-1, 1]) cupola(k, e * r * 0.98, r * 1.15, f * r * 0.98, r * 0.3, lead, wall, 8); k.box(e * r * 1.3, -3, 0, r * 0.3, r * 1.2 + 3, r * 0.5, wall); } k.box(0, r * 1.1, 0, r * 1.7, r * 0.5, r * 1.7, wall); cupola(k, 0, r * 1.75, 0, r, lead, wall, 18); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.window(-r + i * r * 0.4, r * 0.35, e * r * 1.26, r * 0.12, r * 0.3, e < 0 ? Math.PI : 0); for (const [x, z] of towers) turret(k, x * r, z * r, r * 3.4, r / 7); };
+export const mosque = (k, r, wall, lead, towers) => { k.box(0, -3, 0, r * 2.5, r * 1.15 + 3, r * 2.5, wall); for (const e of [-1, 1]) { cupola(k, 0, r * 1.15, e * r * 0.95, r * 0.72, lead, wall); for (const f of [-1, 1]) cupola(k, e * r * 0.98, r * 1.15, f * r * 0.98, r * 0.3, lead, wall, 8); k.box(e * r * 1.3, -3, 0, r * 0.3, r * 1.2 + 3, r * 0.5, wall); } k.box(0, r * 1.1, 0, r * 1.7, r * 0.5, r * 1.7, wall); cupola(k, 0, r * 1.75, 0, r, lead, wall, 18); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.window(-r + i * r * 0.4, r * 0.35, e * r * 1.26, r * 0.12, r * 0.3, e < 0 ? Math.PI : 0); for (const [x, z] of towers) turret(k, x * r, z * r, r * 3.4, r / 7); };
 const PALE = ['#fbf6ea', '#f3ead6', '#f7f0de', '#e9dfc6'], TERRA = ['#b5673f', '#a85c3a', '#bf7448'], BEIGE = ['#e6d5ae', '#d9c496', '#efe2c4'];
 export const TOWNS = {
   venice: townView({ seed: 1587, houses: 130, reach: 72, walls: ['#c9836a', '#d8b48a', '#b8604a', '#e2cda8', '#c79a76'], roofs: TERRA, shape: 'side', size: [2.9, 4, 5.2], churches: [[-44, 26, '#b56a52', TERRA[1], true, 0.8], [46, 22, '#c08066', TERRA[0], true, 0.75]], stone: '#d9d2c0', cranes: [], boats: [[-34, 5], [-24, 6, 1, 0], [-12, 5, 0.9, 0], [10, 6, 0.9, 0], [22, 5, 1.6], [32, 7, 1, 0], [44, 5, 1.5]],
