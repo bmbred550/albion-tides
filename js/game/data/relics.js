@@ -8,6 +8,7 @@
  * What is real and what is invented is listed in docs/GAME_DESIGN.md.
  */
 const ANY = ['clear', 'breeze', 'fog', 'rain', 'storm'];
+import { all } from './packs.js';
 export const RELICS = [
   { id: 'pharos', name: 'The Roman Light of Dover', kind: 'Lighthouse', cat: 'works', model: 'pharos', lon: 1.305, lat: 51.112, radius: 120, months: null, hours: null, sky: ANY, dc: 8, notice: 'eyes', fits: 'at any time',
     needs: { found: ['reculver', 'dover'], study: { relics: 2 } }, from: ['reculver', 'dover'],
@@ -109,5 +110,6 @@ export const RELICS = [
     clues: ['', '', ''], sign: '', look: '', scene: '', ways: [],
     short: 'A wheel for the sun, a wheel for the moon, and a third that nobody else in the world has thought of: a wheel for the sea. It has been telling the tide to an empty room for fifty years.', pay: 280,
     lore: 'Richard of Wallingford, abbot of St Albans, was the son of a blacksmith. From 1327 he built a clock that showed the hours, the moon, and the height of the tide at London Bridge. It was the most complicated machine in England, and it was finished after his death. It seems to have been destroyed when Henry VIII closed the abbey in 1539. The tide table is real as well: a thirteenth-century page from St Albans, headed "flod at london brigge", is the oldest known in Europe. That some of the clock was saved and hidden at Binham, a daughter house of St Albans, is our invention. So is the fiddler\'s last tune. The story of the fiddler and his dog is told in Binham to this day.' },
+  ...all('relics'),
 ];
 export const relicById = Object.fromEntries(RELICS.map((x) => [x.id, x]));

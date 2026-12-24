@@ -20,7 +20,6 @@ export const PORTS = [
   { id: 'chester', name: 'Chester', lon: -3.12, lat: 53.32, size: 0.8, why: 'The Dee has silted and the quay stands in a meadow.' },
   { id: 'calais', name: 'Calais', lon: 1.86, lat: 50.96, size: 1, wall: true, why: 'The French hold it now, and they remember.' },
   { id: 'dublin', name: 'Dublin', lon: -6.18, lat: 53.35, size: 1, why: 'No pilot will take you over the bar.' },
-  { id: 'leith', name: 'Leith', lon: -3.17, lat: 55.98, size: 0.9, why: 'King James\'s customers ask for a licence you do not hold.' },
 ];
 /** Small boat, bow towards +z */
 export function boat(k, x, y, z, ry, s = 1, mast = false) {

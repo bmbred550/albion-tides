@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 /**
- * Builds data/coast.json (England) and data/coast-indies.json (the Caribbean) from Natural Earth 10m land (public domain) in the
+ * Builds the coasts in data/, one for each chart (CHARTS in js/core/geo.js), from Natural Earth 10m land (public domain) in the
  * world-atlas TopoJSON packaging.
- *   node tools/build-coast.mjs path/to/land-10m.json
+ *   npm install --no-save world-atlas@2.0.2 polygon-clipping@0.15.7
+ *   node tools/build-coast.mjs [chart, or all of them if left out]
+ * A new chart is one more build() at the end. What it can ask for:
+ *   water: [[[lon, lat, half width in world units], ...], ...]   channels cut into the land: a river, a strait, a harbour, wide enough to sail (15 or more)
+ *   more: [[[lon, lat], ...], ...]   land that the source does not have    drop(ring): true for land to leave out    shape(ring): anything else
+ *   tol: how far a shore may be from the true one, least: the smallest island, both in world units    note: for the licence line in the file
  * Output: { q, polys: [[x0,y0,dx,dy,...], ...] }, integers in units of q degrees (lon, lat).
  */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHARTS, toWorld, toGeo } from '../js/core/geo.js';
+import clipping from 'polygon-clipping';
+import { CHARTS, toWorld as place, toGeo } from '../js/core/geo.js';
 
-const src = process.argv[2] || '/tmp/three/x-world-atlas-2.0.2.tgz/package/land-10m.json';
+const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
+let sheet = CHARTS.home; // the chart that is being built
+const toWorld = (lon, lat) => place(lon, lat, sheet);
 const topo = JSON.parse(fs.readFileSync(src, 'utf8'));
 const { scale, translate } = topo.transform;
 const arcs = topo.arcs.map((arc) => {
@@ -159,17 +167,36 @@ const area = (ring) => {
   return Math.abs(s / 2);
 };
 
+// --- channels: every stretch a box, every bend a disc
+function channel(line) {
+  const P = line.map(([lon, lat, w]) => ({ ...toWorld(lon, lat), w })), geo = (pts) => { const r = pts.map(([x, z]) => { const g = toGeo(x, z); return [g.lon, g.lat]; }); return [[...r, r[0]]]; }, parts = [];
+  P.forEach((a, i) => {
+    parts.push(geo(Array.from({ length: 14 }, (_, k) => [a.x + Math.cos(k * 0.4488) * a.w, a.z + Math.sin(k * 0.4488) * a.w])));
+    const b = P[i + 1]; if (!b) return; const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l;
+    parts.push(geo([[a.x + nx * a.w, a.z + nz * a.w], [b.x + nx * b.w, b.z + nz * b.w], [b.x - nx * b.w, b.z - nz * b.w], [a.x - nx * a.w, a.z - nz * a.w]]));
+  });
+  return clipping.union(...parts);
+}
+/** Cuts the channels out of a ring. What is left may be several pieces. */
+function cut(ring, channels) {
+  if (!channels.length) return [ring];
+  return clipping.difference([[...ring, ring[0]]], ...channels).map((poly) => poly[0].slice(0, -1)); // outer rings only: water with land all round it is not navigable
+}
+
 const q = 0.0005;
-function build(chart, { shape = (ring) => ring, more = [], tol, least, note }) {
+function build(chart, { shape = (ring) => ring, more = [], water = [], drop = () => false, tol, least, note }) {
+  if (only && only !== chart.id) return; sheet = chart; const channels = water.map(channel);
   const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
   for (const r of [...rings, ...more]) {
     if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
-    let c = clip(r, box); if (c.length < 3) continue;
-    c = simplify(shape(c), tol);
+    const whole = clip(r, box); if (whole.length < 3 || drop(whole)) continue;
+    for (const piece of cut(shape(whole), channels)) {
+    const c = simplify(piece, tol);
     if (c.length < 3 || area(c) < least) continue;
     const flat = []; let px = 0, py = 0;
     for (const [lon, lat] of c) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; }
     polys.push({ flat, a: area(c) }); pts += c.length;
+    }
   }
   polys.sort((a, b) => b.a - a.a);
   fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
@@ -177,3 +204,15 @@ function build(chart, { shape = (ring) => ring, more = [], tol, least, note }) {
 }
 build(CHARTS.home, { shape: (ring) => holland(carveThames(ring)), more: DUTCH_ISLES, tol: 1.8, least: 25, note: 'Thames widened for play, Holland redrawn as in 1588' });
 build(CHARTS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });
+/** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */
+const NORTH_WATER = [
+  [[8.6, 53.95, 26], [8.95, 53.87, 24], [9.2, 53.86, 21], [9.42, 53.74, 19], [9.58, 53.61, 18], [9.8, 53.56, 18], [9.96, 53.545, 22], [10.02, 53.54, 15]],
+  [[4.6, 60.62, 26], [4.95, 60.55, 20], [5.12, 60.46, 18], [5.24, 60.405, 18], [5.29, 60.396, 15]],              // Bergen, from the north-west
+  [[5.0, 59.75, 22], [5.4, 59.78, 18], [5.75, 59.93, 18], [6.05, 60.12, 17], [6.4, 60.33, 16], [6.62, 60.42, 16]], // the Hardanger
+  [[5.5, 59.1, 22], [5.85, 59.05, 18], [6.0, 58.93, 17], [6.2, 58.98, 16], [6.42, 59.03, 16]],                   // the Lysefjord
+  [[4.75, 61.02, 22], [5.3, 61.07, 18], [6.0, 61.12, 17], [6.6, 61.1, 17], [7.1, 61.12, 16], [7.35, 61.25, 15]],   // the Sognefjord
+  [[-3.6, 58.75, 26], [-3.2, 58.83, 22], [-3.0, 58.9, 26], [-2.75, 58.8, 20]],                                 // Scapa Flow
+  [[-2.7, 59.1, 24], [-2.86, 59.04, 20], [-2.95, 59.01, 18]],                                                    // Kirkwall
+  [[-7.15, 58.3, 24], [-6.95, 58.25, 18], [-6.8, 58.21, 17]],                                                    // Loch Roag
+];
+build(CHARTS.north, { water: NORTH_WATER, tol: 1.3, least: 20, note: 'the Elbe and some fjords widened for play' });

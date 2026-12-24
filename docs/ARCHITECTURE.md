@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, chart)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`LONDON_PLAN`, `SANTIAGO_PLAN`), a sea is a chart (`CHARTS`).
+`js/world/sea.js` exports `createSea(ctx, chart)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a chart (`CHARTS`). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js

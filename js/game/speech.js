@@ -36,7 +36,7 @@ export function installSpeech(G) {
   /** For choices that only a speaker can take: using it is practice too. */
   G.spoke = (needs) => { for (const id of Object.keys(needs?.speech || {})) G.practise(id, T.win); };
   /** What people speak ashore, or in a fishing boat, at this place. null: English. */
-  G.speechOf = ({ lon, lat }) => SPEECH_IDS.find((k) => { const l = SPEECH[k].land; return l && lon > l.west && lon < l.east && lat > l.south && lat < l.north; }) || null;
+  G.speechOf = ({ lon, lat }) => SPEECH_IDS.find((k) => { return [].concat(SPEECH[k].land || []).some((l) => lon > l.west && lon < l.east && lat > l.south && lat < l.north); }) || null;
   /** Going ashore among people who speak something else: a day's worth of listening. */
   G.hearAshore = (at) => { const id = G.speechOf(at), heard = (G.rt.heard ||= {}); if (!id || S().day - (heard[id] ?? -9) < 1) return; heard[id] = S().day; G.practise(id); };
 

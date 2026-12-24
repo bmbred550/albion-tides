@@ -8,8 +8,7 @@
  * To add a kind of discovery, add a line to KINDS.
  */
 import { toWorld } from '../core/geo.js';
-import { SIGHTS } from './data/sights.js';
-import { FAR_SIGHTS } from './data/indies.js';
+import { WORLD_SIGHTS } from './data/sights.js';
 import { WILDLIFE } from './data/wildlife.js';
 import { SECRETS } from './data/secrets.js';
 import { RELICS } from './data/relics.js';
@@ -26,7 +25,7 @@ import { TUNE } from './data/tuning.js';
 import { clamp, pick } from './util.js';
 
 const KINDS = {
-  sight: { list: [...SIGHTS, ...FAR_SIGHTS], cat: sightCat, day: (s, id) => s.discoveries[id] },
+  sight: { list: WORLD_SIGHTS, cat: sightCat, day: (s, id) => s.discoveries[id] },
   wild: { list: WILDLIFE, cat: () => 'living', day: (s, id) => s.wild[id] },
   secret: { list: SECRETS, cat: () => 'wonders', day: (s, id) => s.secrets[id]?.found },
   relic: { list: RELICS, cat: (x) => x.cat, day: (s, id) => s.secrets[id]?.found },

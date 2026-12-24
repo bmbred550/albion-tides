@@ -3,7 +3,7 @@
  * Notes are kept in state.wild[id] = day of the first sighting. A creature is found by its place and season, and the game never
  * says which: no mark, no list of months. People talk (G.hearsay), and the rest is looking. Its page tells everything once it is understood.
  */
-import { toWorld } from '../core/geo.js';
+import { toWorld, chartOf } from '../core/geo.js';
 import { WILDLIFE, wildById, monthsOf } from './data/wildlife.js';
 import { MONTHS, monthOf, hourOf, between, dateOf, dayOf } from './calendar.js';
 import { TUNE } from './data/tuning.js';
@@ -15,7 +15,7 @@ const mix = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n 
 export function installNature(G) {
   G.public.push('wildDef', 'wildNow', 'spotWild', 'cityTick', 'lodgePlans', 'lodge');
   const S = () => G.state;
-  const haunt = (w, day) => { const m = monthOf(day), list = w.haunts.map((h, i) => ({ ...h, i })).filter((h) => h.months.includes(m)); return list; };
+  const haunt = (w, day, here) => { const m = monthOf(day), list = w.haunts.map((h, i) => ({ ...h, i })).filter((h) => h.months.includes(m) && chartOf(h.lon, h.lat) === here); return list; };
   /** Where it is in these days: near its haunt, never twice in quite the same place. */
   const place = (w, h, day) => { const k = Math.floor(day / STAY) * 97 + h.i * 31 + w.id.length * 7 + w.id.charCodeAt(0), p = toWorld(h.lon, h.lat), still = w.model === 'thrift' || w.model === 'pups' ? 0 : 1, a = mix(k) * 6.2832, r = 52 * Math.sqrt(mix(k + 1)) * still; return { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }; };
 
@@ -23,8 +23,8 @@ export function installNature(G) {
   G.wildDef = (id) => wildById[id];
   /** Shy creatures show themselves only to a captain with the eye for it, or after a search. */
   const hidden = (w, key) => { if (!w.shy || S().wild[w.id] != null || S().day - (G.rt.noticed?.[key] ?? -9) < 1.5) return false; const k = G.skill('eyes').total > G.skill('craft').total ? 'eyes' : 'craft', env = G.conditions(k, { glow: !!w.hours }).reduce((n, p) => n + p.n, 0); if (G.passive(k, env) < w.shy) return true; (G.rt.noticed ||= {})[key] = S().day; return false; };
-  G.wildNow = () => { if (G.abroad()) return []; const day = S().day, hr = hourOf(day), out = [];
-    for (const w of WILDLIFE) for (const h of haunt(w, day)) out.push({ id: w.id, key: `${w.id}${h.i}`, name: G.nameOf(w.id), model: w.model, ...place(w, h, day), seen: S().wild[w.id] != null, awake: !w.hours || between(hr, w.hours), hidden: hidden(w, `${w.id}${h.i}`) });
+  G.wildNow = () => { const here = G.chart(),  day = S().day, hr = hourOf(day), out = [];
+    for (const w of WILDLIFE) for (const h of haunt(w, day, here)) out.push({ id: w.id, key: `${w.id}${h.i}`, name: G.nameOf(w.id), model: w.model, ...place(w, h, day), seen: S().wild[w.id] != null, awake: !w.hours || between(hr, w.hours), hidden: hidden(w, `${w.id}${h.i}`) });
     return out; };
   G.spotWild = (id) => {
     const s = S(), w = wildById[id]; if (!w || s.wild[id] != null) return false;

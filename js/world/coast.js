@@ -2,7 +2,7 @@
  * Coastline data and the signed shore-distance field used by everything at sea:
  * collision, foam, shallows, terrain, steering. No three.js, imports in Node.
  *   await loadCoast()        fetches the coast of England once (pass the parsed JSON to skip the fetch)
- *   await loadCoast(null, 'indies')   the same for the other chart (CHARTS in ../core/geo.js)
+ *   await loadCoast(null, 'indies')   the same for another chart (CHARTS in ../core/geo.js)
  *   getCoastPolygons(id)     [[[x, z], ...], ...] in world units, land outer rings
  *   shoreDist(x, z)          distance to the shore: > 0 on water, < 0 on land (world units)
  */
@@ -10,8 +10,8 @@ import { CHARTS, chartAt, toWorld } from '../core/geo.js';
 
 const CELL = 6;
 const LIMIT = 900;                 // distances are only meaningful up to this far from a shore
-/** Water widened for ships at full sail (bends of the Thames, the bay of Santiago): shore points inside a disc move out to its rim. [x, z, radius] */
-const EASE = { home: [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]], indies: [] };
+/** Water widened for ships at full sail (bends of the Thames): shore points inside a disc move out to its rim. [x, z, radius] */
+const EASE = { home: [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]] };
 const polygons = {}, fields = {}, loading = {};
 
 export async function loadCoast(json, id = 'home') {
@@ -22,13 +22,13 @@ export async function loadCoast(json, id = 'home') {
       const ring = []; let a = 0, b = 0;
       for (let i = 0; i < flat.length; i += 2) {
         a += flat[i]; b += flat[i + 1];
-        const p = toWorld(a * json.q, b * json.q);
-        for (const [x, z, r] of EASE[id]) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
+        const p = toWorld(a * json.q, b * json.q, CHARTS[id]);
+        for (const [x, z, r] of EASE[id] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
         ring.push([p.x, p.z]);
       }
       return ring;
     });
-    fields[id] = buildField(polygons[id], CHARTS[id].bounds);
+    fields[id] = buildField(polygons[id], CHARTS[id]);
     return polygons[id];
   })();
   return loading[id];
@@ -37,8 +37,8 @@ export const getCoastPolygons = (id = 'home') => polygons[id] || [];
 /** { data: Float32Array, w, h, x0, z0, cell } */
 export const getField = (id = 'home') => fields[id] || null;
 
-function buildField(polys, B) {
-  const a = toWorld(B.west - 0.68, B.north + 0.48), b = toWorld(B.east + 0.68, B.south - 0.48);
+function buildField(polys, chart) {
+  const B = chart.bounds, a = toWorld(B.west - 0.68, B.north + 0.48, chart), b = toWorld(B.east + 0.68, B.south - 0.48, chart);
   const w = Math.ceil((b.x - a.x) / CELL), h = Math.ceil((b.z - a.z) / CELL);
   const x0 = a.x, z0 = a.z, n = w * h;
   // 1. inside mask by scanline

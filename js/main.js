@@ -6,7 +6,8 @@ import { useGrade } from './gfx/style.js';
 import { createPace } from './gfx/pace.js';
 import { createGame } from './game/game.js';
 import { createUI } from './ui/ui.js';
-import { CHARTS, chartAt, portNear } from './core/geo.js';
+import { CHARTS, chartAt, portNear, harbourById } from './core/geo.js';
+import { createShelf } from './core/shelf.js';
 
 const boot = document.getElementById('boot');
 const bootMsg = document.getElementById('boot-msg');
@@ -40,17 +41,18 @@ async function start() {
   const ui = ctx.ui = createUI({ bus, game, input, art, ctx });
 
   const factories = {
-    city: async () => (await import('./city/city.js')).createCity(ctx),
-    'city:indies': async () => (await import('./city/city.js')).createCity(ctx, (await import('./city/santiago.js')).SANTIAGO_PLAN),
-    'city:amsterdam': async () => (await import('./city/city.js')).createCity(ctx, (await import('./city/amsterdam.js')).AMSTERDAM_PLAN),
-    sea: async () => (await import('./world/sea.js')).createSea(ctx, CHARTS.home),
-    'sea:indies': async () => (await import('./world/sea.js')).createSea(ctx, CHARTS.indies),
-    site: async () => (await import('./site/site.js')).createSite(ctx),
+    city: async (ctx) => (await import('./city/city.js')).createCity(ctx),
+    'city:indies': async (ctx) => (await import('./city/city.js')).createCity(ctx, (await import('./city/santiago.js')).PLAN),
+    sea: async (ctx) => (await import('./world/sea.js')).createSea(ctx, CHARTS.home),
+    site: async (ctx) => (await import('./site/site.js')).createSite(ctx),
   };
-  const scenes = {};
+  // Every other town (js/city/<id>.js, which exports its PLAN) and every other sea, by the rules of their names.
+  for (const id of Object.keys(harbourById)) if (id !== 'london' && id !== 'santiago') factories[`city:${id}`] = async (ctx) => (await import('./city/city.js')).createCity(ctx, (await import(`./city/${id}.js`)).PLAN);
+  for (const c of Object.values(CHARTS)) if (c.id !== 'home') factories[`sea:${c.id}`] = async (ctx) => (await import('./world/sea.js')).createSea(ctx, c);
+  const shelf = createShelf(ctx, quality.level === 'low' ? 3 : 5), scenes = shelf.scenes;   // built scenes; the ones not seen for longest are put away
   /** Which town, and which sea: the position of the ship decides. */
-  const abroad = () => chartAt(game.state.pos.x).id !== 'home', port = () => portNear(game.state.pos.x, game.state.pos.z);
-  const sceneOf = (name) => [`${name}:${name === 'city' && !abroad() ? port().id : chartAt(game.state.pos.x).id}`, name].find((k) => factories[k]);
+  const port = () => portNear(game.state.pos.x, game.state.pos.z);
+  const sceneOf = (name) => (name === 'city' ? port().id === 'santiago' ? 'city:indies' : `city:${port().id}` : `${name}:${chartAt(game.state.pos.x).id}`);
   let current = null, mode = 'title', switching = false;
 
   const resize = () => {
@@ -60,7 +62,7 @@ async function start() {
   };
   async function getScene(name) {
     if (!scenes[name]) {
-      scenes[name] = await factories[name]();
+      scenes[name] = await factories[name](shelf.room(name));
       scenes[name].resize(innerWidth, innerHeight);
     }
     return scenes[name];
@@ -76,13 +78,14 @@ async function start() {
     switching = true;
     try {
       await veil(text);
-      const next = await getScene(sceneOf(name));
+      const next = await getScene(factories[sceneOf(name)] ? sceneOf(name) : name);
       await next.prepare?.(enterParams);
       if (mode !== 'title') current?.exit();
       current = next; mode = name;
       game.state.mode = name === 'site' ? 'sea' : name; // a place to solve is a stop on a voyage: a saved game goes on from the ship
       input.clear();
       ui.setPrompt(null);
+      shelf.tidy(current);
       current.enter(enterParams);
       ui.setMode(name);
       game.save();
@@ -95,8 +98,8 @@ async function start() {
     else go('city', { from: 'load' }, `Waking ${port().short}…`);
   });
   bus.on('sail', () => go('sea', { from: 'port' }, 'Casting off…'));
-  bus.on('ocean', ({ text }) => go('sea', { resume: true }, text)); // across the ocean, on to another chart
-  bus.on('dock', () => { game.arrivePort(); go('city', { from: 'sea' }, 'Coming alongside…'); });
+  bus.on('ocean', ({ text, crossed, onward }) => go('sea', { resume: true, crossed, onward }, text)); // across the ocean, on to another chart
+  bus.on('dock', () => { game.arrivePort(); go('city', { from: 'sea' }, `Coming into ${port().short}…`); });
 
   bus.on('site:enter', ({ id }) => go('site', { id }, 'Going down…'));
   bus.on('site:leave', () => go('sea', { resume: true }, 'Back to the ship…'));

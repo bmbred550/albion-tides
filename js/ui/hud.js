@@ -2,6 +2,7 @@
 import { h, svg, icon, fmt, dateText, press } from './dom.js';
 import { drawMini, loadChart } from './chart.js';
 import { dial } from './almanac.js';
+import { pointTo } from '../game/passages.js';
 import { chartAt, formatGeo, toWorld } from '../core/geo.js';
 
 const SAILS = ['Sails furled', 'Quarter sail', 'Half sail', 'Three-quarter sail', 'Full sail'];
@@ -125,7 +126,7 @@ export function createHud(ui) {
       const hr = Math.floor((s.day % 1) * 48) / 2; if (hr !== faceAt) { faceAt = hr; face.textContent = ''; face.append(dial(hr)); }
       const on = sea && !info.helm && info.offer, to = sea ? info.helm || on : info.way && (info.markers || []).find((m) => m.id === info.way); way.hidden = !to; way.classList.toggle('offer', !!on);
       if (to) { way.setAttribute('aria-label', on ? `Sail on to ${on.name}` : sea ? 'Take the wheel' : 'Stop showing the way'); const secs = to.seconds || 0; set(way.children[1], on ? `Sail on to ${on.name}` : sea ? `${secs < 50 ? 'Soon' : `${Math.max(1, Math.round(secs / 60))} min`} ${to.home ? 'home' : `to ${to.to.replace(/^The /, 'the ')}`}` : `To ${to.name.replace("The Mermaid's Elbow", 'the tavern')}`); }
-      const target = o.target && { ...toWorld(o.target.lon, o.target.lat), radius: o.target.radius };
+      const goal = o.target && toWorld(o.target.lon, o.target.lat), way1 = goal && (sea ? pointTo(info, goal) : goal), target = way1 && { x: way1.x, z: way1.z, radius: way1 === goal ? o.target.radius : undefined };   // on another chart: the way out to it
       if (sea) {
         const st = game.shipStats(), days = game.supplyDays(), sh = s.ship, lv = Math.round(sail01(info.sail) * 4);
         chip(speed, 'speed', `${((info.speed || 0) * 0.3).toFixed(1)} kn`); speed.title = SAILS[lv];

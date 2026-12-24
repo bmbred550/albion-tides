@@ -84,6 +84,7 @@ export const TUNE = {
     restock: 12, plates: 60, cloak: 90, fame: 14,
     call: 8,                                    // pages found before anybody in London mentions the place
   },
+  town: { fee: 0.1, restock: 12, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; days until the market has new goods; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

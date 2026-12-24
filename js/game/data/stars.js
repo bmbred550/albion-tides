@@ -9,6 +9,7 @@
  * before a linked find can be found at all stands in relics.js, and counts as well. An earlier page is good enough when it is half
  * understood. The tests hold every discovery to this ladder. The stars themselves are shown only for what has been found, and in letters.
  */
+import { merged } from './packs.js';
 export const STARS = {
   // places
   tilbury: [1], dover: [1], beachy: [1], needles: [1], halcyon: [1], landsend: [1], bamburgh: [1], lundy: [1],
@@ -33,6 +34,7 @@ export const STARS = {
   yunque: [1], pitons: [1], manatee: [2], pitch: [2], navidad: [3, { found: ['yunque'] }], vieques: [3, { found: ['seafire'] }],
   suncave: [4, { found: ['navidad', 'pitch'], study: { relics: 4 } }], vinland: [4, { found: ['lindisfarne', 'horn'], study: { folk: 3 } }],
   seaclock: [5],
+  ...merged('stars'),
 };
 /** The ladder in words, for the help and the letters. */
 export const LADDER = ['', 'Known at a glance', 'Takes a study', 'Takes a study and an earlier page', 'Takes several studies and earlier pages', 'Takes studies, earlier pages and a riddle'];

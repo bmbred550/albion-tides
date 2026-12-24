@@ -240,7 +240,7 @@ const FOLK = {
   place: (w) => (w.z > 40 ? 'quay' : w.kind === 'stall' ? 'square' : w.z < -14 && Math.abs(w.x) < 22 ? 'church' : 'any'), walkers: 28, pigeons: [[6, -12], [-12, 4]], hens: [-14, -14], dog: [6, 51],
 };
 
-export const SANTIAGO_PLAN = {
+export const PLAN = {
   id: 'santiago', name: 'Santiago', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
   build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES, mill: null, scenery, folk: FOLK,
   ground: { tint: [1.42, 1.16, 0.86] }, water: { far: 420, deep: [0.02, 0.19, 0.22], shallow: [0.08, 0.42, 0.40], lamps: 0.25 },

@@ -7,6 +7,7 @@
  *   seen, kind: [name, what it looks like to somebody who knows no more]. The true name and texts are in the discovery itself.
  *         A place on the chart has a name that everybody uses, so there the name is null and only the understanding grows.
  */
+import { merged, PACKS } from './packs.js';
 export const NAMES = {
   gull: { field: 'nature', at: [0, 0], seen: ['A White Bird', ''], kind: ['A Seagull', 'It is a gull. Everybody knows a gull. There are a dozen sorts, and they all look at your dinner in the same way.'] },
   porpoise: { field: 'nature', at: [1, 3], folk: { less: 2, say: '"That is the puffing pig, Captain. My mother had one every Lent, with vinegar."' },
@@ -196,6 +197,7 @@ export const NAMES = {
   seaclock: { field: 'relics', at: [1, 4],
     seen: ['A Great Engine in the Dark', 'Wheels, a moon, and a fish that points. It is moving by itself now, and it sounds pleased.'],
     kind: ['A Clock that Knows the Tide', 'One wheel for the sun, one for the moon, and one for the water. Somebody worked out that the sea keeps hours, and then built a machine to prove it.'] },
+  ...merged('names'),
 };
 /** The words over the name of a page: seen, half known. When it is rightly known, its true kind stands there. */
 export const TIERS = { living: ['Not yet named', 'Half named'], other: ['Seen, not understood', 'Half understood'] };
@@ -209,9 +211,11 @@ export const LOOKS = {
   west: { icon: 'globe', ask: 'How do you look at it?', look: { label: 'Draw it from three sides', hint: 'Nobody at home will believe one', skill: 'eyes', past: 'scholar', mate: 'pip' }, folk: { label: 'Ask the people whose country it is', hint: 'With your hands, if you have to', skill: 'tongue', past: 'merchant', mate: 'griet' } },
   coast: { icon: 'globe', ask: 'How do you look at it?', look: { label: 'Take the lead, the compass and your time', hint: 'What the rock is, and what the water does', skill: 'eyes', past: 'privateer', mate: 'pip' }, folk: { label: 'Ask the men who fish here', hint: 'They know what it does in the night', skill: 'tongue', past: 'fisher', mate: 'ned' } },
   wonders: { icon: 'moonstar', ask: 'What do you make of it?', look: { label: 'Look, and look again', hint: '', skill: 'eyes' }, folk: { label: 'Ask the crew what they saw', hint: '', skill: 'tongue' } },
+  ...merged('looks'),
 };
 export const LOOK_SAYS = {
   win: { low: 'From the top of the dyke you see that the land is lower than the water. After that, everything here makes sense.', west: 'You stop comparing it with England. After that it goes better.', living: 'You stop looking at all of it, and look at one thing at a time, and it falls into place.', works: 'You put your hand on the wall, and follow one line of stones all the way round. When you are back where you began, it makes sense.', coast: 'You go round it once in the boat, with the lead going, and draw what is under the water as well. That explains what is above it.', wonders: 'You look again, and this time you see it.' },
   lose: { low: ['Everything is flat, and you cannot get above it to look.', 'It rains from the side. Your page goes home in several pieces.'], west: ['You draw it three times. It looks like three things.', 'The heat gets into the ink, and the ink gets into the drawing.'], living: ['It turns its back on you, and stays that way.', 'The harder you look, the more it looks like the last thing that you saw.'], works: ['It is a wall. You are sure of that much.', 'You read the stones for an hour, and learn that Tom was here.'], coast: ['The lead brings up sand, and then different sand.', 'The rain comes in, and your notes go to live with the fishes.'], wonders: ['You look again. It is no clearer.'] },
   nofolk: ['"We call it the rock", they say. You wait. That was the story.', 'They tell you nine things about it. Eight of them are about somebody\'s brother.'],
 };
+for (const p of PACKS) for (const k of ['win', 'lose']) Object.assign(LOOK_SAYS[k], p.lookSays?.[k]);

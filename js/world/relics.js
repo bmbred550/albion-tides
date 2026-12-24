@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { shoreDist, seaward, snapToShore } from './coast.js';
-import { toWorld } from '../core/geo.js';
+import { toWorld, chartOf } from '../core/geo.js';
+import { SEA_RELICS } from './seas/index.js';
 import { RELICS } from '../game/data/relics.js';
 import { groundHeight } from './land.js';
 import { waveHeight } from './water.js';
 import { rng } from './noise.js';
 
-export const SHORE = { pharos: -15, mound: -20, boatstones: -14, seadragon: -3, stumps: 3, auks: 30, walls: 60 };
+export const SHORE = { pharos: -15, mound: -20, boatstones: -14, seadragon: -3, stumps: 3, auks: 30, walls: 60, ...SEA_RELICS.shore };
 export const FREE = { dredge: true };
 const RED = '#a5533c', FLINT = '#b9b29c';
 /** Turns a group so that its front looks out to sea. */
@@ -120,5 +121,5 @@ function dredge(spot, material) {
   return { object: group, update(dt, t, fx) { const h = waveHeight(spot.x, spot.z, t); buoy.position.y = h; buoy.rotation.set(Math.sin(t * 1.3) * 0.12, 0, Math.sin(t * 1.7) * 0.14); mud.position.y = 0.5 + h * 0.4; if (Math.random() < dt * 2) { const a = Math.random() * 6.28, d = Math.random() * 9; fx.emit?.(1, spot.x + Math.cos(a) * d, 0.4, spot.z + Math.sin(a) * d, 0, 0.4, 0); } } };
 }
 /** Where finds stand on land, so that no village grows on top of them. */
-export const relicGround = () => RELICS.filter((r) => SHORE[r.model] < 0).map((r) => { const p = snapToShore(toWorld(r.lon, r.lat).x, toWorld(r.lon, r.lat).z, SHORE[r.model]); return { x: p.x, z: p.z, r: 20 }; });
-export const RELIC_MODELS = { pharos, mound, boatstones, seadragon, stumps, walls, auks, dredge };
+export const relicGround = (chart) => RELICS.filter((r) => SHORE[r.model] < 0 && (!chart || chartOf(r.lon, r.lat) === chart)).map((r) => { const p = snapToShore(toWorld(r.lon, r.lat).x, toWorld(r.lon, r.lat).z, SHORE[r.model]); return { x: p.x, z: p.z, r: 20 }; });
+export const RELIC_MODELS = { pharos, mound, boatstones, seadragon, stumps, walls, auks, dredge, ...SEA_RELICS.build };

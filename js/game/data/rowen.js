@@ -12,6 +12,7 @@
  *   In the city, `pos` says which town: in the Caribbean Santiago, on the Dutch side Amsterdam.
  * tests/rowen.test.mjs starts every point, saves it and loads it again.
  */
+import { all } from './packs.js';
 export const ROWEN = { name: 'Rowen', ship: 'Second Try', look: { coat: 0x28584f, trim: 0xf0e9d8, hat: 0x3a2a1c, hair: 0x9a4a22 } };
 
 export const POINTS = [
@@ -48,6 +49,7 @@ export const POINTS = [
     tries: ['Amsterdam is ahead, to the west. Sail in, and dock.', 'The man in the hat wants pile money, unless you can count the piles.'], set: (G, s) => { s.quests.tracked = 'port:amsterdam'; } },
   { id: 'holland', title: 'On the Zuiderzee', tests: 'The Dutch coast and its discoveries', at: 'sea', pos: [5.45, 52.69], date: [1589, 5, 14, 10], levels: 7, skills: 4, study: { globe: 5, nature: 4, relics: 5, folk: 6 }, speech: { flemish: 6 }, ship: 'pinnace', upgrades: 1, days: 26, gold: 1200, pages: [{ stars: 2 }, 'dunwich'], without: ['brill', 'muiden', 'urk', 'spoonbill'], letters: ['stork'],
     tries: ['The stone of Urk is close by, to the east. Draw it with the spyglass: it answers the letter.', 'Open the chart. The other seven finds are ringed, and a tap sails you there.', 'The mermaid of Edam comes before the Blunt Tower: without her that page stays half understood.'], set: (G, s) => { s.low.ashore = 1; for (const id of ['muiden', 'edam', 'spoonbill', 'wad', 'brill', 'brittenburg', 'plompe', 'urk']) G.openArea(id, 'rumour'); } },
+  ...all('rowen'),
   { id: 'old', title: 'An old captain', tests: 'Old age, and the story of a life', at: 'city', date: [1636, 3, 20, 10], age: 70, levels: 12, skills: 5, study: 8, ship: 'surveyor', upgrades: 2, gold: 9000, fame: 1900, voyages: 118, hp: 3, pages: [{ stars: 3 }], mate: 'griet', speech: { french: 21, flemish: 13 }, tools: 'all',
     tries: ['Sail, or stay ashore for a season. Every birthday is a roll now, and it is harder each year.', 'When he dies, read the last page. For the quick way, use the test button in the Settings.'],
     set: (G, s) => { s.life.sea = 1240; s.life.scars = [{ id: 'eye', day: 2100 }]; s.life.story.push({ day: 2100, text: 'Nearly died of a wound, in a fight at sea, and kept one eye.', icon: 'health' }, { day: 5200, text: 'Read geography at Gresham College for a season.', icon: 'book' }, { day: 9100, text: 'Bought a Discovery Bark.', icon: 'ship' }); } },

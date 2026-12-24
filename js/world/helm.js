@@ -29,7 +29,7 @@ export function createHelm(rocks = [], sea = CHARTS.home) {
   function chart() {
     if (cost) return;
     const f = getField(sea.id); cell = f.cell * STEP; x0 = f.x0; z0 = f.z0; w = Math.floor(f.w / STEP); h = Math.floor(f.h / STEP); cost = new Float32Array(w * h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = f.data[j * STEP * f.w + i * STEP], k = j * w + i, x = px(k); cost[k] = d < NEED || (x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(pz(k) - L.z) < BRIDGE.r) ? 0 : 1 + 2.2 * Math.max(0, 1 - d / ROOM); }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = f.data[j * STEP * f.w + i * STEP], k = j * w + i, x = px(k); cost[k] = d < NEED || (sea.id === 'home' && x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(pz(k) - L.z) < BRIDGE.r) ? 0 : 1 + 2.2 * Math.max(0, 1 - d / ROOM); }
     for (const r of rocks) { const R = Math.ceil((r.r + ROOM) / cell), ci = Math.round((r.x - x0) / cell), cj = Math.round((r.z - z0) / cell); for (let j = Math.max(0, cj - R); j <= Math.min(h - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(w - 1, ci + R); i++) { const d = Math.hypot(x0 + i * cell - r.x, z0 + j * cell - r.z) - r.r, k = j * w + i; if (d < NEED) cost[k] = 0; else if (cost[k] && d < ROOM) cost[k] = Math.max(cost[k], 1 + 2.2 * (1 - d / ROOM)); } }
     cost[at(L.x, L.z)] ||= 1;
   }
@@ -84,6 +84,8 @@ export function createHelm(rocks = [], sea = CHARTS.home) {
   const helm = {
     ready() { helm.home; }, depth,
     get home() { if (!home) { chart(); home = wayTo(at(L.x, L.z), L.x, L.z); } return home; },
+    /** Distances from one place to any other: reach(x, z) returns (x, z) => distance, Infinity when there is no way. */
+    reach(x, z) { chart(); let s = at(x, z); if (s < 0 || !cost[s]) s = near(x, z, 40, (q) => (cost[q] ? 0 : Infinity)); if (s < 0) return () => Infinity; const { far } = flood(s); return (u, v) => { let k = at(u, v); if (k < 0 || far[k] === Infinity) k = near(u, v, 40, (q) => (far[q] < Infinity ? 0 : Infinity)); return k < 0 ? Infinity : far[k]; }; },
     /** Any point will do, on land too: she goes to the nearest water she can lie in. from: { x, z } of the ship, which saves time. */
     to(x, z, from) {
       const H = helm.home, s = near(x, z, 160, (q) => { if (H.far[q] === Infinity) return Infinity; return Math.max(0, LIE - depth(px(q), pz(q))) * 0.35; }); if (s < 0) return null;

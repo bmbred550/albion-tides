@@ -5,6 +5,7 @@
  *   you come home without it, and Dr Bewick can be asked for one (field: what the question is about).
  *   tale: a longer quest with its own steps, see tales.js.
  */
+import { all } from './packs.js';
 export const SEEKS = [
   { id: 'puffing', find: 'porpoise', field: 'nature', title: 'The Pig that Puffs', giver: 'The cook of Trinity House', needs: {}, reward: { gold: 45, fame: 5, xp: ['adventure', 20] },
     text: '"We are to serve it on Friday, because it is a fish. The new priest says that a fish does not sneeze. Find me one alive, Captain, and tell me who is right."',
@@ -39,6 +40,7 @@ export const SEEKS = [
   { id: 'seaclock', find: 'seaclock', field: 'relics', title: 'The Abbot\'s Sea-Clock', giver: 'Dr Lucian Bewick', tale: 'seaclock', needs: { found: ['reculver', 'pharos'], study: { relics: 3, globe: 2 } }, reward: { gold: 320, fame: 40, xp: ['adventure', 180] },
     text: '"Half a page, Captain, out of a fire. It speaks of a machine that told the sea what to do. If any of it still exists, it is in the dark, and it is waiting for somebody who can count. It will need patience and a good head rather than guns."',
     hints: ['', '', ''] },
+  ...all('seeks'),
 ];
 export const seekById = Object.fromEntries(SEEKS.map((x) => [x.id, x]));
 export const seekFor = Object.fromEntries(SEEKS.map((x) => [x.find, x]));

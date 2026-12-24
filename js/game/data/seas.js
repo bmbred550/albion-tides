@@ -2,6 +2,7 @@
 import { toGeo, chartAt } from '../../core/geo.js';
 import { INDIES_REGIONS, INDIES_FLAGS, indiesAt } from './indies.js';
 import { LOW_REGIONS, LOW_FLAGS, lowAt } from './holland.js';
+import { PACKS, merged, packOf } from './packs.js';
 export const REGIONS = {
   estuary: { name: 'The Thames Estuary', danger: 1, rough: 1, at: [1.35, 51.6], haunts: [[1.35, 51.6], [1.75, 51.75], [1.7, 51.45]] },
   dover: { name: 'The Narrow Seas', danger: 1, rough: 1, at: [1.3, 50.85], haunts: [[1.3, 50.85], [0.6, 50.6], [1.75, 51.15]] },
@@ -14,11 +15,13 @@ export const REGIONS = {
   ...LOW_REGIONS,
 };
 for (const [id, r] of Object.entries(INDIES_REGIONS)) REGIONS[id] = { ...r, chart: 'indies' };
+for (const p of PACKS) for (const [id, r] of Object.entries(p.regions)) REGIONS[id] = { ...r, chart: p.chart };
 /** True for the seas round England: work, rumours and trade runs are only offered there. */
 export const isHome = (region) => !REGIONS[region]?.chart;
 export function regionAt(x, z) {
-  const { lon, lat } = toGeo(x, z); if (chartAt(x).id === 'indies') return indiesAt(lon, lat);
+  const { lon, lat } = toGeo(x, z), chart = chartAt(x).id; if (chart === 'indies') return indiesAt(lon, lat); const pack = packOf(chart); if (pack) return pack.regionAt(lon, lat);
   const low = lowAt(lon, lat); if (low) return low;
+  if (lon > -4.2 && lat > 55.6) return 'north'; // the Firth of Forth
   if (lon > -3) {
     if (lat > 54.9) return 'north';
     if (lat > 52.1) return 'northsea';
@@ -34,7 +37,7 @@ export function regionAt(x, z) {
 export const MERCHANT_FLAGS = {
   estuary: ['flanders', 'england', 'hansa'], dover: ['flanders', 'france', 'england'], northsea: ['hansa', 'denmark', 'flanders', 'england'],
   channel: ['france', 'england', 'portugal'], west: ['england', 'portugal', 'france'], bristol: ['england', 'ireland'],
-  irish: ['ireland', 'england', 'scotland'], north: ['denmark', 'scotland', 'hansa'], ...LOW_FLAGS, ...INDIES_FLAGS,
+  irish: ['ireland', 'england', 'scotland'], north: ['denmark', 'scotland', 'hansa'], ...LOW_FLAGS, ...INDIES_FLAGS, ...merged('flags'),
 };
 export const SHIP_NAMES = {
   england: ['Honest Endeavour', 'Rose of Ipswich', 'Good Hope', 'Mary Fortune', 'Jonas', 'Primrose', 'Lucky Tom', 'Grace of Hull', 'Patient Widow'],
@@ -47,6 +50,7 @@ export const SHIP_NAMES = {
   portugal: ['São Tomé', 'Boa Viagem', 'Estrela do Mar'],
   spain: ['Nuestra Señora de la Merced', 'San Juan Bautista', 'La Golondrina', 'Santa Lucía', 'El Buen Suceso'],
 };
+for (const p of PACKS) for (const [flag, list] of Object.entries(p.shipNames || {})) SHIP_NAMES[flag] = [...(SHIP_NAMES[flag] || []), ...list];
 export const FISHER_NAMES = ['Three Cousins', 'Peggy', 'Bold Cockle', 'Sprat', 'Merry Widow', 'Two Oars', 'Halibut', 'Cold Comfort'];
 export const NAVY_NAMES = ['Swiftsure Boy', 'Advice', 'Tremontane', 'Charles Pinnace', 'Moon', 'Achates'];
 export const PIRATE_NAMES = ['Ragged Staff', 'Widow\'s Portion', 'Cutpurse', 'Black Pudding', 'Sour Cream', 'Crooked Sixpence', 'Third Offence', 'Damp Vengeance', 'Cousin Bess', 'Pointed Remark'];
@@ -68,4 +72,5 @@ export const VILLAINS = {
   morgan: { name: 'Dai Two-Bells', ship: 'Red Kite', tier: 3, region: 'bristol', at: [-4.9, 51.4], brag: 'There\'s lovely cargo you have. Had.' },
   wolf: { name: 'The Wolf of Man', ship: 'Grey Moddey', tier: 3, region: 'irish', at: [-5.0, 53.7], brag: 'No toll, no passage.' },
   sorley: { name: 'Black Sorley', ship: 'Hangman\'s Holiday', tier: 4, region: 'north', at: [-0.7, 55.3], brag: 'Say your prayers, and say them quick. I\'ve supper waiting.' },
+  ...merged('villains'),
 };

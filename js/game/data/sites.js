@@ -8,6 +8,7 @@
  *   gates: a way that stays shut until something is solved.
  *   stages: what has to be done, in order, with hints for each. The Think button gives the hints of the first one that is not done.
  */
+import { merged } from './packs.js';
 export const SITES = {
   binham: {
     name: 'Under Binham Priory', start: 'stair',
@@ -51,4 +52,5 @@ export const SITES = {
         hints: ['It stopped on a certain night, and it will only start again from there. Who would remember which night? Look at what somebody painted.', 'Count the strokes beside the moon on the painted wall: that is the moon\'s age. Then look at the tide table. It gives the hour of the flood for the first few days, and it goes up by the same step each day.', 'The moon is 5 days old. The flood is at 3 on the day of the new moon, and 48 minutes later on each day after that. Five times 48 minutes is four hours, so set the wheel of the sea to 7.'] },
     ],
   },
+  ...merged('sites'),
 };

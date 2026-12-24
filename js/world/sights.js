@@ -11,15 +11,16 @@ import { castle, boat } from './towns.js';
 import { rng, hashStr, clamp } from './noise.js';
 import { U, SKY_GLSL } from './shade.js';
 import { FAR_RULE, FAR_BUILD, FAR_LIVE } from './farsights.js';
+import { SEA_RULE, SEA_HIT, SEA_BUILD, SEA_LIVE } from './seas/index.js';
 import { LOW_RULE, LOW_HIT, LOW_BUILD, LOW_LIVE } from './lowsights.js';
 
 const CHALK = '#ebe7da', STONE = '#7d766a', DARK = '#57524a', GRASS = '#5d7a2e', SAND = '#c9b37e';
 // [min, max] allowed shore distance, > 0 is water. hit = collision radius
 const RULE = {
   cliffs: [-9, -6], stonehenge: [-40, -12], arch: [5, 9], stack: [9, 900], castle: [-26, -15], abbey: [-20, -12], lighthouse: [-14, -8], wreck: [9, 900], whale: [45, 900], seals: [11, 900],
-  puffins: [12, 900], island: [16, 900], giant: [-60, -14], ruin: [-14, -8], sandbank: [15, 900], needles: [12, 900], causeway: [2, 3.5], tower: [-12, -7], fossil: [1, 3], whirlpool: [30, 900], beacon: [-14, -8], ...FAR_RULE, ...LOW_RULE,
+  puffins: [12, 900], island: [16, 900], giant: [-60, -14], ruin: [-14, -8], sandbank: [15, 900], needles: [12, 900], causeway: [2, 3.5], tower: [-12, -7], fossil: [1, 3], whirlpool: [30, 900], beacon: [-14, -8], ...FAR_RULE, ...LOW_RULE, ...SEA_RULE,
 };
-const HIT = { arch: 6, stack: 6, seals: 5, puffins: 7, island: 15, needles: 9, sandbank: 11, wreck: 5, causeway: 7, ...LOW_HIT };
+const HIT = { arch: 6, stack: 6, seals: 5, puffins: 7, island: 15, needles: 9, sandbank: 11, wreck: 5, causeway: 7, ...LOW_HIT, ...SEA_HIT };
 
 export function placeSight(s) {
   const model = RULE[s.model] ? s.model : 'beacon', [lo, hi] = RULE[model], w = toWorld(s.lon, s.lat), d = shoreDist(w.x, w.z);
@@ -59,7 +60,7 @@ const BUILD = {
   tower(k) { const c = '#b0a68f'; for (const x of [-2.6, 2.6]) { k.box(x, -2, 0, 3.2, 12, 3.2, c); k.battlement(x, 10, 0, 3.2, 3.2, c, 3); for (const y of [3, 6.5]) { k.window(x, y, 1.62, 0.5, 1.2); k.window(x, y, -1.62, 0.5, 1.2, 1); } k.spire(x, 10.2, 0, 1.6, 3.4, '#6d7681', 4); } k.box(0, -2, 0, 2.6, 8, 2.4, c); },
   fossil(k) { // a great ammonite in a slab
     k.rock(0, 0.3, 0, 4, '#6d6a66', 21, 0.35, 1); k.rock(4, 0, 2, 2, '#6d6a66', 22, 0.5, 1); let px, pr; for (let i = 0; i < 44; i++) { const a = i * 0.36, R = 0.35 + i * 0.062, x = Math.cos(a) * R, y = 3.3 + Math.sin(a) * R; k.box(x, y - 0.24, 0.7 + i * 0.004, 0.24 + i * 0.011, 0.2 + i * 0.013, 0.5 + i * 0.012, i % 2 ? '#c5a45f' : '#a98848'); } k.box(0, 0.2, 0.2, 6.2, 6.2, 0.7, '#56534f', 0.94); },
-  beacon(k) { k.lighthouse(6, '#c9b99a'); }, ...FAR_BUILD, ...LOW_BUILD,
+  beacon(k) { k.lighthouse(6, '#c9b99a'); }, ...FAR_BUILD, ...LOW_BUILD, ...SEA_BUILD,
 };
 
 export function buildSight(s, spot, material) {
@@ -69,7 +70,7 @@ export function buildSight(s, spot, material) {
   const out = { object: null, update: null, birds: ['cliffs', 'puffins', 'stack', 'island', 'needles', 'seals', 'arch'].includes(spot.model) };
   if (spot.model === 'whale') return Object.assign(out, whales(spot, material));
   if (spot.model === 'whirlpool') return Object.assign(out, whirlpool(spot));
-  const live = FAR_LIVE[spot.model] || LOW_LIVE[spot.model]; if (live) return Object.assign(out, live(spot, material));
+  const live = FAR_LIVE[spot.model] || LOW_LIVE[spot.model] || SEA_LIVE[spot.model]; if (live) return Object.assign(out, live(spot, material));
   BUILD[spot.model](k, r, { x: spot.x, y, z: spot.z, face, chalk: reg.chalk });
   out.object = new THREE.Mesh(k.geometry(), material); return out;
 }
