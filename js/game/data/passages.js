@@ -4,7 +4,7 @@
  * A seam (seam: true) is a line where one chart takes over from the other: the ship is at the same place on the globe before and after,
  * and no time passes. The line follows from `claims` in CHARTS (js/core/geo.js). at: [[lon, lat], ...] good places to cross it, in open water.
  * A gate (no seam) is a longer way that is not drawn: ends: { chart: { at: [lon, lat], r: how near (world units), heading: of a ship that
- * comes out there, radians } }, days: how long it takes, title, text: { chart: what is told to a ship that sets out from it }.
+ * comes out there, radians } }, days: how long it takes, stores (the button for buying food and water half way), title, text: { chart: what is told to a ship that sets out from it }.
  */
 import { all } from './packs.js';
 export const PASSAGES = [

@@ -2,6 +2,7 @@
 import { CHARTS, chartAt } from '../core/geo.js';
 import { passageNear, passageById, otherSide, comeOut } from './passages.js';
 
+const STORES = 14;   // days of food and water that a village on the way will sell
 export function installSeas(G) {
   G.public.push('passageAhead', 'takePassage');
   const S = () => G.state;
@@ -18,10 +19,14 @@ export function installSeas(G) {
   /** Takes the ship over. A seam asks nothing. A longer way is told first, and costs days. onward: the helmsman has the wheel and keeps it. */
   G.takePassage = (id, p, onward = false) => {
     const q = passageById[id], from = chartAt(p.x).id; if (!q || S().flags.towed) return false; if (q.seam) { over(q, p, onward); return true; }
+    /** Half way there is a village that sells stores, up to a fortnight's for when she comes out. spend: false only asks what it would come to. */
+    const half = q.days / 2, buy = (gone, spend) => { const sh = S().ship, was = [sh.food, sh.water], use = G.dailyUse() * gone; sh.food = Math.max(0, sh.food - use); sh.water = Math.max(0, sh.water - use); const p = G.provision(Math.ceil(STORES + half)); if (spend) { G.addGold(-p.cost); sh.food += p.food; sh.water += p.water; G.sfx('coin'); } else [sh.food, sh.water] = was; return p; };
     const d = G.supplyDays(), left = Math.floor(Math.min(d.food, d.water)), pages = [].concat(q.text[from]);
-    const page = (i) => G.panel({ type: 'event', icon: 'chart', pic: `passage-${q.id}`, theme: 'sea', place: true, title: q.title?.[from] || q.ask[from], text: pages[i], stats: !i, choices: i ? [last(i)] : [
+    const page = (i) => G.panel({ type: 'event', icon: 'chart', pic: `passage-${q.id}`, theme: 'sea', place: true, title: q.title?.[from] || q.ask[from], text: pages[i], stats: !i || i === pages.length - 1, choices: i ? [last(i), i === pages.length - 1 && stores()].filter(Boolean) : [
       { ...last(0), label: q.ask[from], icon: 'chart', hint: `About ${q.days} days. You have food and water for ${left}` }, { label: 'Not yet', cancel: true, quiet: true, run() {} }] });
-    const last = (i) => ({ label: 'Go on', cancel: i > 0, run: i < pages.length - 1 ? () => page(i + 1) : () => { G.passDays(q.days); G.live({ sea: true, quiet: true }); S().flags.freshDay = Math.max(S().flags.freshDay ?? 0, S().day - q.days); over(q, p, onward); G.flushEdge(); } });
+    const stores = () => { const p = q.stores && buy(half); return p?.casks ? { label: q.stores[from], icon: 'barrel', hint: `${p.cost} crowns. You come out with enough for ${Math.floor(p.days - half)} days`, run: () => cross(true) } : null; };
+    const last = (i) => ({ label: 'Go on', cancel: i > 0, run: i < pages.length - 1 ? () => page(i + 1) : () => cross(false) });
+    const cross = (stock) => { if (stock) { G.passDays(half); buy(0, true); G.passDays(half); } else G.passDays(q.days); G.live({ sea: true, quiet: true }); S().flags.freshDay = Math.max(S().flags.freshDay ?? 0, S().day - q.days); over(q, p, onward); G.flushEdge(); };
     page(0); return true;
   };
 }

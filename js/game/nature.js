@@ -3,12 +3,13 @@
  * Notes are kept in state.wild[id] = day of the first sighting. A creature is found by its place and season, and the game never
  * says which: no mark, no list of months. People talk (G.hearsay), and the rest is looking. Its page tells everything once it is understood.
  */
-import { toWorld, chartOf } from '../core/geo.js';
+import { toWorld, chartOf, CHARTS } from '../core/geo.js';
 import { WILDLIFE, wildById, monthsOf } from './data/wildlife.js';
 import { MONTHS, monthOf, hourOf, between, dateOf, dayOf } from './calendar.js';
 import { TUNE } from './data/tuning.js';
 
 export const CITY_DAY = TUNE.day.city; // seconds in a day on foot in London
+const livesIn = (c) => WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat) === c));
 const STAY = 5;                        // days before they move
 const mix = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
 
@@ -29,10 +30,11 @@ export function installNature(G) {
   G.spotWild = (id) => {
     const s = S(), w = wildById[id]; if (!w || s.wild[id] != null) return false;
     s.wild[id] = s.day; delete s.heard[id];
-    const fame = 6 + Math.round(w.pay / 10), xp = Math.round(w.pay * 0.55), n = Object.keys(s.wild).length;
+    const fame = 6 + Math.round(w.pay / 10), xp = Math.round(w.pay * 0.55);
     G.addFame(fame); G.addMorale(8); G.sfx('discover'); G.calm(1); G.onFound(id); G.log(`Saw ${G.nameOf(id).replace(/^(A|An|The) /, (m) => m.toLowerCase())}.`);
     G.pageCard(id, { fame, xp }); G.addXp('adventure', xp);
-    if (n === WILDLIFE.length) { G.addGold(300); G.addFame(60); G.toast('Every page for living things has a drawing on it. The Library pays 300 crowns, and asks to copy them.', 'good'); }
+    // Every sea has its own drawer in the Library: the prize is for all the living things of one of them.
+    for (const c of Object.values(CHARTS)) { const all = livesIn(c), last = all.includes(w) && all.every((x) => s.wild[x.id] != null); if (!last) continue; const gold = Math.min(300, all.length * 27); G.addGold(gold); G.addFame(gold / 5 | 0); G.toast(`You have drawn everything that lives in ${c.name.replace(/^The /, 'the ')}. The Library pays ${gold} crowns, and asks to copy them.`, 'good'); }
     G.autosave(); return true;
   };
   /** Is anything about in a month that was not there the month before, and that has not been drawn yet? */

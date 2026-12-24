@@ -233,6 +233,12 @@ fill the Rutter, finish the sets, earn titles, hunt Black Sorley. Data: `js/game
 - Sinks: wages 0.5 a hand a day, food 2, water 1, repairs, upgrades, ships, insurance (5% of ship value).
 - Nothing can be bought and sold for profit inside London; a test trades from bed for 40 days to prove it.
 
+**Trade between foreign towns.** A town pays 1.5 times the London price for English wares, and 0.72 of that for anything else. Its stores fill up again after 45 days.
+Without these two a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what any other trade did.
+
+**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. The days of a passage are
+counted. Half way round Finisterre a village sells enough for a fortnight after it: a ship with a big crew cannot carry more than 20 days.
+
 Best-effort trading by the test bot, five-day voyages:
 
 | Ship, trade level | Merchants met | Profit |
@@ -315,6 +321,8 @@ The game goes on until the captain dies. Rules: `js/game/life.js`. Everything th
 
 - **Age.** The captain begins at 20 to 25, by past. Time passes on every voyage; the ship then lies in dock (35 days, and 3 for each day at sea,
   at most 80); a season ashore takes three months. Years add to some skills and later take from others. From 45 every birthday is a save.
+  In any other port she lies in dock too (10 days, and 3 for each day at sea, at most 45; not in Santiago, where nobody wants to be looked at for long),
+  so that a captain who never goes home grows older as well. No wages are due for those weeks.
 - **Health.** 10, more for some pasts and with levels, less for each scar. It comes back slowly: a point in ten days at sea, one in a week
   ashore, one a day with the sisters of St Bartholomew's for 3 crowns.
 - **Wounds.** Splinters in a fight, boarding, lost fights, storms, falls. A choice that can cost health says how much before you take it.

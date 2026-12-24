@@ -23,6 +23,8 @@ export function voyageLength(a, b, leg = straight) {
   const way = chain(chartAt(a.x).id, chartAt(b.x).id); if (!way) return Infinity; if (!way.length) return leg(a, b);
   return Math.min(...crossings(way[0], chartAt(a.x).id).map((c) => leg(a, c) + voyageLength(c.out, b, leg)));
 }
+/** Days that go by in the passages between two world positions, on top of the sailing. */
+export const passageDays = (a, b) => (chain(chartAt(a.x).id, chartAt(b.x).id) || []).reduce((n, p) => n + (p.days || 0), 0);
 /** The point on this chart to steer for, on the way to a place on another one: { x, z, passage }, or null. here(c): the distance from the ship to a crossing, if it is known better. */
 export function firstLeg(from, to, here = (c) => straight(from, c)) {
   const id = chartAt(from.x).id, way = chain(id, chartAt(to.x).id); if (!way?.length) return null; let best = null, bd = Infinity;

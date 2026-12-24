@@ -453,7 +453,7 @@ const SEEKS = [
 /** The way in: round Finisterre and down the coast of Portugal, and through the Strait under one's own sail. */
 const PASSAGES = [
   { id: 'finisterre', charts: ['home', 'med'], names: { home: 'the Seas of England', med: 'the Middle Sea' }, ask: { home: 'South, for the Pillars of Hercules', med: 'North, home to England' },
-    ends: { home: { at: [-6.6, 49.35], r: 110, heading: 0.6 }, med: { at: [-7.0, 36.35], r: 90, heading: 1.75 } }, days: 9,
+    ends: { home: { at: [-6.6, 49.35], r: 110, heading: 0.6 }, med: { at: [-7.0, 36.35], r: 90, heading: 1.75 } }, days: 9, stores: { home: 'Put in at the village for bread and water', med: 'Buy bread and water at Finisterre' },
     title: { home: 'Round Finisterre', med: 'Across the Bay of Biscay' },
     text: {
       home: ['The last island of England goes down behind you. After that there is Biscay, which has a way of picking a ship up, looking at her from underneath, and putting her down again. On the fourth day the cook serves soup, and it leaves again by the cabin door.\n\nThen the water turns from green to blue, and there is a long grey cape on the left. The Romans called it Finis Terrae, the end of the earth. There is a village on it, and somebody has hung out sheets.',

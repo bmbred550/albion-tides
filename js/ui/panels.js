@@ -111,7 +111,7 @@ function nextSheet(ui, p) {
         return { body: [h('h3', null, 'Commissions from the three guilds', h('span.h-note', null, `${game.state.quests.active.length} of 4 taken`)), h('ul.quests', null, list.map(([g, q]) => h('li.quest', null, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('p', null, q.text), h('div.q-foot', null, h('span.tag', null, icon(g), q.giver), h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(g, q.id); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); else ui.audio.play('page'); refresh(); } }, 'Take it')))))],
           foot: h('button.btn.primary.wide', { data: { k: 'back' }, onClick: () => { st.work = false; load(); refresh(); } }, 'Back to the chart') }; }
       const goods = pick?.career === 'trade' ? game.loadAdvice(pick.region) : [], hands = pick?.career === 'battle' ? game.crewAdvice() : null;
-      const days = pick && !pick.seek ? Math.min(26, Math.max(7, Math.ceil(pick.days * 1.5) + 3)) : game.goalDays();
+      const days = pick && !pick.seek ? game.tripStores(pick) : game.goalDays();
       return { body: [
         talk ? h('div.lead.talkline', null, icon(talk.building || 'quest'), h('p', null, talk.text, h('small', null, 'The Albion Rutter, in the city')), h('button.btn.small', { data: { k: 'talk' }, onClick: () => { game.track(null); leave(); } }, 'Walk there')) : null,
         h('div.ways', { role: 'radiogroup', 'aria-label': 'Where next' }, cards.map((c, i) => h('button.way', { ...radio(c, i, 'w'), class: `w-${c.seek ? 'seek' : c.career}`, onClick: choose(c, refresh) },

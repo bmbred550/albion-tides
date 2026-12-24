@@ -4,7 +4,7 @@
  * state.quests.tracked is the followed goal: a commission id, 'area:<sight>', 'trade:<region>:<good>', or null for the story.
  */
 import { LONDON, SANTIAGO, AMSTERDAM, chartAt, toWorld, toGeo, harbourById } from '../core/geo.js';
-import { chain, voyageLength } from './passages.js';
+import { chain, voyageLength, passageDays } from './passages.js';
 import { LOW_IDS } from './data/holland.js';
 import { shoreDist } from '../world/coast.js';
 import { SIGHTS, WORLD_SIGHTS } from './data/sights.js';
@@ -15,7 +15,7 @@ import { GOODS } from './data/goods.js';
 import { REGIONS, VILLAINS, PIRATE_TIERS, regionAt, isHome } from './data/seas.js';
 import { SHIPS } from './data/ships.js';
 import { TUNE } from './data/tuning.js';
-import { pick, rand } from './util.js';
+import { clamp, pick, rand } from './util.js';
 
 const CRUISE = TUNE.sea.cruise, REAL_DAY = TUNE.day.sea;
 const byId = Object.fromEntries(WORLD_SIGHTS.map((s) => [s.id, s]));
@@ -157,9 +157,13 @@ export function installExplore(G) {
   // ---- where next --------------------------------------------------------------
   /** Estimates for a voyage to a place and back. */
   G.tripTo = (lon, lat) => {
-    const p = toWorld(lon, lat), region = regionAt(p.x, p.z), st = G.shipStats(), days = (routeLength(p.x, p.z, S().mode === 'city' && G.port() !== 'london' ? G.port() : null) * 2) / (st.speed * CRUISE * 0.75) / REAL_DAY;
-    return { days: Math.max(1, Math.round(days + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region) };
+    const p = toWorld(lon, lat), region = regionAt(p.x, p.z), st = G.shipStats(), port = S().mode === 'city' && G.port() !== 'london' ? G.port() : null, days = (routeLength(p.x, p.z, port) * 2) / (st.speed * CRUISE * 0.75) / REAL_DAY;
+    const h = harbourById[port] || LONDON, from = toWorld(h.lon, h.lat), told = 2 * passageDays(from, p);   // days in a passage pass at one stroke
+    return { days: Math.max(1, Math.round(days + told + 1)), minutes: Math.max(3, Math.round((days * REAL_DAY) / 60 + 2)), region, rough: G.roughFor(region), far: chartAt(from.x) !== chartAt(p.x) };
   };
+  /** Days of food and water worth taking on such a trip. In another sea there are other harbours, so the way out is enough. */
+  G.tripStores = (t) => (t.far ? clamp(Math.ceil(t.days * 0.75) + 3, 7, 45) : clamp(Math.ceil(t.days * 1.5) + 3, 7, 26));
+  G.public.push('tripStores');
   const danger = (tier) => { const st = G.shipStats(), t = PIRATE_TIERS[tier], us = (st.maxHull * st.cannons * st.gunDamage) / st.reload, them = (t.hull * t.guns * t.gunDamage) / 5.6; return us > them * 2.4 ? 1 : us > them * 1.15 ? 2 : 3; };
   const strong = (c, tier) => { const t = PIRATE_TIERS[tier]; return (c.hull * c.cannons * c.gunDamage) / c.reload > ((t.hull * t.guns * t.gunDamage) / 5.6) * 1.15; };
   /** Names the cheapest ship that would do, so that the player knows what to save for. */

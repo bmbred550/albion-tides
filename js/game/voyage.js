@@ -290,7 +290,7 @@ export function installVoyage(G) {
     return { food: 0, water: 0, cost: 0, casks: 0, days: Math.floor(Math.min(...Object.values(G.supplyDays()))), want, short };
   };
   /** Days of supplies worth carrying for the goal that is being followed. */
-  G.goalDays = () => { const t = G.objective().target; return t ? clamp(Math.ceil(G.tripTo(t.lon, t.lat).days * 1.5) + 3, 7, 26) : 10; };
+  G.goalDays = () => { const t = G.objective().target; return t ? G.tripStores(G.tripTo(t.lon, t.lat)) : 10; };
   /** Everything the quay can do for a ship that has just come in. gold > 0 is income. */
   G.settlePlan = () => {
     const s = S(), out = []; G.checkDeliver();

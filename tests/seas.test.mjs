@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { rig, memStore } from './helpers.mjs';
 import { PACKS } from '../js/game/data/packs.js';
-import { CHARTS, chartOf, toWorld } from '../js/core/geo.js';
+import { CHARTS, chartAt, chartOf, harbourById, toWorld } from '../js/core/geo.js';
+import { passageById } from '../js/game/passages.js';
+import { WILDLIFE } from '../js/game/data/wildlife.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { createHelm } from '../js/world/helm.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
@@ -70,4 +72,14 @@ test('places to solve: every way leads somewhere, every page exists, and no thin
     for (const [k, q] of Object.entries(D.things)) { assert.ok(!D.nodes[k], `${id}: ${k} is a node and a thing`); assert.ok(q.near.every((n) => D.nodes[n]), k); assert.ok(q.page == null || packs.PAGES[q.page], `${id}: ${k} has no page`); }
     for (const x of D.stages) assert.equal(x.hints.length, 3, `${id}: ${x.id}`);
   }
+});
+
+test('the long way round Finisterre: its days are counted, and there is bread to be had on it', () => {
+  const t = rig(4), { game } = t, s = game.state, G = game.G, h = harbourById.algiers, trip = G.tripTo(h.lon, h.lat); assert.ok(trip.far && trip.days > 2 * passageById.finisterre.days + 6, `${trip.days} days`); assert.ok(G.tripStores(trip) > passageById.finisterre.days + 6); const near = G.tripTo(1.4, 51.1); assert.ok(!near.far && G.tripStores(near) <= 26);
+  s.mode = 'sea'; s.player.gold = 900; s.ship.food = s.ship.water = Math.ceil(G.dailyUse() * 11); const at = toWorld(...passageById.finisterre.ends.home.at); t.panels.length = 0; const d0 = s.day; assert.ok(G.takePassage('finisterre', { ...at, heading: 3 }));
+  t.panels.shift().choices[0].run(); const last = t.panels.shift(), shop = last.choices.find((c) => c.icon === 'barrel'); assert.ok(shop, 'no village'); shop.run();
+  assert.equal(chartAt(s.pos.x).id, 'med'); assert.equal(Math.round(s.day - d0), passageById.finisterre.days); assert.ok(s.player.gold < 900); const left = game.supplyDays(); assert.ok(Math.min(left.food, left.water) >= 12, `${left.food} and ${left.water} days`);
+});
+test('the prize for living things is given for each sea', () => {
+  const t = rig(6), { game } = t, s = game.state, north = WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat).id === 'north')); for (const [i, w] of north.entries()) { const gold = s.player.gold; game.G.spotWild(w.id); assert.equal(s.player.gold > gold, i === north.length - 1, w.id); }
 });
