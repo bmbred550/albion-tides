@@ -4,7 +4,7 @@
  *
  * spec: {
  *   id, name, seed, houses (the HOUSES of js/game/data/towns/<id>.js), signs: { house: [short name, colour, icon, word on the map? (js/game/data/places.js)] },
- *   style: { mat, walls: [...], roofs: [...], roofMat, shutters: [...], frame, gable: 'steps' | 'plain' | 'boards' | 'bell' | 'flat', face: 'gable' | 'side', floors: [least, most], jetty, stairs (0..1), shop (0..1), width, trim },
+ *   style: { mat, walls: [...], roofs: [...], roofMat, shutters: [...], frame, gable: 'steps' | 'plain' | 'boards' | 'bell' | 'flat', face: 'gable' | 'side', floors: [least, most], jetty, stairs (0..1), shop (0..1), width, trim, house: (W, S, o) => ... (another common house than townHouse) },
  *   sites: { house: { at: a name out of SLOTS or [x, z, turn], w, d, kind: 'house' | 'hall' | 'church' | 'shed' | 'tower' | 'arcade', ... } }, every house of the town once,
  *   church (options of a site with kind 'church'), rows: null (the common streets) or [[from, to, line, side, options], ...], streets, skip: [[x0, z0, x1, z1], ...] (no houses here),
  *   square: 'cross' | 'well' | 'pump' | null, jetty: bool, ground: { tint, paved: 0..1, grass: bool }, water, trees: { list: TREES, town: [[kind, x, z, size], ...], wild: [kinds], n, bushes },
@@ -137,7 +137,7 @@ export function makeTown(spec) {
       }); W.plan.push({ x, z, w, d: d + doorZ, rot: ry, id });
     };
     const box = (x, z, w, d, ry) => { const t = Math.abs(Math.sin(ry)) > 0.5; return [x - (t ? d : w) / 2, z - (t ? w : d) / 2, x + (t ? d : w) / 2, z + (t ? w : d) / 2]; }, clash = (a, q) => a[0] < q[2] - 0.05 && a[2] > q[0] + 0.05 && a[1] < q[3] - 0.05 && a[3] > q[1] + 0.05;
-    const home = (x, z, ry, o) => { const me = box(x, z, o.w, o.d, ry); if (!o.force && (W.plan.some((p) => clash(me, box(p.x, p.z, p.w + 0.6, p.d + (p.id ? 5.5 : 0.2), p.rot))) || (spec.skip || []).some((q) => clash(me, q)))) return false; b.at(x, 0, z, ry, () => (o.draw ? o.draw(W, S, o) : townHouse(W, S, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); return true; };
+    const home = (x, z, ry, o) => { const me = box(x, z, o.w, o.d, ry); if (!o.force && (W.plan.some((p) => clash(me, box(p.x, p.z, p.w + 0.6, p.d + (p.id ? 5.5 : 0.2), p.rot))) || (spec.skip || []).some((q) => clash(me, q)))) return false; b.at(x, 0, z, ry, () => (o.draw ? o.draw(W, S, o) : (S.house || townHouse)(W, S, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); return true; };
     /** A row of houses from a to e along a street: at = the line of the fronts, side = where they look. */
     const row = (a, e, at, side, { d = S.deep || 7.6, w = S.width || 6, gap = S.gap || 0, ...o } = {}) => {
       const L = Math.abs(e - a), n = Math.max(1, Math.round(L / w)), dir = Math.sign(e - a), raw = Array.from({ length: n }, () => 0.85 + r() * 0.3), sum = raw.reduce((p, q) => p + q, 0); let p = a;
