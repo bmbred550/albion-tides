@@ -186,7 +186,7 @@ test('careers: 15 levels, a perk each, and titles', () => {
 
 test('game code is free of the DOM and of three.js', () => {
   const dir = new URL('../js/game/', import.meta.url);
-  for (const f of readdirSync(dir, { recursive: true }).filter((x) => String(x).endsWith('.js'))) { const src = readFileSync(new URL(String(f), dir), 'utf8'); assert.ok(!/from 'three|document\.|window\./.test(src), f); }
+  for (const f of readdirSync(dir, { recursive: true }).filter((x) => String(x).endsWith('.js'))) { const src = readFileSync(new URL(String(f), dir), 'utf8'); assert.ok(!/from 'three|\b(document|window)\??\.[a-z_$]/i.test(src), f); }
 });
 
 // ---------------------------------------------------------------- version 0.2
