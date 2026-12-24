@@ -236,8 +236,7 @@ fill the Rutter, finish the sets, earn titles, hunt Black Sorley. Data: `js/game
 **Trade between foreign towns.** A town pays 1.5 times the London price for English wares, and 0.72 of that for anything else. Its stores fill up again after 45 days.
 Without these two a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what any other trade did.
 
-**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. The days of a passage are
-counted. Half way round Finisterre a village sells enough for a fortnight after it: a ship with a big crew cannot carry more than 20 days.
+**Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. In open water she runs faster, so a long way costs fewer days than its length.
 
 Best-effort trading by the test bot, five-day voyages:
 
@@ -391,7 +390,7 @@ The game year is about 1588, so the later fort, El Morro, is not there.
 
 ## The Norse Seas (version 1.0)
 
-A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroes. Two seams in open water join it to the first chart. Three cities: Edinburgh (still on the first chart), Bergen and Hamburg.
+The sea from the Hebrides to the Skaw and from the Elbe to the Faroes. Three cities: Edinburgh (still in English waters), Bergen and Hamburg.
 
 **Finds.** Twenty-two, on the star ladder. 1: Staffa, Kirkwall, the Skaw, Heligoland, the Pulpit. 2: Callanish, St Kilda, Brodgar, Mousa, Folgefonna, the amber shore, the bonxie, the sea eagle. 3: the Swelkie (after Portland Race), Urnes (after Lindisfarne), Rungholt (after Dunwich), Kirkjubøur (after Kirkwall), the grampus (after the porpoise), the simmer dim (June and July, at night, after Mousa), and the wreck of El Gran Grifón (after Mousa and the Farne Islands, and not before the end of September 1588, when it happened). 4: the pirates' steeple of Marienhafe (after Heligoland and Rungholt). 5: Maeshowe.
 **Letters.** Paid by the Hour of Darkness (the simmer dim), The Mast that Rang (Marienhafe).
@@ -418,7 +417,7 @@ understood can show it to the regent. That apprentices had salmon limited in the
 
 ## The Baltic (version 1.1)
 
-A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins it to the Norse Seas. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.3, Reval. A new language, Swedish.
+The sea from the Skaw to Narva. Six cities: Copenhagen, Lübeck, Danzig, Visby, Stockholm and, since 1.1.3, Reval. A new language, Swedish.
 
 **What each city is for.** Copenhagen: the Sound toll, which one can pay or talk down, and a King of eleven who pays for true stories. He asks for a kind of find, and three pages of the Rutter are offered. After 2, 4 and 7 good answers he gives a pass (no more toll), a letter to Tycho Brahe, and a faster mizzen. Lübeck: the Dance of Death, where a steady captain gets a second life, once, and planks of the great Eagle. Danzig: the amber turner, whose three stones can be told apart, and who cuts one of three things from yours. Visby: a hoard in a turnip field, and what to do with it. Stockholm: Saint George and the Dragon, and a clerk who wants to hear of runes; 1, 3 and 5 places give a lesson, a rune-staff and one's name in stone. Reval: the apothecary asks after beasts, and gives a case after three; the Black Heads shoot at a wooden parrot from April to August; an old man comes out of the lake and asks whether the town is ready, and the right answer is no; the altar in the Holy Ghost pays a captain who has seen the painting in Lübeck and the dragon in Stockholm, all three by Bernt Notke.
 **Gifts** (`data/gifts.js`) are things that cannot be bought. They work like tools.
@@ -431,7 +430,7 @@ A chart of its own, from the Skaw to Narva. One seam, north of the Skaw, joins i
 
 ## The Middle Sea (version 1.2)
 
-A chart of its own, from the Pillars of Hercules to Jaffa and the Bosphorus. It does not touch the first chart: a gate, nine days round Finisterre, joins the south-western corner of the seas of England to the Atlantic side of the Strait. The helmsman takes it by himself when a place beyond it is tapped. Four cities: Venice, Constantinople, Alexandria and Algiers. New languages: Italian, Greek, Turkish, Arabic, and Sabir, the harbour talk that everybody spoke badly and understood. The land is dry (`dry` in CHARTS): olives, cypresses, stubble, flat roofs in the south.
+The sea from the Pillars of Hercules to Jaffa and the Bosphorus. Since 1.7 it is on the same map as England: the ship sails round Finisterre and through the Strait. Four cities: Venice, Constantinople, Alexandria and Algiers. New languages: Italian, Greek, Turkish, Arabic, and Sabir, the harbour talk that everybody spoke badly and understood. The land is dry (`dry` in CHARTS): olives, cypresses, stubble, flat roofs in the south.
 
 **What each city is for.** Venice: the list of the Seven Wonders, with a prize at 2, 4 and 6 finds, and two lenses that make a telescope twenty years too early (the full one in front, the hollow one at the eye). The Lion's Mouth takes slips about other people, and remembers. Constantinople: a letter from the English ambassador, three evenings at a star-shed with a girl who measures, the shadow theatre, the bath, and Hagia Sophia across the water. Alexandria: a pillar that is not Pompey's, dives to the stones of the Pharos, a pigeon to Cairo, a boat up the Nile. Algiers: captives with names who can be bought free, a Cornishman with a red ship who misses his mother, and a pass that corsairs respect: 40 crowns with the ambassador's letter, 190 without.
 **Corsairs** (`pirate` in the pack) have a flag, names and words of their own. A captive freed can save the captain's life once: somebody is praying for him.
@@ -450,6 +449,19 @@ Two cities where the chart was emptiest, with eight finds. **Livorno** is about 
 **Real:** Livorno as the new town of the Medici, the landing of Christina of Lorraine in April 1589, the English ship Swallow of 1573, rowers with small shops and knitting, Galileo's first post at Pisa in 1589, his poem against the gown and his lectures on the size of Dante's Hell (1588). In Ragusa: the Rector's month, "Obliti privatorum publica curate", the words over the customs house, Orlando's forearm as the ell, the Franciscan pharmacy of 1317, the quarantine of 1377, the law of 1416 against the trade in people, the foundling wheel of 1432, Richard the Lionheart and Lokrum in 1192, the garden at Trsteno, Marija Gundulić Gozze's defence of women in her husband's book. The stories of all eight finds.
 
 **Moved or invented:** all other people; the talks with Galileo; the drop from a tower is told by his pupil Viviani and may never have happened, here it is a church scaffold in Livorno; the lamp is told of Pisa. The three cases. Pisa stands on the coast, and Our Lady of the Rocks at the mouth of its bay, where a ship can come. The couple on the couch of Populonia is from Cerveteri. The flags are simplified. The Middle Sea now has five kinds of animals, one more than before.
+
+## The Black Sea (version 1.7.1)
+
+From the Bosphorus to the river Phasis and up to the ice of Azov, on the track of the Argo. It is part of the map of Europe: a ship sails up the Bosphorus past Constantinople. Four cities: Varna, Sinope, Trebizond and Caffa. New language: Slavonic.
+
+**The castle.** Once, when she first comes to the top of the Bosphorus, a castle asks a foreign ship what she wants (`toll` in the pack, `js/game/castle.js`). It never turns her back: a paper from Yusuf Aga in Constantinople, patience, money, a talk in Turkish or a dark night all lead through, and differ in what they cost.
+**What each city is for.** Varna: roses that must be picked before sunrise, and an old Cossack in a Roman bath who trades stories for his pipe, which keeps his cousins at a distance. Sinope: three questions of a man who lives in a storage jar, and cheap work on the hull. Trebizond: three kinds of honey, one of them dangerous, a round dance, and the window from which the last emperor saw the Sultan come. Caffa: water in seven languages, and the Gate of the Rowers. Whoever frees Oksana there finds her again in Varna, with her grandfather.
+**The Gate** is told plainly and without a joke. Nobody has to go in; nothing can be bought there but freedom.
+**Finds.** Twenty-nine, on the star ladder, four of them animals, each in its season: white pelicans in the delta, the great sturgeon, the saiga on the steppe, the pheasant in its own woods. Some finds are there only at one time of the year: the frozen strait in deep winter, Xenophon's hill in flower.
+**The Ram's Coat.** The five-star quest. A riddle (the Clashing Rocks), a search (the oar of Tiphys at Heraclea), a door (the place of honey), and then the cave of Sataplia: four springs in the order in which a guest is received, a bronze tooth in the last footprint, and a lock that asks how the dragon stood and how far he went.
+
+**Real:** the places and their stories. The ban on foreign ships in the Black Sea after 1475; the Roman bath, the battle of 1444 and the wheat of Varna; Sinope as the birthplace of Diogenes, and its shipyard; Trebizond as the last Greek empire (to 1461), its walls, Hagia Sophia and the hazelnuts; the honey of the Pontic rhododendron that felled Xenophon's men; Caffa's Genoese walls, its many peoples and its market in captives, and the friars, congregations and families who raised ransoms. The Cossack boats and their raids. Ovid at Tomis. The dead water below about 150 metres, and the salt river on the sea floor. Fleeces that caught gold in the streams of Colchis (Strabo), the springs of Aeetes in Apollonius of Rhodes, the footprints in the cave of Sataplia, which were found in 1933.
+**Invented:** all the townspeople and what they say; the Rose House (roses are certain in that country only from somewhat later); the oar, the bronze faces, the door and the second fleece. Places have been moved a little where a ship has to reach them. Strictly foreign ships were kept out altogether: here the castle lets itself be talked to. The flags of the Khan and the Cossacks are simplified.
 
 ## Life at sea
 

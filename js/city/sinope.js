@@ -1,5 +1,5 @@
 /** Sinope on foot, 1589: a town on the neck of a headland, inside a wall with older walls in it. Galleys on the slips, rope everywhere, and a man who lives in a storage jar. */
-import { makeTown, peopleOf } from './plan.js';
+import { makeTown, peopleOf, ROWS } from './plan.js';
 import { TREES, bazaar, konak, mosque, caique, fountain } from './southern.js';
 import { wall, gableRoof } from './kit.js';
 import { boarded, curtain, bastion, gateway, loft } from './euxine.js';
@@ -27,7 +27,7 @@ const house = boarded(BOARDS, 0.3), fish = (W, x0, x1, y, z) => { const { b } = 
 
 export const PLAN = makeTown({
   id: 'sinope', name: 'Sinope', seed: 412, houses: T.houses, people: T.folk,
-  signs: { liman: ['The Quiet Harbour', '#1f4f6b', 'harbour'], halat: ['Rope Market', '#8a5a2a', 'market'], mackerel: ['Smoked Mackerel', '#4a5a6a', 'tavern'], slips: ["The Sultan's Slips", '#5a4a30', 'shipyard'], barrel: ['The Barrel', '#a8432f', 'library', 'scholar'], mosque: ['Alaeddin', '#2f6f80', 'church', 'mosque'] },
+  signs: { liman: ['The Quiet Harbour', '#1f4f6b', 'harbour'], halat: ['Rope Market', '#8a5a2a', 'market'], mackerel: ['Smoked Mackerel', '#4a5a6a', 'tavern'], slips: ["The Sultan's Slips", '#5a4a30', 'shipyard'], barrel: ['The Barrel', '#a8432f', 'library', 'scholar'], mosque: ['Alaeddin', '#2f6f80', 'crescent', 'mosque'] },
   style: { house, mat: 'plaster', walls: BOARDS, roofs: ['#dcae90', '#d8a688'], trim: '#e6d3ae', width: 7.6, deep: 6.6, shop: 0.25, gap: 0.3 },
   sites: {
     liman: { at: 'quayWest', kind: 'tower', w: 9, d: 9, high: 11, c: WALL, roof: '#dcae90', more: (W, K, h) => { h.flagOn(0, 14, 0, 5); for (let i = 0; i < 3; i++) K.ropeCoil(W, 6 + i * 1.1, 4.2); } },
@@ -37,7 +37,8 @@ export const PLAN = makeTown({
     barrel: { at: [22, -9, -P2], w: 5, d: 5, draw: jar, trigger: 1.5, s: { x: 2.4, y: 2.6, z: -0.4, bx: 0, by: 4.2, bz: -0.6 } },
     mosque: { at: [0, -40, 0], w: 17, d: 17, trigger: 4.6, doorZ: 0, draw: (W) => mosque(W, { w: 17, big: 4.6, h: 6, minarets: [[-1, 1]], mh: 21, rings: 1, half: false }), s: { x: 6.6, y: 2.2, z: 3.4, bx: 6.6, by: 2.2, bz: 3.4 } },
   },
-  skip: [[42, 24, 66, 36], [-6, 36, 6, 47], [16, -18, 34, 2]], square: null, flag: ['#b3272d', '#f5efdf', '#b3272d'], cannons: 4, ground: { tint: [1.03, 1, 0.94], paved: 0.7, grass: true },
+  rows: ROWS.map(([a, e, at, side, o]) => (at === 42 ? [a, e, 39.6, side, { d: 5.8 }] : [a, e, at, side, o])),   // the front row stands back from the town wall
+  skip: [[42, 24, 66, 36], [-6, 36, 6, 47], [16, -18, 34, 2]], square: null, flag: ['#b3272d', '#2f6b45', '#b3272d'], cannons: 4, ground: { tint: [1.03, 1, 0.94], paved: 0.7, grass: true },
   trees: { list: TREES, town: [[2, -11, -26, 0.9], [2, 11, -26, 0.85], [2, 12, 12, 0.75], [2, -13, 13, 0.7], [0, 60, -20, 0.9], [0, 58, -46, 1], [0, -60, -44, 1], [2, 28, -17, 0.7]], wild: [2, 4, 3, 2], n: 130, bushes: 80, bushColours: ['#3f5a34', ['#7f9f54', '#93a860', '#6f8a4c']] }, plain: '#8fa862',
   ridges: [[-0.75, 0.75, 210, 44, 150, 7], [0.95, 1.9, 420, 60, 160, 13], [-1.9, -1.0, 440, 66, 160, 21]], hills: ['#5f7f4c', '#86986e', '#a9b3a4'],
   water: { deep: [0.02, 0.15, 0.22], shallow: [0.08, 0.38, 0.4] }, labels: [['T H E   S E A', 14, 82, 6], ['Square', 0, 11, 3, '#6d4c2c'], ['Gate', 0, 48.4, 2.6, '#6d4c2c']], map: { house: '#c98a62' },

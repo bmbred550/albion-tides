@@ -39,7 +39,7 @@ const isle = (lon, lat, a, b = a, turn = 0) => Array.from({ length: 14 }, (_, i)
 export const MED_ISLES = [
   isle(12.17, 45.47, 24, 13, -0.15), isle(12.47, 45.425, 3.6, 14, 0.62), isle(12.37, 45.2, 3.4, 12, 0.35), isle(12.31, 45.55, 5, 4),   // Venice, the Lido, Pellestrina, Murano
   isle(15.215, 38.79, 9), isle(14.24, 40.55, 8, 5), isle(25.268, 37.395, 4.5, 10), isle(23.3, 35.87, 6, 11, 0.4),                         // Stromboli, Capri, Delos, Antikythera
-  isle(25.405, 36.402, 5, 4.5), isle(29.06, 41.13, 17, 9, 0.4),                                                                          // the burnt island in the middle of Santorini; the Bosphorus, shut to foreign ships
+  isle(25.405, 36.402, 5, 4.5),                                                                         // the burnt island in the middle of Santorini
 ];
 /** Santorini: a ring with the sea in the middle. */
 const THERA = [[25.36, 36.475], [25.4, 36.495], [25.44, 36.485], [25.475, 36.46], [25.495, 36.41], [25.485, 36.36], [25.44, 36.335], [25.39, 36.335], [25.35, 36.345], [25.375, 36.362], [25.42, 36.368], [25.45, 36.395], [25.45, 36.43], [25.425, 36.455], [25.39, 36.455]];

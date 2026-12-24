@@ -20,8 +20,8 @@ export const sightReward = (s) => RANK[s.rank];
 export function installVoyage(G) {
   G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'strainSails', 'groundHull', 'resume', 'settlePlan', 'settle', 'openNext', 'provision', 'whyNot', 'loadAdvice', 'goalDays', 'reserved', 'sellAdvice');
   const S = () => G.state;
-  /** The harbour that a tow or a pilot makes for. On the chart of England it is London, or the town that looks after that sea (refuge, in core/geo.js); a town of data/towns only once she has been there. Elsewhere it is the nearest. */
-  G.refuge = () => { const { x, z } = S().pos, c = chartAt(x); if (c.id !== 'home') return portNear(x, z); const r = regionAt(x, z); return c.harbours.find((h) => h.refuge?.includes(r) && (h.id === 'amsterdam' || S().towns[h.id]?.ashore)) || LONDON; };
+  /** The harbour that a tow or a pilot makes for. On the seas of England it is London, or the town that looks after that sea (refuge, in core/geo.js); a town of data/towns only once she has been there. Elsewhere it is the nearest. */
+  G.refuge = () => { const { x, z } = S().pos, c = chartAt(x, z); if (c.id !== 'home') return portNear(x, z); const r = regionAt(x, z); return c.harbours.find((h) => h.refuge?.includes(r) && (h.id === 'amsterdam' || S().towns[h.id]?.ashore)) || LONDON; };
   G.goodName = (id) => GOODS[id].name;
   G.supplyDays = () => { const u = G.dailyUse(); return { food: S().ship.food / u, water: S().ship.water / u }; };
   G.tired = (n) => { S().ship.fatigue = clamp(S().ship.fatigue + n, 0, 100); };

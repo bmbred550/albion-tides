@@ -1,6 +1,6 @@
 /** The other ships: spawning, routes, pirates, gunnery and sinking. */
 import * as THREE from 'three';
-import { CHARTS, toWorld } from '../core/geo.js';
+import { WORLDS, toWorld } from '../core/geo.js';
 import { buildShip } from './ship.js';
 import { shoreDist, seaward, clearWater, snapToShore } from './coast.js';
 import { waveHeight } from './water.js';
@@ -24,8 +24,8 @@ export function float(obj, x, z, heading, half, beam, t, heel, dt, st) {
   obj.position.set(x, st.y, z); obj.rotation.set(st.pitch, -heading, st.roll, 'YXZ');
 }
 
-export function createFleet({ scene, game, bus, quality, water, fx, player, chart = CHARTS.home }) {
-  const B = chart.bounds, HOME = toWorld(chart.port.lon, chart.port.lat), SAFES = chart.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north, chart), EDGE2 = toWorld(B.east, B.south, chart);
+export function createFleet({ scene, game, bus, quality, water, fx, player, world = WORLDS.europe }) {
+  const B = world.bounds, HOME = toWorld(world.port.lon, world.port.lat), SAFES = world.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north, world), EDGE2 = toWorld(B.east, B.south, world);
   const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m;
   const ships = [], WANT = quality.level === 'low' ? 7 : 10, detail = quality.level === 'low' ? 0 : 1;
   let spawnIn = 0;
@@ -136,7 +136,7 @@ export function createFleet({ scene, game, bus, quality, water, fx, player, char
     const goal = (npc.speed || 7) * pace * [0, 0.4, 0.65, 0.85, 1][sail] * lerp(1, polar(off), 0.6) * (0.74 + 0.36 * wind.speed) * k; r.speed = lerp(r.speed, goal, 1 - Math.exp(-dt / 2.4));
     let nx = r.x + Math.sin(r.heading) * r.speed * dt, nz = r.z - Math.cos(r.heading) * r.speed * dt; const d = shoreDist(nx, nz);
     if (d < 8) { seaward(nx, nz, g); nx += g.x * (8 - d); nz += g.z * (8 - d); }
-    if (chart.id === 'home' && nx < HOME.x + 20 && nx > HOME.x - 120 && Math.abs(nz - HOME.z) < 60) { nx = HOME.x + 20; r.goal = null; } // nothing with a mast passes the bridge
+    if (world.id === 'europe' && nx < HOME.x + 20 && nx > HOME.x - 120 && Math.abs(nz - HOME.z) < 60) { nx = HOME.x + 20; r.goal = null; } // nothing with a mast passes the bridge
     r.x = nx; r.z = nz; r.reload[0] -= dt; r.reload[1] -= dt;
   }
 

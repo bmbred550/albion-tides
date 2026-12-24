@@ -324,3 +324,4 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 @media (max-height: 500px) and (min-width: 641px) { .d20 { width: 88px; height: 88px; } .rollsheet .verdict { margin-top: 6px; font-size: 23px; } .rollsheet .choices { margin-top: 8px; } }
 .plate-svg.painted { aspect-ratio: 110 / 96; object-fit: cover; }
 p.callout.uneasy { display: grid; gap: 2px; border-color: var(--verm-2); } p.callout.uneasy b { font-size: 19px; }
+.chart .charts { flex: 1 1 100%; margin: 0; line-height: 1.2; } .chart .charts .linky { min-height: 0; padding: 5px 1px; }

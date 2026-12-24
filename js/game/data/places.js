@@ -9,7 +9,7 @@ export const WORDS = {
   ferry: 'Ferry', bath: 'Bath', observatory: 'Observatory', monument: 'Monument', ruins: 'Ruins', divers: 'Divers', scholar: 'Scholar', captain: 'Captain', farm: 'Farm', smith: 'Blacksmith', maps: 'Map Shop', glass: 'Glass Shop', jeweller: 'Jeweller',
 };
 /** The word for a sign without a word of its own, by its icon. */
-export const BY_ICON = { harbour: 'dock', market: 'market', merchants: 'market', tavern: 'pub', church: 'church', library: 'library', shipyard: 'shipyard', palace: 'palace', bank: 'bank', tailor: 'tailor', mortar: 'pharmacy', adventurers: 'adventurers', admiralty: 'navy' };
+export const BY_ICON = { harbour: 'dock', market: 'market', merchants: 'market', tavern: 'pub', church: 'church', crescent: 'mosque', library: 'library', shipyard: 'shipyard', palace: 'palace', bank: 'bank', tailor: 'tailor', mortar: 'pharmacy', adventurers: 'adventurers', admiralty: 'navy' };
 export const placeWord = ([own, , icon, word], id) => WORDS[word] || WORDS[BY_ICON[icon || id]] || own;
 /** In the middle of a sentence: "the pub". */
 export const thePlace = (word) => `the ${word.toLowerCase()}`;

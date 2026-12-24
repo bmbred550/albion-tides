@@ -16,7 +16,9 @@ const mix = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n 
 export function installNature(G) {
   G.public.push('wildDef', 'wildNow', 'spotWild', 'cityTick', 'lodgePlans', 'lodge');
   const S = () => G.state;
-  const haunt = (w, day, here) => { const m = monthOf(day), list = w.haunts.map((h, i) => ({ ...h, i })).filter((h) => h.months.includes(m) && chartOf(h.lon, h.lat) === here); return list; };
+  const haunt = (w, day, here) => { const m = monthOf(day), list = w.haunts.map((h, i) => ({ ...h, i })).filter((h) => h.months.includes(m) && around(h, here)); return list; };
+  /** Those of these waters, and those just over the line. */
+  const around = (h, here) => { if (chartOf(h.lon, h.lat) === here) return true; const p = toWorld(h.lon, h.lat), q = S().pos; return Math.hypot(p.x - q.x, p.z - q.z) < 2600; };
   /** Where it is in these days: near its haunt, never twice in quite the same place. */
   const place = (w, h, day) => { const k = Math.floor(day / STAY) * 97 + h.i * 31 + w.id.length * 7 + w.id.charCodeAt(0), p = toWorld(h.lon, h.lat), still = w.model === 'thrift' || w.model === 'pups' ? 0 : 1, a = mix(k) * 6.2832, r = 52 * Math.sqrt(mix(k + 1)) * still; return { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }; };
 

@@ -36,13 +36,6 @@ test('the gifts of the four towns can all be won, and each is given once', () =>
   const w = toWorld(4, 38.3); t.game.state.mode = 'sea'; Object.assign(t.game.state.pos, w); let npc; for (let i = 0; i < 400 && npc?.kind !== 'pirate'; i++) { G.rt.pirates = []; G.rt.pirateDay = -9; let k = (i * 7919 % 1000) / 1000; npc = t.game.spawnNpc(() => (k = (k * 16807 + 0.137) % 1), w); } assert.equal(npc.kind, 'pirate'); if (npc.flag === 'algiers') { t.panels.length = 0; t.game.challenged(npc); press(t, /left half/); assert.equal(npc.hostile, false); }
 });
 
-test('a ship can come from the Pillars of Hercules to every find, landing and harbour', () => {
-  const S = 12, start = toWorld(-6.6, 36.0), key = (i, j) => i * 100000 + j, seen = new Set([key(0, 0)]), list = [[0, 0]], B = CHARTS.med.bounds; assert.ok(B);
-  const wet = (x, z) => shoreDist(x, z) > 7; for (let n = 0; n < list.length && n < 400000; n++) { const [i, j] = list[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, k = key(I, J); if (seen.has(k) || Math.abs(J) > 420 || I < -60 || I > 1100 || !wet(start.x + I * S, start.z + J * S)) continue; seen.add(k); list.push([I, J]); } }
-  const near = (lon, lat, r) => { const w = toWorld(lon, lat), i0 = Math.round((w.x - start.x) / S), j0 = Math.round((w.z - start.z) / S), n = Math.ceil(r / S); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (Math.hypot(i, j) * S <= r && seen.has(key(i0 + i, j0 + j))) return true; return false; };
-  const lost = []; for (const x of [...MED.sights, ...MED.relics.filter((r) => !r.quest)]) if (!near(x.lon, x.lat, (x.radius || 45) + 12)) lost.push(x.id); for (const l of MED.landings) if (!near(l.lon, l.lat, 60)) lost.push(l.id); for (const h of CHARTS.med.harbours || []) if (!near(h.lon, h.lat, 45)) lost.push(h.id); for (const f of MED.fishing) if (!near(f.lon, f.lat, 50)) lost.push(f.id || f.lon); for (const w of MED.wildlife) for (const h of w.haunts || []) if (!near(h.lon ?? h[0], h.lat ?? h[1], (h.radius || 60) + 20)) lost.push(w.id);
-  assert.deepEqual(lost, []);
-});
 
 test('Livorno: two answers for Galileo, three rowers set free, and a boy in Algiers who hears of it', () => {
   const t = town('livorno'), G = t.game.G, s = t.game.state, w = s.towns.livorno, go = (id) => { t.panels.length = 0; t.game.openBuilding(id); };

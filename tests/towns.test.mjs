@@ -8,15 +8,17 @@ import { GOODS } from '../js/game/data/goods.js';
 import { SPEECH } from '../js/game/data/speech.js';
 import { FIELDS } from '../js/game/data/fields.js';
 import { ICONS } from '../js/ui/icons.js';
-import { CHARTS, harbourById, toWorld, chartAt, chartOf } from '../js/core/geo.js';
+import { CHARTS, WORLDS, harbourById, toWorld, chartAt, chartOf, worldAt } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { createHelm } from '../js/world/helm.js';
-import { PASSAGES } from '../js/game/data/passages.js';
-import { chain, crossings, comeOut, passageNear, passageById, firstLeg, voyageLength } from '../js/game/passages.js';
+import { seaRoad } from '../js/game/roads.js';
+import { loadWays } from '../js/world/ways.js';
 import { entryById } from '../js/game/discoveries.js';
 import { WORDS, BY_ICON, placeWord } from '../js/game/data/places.js';
 
 for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(new URL(`../data/${c.coast}`, import.meta.url))), c.id);
+for (const w of Object.values(WORLDS)) await loadWays(readFileSync(new URL(`../data/${w.ways}`, import.meta.url)), w.id);
+const helms = {};
 const words = (p) => JSON.stringify([p.title, p.text, p.rewards, p.note, p.choices?.map((c) => [c.label, c.hint])]), open = (p) => p.choices.filter((c) => !c.disabled);
 const at = (id, seed = 5, gold = 900) => { const t = rig(seed), s = t.game.state, h = harbourById[id]; s.story.step = 6; s.captain.past = 'fisher'; s.pending = []; s.mode = 'city'; s.player.gold = gold; Object.assign(s.pos, toWorld(h.lon, h.lat)); s.towns[id] = { ashore: 1, left: s.day, stall: null, played: -99, read: 0 }; t.panels.length = 0; return t; };
 
@@ -38,23 +40,19 @@ for (const T of TOWNS) {
   test(`${T.id}: coming in, casting off, a wreck near by, and trade that pays a little`, () => {
     const h = harbourById[T.id], t = at(T.id), s = t.game.state, w = toWorld(h.lon, h.lat); delete s.towns[T.id]; s.mode = 'sea'; t.game.arrivePort(); assert.equal(s.mode, 'city'); assert.equal(t.game.port(), T.id); assert.ok(t.panels[0]?.text, 'nobody says anything'); t.drain(); assert.equal(s.towns[T.id].ashore, 1); assert.ok(t.game.objective().text);
     s.ship.food = s.ship.water = 0; s.ship.food = s.ship.water = Math.floor(t.game.G.cargoFree() / 2); s.ship.crew = Math.max(s.ship.crew, t.game.G.shipStats().crewMin); const r = t.game.departPort(); assert.ok(r.ok, String(r.reasons)); assert.ok(Math.hypot(s.pos.x - w.x, s.pos.z - w.z) < 60);
-    const u = at(T.id); u.game.state.mode = 'sea'; u.game.G.towHome('The ship is lost.'); u.drain(); assert.equal(u.game.state.mode, 'city'); if (chartOf(h.lon, h.lat).id !== 'home') assert.equal(chartAt(u.game.state.pos.x).id, chartOf(h.lon, h.lat).id);
+    const u = at(T.id); u.game.state.mode = 'sea'; u.game.G.towHome('The ship is lost.'); u.drain(); assert.equal(u.game.state.mode, 'city'); if (chartOf(h.lon, h.lat).id !== 'home') assert.equal(chartAt(u.game.state.pos.x, u.game.state.pos.z).id, chartOf(h.lon, h.lat).id);
     const v = at(T.id), id = Object.keys(T.houses).find((k) => T.houses[k].kind === 'market'); v.game.openBuilding(id); const first = v.panels[0]; if (first.choices) first.choices[0].run(); const npc = v.panels.at(-1).npc; assert.ok(npc.goods.length >= 3 && npc.wants.length >= 3); for (const g of npc.goods) assert.ok(g.price < GOODS[g.id].base * 0.75, g.id); for (const g of npc.wants) assert.ok(g.price > GOODS[g.id].base * (GOODS[g.id].english ? 1.2 : 0.9) && g.price < GOODS[g.id].base * 2, g.id);   // London wares pay best abroad
     const c = JSON.parse(JSON.stringify(v.game.state)); assert.ok(c.towns[T.id].stall);
   });
   test(`${T.id}: its water can be reached from the open sea`, () => {
-    const h = harbourById[T.id], c = chartOf(h.lon, h.lat), p = toWorld(h.lon, h.lat), out = chain(c.id, 'home') ?? []; assert.ok(shoreDist(p.x, p.z) > 5, `${T.id} lies on land`); const helm = createHelm([], c), way = helm.to(p.x, p.z, p); assert.ok(way);
-    if (out.length) assert.ok(crossings(out[0], c.id).some((q) => Number.isFinite(way.left(q.x, q.z))), 'no way to the next chart'); else assert.ok(Number.isFinite(way.left(...Object.values(toWorld(0.05, 51.5)))));
+    const h = harbourById[T.id], p = toWorld(h.lon, h.lat), W = worldAt(p.x), L = toWorld(W.port.lon, W.port.lat); assert.ok(shoreDist(p.x, p.z) > 5, `${T.id} lies on land`);
+    const helm = helms[W.id] ||= createHelm([], W), way = helm.to(p.x, p.z, L); assert.ok(way && Math.hypot(way.x - p.x, way.z - p.z) < h.dockRadius); const left = way.left(L.x, L.z); assert.ok(left < 40000, 'no way to the first harbour');
+    const road = seaRoad(L, p); if (!W.far) assert.ok(road > left * 0.7 - 300 && road < left * 1.4 + 300, `the road is ${Math.round(road)}, the helmsman says ${Math.round(left)}`);
   });
 }
 
-test('the ways between the charts: every one can be entered, comes out in water, and leads back', () => {
-  for (const p of PASSAGES.filter((q) => passageById[q.id])) for (const from of p.charts) {
-    const c = crossings(p, from), to = p.charts.find((x) => x !== from); assert.ok(c.some((q) => shoreDist(q.x, q.z) > 6), `${p.id} from ${from}`); assert.ok(p.ask[from] && p.names[to]);
-    for (const q of c) for (const h of [0, 1.57, 3.14, -1.57]) { const o = comeOut(p, q.x, q.z, h); assert.equal(chartAt(o.x).id, to); if (p.seam) assert.ok(!passageNear(o.x, o.z, o.heading, 60) || shoreDist(o.x, o.z) < 20, `${p.id}: she comes out on the line at ${Math.round(o.x)}, ${Math.round(o.z)}`); }
-  }
-  const a = toWorld(harbourById.london.lon, harbourById.london.lat); for (const T of TOWNS) { const h = harbourById[T.id], b = toWorld(h.lon, h.lat); assert.ok(Number.isFinite(voyageLength(a, b)), T.id); if (chartAt(b.x) !== chartAt(a.x)) assert.ok(passageById[firstLeg(a, b).passage]); }
-  assert.equal(chain('home', 'indies'), null, 'nobody simply sails to the New World');
+test('nobody simply sails to the New World', () => {
+  const at = (id) => toWorld(harbourById[id].lon, harbourById[id].lat); assert.equal(seaRoad(at('london'), at('santiago')), Infinity); assert.ok(seaRoad(at('venice'), at('stockholm')) < 60000);
 });
 
 test('the town maps show plain words, never the own name of a house', () => {

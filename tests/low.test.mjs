@@ -9,6 +9,7 @@ import { POINTS } from '../js/game/data/rowen.js';
 import { setUp } from '../js/game/rowen.js';
 import { AMSTERDAM, LONDON, SANTIAGO, portNear, toWorld } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
+import { loadWays } from '../js/world/ways.js';
 import { createHelm } from '../js/world/helm.js';
 import { LOW_SIGHTS, LOW_LANDINGS, LOW_REGIONS, LOW_TOLD } from '../js/game/data/holland.js';
 import { HOUSE_IDS, HOUSES, TOWNSFOLK, RUNGS } from '../js/game/data/amsterdam.js';
@@ -18,7 +19,7 @@ import { TUNE } from '../js/game/data/tuning.js';
 import { ENTRIES } from '../js/game/discoveries.js';
 import { ICONS } from '../js/ui/icons.js';
 
-const coast = () => loadCoast(JSON.parse(readFileSync(new URL('../data/coast.json', import.meta.url))));
+const coast = async () => { await loadCoast(JSON.parse(readFileSync(new URL('../data/coast-europe.json', import.meta.url)))); await loadWays(readFileSync(new URL('../data/ways-europe.bin', import.meta.url)), 'europe'); };
 const at = (id, seed = 3) => { const t = rig(seed, { storage: memStore() }); setUp(t.game, POINTS.find((p) => p.id === id)); t.panels.length = 0; return t; };
 const open = (p) => p.choices.filter((c) => !c.disabled), words = (p) => JSON.stringify([p.title, p.text, p.rewards, p.choices?.map((c) => [c.label, c.hint])]);
 const pick = (t, re) => { const p = t.panels.shift(), c = p.choices.find((x) => re.test(x.label)); assert.ok(c && !c.disabled, `${p.title}: no ${re} in ${p.choices.map((x) => x.label).join(' | ')}`); c.run(); return p; };

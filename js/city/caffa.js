@@ -1,5 +1,5 @@
 /** Caffa on foot, 1589: Genoese walls with coats of arms on them, churches with pointed hats, mosques with round ones, a street with seven wells, and a gate at which nobody looks. */
-import { makeTown, peopleOf } from './plan.js';
+import { makeTown, peopleOf, ROWS } from './plan.js';
 import { mul } from '../gfx/batch.js';
 import { TREES, MARBLE, arcade, bazaar, konak, mosque, fountain, caique, archWindow, archBand } from './southern.js';
 import { wall, panel, door, hipRoof, gableRoof } from './kit.js';
@@ -34,7 +34,8 @@ export const PLAN = makeTown({
     gate: { at: [54, 36.6, 0], w: 18, d: 11, draw: yard, s: { x: 3.4, y: 3, z: 0.1 } },
     sergius: { at: [0, -42, 0], w: 12, d: 15, draw: pencilChurch, s: { x: 4.6, y: 5.2, bx: 4, by: 5.6 } },
   },
-  skip: [[-6, 36, 6, 47], [-10, -56, 10, -30]], square: null, flag: ['#b3272d', '#f5efdf', '#2f7f8f'], cannons: 4, ground: { tint: [1.06, 1, 0.9], paved: 0.7, grass: true },
+  rows: ROWS.map(([a, e, at, side, o]) => (at === 42 ? [a, e, 39.6, side, { d: 5.8 }] : [a, e, at, side, o])),   // the front row stands back from the town wall
+  skip: [[-6, 36, 6, 47], [-10, -56, 10, -30]], square: null, flag: ['#7fb6cf', '#e8c04a', '#7fb6cf'], cannons: 4, ground: { tint: [1.06, 1, 0.9], paved: 0.7, grass: true },
   trees: { list: TREES, town: [[2, 21, 7, 0.75], [0, 60, -20, 0.9], [0, 60, -48, 1], [0, -61, -20, 0.9], [2, -13, 13, 0.7], [0, -10, -36, 0.8], [0, 10, -36, 0.8]], wild: [3, 0, 3, 2], n: 50, bushes: 110, bushColours: ['#5f6a3a', ['#a8a860', '#b9b070', '#93985a']] }, plain: '#bdb271',
   ridges: [[-1.2, 1.2, 150, 34, 130, 6], [1.0, 1.9, 320, 40, 150, 14], [-1.9, -1.0, 300, 28, 140, 20]], hills: ['#a8a262', '#b9ad80', '#c4bda4'],
   water: { deep: [0.03, 0.14, 0.2], shallow: [0.1, 0.36, 0.36] }, labels: [['T H E   S E A', 14, 82, 6], ['Square', 0, 11, 3, '#6d4c2c'], ['Gate', 0, 48.4, 2.6, '#6d4c2c']], map: { house: '#d2a270' },

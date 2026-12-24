@@ -7,9 +7,10 @@
 import { NORTH } from './seas/north.js';
 import { BALTIC } from './seas/baltic.js';
 import { MED } from './seas/med.js';
+import { IBERIA } from './seas/iberia.js';
 import { BLACK } from './seas/black.js';
 
-export const PACKS = [NORTH, BALTIC, MED, BLACK];
+export const PACKS = [NORTH, BALTIC, MED, IBERIA, BLACK];
 /** One list out of all packs: all('sights'). */
 export const all = (key) => PACKS.flatMap((p) => p[key] || []);
 /** One object out of all packs: merged('names'). */

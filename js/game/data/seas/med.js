@@ -1,5 +1,5 @@
 /**
- * The Middle Sea, on its own chart (CHARTS.med in ../../../core/geo.js): seas, things to find, landing places, and what is told of them.
+ * The Middle Sea (CHARTS.med in ../../../core/geo.js): seas, things to find, landing places, and what is told of them.
  * Real places at their real positions. What is real and what is invented is listed in docs/GAME_DESIGN.md.
  * One long thread runs through it: the Seven Wonders of the old lists, what became of each, and where the pieces went.
  */
@@ -7,7 +7,7 @@ import { PAGES, TALE, SEEK, SITE } from './med-tale.js';
 import * as COAST from './med-coasts.js';
 
 const REGIONS = {
-  pillars: { name: 'The Strait and the Alboran Sea', danger: 3, rough: 2, at: [-4.2, 36.1], haunts: [[-4.2, 36.1], [-6.4, 36.0], [-2.4, 36.2]] },
+  pillars: { name: 'The Strait and the Alboran Sea', danger: 3, rough: 2, at: [-4.2, 36.1], haunts: [[-4.2, 36.1], [-5.0, 36.05], [-2.4, 36.2]] },
   barbary: { name: 'The Barbary Shore', danger: 4, rough: 2, at: [3.4, 37.5], haunts: [[3.4, 37.5], [0.6, 37.0], [6.6, 37.6]] },
   balearic: { name: 'The Sea of Majorca', danger: 2, rough: 2, at: [1.9, 40.2], haunts: [[1.9, 40.2], [4.6, 39.2], [0.6, 38.6]] },
   lions: { name: 'The Gulf of the Lion', danger: 2, rough: 3, at: [4.6, 42.4], haunts: [[4.6, 42.4], [7.6, 43.2], [6.4, 42.2]] },
@@ -379,7 +379,7 @@ const LANDINGS = [
   { id: 'galli', name: 'The Rocks of the Sirens', lon: 14.44, lat: 40.585, radius: 30, flavour: 'Three small islands where the Sirens sang. You listen. It is a goat. The cook has put wax in his ears, to be on the safe side, and has not heard about the goat.' },
   { id: 'pantelleria', name: 'Pantelleria', lon: 11.95, lat: 36.77, radius: 32, flavour: 'A black island where the houses are domes and the vines grow in holes, to hide from the wind. The donkeys are the best in the Middle Sea, and have been told so.' },
   { id: 'djerba', name: 'The Island of the Lotus-Eaters', lon: 10.95, lat: 33.88, radius: 34, flavour: 'Dates, soft air, and people who are in no hurry. Two of the crew say that they would not mind staying. It is just what happened to Ulysses, and you have them carried to the boat.' },
-  { id: 'lissa', name: 'Lissa', lon: 16.18, lat: 43.06, radius: 32, flavour: 'A Venetian island of white stone and sardines. The harbour master wears a wig, a sword and slippers. He has been waiting for a promotion since Lepanto.' },
+  { id: 'lissa', name: 'Lissa', lon: 16.18, lat: 43.09, radius: 32, flavour: 'A Venetian island of white stone and sardines. The harbour master wears a wig, a sword and slippers. He has been waiting for a promotion since Lepanto.' },
   { id: 'cerigo', name: 'Cerigo', lon: 22.99, lat: 36.15, radius: 32, flavour: 'They call it the Eye of Crete, and Venice keeps a man here to do the looking. He knows every sail that goes round the Morea. "Yours is new", he says, and writes it down.' },
   { id: 'patmos', name: 'Patmos', lon: 26.55, lat: 37.32, radius: 30, flavour: 'St John wrote about the end of the world in a cave on this hill. A monk shows you the crack in the rock where the Voice came in. Outside, his washing is drying in a light breeze.' },
   { id: 'kekova', name: 'The Sunken Steps', lon: 29.87, lat: 36.17, radius: 32, flavour: 'Stairs go down from the beach into clear green water, and doors, and a street. A stone coffin stands in the shallows like a boat at anchor. Three goats are using it to get to the good leaves.' },
@@ -421,8 +421,8 @@ const IDLE = ['"You have seen more than Ulysses, Captain, and you did it in less
 /** Languages of this chart, in the form of data/speech.js. */
 const SPEECH = {
   italian: { name: 'Italian', flags: ['venice', 'genoa', 'malta', 'tuscany', 'ragusa'], land: { west: 7.6, east: 18.6, south: 36.4, north: 45.9 }, text: 'Venice, Genoa and everything between, each in its own way.', first: 'Italian. The hands speak first, and the mouth translates.' },
-  greek: { name: 'Greek', land: { west: 19.3, east: 27.2, south: 34.8, north: 41 }, text: 'The islands, and every boat between them.', first: 'Greek. You learned the letters at school. They have been saying them wrong at school.' },
-  turkish: { name: 'Turkish', flags: ['turkey'], land: { west: 27.2, east: 36.6, south: 35.8, north: 41.6 }, text: 'Constantinople, Asia, and anybody with an official paper.', first: 'Turkish. The verb comes last, and until then everybody waits politely.' },
+  greek: { name: 'Greek', land: [{ west: 19.3, east: 27.2, south: 34.8, north: 41 }, { west: 37.5, east: 41.2, south: 40.5, north: 41.8 }], text: 'The islands, every boat between them, and the hills of Trebizond.', first: 'Greek. You learned the letters at school. They have been saying them wrong at school.' },
+  turkish: { name: 'Turkish', flags: ['turkey'], land: [{ west: 27.2, east: 36.6, south: 35.8, north: 42.2 }, { west: 33.4, east: 38, south: 44.2, north: 46.4 }], text: 'Constantinople, Asia, the Crimea, and anybody with an official paper.', first: 'Turkish. The verb comes last, and until then everybody waits politely.' },
   arabic: { name: 'Arabic', land: { west: 11.6, east: 36.6, south: 30, north: 34.8 }, text: 'Egypt, Syria and the shore of the desert.', first: 'Arabic. Half of the stars have been speaking it to you for years: Aldebaran, Rigel, Vega.' },
   sabir: { name: 'Lingua franca', flags: ['algiers'], land: { west: -6.6, east: 11.6, south: 34.5, north: 37.6 }, text: 'The sailors\' mixture of all the harbours of the Middle Sea. No grammar, and no enemies.', first: 'It is Italian, Spanish and Arabic, and it has thrown away everything difficult. "Mi andar, ti andar." You understand it at once. So does everybody.' },
 };
@@ -450,17 +450,6 @@ const SEEKS = [
   SEEK,
 ];
 
-/** The way in: round Finisterre and down the coast of Portugal, and through the Strait under one's own sail. */
-const PASSAGES = [
-  { id: 'finisterre', charts: ['home', 'med'], names: { home: 'the Seas of England', med: 'the Middle Sea' }, ask: { home: 'South, for the Pillars of Hercules', med: 'North, home to England' },
-    ends: { home: { at: [-6.6, 49.35], r: 110, heading: 0.6 }, med: { at: [-7.0, 36.35], r: 90, heading: 1.75 } }, days: 9, stores: { home: 'Put in at the village for bread and water', med: 'Buy bread and water at Finisterre' },
-    title: { home: 'Round Finisterre', med: 'Across the Bay of Biscay' },
-    text: {
-      home: ['The last island of England goes down behind you. After that there is Biscay, which has a way of picking a ship up, looking at her from underneath, and putting her down again. On the fourth day the cook serves soup, and it leaves again by the cabin door.\n\nThen the water turns from green to blue, and there is a long grey cape on the left. The Romans called it Finis Terrae, the end of the earth. There is a village on it, and somebody has hung out sheets.',
-        'You keep well off Lisbon, where the King of Spain keeps his ships and his opinion of the English. At night the shore smells of pines and grilled fish.\n\nOn the ninth morning the coast turns left, and so do you. It is warm. The crew have taken their coats off, and are looking at their arms with interest. Somewhere ahead, in the haze, are two mountains with a gap between them.'],
-      med: ['You turn north at Cape St Vincent, where Prince Henry had his house, and looked at the sea all day, and hardly ever went on it. The wind has been waiting for you there, and blows from exactly where you are going.\n\nThe crew put their coats on again, one button for every day.',
-        'Biscay asks for its usual fare. A barrel, a hat, and most of a dinner go over the side.\n\nThen one morning everything is grey: the sky, the sea, the gulls and the porridge. A fishing boat goes by, and a man in it says that it is not so bad today. You are nearly home.'] } },
-];
 /** What the captain can be given in the towns of this sea, in the form of ../gifts.js. Who gives it, and for what: ../towns. */
 const GIFTS = {
   twinglass: { name: 'Nane\'s tube', icon: 'spyglass', fx: { sight: 0.08 }, text: 'Two glasses in a rolled-up music book. Things far away come nearer. It will be invented in twenty years.' },
@@ -478,7 +467,7 @@ const HERE = { ship: 'pinnace', upgrades: 1, days: 30, gold: 1500, levels: 8, sk
 /** Starting points of the test captain, in the form of POINTS in ../rowen.js. */
 const ROWEN = [
   { ...HERE, id: 'finisterre', title: 'Round Finisterre', tests: 'The way from England into the Middle Sea', at: 'sea', pos: [-6.6, 49.35], date: [1589, 4, 20, 9], study: 4, speech: { spanish: 5 }, pages: [{ stars: 1 }], without: ['gibraltar', 'stromboli', 'valletta', 'aphrodite'],
-    tries: ['The ship lies at the south-western corner of the chart. Choose the way round Finisterre. It takes nine days or so.', 'Open the chart on the other side: it is the Middle Sea now.', 'Tap London, and he sails all the way home by himself.'] },
+    tries: ['Open the chart, and tap Algiers or Venice. The dotted line shows the whole way.', 'Tap "Sail here". The ship goes round Finisterre and through the Strait without a break, faster where there is open water all round her.', 'Take the wheel anywhere on the way, and look at the coast.'] },
   { ...HERE, id: 'venice', title: 'Ashore in Venice', tests: 'The city in the water, and a list of seven wonders', at: 'city', pos: [12.36, 45.415], date: [1589, 5, 20, 9.5], study: 5, speech: { italian: 5 }, pages: [{ stars: 1 }, 'lanterna', 'delos', 'colossus', 'alexlight', 'mausoleum'],
     tries: ['Take the list of the Seven Wonders. Rowen has found three of them, so a first prize is due.', 'Try the two lenses at the glass-house on Murano. One order of them is right.', 'Write a slip for the Lion\'s Mouth, or do not.'] },
   { ...HERE, id: 'constantinople', title: 'Ashore in Constantinople', tests: 'The greatest city of the Turks', at: 'city', pos: [28.99, 41.02], date: [1589, 9, 1, 9.5], study: { globe: 6, nature: 4, relics: 5, folk: 5 }, speech: { turkish: 5, greek: 3 }, pages: [{ stars: 1 }, 'sounion', 'athos'],
@@ -504,5 +493,5 @@ export const MED = {
   lookSays: { win: { med: 'You find the place where the plaster has come off. Behind the story there is another one, and it is older, and it has a date on it.' }, lose: { med: ['A man offers to explain it to you. He explains until the sun goes down.', 'You are sold a small piece of it. It is made of soap.'] } },
   categories: { med: { name: 'The Middle Sea', icon: 'globe', text: 'Through the Pillars, where all the old stories live. Barnaby wrote: "Warm, blue, and full of people who were here first. Take a hat. Take a book. Take the other hat."' } },
   regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, sights: [...SIGHTS, ...COAST.SIGHTS], relics: [...RELICS, ...COAST.RELICS], wildlife: [...WILDLIFE, ...COAST.WILDLIFE], landings: [...LANDINGS, ...COAST.LANDINGS], fishing: FISHING, names: { ...NAMES, ...COAST.NAMES }, stars: { ...STARS, ...COAST.STARS }, leads: { ...LEADS, ...COAST.LEADS }, sets: [...SETS, ...COAST.SETS], told: { ...TOLD, ...COAST.TOLD }, idle: IDLE,
-  goods: { ...GOODS, ...COAST.GOODS }, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: [...SEEKS, ...COAST.SEEKS], passages: PASSAGES, gifts: { ...GIFTS, ...COAST.GIFTS }, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [...ROWEN, ...COAST.rowen(HERE)],
+  goods: { ...GOODS, ...COAST.GOODS }, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: [...SEEKS, ...COAST.SEEKS], gifts: { ...GIFTS, ...COAST.GIFTS }, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [...ROWEN, ...COAST.rowen(HERE)],
 };

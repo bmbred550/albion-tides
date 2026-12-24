@@ -1,5 +1,5 @@
 /** Trebizond on foot, 1589: a town on a rock between ravines, with a palace of empty windows at the top, a church by itself over the sea, hazelnuts drying on the quay, and mountains up into the clouds. */
-import { makeTown, peopleOf } from './plan.js';
+import { makeTown, peopleOf, ROWS } from './plan.js';
 import { mul } from '../gfx/batch.js';
 import { TREES, MARBLE, arcade, archWindow, archBand, minaret, felucca } from './southern.js';
 import { wall, panel, door, battlements, lantern } from './kit.js';
@@ -37,6 +37,7 @@ export const PLAN = makeTown({
     wisdom: { at: [-54, 32.6, 0], w: 14, d: 15, trigger: 3.8, draw: (W, S, o) => greekChurch(W, S, { ...o, h: 7.6, c: '#ecdcb8', band: null, drum: 5, roof: TILE }), s: { x: 5.6, y: 2.4, bx: 5.4, by: 2.4 } },
     palace: { at: [0, -42, 0], w: 30, d: 13, draw: palace, trigger: 2.6, s: { x: 4, y: 3.2, z: 0.2 } },
   },
+  rows: ROWS.map(([a, e, at, side, o]) => (at === 42 ? [a, e, 39.6, side, { d: 5.8 }] : [a, e, at, side, o])),   // the front row stands back from the town wall
   skip: [[-66, 22, -44, 48], [-20, -36, 20, -20], [-6, 36, 6, 47]], square: null, flag: ['#b3272d', '#d9a83c'], cannons: 2, ground: { tint: [0.96, 1, 0.92], paved: 0.6, grass: true },
   trees: { list: TREES, town: [[2, 60, -20, 0.8], [0, -44, -44, 0.9], [0, 60, -48, 1], [0, -61, 6, 0.9], [0, -47.6, 43, 0.9], [2, 12, 13, 0.7]], wild: [2, 0, 3, 2], n: 200, bushes: 120, bushColours: ['#2f5a2c', ['#6f9f44', '#86ae50', '#5f8f40']] }, plain: '#76a04c',
   ridges: [[-1.5, 1.5, 120, 58, 130, 4], [-1.7, 1.7, 280, 130, 190, 11], [-0.8, 0.9, 520, 260, 200, 17]], hills: ['#4f8040', '#6f8f68', '#c4cdd0'],

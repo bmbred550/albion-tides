@@ -1,5 +1,5 @@
 /** Sea regions, first match wins. danger 1-4 sets pirate strength. rough 1-4: see `sea` in ships.js. haunts: open water where hunted pirates lie. */
-import { toGeo, chartAt } from '../../core/geo.js';
+import { toGeo, chartOf } from '../../core/geo.js';
 import { INDIES_REGIONS, INDIES_FLAGS, indiesAt } from './indies.js';
 import { LOW_REGIONS, LOW_FLAGS, lowAt } from './holland.js';
 import { PACKS, merged, packOf } from './packs.js';
@@ -19,7 +19,7 @@ for (const p of PACKS) for (const [id, r] of Object.entries(p.regions)) REGIONS[
 /** True for the seas round England: work, rumours and trade runs are only offered there. */
 export const isHome = (region) => !REGIONS[region]?.chart;
 export function regionAt(x, z) {
-  const { lon, lat } = toGeo(x, z), chart = chartAt(x).id; if (chart === 'indies') return indiesAt(lon, lat); const pack = packOf(chart); if (pack) return pack.regionAt(lon, lat);
+  const { lon, lat } = toGeo(x, z), chart = chartOf(lon, lat).id; if (chart === 'indies') return indiesAt(lon, lat); const pack = packOf(chart); if (pack) return pack.regionAt(lon, lat);
   const low = lowAt(lon, lat); if (low) return low;
   if (lon > -4.2 && lat > 55.6) return 'north'; // the Firth of Forth
   if (lon > -3) {

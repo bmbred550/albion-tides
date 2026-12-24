@@ -19,7 +19,7 @@ const PEOPLE = [
   { id: 'kyriakos', name: 'Kyriakos', role: 'Harbour master of an empire that is over', building: 'skala', look: L({ skin: 0xe6bc94, hair: 0x4a3020, beard: 'full', coat: 0x2b2a30, hatStyle: 'cap', hat: 0x1f1d22, build: 'broad' }), lines: [
     { t: 'Trebizond, Captain! There are people at home with you who say it only for the sound. It is a real place. We have taxes.' },
     { t: 'From here the road goes to Tabriz. Thirty-two days with a camel. With my brother-in-law, forty.' },
-    { t: 'The Sultan came over that mountain on foot, a man of thirty, and pulled his guns behind him. The Emperor saw him from the window. He had never thought of the mountain.' } ] },
+    { t: 'The Sultan came over that mountain on foot, a man of thirty, and pulled his guns behind him. The Emperor stood at his window and saw him. He had never once thought of the mountain.' } ] },
   { id: 'anush', name: 'Anush', role: 'Armenian merchant, knows forty caravans by the bells', building: 'silk', look: gown(0x7a2430, { skin: 0xe6bc94, hair: 0x2a1c14, hatStyle: 'hood', hat: 0xe9dcc0 }), lines: [
     { t: 'Silk from Gilan, carpets from Tabriz, and pistachios that they have eaten on the way. I weigh the camel drivers too.' },
     { t: 'There is a war on, over there. The Sultan and the Shah. Silk goes round a war as water goes round a stone. It gets a little dearer, and a little dustier.' },

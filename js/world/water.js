@@ -1,8 +1,8 @@
 /** The sea: Gerstner waves shared by GPU and CPU, shading, wakes. */
 import * as THREE from 'three';
-import { CHARTS } from '../core/geo.js';
+import { toGeo, chartOf, climateOf } from '../core/geo.js';
 import { U, SKY_GLSL, rippleTexture } from './shade.js';
-import { getField, shoreDist } from './coast.js';
+import { shoreDist } from './coast.js';
 import { smooth } from './noise.js';
 
 // direction (x, z), wavelength, amplitude at factor 1
@@ -27,7 +27,7 @@ export function waveHeight(x, z, t) {
 const f = (v) => v.toFixed(6);
 export const WAVE_GLSL = /* glsl */`
 uniform float uAmp; uniform sampler2D uShore; uniform vec4 uShoreBox;
-float shoreAt(vec2 p) { return (texture2D(uShore, (p - uShoreBox.xy) / uShoreBox.zw).r * 255.0 - 64.0) * 0.75; }
+float shoreAt(vec2 p) { vec2 e = abs(p - uShoreBox.xy); if (max(e.x, e.y) > uShoreBox.w) return 140.0; return (texture2D(uShore, p / uShoreBox.z).r * 255.0 - 64.0) * 0.75; }
 float waveDamp(float sd) { return 0.13 + 0.87 * smoothstep(4.0, 75.0, sd); }
 vec3 waveOffset(vec2 p, float A, float dist) {
   vec3 o = vec3(0.0); float ph, a;
@@ -37,17 +37,24 @@ vec3 waveOffset(vec2 p, float A, float dist) {
 }
 `;
 
-export function createWater(scene, { quality, chart = 'home' }) {
+export function createWater(scene, { quality }) {
   const low = quality.level === 'low';
-  const fld = getField(chart);
-  // Shore distance as an 8-bit texture: value*0.75-48 units
-  const bytes = new Uint8Array(fld.w * fld.h);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = Math.max(0, Math.min(255, fld.data[i] / 0.75 + 64));
-  const shore = new THREE.DataTexture(bytes, fld.w, fld.h, THREE.RedFormat);
-  shore.unpackAlignment = 1; shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.needsUpdate = true;
+  // Shore distance round the ship as an 8-bit texture: value * 0.75 - 48 units. It is a window that rolls along with her: each point of the
+  // world has its place in it for good, and only the rows and columns that she uncovers are measured.
+  const SQ = 8, N = low ? 384 : 512, bytes = new Uint8Array(N * N).fill(255), shore = new THREE.DataTexture(bytes, N, N, THREE.RedFormat); let wi = NaN, wj = NaN;
+  shore.unpackAlignment = 1; shore.wrapS = shore.wrapT = THREE.RepeatWrapping; shore.minFilter = shore.magFilter = THREE.LinearFilter;
+  const mod = (v) => ((v % N) + N) % N, measure = (i, j) => { bytes[mod(j) * N + mod(i)] = Math.max(0, Math.min(255, shoreDist((i + 0.5) * SQ, (j + 0.5) * SQ) / 0.75 + 64)); };
+  function roll(x, z) {
+    const i = Math.round(x / SQ), j = Math.round(z / SQ), H = N / 2; if (Math.abs(i - wi) < 6 && Math.abs(j - wj) < 6) return;
+    const jump = !(Math.abs(i - wi) < N && Math.abs(j - wj) < N);
+    if (jump) { for (let b = -H; b < H; b++) for (let a = -H; a < H; a++) measure(i + a, j + b); } else {
+      for (let a = i - H; a < i + H; a++) { const fresh = a < wi - H || a >= wi + H; for (let b = j - H; b < j + H; b++) if (fresh || b < wj - H || b >= wj + H) measure(a, b); }
+    }
+    wi = i; wj = j; shore.needsUpdate = true; wu.uShoreBox.value.set(i * SQ, j * SQ, N * SQ, (H - 9) * SQ);
+  }
   const wu = {
     ...U, uAmp: { value: 1 }, uShore: { value: shore },
-    uShoreBox: { value: new THREE.Vector4(fld.x0 - fld.cell / 2, fld.z0 - fld.cell / 2, fld.w * fld.cell, fld.h * fld.cell) },
+    uShoreBox: { value: new THREE.Vector4(0, 0, N * SQ, 0) }, uTropic: { value: 0 },
     uNorm: { value: rippleTexture() }, uShip: { value: new THREE.Vector4(0, 0, 0, 0) }, uShipDim: { value: new THREE.Vector3(6, 2, 0) }, uGust: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) },
     uGeoFade: { value: low ? 0.55 : 1 },
   };
@@ -65,7 +72,7 @@ export function createWater(scene, { quality, chart = 'home' }) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(ix);
 
   const mat = new THREE.ShaderMaterial({
-    uniforms: wu, transparent: true, defines: { ...(low ? { LOW: 1 } : {}), ...(CHARTS[chart].tropic ? { TROPIC: 1 } : {}) },
+    uniforms: wu, transparent: true, defines: low ? { LOW: 1 } : {},
     vertexShader: /* glsl */`
       uniform float uTime; varying vec2 vP; varying vec3 vW; varying float vSd; uniform float uGeoFade; ${WAVE_GLSL}
       void main() {
@@ -76,7 +83,7 @@ export function createWater(scene, { quality, chart = 'home' }) {
         vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      varying vec2 vP; varying vec3 vW; varying float vSd; uniform sampler2D uNorm; uniform vec4 uShip; uniform vec3 uShipDim; uniform vec4 uGust[3];
+      varying vec2 vP; varying vec3 vW; varying float vSd; uniform sampler2D uNorm; uniform vec4 uShip; uniform vec3 uShipDim; uniform vec4 uGust[3]; uniform float uTropic;
       ${SKY_GLSL} ${WAVE_GLSL}
       void main() {
         vec3 toP = vW - cameraPosition; float dist = length(toP); vec3 V = -toP / dist;
@@ -117,12 +124,12 @@ export function createWater(scene, { quality, chart = 'home' }) {
         float silt = max(river, smoothstep(300.0, 900.0, vP.x) * smoothstep(1500.0, 1250.0, vP.y) * 0.75);
         deep = mix(deep, vec3(0.022, 0.085, 0.085), river * 0.8);
         vec3 body = mix(deep, mix(vec3(0.045, 0.27, 0.27), vec3(0.085, 0.165, 0.125), silt), clamp(shallow * 0.9 + (mottled - 0.5) * shallow, 0.0, 1.0));
-        #ifdef TROPIC
+        if (uTropic > 0.0) {
         // clear blue water that turns to turquoise and then to glass over white sand
         float reef = exp(-max(sd, 0.0) * 0.024);
-        body = mix(mix(vec3(0.004, 0.055, 0.135), vec3(0.008, 0.085, 0.17), mottled), vec3(0.015, 0.36, 0.40), clamp(reef * 0.85 + (mottled - 0.5) * reef * 0.8, 0.0, 1.0));
-        body = mix(body, vec3(0.19, 0.52, 0.46), shallow * shallow * 0.75);
-        #endif
+        vec3 warm = mix(mix(vec3(0.004, 0.055, 0.135), vec3(0.008, 0.085, 0.17), mottled), vec3(0.015, 0.36, 0.40), clamp(reef * 0.85 + (mottled - 0.5) * reef * 0.8, 0.0, 1.0));
+        body = mix(body, mix(warm, vec3(0.19, 0.52, 0.46), shallow * shallow * 0.75), uTropic);
+        }
         body *= light;
         float back = pow(max(dot(-V, normalize(uKey + vec3(0.0, 0.25, 0.0))), 0.0), 3.0);
         body += vec3(0.02, 0.2, 0.17) * (uKeyCol * (0.10 + 0.5 * back) + uAmb * 0.12) * smoothstep(-0.02, 0.24, crest);
@@ -226,9 +233,11 @@ export function createWater(scene, { quality, chart = 'home' }) {
       },
     };
   }
+  let started = false;
   return {
     mesh, uniforms: wu, createWake,
     update(x, z, ship) {
+      roll(x, z); const g = toGeo(x, z), want = chartOf(g.lon, g.lat).tropic || climateOf(g.lon, g.lat) !== 'mild' ? 1 : 0; wu.uTropic.value += Math.max(-0.01, Math.min(0.01, want - wu.uTropic.value)) * (started ? 1 : 100); started = true;
       mesh.position.set(Math.round(x / cell) * cell, 0, Math.round(z / cell) * cell);
       wu.uAmp.value = wave.amp;
       if (ship) { wu.uShip.value.set(ship.x, ship.z, ship.heading, ship.speed01); wu.uShipDim.value.set(ship.half, ship.beam, 0); }

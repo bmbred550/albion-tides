@@ -84,25 +84,25 @@ It can then be opened with `?rowen=<id>`.
 
 A sea beyond the first chart is a set of files of its own. `north` (the Norse Seas) is the model; copy its four files.
 
-1. `js/core/geo.js`: a line in `CHARTS` (bounds, scale, a band of x of its own, and `claims(lon, lat)`, which places are its own) and a line in `HARBOURS` for each town.
-   Every chart needs at least one harbour. Read `unit` and `bounds` from the chart and never write them into code.
-2. `tools/build-coast.mjs`: a line for the chart, then run it. It writes `data/coast-<id>.json`. Channels that a ship must pass can be dredged there.
+1. `js/core/geo.js`: a line in `CHARTS` (world, name, bounds, `swift`, and `claims(lon, lat)`, which places are its own) and a line in `HARBOURS` for each town. The waters of Europe share one map, one scale and one scene: a ship sails across the line without noticing.
+2. The coast of Europe is one file. Widen channels and add small islands in a list like `tools/coast-baltic.mjs`, run `node tools/build-coast.mjs europe`, and then always `node tools/build-ways.mjs`, which works out where a ship can go. Add the corners of the new sea to `js/game/roads.js`.
 3. `js/game/data/seas/<id>.js`: one object with everything that is said and found there, added to `PACKS` in `js/game/data/packs.js`. All the shared lists read every pack,
    so no shared list has to be edited. Keys, all in the form of the list with the same name: `regions`, `regionAt(lon, lat)`, `flags`, `sheet` (compass roses and names of
    lands on the chart), `sights`, `landings`, `fishing`, `names`, `stars`, `leads`, `short`, `sets`, `categories`, `goods`, `trade` (old goods sold or wanted there), `speech`,
    `told` (`{ find: 'what people say about it' }`, for rumours), `idle` (what they say when there is nothing to tell), `relics` (linked finds), `secrets`, `wildlife`, `seeks`,
-   `tales`, `pages`, `sites`, `shipNames`, `fishers`, `navy`, `villains`, `passages`, `rowen`.
+   `tales`, `pages`, `sites`, `shipNames`, `fishers`, `navy`, `villains`, `rowen`.
    Also: `gifts` (things that people give and nobody sells, see `data/gifts.js`; `needs: { gift: [...] }` asks for one), `ashore` (what a landing finds and says) and `looks` (what one does at a find).
    `fishers` and `navy` are `{ flag, names }`, with an entry for a region where it is different. A fishing ground needs a `good` and a `rate`.
    A pack must not import the shared lists, because they import it.
 4. `js/world/seas/<id>.js`: the shapes: `RULE`, `HIT`, `BUILD`, `LIVE` for finds, `TOWNS` for towns seen from the sea, `RELICS`, `CUE`. Add it to `LOOKS` in `js/world/seas/index.js`.
    Hills, cliffs and moors are an entry in `js/world/seas/land.js`. Name a model in `OPEN` when cliffs should stand back round it, so that it can be seen from the water.
-5. A way in: an entry in `passages`. A **seam** is a line in open water where one chart takes over from the other. A **gate** is a longer way that is told and costs days. `ask`, `title` and `text` are keyed by the chart that the ship is leaving.
+5. No way in is needed: whatever the coast leaves open can be sailed.
+
+`toll` is a castle that speaks to a foreign ship once, when she first comes into a region (`js/game/castle.js`; the Black Sea has one).
 
 More keys of a pack: `pirate: { flag, names, brag, pass, turned }` gives the sea pirates of its own, and `pass` is a gift that makes them let you go. In CHARTS, `tropic` gives palms and warm water, and `dry` olives, cypresses, stubble and white villages. A model that would stand on top of a cliff goes into `OPEN` in js/world/seas/<id>.js.
-   `js/game/data/passages.js` explains both. The helmsman, the pilot and the search areas find their way over them by themselves.
 
-`tests/towns.test.mjs` tests every town and every passage, and `tests/seas.test.mjs` every find, landing, creature, set and Rowen point of a pack, without a line for them.
+`tests/towns.test.mjs` tests every town and the way to it, and `tests/seas.test.mjs` every find, landing, creature, set and Rowen point of a pack, without a line for them.
 A find that depends on history can need `since: 179`: the days that must have passed since 1 April 1588.
 
 Animals of a sea are `WILD` and `WILD_WATER` in its file under `js/world/seas/`. Its engraved plates are `js/ui/seas/<id>.js`, with a line in `js/ui/seas/index.js`.
@@ -116,6 +116,8 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
 3. `js/city/<id>.js`, which exports `PLAN`. `makeTown(spec)` in `js/city/plan.js` builds it from a description: house style, places, church, hills, people, words.
    A sign is `[own name, colour, icon, word?]`. The town map never shows the own name, only a plain word such as Pub, Dock or Library, the same in every town.
    The icon decides the word; where that is wrong, add a key of `WORDS` (`js/game/data/places.js`) as the fourth item. `labels` on the map are plain words too.
+   In `choices`, `roll` and `gain` of `data/towns/look.js` write a choice with a throw of the dice, and pay out what it brings, in one line each.
+   Walls, towers, gates, Greek and Armenian churches and wooden houses are in `js/city/euxine.js`; mosques, markets and fountains in `js/city/southern.js`.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 

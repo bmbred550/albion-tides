@@ -1,9 +1,9 @@
 /** Streams the land around the camera in chunks with three levels of detail, plus woods, rocks and villages. */
 import * as THREE from 'three';
-import { CHARTS, toWorld } from '../core/geo.js';
+import { toGeo, toWorld, climateOf } from '../core/geo.js';
 import { seaMaterial, sceneryMaterial } from './shade.js';
 import { shoreDist, seaward } from './coast.js';
-import { region, cliffAt, groundHeight, initLand } from './land.js';
+import { region, cliffAt, groundHeight } from './land.js';
 import { noise2, rng, smooth, clamp, hash2 } from './noise.js';
 import { Kit, WALLS, ROOFS } from './kit.js';
 import { hut } from './harbour.js';
@@ -185,19 +185,25 @@ function treeGeometries(tropic, dry, level) {
 /**
  * keepClear: [{ x, z, r }] where no trees or villages may stand.
  */
-export function createTerrain(scene, { quality, keepClear = [], chart = 'home' }) {
-  initLand(chart); const { dry = false } = CHARTS[chart], tropic = !!CHARTS[chart].tropic && !dry, south = dry ? toWorld(CHARTS[chart].lon0, 33.6, CHARTS[chart]).z : Infinity;
-  const low = quality.level === 'low', mat = terrainMaterial(tropic, dry, low), scenery = sceneryMaterial(), trees = [low ? 1 : 2, low ? 0 : 1].map((level) => treeGeometries(tropic, dry, level));
-  // `vInRock` lets the lighting use some of the flat facets on rock; `vRelief` is the relief of beds, gullies and treetops
-  const base = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 gN;', 'vec3 gN; float vInRock = 0.0;').replace('#include <normal_fragment_maps>', `normal = normalize(mix(normal, (viewMatrix * vec4(gN, 0.0)).xyz, vInRock * 0.28));
+export function createTerrain(scene, { quality, keepClear = [] }) {
+  const south = toWorld(0, 33.6).z, low = quality.level === 'low', scenery = sceneryMaterial();   // south of it grow palms, and roofs are flat
+  /** Three lands: mild, dry and tropic. Each has its ground and its trees, made when a ship first comes there. */
+  const lands = {};
+  const landOf = (cx, cz) => { const g = toGeo((cx + 0.5) * SIZE, (cz + 0.5) * SIZE), kind = climateOf(g.lon, g.lat); return (lands[kind] ||= makeLand(kind)); };
+  function makeLand(kind) {
+    const tropic = kind === 'tropic', dry = kind === 'dry', mat = terrainMaterial(tropic, dry, low), trees = [low ? 1 : 2, low ? 0 : 1].map((level) => treeGeometries(tropic, dry, level)), base = mat.onBeforeCompile;
+    // `vInRock` lets the lighting use some of the flat facets on rock; `vRelief` is the relief of beds, gullies and treetops
+    mat.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 gN;', 'vec3 gN; float vInRock = 0.0;').replace('#include <normal_fragment_maps>', `normal = normalize(mix(normal, (viewMatrix * vec4(gN, 0.0)).xyz, vInRock * 0.28));
 normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
+    return { tropic, dry, mat, trees };
+  }
   const chunks = new Map(), LODS = low ? [[430, 10], [1000, 20], [2300, 40]] : [[470, 5], [950, 10], [2500, 20]];
   const queue = []; let lastKey = '';
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
   const clear = (x, z, pad = 0) => { for (const k of keepClear) if ((x - k.x) ** 2 + (z - k.z) ** 2 < (k.r + pad) ** 2) return false; return true; };
 
   function plant(ch) {
+    const { tropic, dry, trees } = ch.land;
     const r = rng(Math.imul(ch.cx, 73856093) ^ Math.imul(ch.cz, 19349663)), X0 = ch.cx * SIZE, Z0 = ch.cz * SIZE, lists = { oak: [], pine: [], birch: [], palm: [], bush: [], rock: [] };
     const group = new THREE.Group(), tries = low ? (tropic ? 1500 : 800) : 2200, cap = low ? 130 : 400;
     // villages first so that trees keep out of them
@@ -210,10 +216,10 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
     const bushAt = (x, z, d, rg) => { if (cliffAt(x, z, rg) > 4 && d < 10) return; const y = groundHeight(x, z, d); if (y < 1.8 || y > 150 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) return; lists.bush.push([x, y - 0.12, z, 0.9 + r() * r() * 1.3, r()]); };
     for (let t = 0; t < tries && lists.oak.length + lists.pine.length + lists.birch.length + lists.palm.length < cap; t++) {
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 9 || d > 300) continue;
-      const rg = region(x, z), moor = rg.moor, wood = woodAt(x, z, moor), north = !dry && z < -1200; if (r() > (tropic ? 0.5 : dry ? 0.09 : 0.055) + wood * 1.1 - moor * (tropic ? 0.2 : 0.03)) { if (lists.bush.length < cap * (low ? 0.3 : 0.5) && d < 170 && r() < 0.3) bushAt(x, z, d, rg); continue; }
+      const rg = region(x, z), moor = rg.moor, wood = woodAt(x, z, moor), north = !dry && z < -1200, warm = dry && z > south; if (r() > (tropic ? 0.5 : dry ? 0.09 : 0.055) + wood * 1.1 - moor * (tropic ? 0.2 : 0.03)) { if (lists.bush.length < cap * (low ? 0.3 : 0.5) && d < 170 && r() < 0.3) bushAt(x, z, d, rg); continue; }
       const cl = cliffAt(x, z, rg); if (cl > 4 && d < 11) continue;
       const y = groundHeight(x, z, d); if (y < 1.6 || y > 120 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) continue;
-      if (z > south && (d < 40 || r() < 0.5)) { lists.palm.push([x, y - 0.3, z, 2 + r() * 1.5, r()]); continue; }
+      if (warm && (d < 40 || r() < 0.5)) { lists.palm.push([x, y - 0.3, z, 2 + r() * 1.5, r()]); continue; }
       (r() < (dry ? 0.3 : tropic ? (d < 34 ? 0.85 : 0.22) : north ? 0.6 : 0.12) ? lists.pine : r() < (north || tropic ? 0.3 : 0.2) ? lists.birch : lists.oak).push([x, y - 0.3, z, 2 + r() * 1.7, r()]);
     }
     for (let t = 0; t < 700 && lists.rock.length < (low ? 24 : 70); t++) {                  // fallen rocks under cliffs
@@ -240,7 +246,7 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
   }
   /** White or yellow houses close together, as there is not much shade: tiled in the north, flat in the south. */
   function casale(kit, x, z, r) {
-    const flat = z > south || (z > south * 0.4 && r() < 0.5), n = 7 + (r() * 7 | 0), a0 = r() * 6.28, wall = ['#efe6d2', '#e2d2ae', '#d9bf94', '#f4eee0'];
+    const flat = z > south || (z > south * 0.8 && r() < 0.5), n = 7 + (r() * 7 | 0), a0 = r() * 6.28, wall = ['#efe6d2', '#e2d2ae', '#d9bf94', '#f4eee0'];
     for (let i = 0; i < n; i++) {
       const a = a0 + i * 2.4, q = 2.2 + Math.sqrt(i) * 4.6, hx = x + Math.cos(a) * q, hz = z + Math.sin(a) * q; if (-shoreDist(hx, hz) < 8) continue;
       kit.at(hx, groundHeight(hx, hz), hz, a0 + (i % 2) * 1.57 + (r() - 0.5) * 0.3); hut(kit, flat ? 'flat' : 'side', 3 + r() * 1.4, 2.2 + r() * 1.6, 2.8 + r() * 0.8, wall[r() * 4 | 0], ['#b5673f', '#a85c3a', '#bf7448'][r() * 3 | 0]);
@@ -264,9 +270,9 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
     if (ch.empty) return;
     const g = groundGeometry(ch.cx, ch.cz, LODS[lod][1]);
     if (!g) { ch.empty = true; return; }
-    ch.mesh = new THREE.Mesh(g, mat); ch.mesh.position.set(ch.cx * SIZE, 0, ch.cz * SIZE); ch.mesh.matrixAutoUpdate = false; ch.mesh.updateMatrix(); scene.add(ch.mesh);
+    ch.land ||= landOf(ch.cx, ch.cz); ch.mesh = new THREE.Mesh(g, ch.land.mat); ch.mesh.position.set(ch.cx * SIZE, 0, ch.cz * SIZE); ch.mesh.matrixAutoUpdate = false; ch.mesh.updateMatrix(); scene.add(ch.mesh);
     if (lod <= 1 && !ch.green) { ch.green = plant(ch); scene.add(ch.green); }
-    if (ch.green) { ch.green.visible = lod <= 1; if (lod <= 1) for (const o of ch.green.children) if (o.isInstancedMesh) o.geometry = trees[lod][o.userData.kind]; }
+    if (ch.green) { ch.green.visible = lod <= 1; if (lod <= 1) for (const o of ch.green.children) if (o.isInstancedMesh) o.geometry = ch.land.trees[lod][o.userData.kind]; }
   }
   function dropGreen(ch) { ch.green.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); ch.green = null; }
   function plan(x, z) {

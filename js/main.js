@@ -6,7 +6,7 @@ import { useGrade } from './gfx/style.js';
 import { createPace } from './gfx/pace.js';
 import { createGame } from './game/game.js';
 import { createUI } from './ui/ui.js';
-import { CHARTS, chartAt, portNear, harbourById } from './core/geo.js';
+import { WORLDS, worldAt, portNear, harbourById } from './core/geo.js';
 import { createShelf } from './core/shelf.js';
 
 const boot = document.getElementById('boot');
@@ -43,16 +43,16 @@ async function start() {
   const factories = {
     city: async (ctx) => (await import('./city/city.js')).createCity(ctx),
     'city:indies': async (ctx) => (await import('./city/city.js')).createCity(ctx, (await import('./city/santiago.js')).PLAN),
-    sea: async (ctx) => (await import('./world/sea.js')).createSea(ctx, CHARTS.home),
+    sea: async (ctx) => (await import('./world/sea.js')).createSea(ctx, WORLDS.europe),
     site: async (ctx) => (await import('./site/site.js')).createSite(ctx),
   };
-  // Every other town (js/city/<id>.js, which exports its PLAN) and every other sea, by the rules of their names.
+  // Every other town (js/city/<id>.js, which exports its PLAN), and the world over the ocean, by the rules of their names.
   for (const id of Object.keys(harbourById)) if (id !== 'london' && id !== 'santiago') factories[`city:${id}`] = async (ctx) => (await import('./city/city.js')).createCity(ctx, (await import(`./city/${id}.js`)).PLAN);
-  for (const c of Object.values(CHARTS)) if (c.id !== 'home') factories[`sea:${c.id}`] = async (ctx) => (await import('./world/sea.js')).createSea(ctx, c);
+  for (const w of Object.values(WORLDS)) if (w.id !== 'europe') factories[`sea:${w.id}`] = async (ctx) => (await import('./world/sea.js')).createSea(ctx, w);
   const shelf = createShelf(ctx, quality.level === 'low' ? 3 : 5), scenes = shelf.scenes;   // built scenes; the ones not seen for longest are put away
-  /** Which town, and which sea: the position of the ship decides. */
+  /** Which town, and which world: the position of the ship decides. */
   const port = () => portNear(game.state.pos.x, game.state.pos.z);
-  const sceneOf = (name) => (name === 'city' ? port().id === 'santiago' ? 'city:indies' : `city:${port().id}` : `${name}:${chartAt(game.state.pos.x).id}`);
+  const sceneOf = (name) => (name === 'city' ? port().id === 'santiago' ? 'city:indies' : `city:${port().id}` : `${name}:${worldAt(game.state.pos.x).id}`);
   let current = null, mode = 'title', switching = false;
 
   const resize = () => {
@@ -98,7 +98,7 @@ async function start() {
     else go('city', { from: 'load' }, `Waking ${port().short}…`);
   });
   bus.on('sail', () => go('sea', { from: 'port' }, 'Casting off…'));
-  bus.on('ocean', ({ text, crossed, onward }) => go('sea', { resume: true, crossed, onward }, text)); // across the ocean, on to another chart
+  bus.on('ocean', ({ text, crossed, onward }) => go('sea', { resume: true, crossed, onward }, text)); // across the ocean
   bus.on('dock', () => { game.arrivePort(); go('city', { from: 'sea' }, `Coming into ${port().short}…`); });
 
   bus.on('site:enter', ({ id }) => go('site', { id }, 'Going down…'));

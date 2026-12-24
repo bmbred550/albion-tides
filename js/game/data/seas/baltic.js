@@ -294,9 +294,6 @@ const GIFTS = {
   runestaff: { name: 'A rune-staff', icon: 'moonstar', dice: { globe: 1 }, text: 'Seven signs for the days, nineteen for the moon, and a horn, a fish and a key for the feasts.' },
 };
 
-const PASSAGES = [
-  { id: 'skaw', charts: ['north', 'baltic'], seam: true, names: { north: 'the Norse Seas', baltic: 'the Kattegat' }, ask: { north: 'Round the Skaw, into the Kattegat', baltic: 'Round the Skaw, into the Norse Seas' }, at: [[10.6, 57.85], [10.6, 58.05], [10.6, 58.3]] },
-];
 const VILLAINS = {
   norby: { name: 'Old Norby\'s Grandson', ship: 'Unpaid Pilot', tier: 3, region: 'gotland', at: [17.9, 56.75], brag: 'My grandfather held this island against two kings! I hold this boat against you!' },
   katta: { name: 'Black Katta', ship: 'Silver Trough', tier: 2, region: 'wendish', at: [14.4, 54.75], brag: 'I share everything with my crew, love. Now I shall share what is yours!' },
@@ -335,7 +332,7 @@ const ROWEN = [
 
 export const BALTIC = {
   chart: 'baltic', categories: { baltic: { name: 'The Baltic', icon: 'globe', text: 'Through the King of Denmark\'s front door. Barnaby wrote: "No tide, hardly any salt, and in winter no water. I shall need a thicker coat."' } },
-  regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, villains: VILLAINS, passages: PASSAGES,
+  regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, villains: VILLAINS,
   sheet: { roses: [[18.6, 56.1], [20.1, 58.7]], lands: [['JUTLAND', 9.95, 56.3], ['SCANIA', 13.6, 55.85], ['SWEDEN', 15.2, 58.4], ['GOTHLAND', 18.5, 57.4], ['POMERANIA', 16.0, 53.95], ['PRUSSIA', 20.9, 54.3], ['LIVONIA', 24.9, 57.3], ['FINLAND', 24.4, 60.55]] },
   speech: { swedish: { name: 'Swedish', flags: ['sweden'], land: [{ west: 11, east: 19.6, south: 56.35, north: 61 }, { west: 19.5, east: 27, south: 59.72, north: 61 }], text: 'Sweden, Åland and the south coast of Finland.', first: 'Swedish. It goes up at the end, like a boat over a wave, and then it waits for you.' } },
   sights: SIGHTS, relics: [...RELICS, RELIC], wildlife: WILDLIFE, landings: [...LANDINGS, LANDING], fishing: FISHING, names: { ...NAMES, stjerneborg: NAME }, stars: { ...STARS, stjerneborg: [5] }, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE, looks: LOOKS, lookSays: LOOK_SAYS,

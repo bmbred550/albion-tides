@@ -36,7 +36,7 @@ const place = (id, study, pages = []) => ({ game, G, s }) => { ranks(s, study); 
 /** The long quest, as it stands at a step. */
 const tale = (step, pages, then, seek = 'seaclock') => (x) => {
   const { game, G, s } = x; s.quests.active = []; s.quests.done = []; const need = SEEKS.find((o) => o.id === seek); forget(s, need.find); ready(s); know(s, need.needs.found); ranks(s, { relics: 4, globe: 2, ...need.needs.study });
-  const q = quietly(G, () => game.takeSeek(seek)).quest; q.step = step; q.pages = [...TALES[seek].start, ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
+  const q = quietly(G, () => game.takeSeek(seek)).quest; q.step = step; q.pages = [...TALES[need.tale || seek].start, ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
 };
 /** The same for the quest of the Baltic. Step -1 is the letter. */
 const star = (step, pages, then) => (x) => {
@@ -170,6 +170,19 @@ export const STOPS = [
     ways: [{ label: '1 star: the Pillars of Hercules', run: place('gibraltar', {}) }, { label: '2 stars: the columns of Sunium, no studies', run: place('sounion', {}) }, { label: '2 stars: the same, with the study', run: place('sounion', { relics: 6, folk: 6 }) },
       { label: '3 stars: Delos, with the study', note: 'But without an earlier page', run: place('delos', { relics: 7, folk: 7 }) }, { label: '3 stars: the same, with an earlier page', run: place('delos', { relics: 7, folk: 7 }, ['sounion']) },
       { label: '3 stars: the island that blew away, everything it takes', run: place('santorini', { nature: 7, globe: 7, relics: 7 }, ['stromboli']) }, { label: 'A creature: the turtle of Zante', run: creature('loggerhead', { nature: 7 }, ['delos']) }] },
+  { id: 'black', icon: 'gem', title: 'Discoveries of the Black Sea', at: 'sea', pos: [29.4, 41.45],
+    text: 'From the Bosphorus to Colchis, on the track of the Argo: five take one glance, eight take a study, and the rest want earlier pages.',
+    ways: [{ label: '1 star: the Clashing Rocks', run: place('rocks', {}) }, { label: '2 stars: the Swallow\'s wall at Sudak, no studies', run: place('sudak', {}) }, { label: '2 stars: the same, with the study', run: place('sudak', { relics: 6, folk: 6 }) },
+      { label: '3 stars: the island of Ares, with the study', note: 'But without an earlier page', run: place('ares', { folk: 7, relics: 7 }) }, { label: '3 stars: the same, with an earlier page', run: place('ares', { folk: 7, relics: 7 }, ['phasis']) }, { label: 'A creature: the pheasant of the Phasis', run: creature('pheasant', { nature: 7 }, ['phasis']) }] },
+  { id: 'fleece', icon: 'letter', title: 'The Ram\'s Coat, step by step', at: 'sea', pos: [41.3, 42.05],
+    text: 'The five-star quest of the Black Sea. Start at the beginning, or jump to a step. The answers are below.',
+    ways: [{ label: '1. Two brothers', run: tale(0, [], null, 'ramscoat') }, { label: '2. The man who steered', run: tale(1, [], null, 'ramscoat') }, { label: '3. By the bee', run: tale(2, ['oar', 'steersman'], null, 'ramscoat') },
+      { label: '4. In the place of honey', free: true, run: tale(3, ['oar', 'steersman'], inside('hall'), 'ramscoat') }, { label: '4b. The curtain is down: the feet', free: true, run: tale(3, ['oar', 'steersman', 'guestrule', 'smithsprings'], inside('trail', { water: true }, {}, {}, { trail: true }), 'ramscoat') },
+      { label: '4c. At the door, with the tooth', free: true, run: tale(3, ['oar', 'steersman', 'guestrule', 'smithsprings', 'dragonwalk', 'bronzetooth'], inside('door', { water: true, bronze: true }, { bronze: true }, {}, { trail: true }), 'ramscoat') },
+      { label: '4d. The door is open', free: true, run: tale(3, ['oar', 'steersman', 'guestrule', 'smithsprings', 'dragonwalk', 'bronzetooth'], inside('door', { water: true, bronze: true, lock: true }, { bronze: true }, { toes: 2, paces: 6 }, { trail: true, chamber: true }), 'ramscoat') },
+      { label: '5. What Jason did not get', run: tale(4, ['oar', 'steersman', 'goldcoat'], (q, { G }) => G.taleReport('library').run(), 'ramscoat') }],
+    answers: ['The brothers are the Clashing Rocks at the mouth of the Bosphorus. The lady who left her tail is the dove.', 'The oar hangs in a chapel at Heraclea, on the south coast. Any of the three ways gives the drawing, and a good roll gives the words on the handle as well.', 'The hill that they call the place of honey: Sataplia. The bee on the blade says so.',
+      'The faces: water, oil, wine, milk, as in the rule of the house. The water is the seven stars, the oil the olive, the wine the vine, the milk the goat. Leave the bee alone.', 'The tooth of bronze stands in the last of the large footprints, on the right.', 'The door asks how he stood and how far he went: three toes, and seven large footprints from wall to wall. Left wheel 3, right wheel 7. Then put in the tooth.', 'At home, all three endings pay: in fame, in calm, or in gold.'] },
   { id: 'norse', icon: 'wave', title: 'Discoveries of the Norse Seas', at: 'sea', pos: [-2.55, 59.2],
     text: 'From the Hebrides to the Elbe: five take one glance, six take a study, and the rest want earlier pages, some of them from the old chart.',
     ways: [{ label: '1 star: the Cave of the Columns', run: place('staffa', {}) }, { label: '2 stars: the bird-people, no studies', run: place('kilda', {}) }, { label: '2 stars: the same, with the study', run: place('kilda', { nature: 5 }) },
