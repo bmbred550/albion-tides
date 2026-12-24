@@ -16,6 +16,7 @@ export const SANTIAGO = { id: 'santiago', lon: -75.855, lat: 20.055, name: 'Sant
  */
 export const HARBOURS = [
   { id: 'edinburgh', name: 'Leith, the port of Edinburgh', town: 'Edinburgh', short: 'Edinburgh', lon: -3.165, lat: 55.995, dockRadius: 28, heading: 0.6, refuge: ['north'] },
+  { id: 'aberdeen', name: 'Aberdeen', short: 'Aberdeen', lon: -2.045, lat: 57.14, dockRadius: 26, heading: 1.571 },
   { id: 'bergen', name: 'Bergen', short: 'Bergen', lon: 5.27, lat: 60.4, dockRadius: 26, heading: -1.571 },
   { id: 'hamburg', name: 'Hamburg', short: 'Hamburg', lon: 9.96, lat: 53.545, dockRadius: 26, heading: -1.571 },
   { id: 'copenhagen', name: 'Copenhagen', short: 'Copenhagen', lon: 12.64, lat: 55.702, dockRadius: 24, heading: 1.2 },

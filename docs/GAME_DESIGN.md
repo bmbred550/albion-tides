@@ -395,6 +395,10 @@ A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroe
 **Real there:** the room, its three cells and its passage to the midwinter sunset, the Norse break-in through the roof about 1153, the dragon, the boast of the treasure in the north-west, Hakon who carried it off, "carved high up", and twig runes with three families counted from the last. **Invented there:** the chest, the mirror, the faint runes, the stick, and that a mirror could bring the light in out of season. The wall texts are free versions, drawn in the younger futhark; they are not copies of the real ones.
 **Sources:** Historic Environment Scotland and the UNESCO lists (Orkney, St Kilda, Urnes, the Wadden Sea), Orkneyinga saga, Egil's saga, Snorri's Edda, Colin Martin on El Gran Grifón, Andreas Busch and the Nordfriisk Instituut on Rungholt, NatureScot and the Shetland Amenity Trust on orcas, skuas and the simmer dim.
 
+**Aberdeen** (added in 1.1.4) is the fourth town of this sea. St Nicholas with its lead spire and its great bell, King's College with its stone crown, the fishermen of Futty and their forbidden words, the salmon and the
+knitted stockings are real. So is the goose: Hector Boece, first principal of the college, wrote in 1527 of geese that grow in driftwood. A captain whose page of the brent goose is
+understood can show it to the regent. That apprentices had salmon limited in their contracts is an old joke told of many towns, and no such contract is known.
+
 **The six adventures ashore.** Every person in them is invented. What is behind them:
 
 - *Three knots of wind*: women who sold winds to sailors, on a knotted string, are told of all over the north. The best known one lived above Stromness (Hamnavoe), two centuries after the game.
