@@ -14,6 +14,9 @@ import { STARS } from '../js/game/data/stars.js';
 import { POINTS } from '../js/game/data/rowen.js';
 import { setUp } from '../js/game/rowen.js';
 import { ICONS } from '../js/ui/icons.js';
+import { SITES } from '../js/game/data/sites.js';
+import * as packs from '../js/game/data/tales.js';
+import { RUNES, FAMILIES, TWIGS } from '../js/game/data/seas/north-tale.js';
 
 for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(new URL(`../data/${c.coast}`, import.meta.url))), c.id);
 const words = (t) => t.split(/\s+/).length, read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), plates = read('../js/ui/plates.js') + readdirSync(new URL('../js/ui/seas/', import.meta.url)).map((n) => read(`../js/ui/seas/${n}`)).join('');
@@ -43,3 +46,28 @@ for (const P of PACKS) {
   });
   for (const r of P.rowen || []) test(`${P.chart}: Rowen at ${r.id}`, () => { const t = rig(3, { storage: memStore() }); setUp(t.game, POINTS.find((p) => p.id === r.id)); assert.ok(r.tries.length >= 2 && r.title && r.tests); const s = t.game.state; if (s.mode === 'sea') assert.ok(shoreDist(s.pos.x, s.pos.z) > 4, 'aground'); });
 }
+
+test('the house of the shortest day: from the letter to the last choice, solved as a player would', () => {
+  const { TALES, PAGES } = packs, T = TALES.shortday, D = SITES.maeshowe, t = rig(4, { storage: memStore() }), { game } = t, s = game.state, G = game.G; setUp(game, POINTS.find((p) => p.id === 'shortday')); t.drain(); const id = game.state.quests.tracked;
+  assert.equal(game.seekView(id).now.kind, 'riddle'); assert.ok(!game.answerRiddle(id, 'mousa').ok); assert.ok(game.answerRiddle(id, 'brodgar').ok); assert.equal(game.seekView(id).now.kind, 'search'); assert.ok(game.objective().target);
+  G.openTaleSearch(id); t.panels.shift().choices[0].run(); t.drain(); assert.ok(game.seekView(id).pages.some((p) => p.id === 'stick')); assert.ok(game.answerName(id, T.steps[2].options.findIndex((x) => x.ok)).ok); assert.ok(game.objective().target, 'the chart shows the landing place');
+  G.openLanding(T.steps[3].place); const way = t.panels.shift().choices.find((c) => c.label === T.steps[3].hook); assert.ok(way); way.run(); const v = () => game.siteView(), go = (n) => { const x = game.siteMove(n); assert.ok(x.ok, `${n}: ${x.text}`); }, to = (k, n) => game.siteDial(k, n - v().dial[k]);
+  assert.ok(!v().things.includes('turn') && !v().things.includes('mirror'), 'no mirror yet'); for (const k of ['trees', 'northwest', 'high', 'hakon']) assert.ok(game.siteTouch(k).page, k);
+  go('back'); assert.match(game.siteTouch('lid').text, /Nothing/);
+  // The answer of the chest, worked out from the trees and the stick as a player does.
+  TWIGS.forEach(([family, place], i) => to(`ring${i + 1}`, RUNES.indexOf(FAMILIES[family - 1][place - 1]))); assert.deepEqual(['ring1', 'ring2', 'ring3'].map((k) => RUNES[v().dial[k]]), ['s', 'o', 'l']); assert.ok(game.siteTouch('lid').solved); assert.ok(!v().things.includes('lid'));
+  go('middle'); const deny = game.siteMove('mouth'); assert.ok(deny.ok); assert.ok(!game.siteMove('crawl').ok, 'no reason to crawl yet'); go('middle');
+  // The door looks south-west (225 degrees), and the mirror counts from the back wall (45 degrees) by the right.
+  const nw = ((315 - 45) / 45 + 8) % 8; assert.match(game.siteTouch('follow').text, /Good stone/); to('turn', nw); assert.match(game.siteTouch('follow').text, /only the feet/); to('tilt', 3); assert.ok(game.siteTouch('follow').solved);
+  assert.equal(game.siteTouch('faint').page, 'faint'); go('mouth'); go('crawl'); go('door'); assert.match(game.siteTouch('slab').text, /not the shortest day/); go('crawl'); go('mouth'); go('middle'); assert.ok(game.siteTouch('mirror').solved); go('mouth'); go('crawl'); go('door');
+  const end = game.siteTouch('slab'); assert.ok(end.finished); assert.equal(v().at, 'middle'); assert.ok(v().finished); assert.ok(game.siteOver()); t.drain(); assert.ok(game.isFound('maeshowe')); assert.equal(game.seekView(id).now.kind, 'report');
+  s.mode = 'city'; const rep = game.taleReport('library'); assert.ok(rep); rep.run(); t.panels.shift().choices[1].run(); t.drain(); assert.ok(!game.state.quests.active.some((q) => q.id === id)); for (const p of Object.keys(D.things)) assert.ok(D.things[p].page == null || PAGES[D.things[p].page], p);
+});
+
+test('places to solve: every way leads somewhere, every page exists, and no thing has the name of a node', () => {
+  for (const [id, D] of Object.entries(SITES)) {
+    for (const [n, q] of Object.entries(D.nodes)) for (const to of q.to) assert.ok(D.nodes[to], `${id}: ${n} -> ${to}`);
+    for (const [k, q] of Object.entries(D.things)) { assert.ok(!D.nodes[k], `${id}: ${k} is a node and a thing`); assert.ok(q.near.every((n) => D.nodes[n]), k); assert.ok(q.page == null || packs.PAGES[q.page], `${id}: ${k} has no page`); }
+    for (const x of D.stages) assert.equal(x.hints.length, 3, `${id}: ${x.id}`);
+  }
+});
