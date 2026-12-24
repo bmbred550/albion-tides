@@ -16,7 +16,7 @@ export function createSite(ctx) {
   /** Angles that look from a to b. Yaw 0 is north (-z), and east is to the right. */
   const aimAt = (a, b) => { const x = b[0] - a.x, y = b[1] - a.y, z = b[2] - a.z; return { yaw: Math.atan2(x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) }; };
   const glide = (to, aim, time, via) => { move = { from: pos.clone(), to, y0: yaw, dy: wrap(aim.yaw - yaw), p0: pitch, p1: aim.pitch, via, t: 0, time: calm.matches ? 0.05 : time, walk: time > 1.05 }; };
-  const things = () => { const v = here(); return v && !v.finished ? v.things.filter((x) => { const q = def.things[x]; return !(q.kind === 'take' && v.got[x]) && !(q.group && v.stage?.id !== q.group); }) : []; };
+  const things = () => { const v = here(); return v && !v.finished ? v.things.filter((x) => { const q = def.things[x]; return !(q.kind === 'take' && v.got[x]) && !(q.solve && v.done[q.solve]) && !(q.group && v.stage?.id !== q.group); }) : []; };
   const act = {
     /** Walks to another node. The rules have already said yes. */
     go(n) { const to = stand(n), dir = Math.atan2(to.x - pos.x, -(to.z - pos.z)), look = rad(node(n).look), on = Math.abs(wrap(dir - look)) < 1.8; close = null; glide(to, { yaw: on ? look : dir, pitch: on ? rad(node(n).tilt || 0) : 0 }, 1.25, place.via?.[`${over}>${n}`]); over = n; },

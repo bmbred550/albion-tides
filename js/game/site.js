@@ -22,7 +22,7 @@ export function installSite(G) {
   /** Everything the scene and the overlay need. */
   G.siteView = () => {
     const c = cur(); if (!c) return null; const { def, s, q } = c, st = stage(def, s);
-    return { id: c.st.site, quest: q.id, name: def.name, def, at: s.at, exits: def.nodes[s.at].to.map((id) => ({ id, shut: !!shut(def, s, s.at, id) })), things: Object.entries(def.things).filter(([, t]) => t.near.includes(s.at)).map(([id]) => id), got: { ...s.got }, open: { ...s.open }, dial: { ...s.dial }, rung: [...s.rung], stage: st && { id: st.id, title: st.title, hints: st.hints.slice(0, s.think[st.id] || 0), more: st.hints.length - (s.think[st.id] || 0) }, finished: !st, pages: q.pages };
+    return { id: c.st.site, quest: q.id, name: def.name, def, at: s.at, exits: def.nodes[s.at].to.map((id) => ({ id, shut: !!shut(def, s, s.at, id) })), things: Object.entries(def.things).filter(([, t]) => t.near.includes(s.at)).map(([id]) => id), got: { ...s.got }, done: { ...s.done }, open: { ...s.open }, dial: { ...s.dial }, rung: [...s.rung], stage: st && { id: st.id, title: st.title, hints: st.hints.slice(0, s.think[st.id] || 0), more: st.hints.length - (s.think[st.id] || 0) }, finished: !st, pages: q.pages };
   };
   G.siteMove = (to) => { const c = cur(); if (!c || !c.def.nodes[c.s.at].to.includes(to)) return { ok: false }; const g = shut(c.def, c.s, c.s.at, to); if (g) return { ok: false, text: g.shut }; c.s.at = to; return { ok: true }; };
   /** A stage is done. The gates that waited for it open. */
