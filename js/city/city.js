@@ -9,6 +9,9 @@ import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps,
 import { createCollider } from './collide.js';
 import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
+import { heavens } from '../world/heavens.js';
+import { harbourById, LONDON } from '../core/geo.js';
+import { dayOf } from '../game/calendar.js';
 import { placeWord } from '../game/data/places.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
@@ -109,7 +112,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   function placeCamera(dt, snap) {
     const ty = 1.72, k = snap ? 1 : 1 - Math.exp(-dt * 14); look.set(player.x, ty, player.z);
     if (snap) cam.target.copy(look); else cam.target.lerp(look, k);
-    const want = cam.dist * (portrait ? 1.12 : 1), base = cam.pitch + (portrait ? 0.1 : 0), good = Math.min(want, 4.4);
+    const want = cam.dist * (portrait ? 1.12 : 1), base = Math.max(-0.16, cam.pitch) + (portrait ? 0.1 : 0), good = Math.min(want, 4.4);
     // something close behind the captain: look over it from higher up rather than from inside a hat
     let lift = 0, most = -1; for (let i = 0; i < 5; i++) { const q = Math.min(1.3, base + i * 0.2), c = Math.cos(q), f = hit.sweep(player.x, ty, player.z, Math.sin(cam.yaw) * c, Math.sin(q), Math.cos(cam.yaw) * c, want); if (f > most + 0.4) { most = f; lift = i * 0.2; } if (f >= good) break; }
     if (most < 2.6 && (snap || cam.idle > 0.6)) { // back to a wall or a stall: come round to the open side
@@ -126,13 +129,15 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     if (cam.shake > 0) { cam.shake -= dt; eye.x += (Math.random() - 0.5) * cam.shake * 0.15; eye.y += (Math.random() - 0.5) * cam.shake * 0.15; }
     camera.position.copy(eye); // look a little ahead of the walker's head so that signs and gables fill the frame
     camera.lookAt(cam.target.x - sx * 1.5, cam.target.y + 0.35 + Math.max(0, 0.35 - pitch) * 1.6, cam.target.z - sz * 1.5);
+    if (cam.pitch < -0.16) camera.rotateX(-0.16 - cam.pitch); // up at the sky
     holder.visible = cam.cur > 0.95;
   }
 
   /* -------------------------------------------------------------- clock */
   let clock = 0.38, prompt = null, promptKey = '', objT = 0, gullT = 12, inTitle = false;
-  function light(f) {
-    sky.set(f); const n = sky.cur.n;
+  const HERE = harbourById[plan.id] || LONDON, SHOW = dayOf(1588, 9, 10) + 0.686; // the title: an evening in October
+  function light(day) {
+    sky.set(heavens(day, HERE.lat, HERE.lon), day); const n = sky.cur.n;
     M.winLit.emissiveIntensity = 0.1 + n * 1.75; M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
     M.glow.color.setRGB(1.0 + n * 2.6, 0.78 + n * 1.0, 0.45 + n * 0.12); smoke.uniforms.uCol.value.copy(sky.cur.fog).lerp(sky.cur.sun, 0.35).multiplyScalar(1 - n * 0.6); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale;
     blobs.material.opacity = ctx.quality.people ? 0.42 : 0.6;
@@ -174,18 +179,18 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     enter({ from } = {}) {
       inTitle = false; scene.userData.active = true; holder.visible = true;
       dress(); folk.populate(); moorShip();
-      const day = ctx.state?.day ?? 0.38; clock = ((day % 1) + 1) % 1; light(clock);
+      const day = ctx.state?.day ?? 0.38; clock = ((day % 1) + 1) % 1; light(day);
       const door = from === 'load' && lastDoor && W.doors[lastDoor]; trail.prepare(); trail.reset();
       if (door) putPlayer(door.x, door.z, door.yaw); else if (from === 'sea' && !plan.GATE) putPlayer(SHIP_BERTH.x + 2, 52.6, Math.PI * 1.06); else putPlayer(SPAWN.x, SPAWN.z, SPAWN.yaw);   // a town with a wall is entered in front of its gate
       objT = 0; refreshObjective();
     },
     exit() { scene.userData.active = false; way = null; ctx.ui?.setPrompt(null); promptKey = ''; prompt = null; },
     update(dt, t) {
-      common(dt, t); ctx.game.cityTick(dt); clock = (((ctx.state.day % 1) + 1) % 1); light(clock);   // one clock for the city and the sea
+      common(dt, t); ctx.game.cityTick(dt); clock = (((ctx.state.day % 1) + 1) % 1); light(ctx.state.day);   // one clock for the city and the sea
       const inp = ctx.input;
       /* camera control */
       const drag = Math.abs(inp.look.dx) + Math.abs(inp.look.dy); cam.idle = drag ? 0 : cam.idle + dt;
-      cam.yaw -= inp.look.dx * 0.0052; cam.pitch = THREE.MathUtils.clamp(cam.pitch + inp.look.dy * 0.004, -0.16, 1.15); if (inp.zoom) cam.dist = THREE.MathUtils.clamp(cam.dist + inp.zoom * 0.006, 2.6, 13);
+      cam.yaw -= inp.look.dx * 0.0052; cam.pitch = THREE.MathUtils.clamp(cam.pitch + inp.look.dy * 0.004, -0.95, 1.15); if (inp.zoom) cam.dist = THREE.MathUtils.clamp(cam.dist + inp.zoom * 0.006, 2.6, 13);
       /* walking */
       const mv = inp.move, mag = Math.min(1, Math.hypot(mv.x, mv.y)); let want = 0;
       if (mag > 0.08) {
@@ -210,7 +215,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       }
     },
     titleUpdate(dt, t) {
-      if (!inTitle) { inTitle = true; holder.visible = false; beacon.visible = false; trail.mesh.visible = false; folk.populate(); moorShip(); light(0.742); api.titleT = 0; }
+      if (!inTitle) { inTitle = true; holder.visible = false; beacon.visible = false; trail.mesh.visible = false; folk.populate(); moorShip(); light(SHOW); api.titleT = 0; }
       common(dt, t); api.titleT += dt; const u = (api.titleT / 210) % 1; pathP.getPointAt(u, camera.position); pathL.getPointAt((u + 0.004) % 1, look); camera.position.y += Math.sin(t * 0.3) * 0.3; if (portrait) camera.position.y += 3; camera.lookAt(look);
       sky.follow({ x: look.x, z: look.z }, camera); folk.update(dt, t, camera, sky.cur.n, look); lamps.update(dt, look, sky.cur.n, t); drawBlobs();
     },
@@ -218,11 +223,11 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     hudInfo() { return { town: plan.name, x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers(), way }; },
     debug: {
       W, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
-      teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { ctx.state.day = Math.floor(ctx.state.day) + f; clock = f; light(f); }, get prompt() { return prompt; }, get clock() { return clock; },
+      teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { ctx.state.day = Math.floor(ctx.state.day) + f; clock = f; light(ctx.state.day); }, get prompt() { return prompt; }, get clock() { return clock; },
       gotoDoor(id) { const d = W.doors[id]; putPlayer(d.x, d.z, d.yaw + Math.PI); }, moorShip,
     },
   };
   const markers = SIGN_IDS.map((id) => ({ id, name: placeWord(SIGNS[id], id), own: SIGNS[id][0], x: W.doors[id].x, z: W.doors[id].z }));
-  light(0.742); folk.populate(); moorShip(); placeCamera(0, true);
+  light(SHOW); folk.populate(); moorShip(); placeCamera(0, true);
   api.debug.buildMs = Math.round(performance.now() - t00); return api;
 }

@@ -353,17 +353,17 @@ export async function createSea(ctx, world = WORLDS.europe) {
   function battleFoe() { const f = over ? null : fleet.nearestHostile(); return f && (f.fought ? f.rt.dist < 230 : (f.rt.challenged || f.mood === 'run') && f.rt.dist < 170) ? f : null; }
   function moveCamera(dt) {
     const zoomed = spy.t > 0 && !spy.sight, foe = battleFoe(), pin = aspect < 0.8 ? 1.42 : aspect < 1.2 ? 1.15 : 1, vf = Math.tan((aspect < 0.8 ? 64 : 55) * Math.PI / 360), hf = Math.atan(vf * aspect);
-    if (input.look.dx || input.look.dy) { cam.yaw = wrapAngle(cam.yaw - input.look.dx * 0.0052); cam.pitch = clamp(cam.pitch + input.look.dy * 0.0038, 0.045, 1.25); cam.idle = 0; } else cam.idle += dt;
+    if (input.look.dx || input.look.dy) { cam.yaw = wrapAngle(cam.yaw - input.look.dx * 0.0052); cam.pitch = clamp(cam.pitch + input.look.dy * 0.0038, -0.95, 1.25); cam.idle = 0; } else cam.idle += dt;
     if (input.zoom) cam.dist = clamp(cam.dist * Math.exp(input.zoom * 0.0011), 17, 95);
     if (input.pressed('camera')) { cam.yaw = 0; cam.pitch = 0.27; cam.dist = 28; }
     if (foe && cam.idle > 2.4) {                                  // keep the enemy in the frame, by turning no more than that takes
       const D = cam.dist * (me.half / 5.3) * pin * 1.35, d = Math.max(12, foe.rt.dist), rel = wrapAngle(Math.atan2(foe.rt.x - pl.x, -(foe.rt.z - pl.z)) - cam.heading), A = Math.min(1.25, hf * 1.3), slack = Math.min(Math.PI, A + (D * Math.sin(A) >= d ? 9 : Math.asin(D * Math.sin(A) / d)));
       const like = Math.abs(rel) > 2.5 ? cam.yaw : Math.sign(rel) * Math.min(0.785, Math.abs(rel) * 0.6), want = rel + clamp(wrapAngle(like - rel), -slack, slack), k = 1 - Math.exp(-dt * 2.6 * Math.min(1, (cam.idle - 2.4) * 1.5));
       cam.yaw = wrapAngle(cam.yaw + clamp(wrapAngle(want - cam.yaw) * k, -dt * 2.2, dt * 2.2)); cam.pitch = lerp(cam.pitch, 0.3, k * 0.4);
-    } else if (cam.idle > 3.2 && pl.speed > 2) { const k = 1 - Math.exp(-dt * 0.9); cam.yaw = lerp(cam.yaw, 0, k); cam.pitch = lerp(cam.pitch, 0.27, k * 0.5); }
+    } else if (cam.idle > (cam.pitch < 0 ? 9 : 3.2) && pl.speed > 2) { const k = 1 - Math.exp(-dt * 0.9); cam.yaw = lerp(cam.yaw, 0, k); cam.pitch = lerp(cam.pitch, 0.27, k * 0.5); }
     cam.fight = lerp(cam.fight, foe ? 1 : 0, 1 - Math.exp(-dt * (foe ? 1.8 : 0.9)));
     cam.heading = wrapAngle(cam.heading + wrapAngle(pl.heading - cam.heading) * (1 - Math.exp(-dt * 2.1)));
-    let face = cam.heading + cam.yaw, dist = cam.dist * (me.half / 5.3) * pin * (1 + 0.35 * cam.fight), pitch = cam.pitch;
+    let face = cam.heading + cam.yaw, dist = cam.dist * (me.half / 5.3) * pin * (1 + 0.35 * cam.fight), pitch = Math.max(0.045, cam.pitch);
     const ty = me.height * 0.42 + pl.y * 0.5; let cx = pl.x - Math.sin(face) * Math.cos(pitch) * dist, cz = pl.z + Math.cos(face) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
     // between steep walls the camera comes nearer instead of climbing the cliff behind the ship
     { let q = 1; const over = (u) => groundHeight(pl.x + (cx - pl.x) * u, pl.z + (cz - pl.z) * u) + 3.5 - (ty + (cy - ty) * u); if (shoreDist(cx, cz) < 6 && over(1) > 5) while (q > 0.4 && over(q) > 2) q -= 0.1; cam.near = cam.set ? lerp(cam.near ?? 1, q, 1 - Math.exp(-dt * 3)) : q; if (cam.near < 0.995) { cx = pl.x + (cx - pl.x) * cam.near; cz = pl.z + (cz - pl.z) * cam.near; cy = ty + (cy - ty) * Math.max(0.75, cam.near); } }
@@ -374,6 +374,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     if (foe) { const a = wrapAngle(Math.atan2(foe.rt.x - cx, -(foe.rt.z - cz)) - face); cam.swing = lerp(cam.swing, clamp(a * 0.52, -hf * 0.8, hf * 0.8), 1 - Math.exp(-dt * 4)); } else cam.swing *= Math.exp(-dt * 2);
     if (Math.abs(cam.swing) > 0.002) { const a = face + cam.swing, L = Math.hypot(look.x - cx, look.z - cz); V1.set(cx + Math.sin(a) * L, look.y, cz - Math.cos(a) * L); look.lerp(V1, Math.max(cam.fight, 0.2)); }
     if (aspect > 1.2) look.y += 3.2 * cam.fight;                       // clear of the cards along the top
+    if (cam.pitch < 0.045) { const L = Math.hypot(look.x - cx, look.z - cz); look.y = camera.position.y + Math.tan(Math.min(1.35, Math.atan2(look.y - camera.position.y, L) + 0.045 - cam.pitch)) * L; } // up at the sky
     let fov = aspect < 0.8 ? 64 : 55;
     if (zoomed) { // through the glass, from the masthead
       const e = smooth(0, 0.5, spy.t) * smooth(2.1, 1.75, spy.t), top = me.height * 0.75, at = spy.ship ? spy.ship.rt : spy.far, aimX = at ? at.x : pl.x + Math.sin(face) * 300, aimZ = at ? at.z : pl.z - Math.cos(face) * 300;
@@ -485,7 +486,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   function frame(dt, moving) {
     const day = ctx.state?.day ?? 0.4; time += dt;
     focus.set(pl.x, 2, pl.z);
-    sky.update(dt, time, day, focus, camera, !moving);
+    sky.update(dt, time, day, focus, camera, !moving, toGeo(pl.x, pl.z));
     wind.dir = sky.windDir; wind.speed = sky.windSpeed; wave.amp = lerp(wave.amp, sky.weather.amp, 1 - Math.exp(-dt * 0.5));
     fx.wx = Math.sin(wind.dir) * wind.speed * 3.4; fx.wz = -Math.cos(wind.dir) * wind.speed * 3.4;
     const rel = wrapAngle(wind.dir - pl.heading); pl.kick = (pl.kick || 0) * Math.exp(-dt * 3);
@@ -535,7 +536,8 @@ export async function createSea(ctx, world = WORLDS.europe) {
       frame(dt, true);
       if ((slow -= dt) <= 0) { slow = 0.25; slowTick(); act = spy.t || spy.k > 0.4 ? null : findAction(); const key = act?.key || null; if (key !== promptKey) { promptKey = key; ctx.ui.setPrompt(act ? { label: act.label } : null); } }
       const sd = shoreDist(pl.x, pl.z);
-      if (!over) game.seaTick(dt * DAY, { x: pl.x, z: pl.z, heading: pl.heading, speed: pl.speed / fast, sail: pl.sail / 4, windSpeed: wind.speed, weather: sky.weather.name, nearLand: sd < 26 || spy.t > 0 });
+      // a captain under the least sail, or none, who looks up at the sky gets a longer night of it
+      if (!over) game.seaTick(dt * DAY * (cam.pitch < 0 && pl.sail <= 1 && !battleFoe() ? 0.2 : 1), { x: pl.x, z: pl.z, heading: pl.heading, speed: pl.speed / fast, sail: pl.sail / 4, windSpeed: wind.speed, weather: sky.weather.name, nearLand: sd < 26 || spy.t > 0 });
       const pos = ctx.state.pos; if (pos && !over) { pos.x = pl.x; pos.z = pl.z; pos.heading = pl.heading; }
       if (act && input.pressed('interact')) { const a = act; act = null; promptKey = null; ctx.ui.setPrompt(null); slow = 0.4; a.run(); }
     },

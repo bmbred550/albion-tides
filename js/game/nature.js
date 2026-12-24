@@ -3,7 +3,8 @@
  * Notes are kept in state.wild[id] = day of the first sighting. A creature is found by its place and season, and the game never
  * says which: no mark, no list of months. People talk (G.hearsay), and the rest is looking. Its page tells everything once it is understood.
  */
-import { toWorld, chartOf, CHARTS } from '../core/geo.js';
+import { toWorld, toGeo, chartOf, CHARTS } from '../core/geo.js';
+import { sunHeight } from '../world/heavens.js';
 import { WILDLIFE, wildById, monthsOf } from './data/wildlife.js';
 import { MONTHS, monthOf, hourOf, between, dateOf, dayOf } from './calendar.js';
 import { TUNE } from './data/tuning.js';
@@ -14,8 +15,10 @@ const STAY = 5;                        // days before they move
 const mix = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
 
 export function installNature(G) {
-  G.public.push('wildDef', 'wildNow', 'spotWild', 'cityTick', 'lodgePlans', 'lodge');
+  G.public.push('sunHeight', 'wildDef', 'wildNow', 'spotWild', 'cityTick', 'lodgePlans', 'lodge');
   const S = () => G.state;
+  /** Height of the sun over this place now: the sine of its angle. Below DARK of js/world/heavens.js it is night, whatever the clock says. */
+  G.sunHeight = () => { const s = S(), at = toGeo(s.pos.x, s.pos.z); return sunHeight(s.day, at.lat, at.lon); };
   const haunt = (w, day, here) => { const m = monthOf(day), list = w.haunts.map((h, i) => ({ ...h, i })).filter((h) => h.months.includes(m) && around(h, here)); return list; };
   /** Those of these waters, and those just over the line. */
   const around = (h, here) => { if (chartOf(h.lon, h.lat) === here) return true; const p = toWorld(h.lon, h.lat), q = S().pos; return Math.hypot(p.x - q.x, p.z - q.z) < 2600; };

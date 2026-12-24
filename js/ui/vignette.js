@@ -4,7 +4,6 @@
  * lit by the hour and the weather, so that the space is always used. To add a theme, add a line to SCENES.
  */
 import { h, svg } from './dom.js';
-import { hourOf } from '../game/calendar.js';
 
 const W = 360, H = 104, INK = '#27333a';
 const p = (d, fill = 'none', more = {}) => svg('path', { d, fill, stroke: INK, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...more });
@@ -122,6 +121,6 @@ function engrave(theme, key, light) {
 export function vignette(ui, panel) {
   if (!panel.pic && !panel.theme) return null;
   const url = panel.pic && ui.art?.url?.(panel.pic); if (url) return h('div.vig.painted', { data: { pic: panel.pic } }, h('img', { src: url, alt: '', loading: 'eager' }));
-  const hr = hourOf(ui.game.state.day), sky = ui.info?.weather, theme = panel.theme || (ui.mode === 'city' ? 'city' : 'sea');
-  return h('div.vig', { data: { pic: panel.pic || '', theme } }, engrave(theme, panel.pic || theme, { night: hr < 5.5 || hr >= 20.5, low: hr < 7.5 || hr >= 18.5, dull: ['fog', 'rain', 'storm'].includes(sky), rain: sky === 'rain' || sky === 'storm' }));
+  const sun = ui.game.sunHeight(), sky = ui.info?.weather, theme = panel.theme || (ui.mode === 'city' ? 'city' : 'sea');
+  return h('div.vig', { data: { pic: panel.pic || '', theme } }, engrave(theme, panel.pic || theme, { night: sun < -0.12, low: sun < 0.17, dull: ['fog', 'rain', 'storm'].includes(sky), rain: sky === 'rain' || sky === 'storm' }));
 }

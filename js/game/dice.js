@@ -8,7 +8,7 @@
  */
 import { SKILLS, SKILL_IDS, PASTS, LEANS, TEMPERS, TRAIT_AT, MATES, MATE_IDS, MAX_RANK } from './data/skills.js';
 import { personById } from './data/people.js';
-import { hourOf } from './calendar.js';
+import { DARK } from '../world/heavens.js';
 import { clamp, num, randInt, pick } from './util.js';
 import { TUNE } from './data/tuning.js';
 import { FIELDS } from './data/fields.js';
@@ -48,7 +48,7 @@ export function installDice(G) {
   };
   /** Weather and hour as they bear on eyes, ears and small boats. `glow`: the dark helps. */
   G.conditions = (k, { glow } = {}) => {
-    const w = G.rt.wx || { weather: 'clear', wind: 0.5 }, h = hourOf(S().day), dark = h < 5 || h >= 21, out = [], add = (label, n) => out.push({ label, n });
+    const w = G.rt.wx || { weather: 'clear', wind: 0.5 }, dark = G.sunHeight() < DARK, out = [], add = (label, n) => out.push({ label, n });
     if (S().mode !== 'sea') return out;
     if (k === 'eyes' || k === 'craft') { if (w.weather === 'fog') add('Fog', -4); else if (w.weather === 'storm') add('Storm', -3); else if (w.weather === 'rain') add('Rain', -2); else if (w.wind < 0.62) add('Calm sea', 1); if (dark && !glow) add('Darkness', -2); }
     if (k === 'hand' && w.weather === 'storm') add('Storm', -2);

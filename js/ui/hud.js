@@ -123,7 +123,7 @@ export function createHud(ui) {
       set(objT, o.title || ''); set(objX, o.text || '');
       chip(gold, 'coin', fmt(s.player.gold)); const me = s.life, top = game.G.maxHealth(), hp = me.hp ?? top, ail = !sea && (hp < top || !!me.ill);
       well.hidden = !ail; if (ail) { chip(well, 'health', `${hp} of ${top}`); well.classList.toggle('bad', !!me.ill || hp <= top / 3); } set(when, d.time); set(day, `${d.date.replace(/^(\d+ \w{3})\w*/, '$1')}, ${d.season.toLowerCase()}`);
-      const hr = Math.floor((s.day % 1) * 48) / 2; if (hr !== faceAt) { faceAt = hr; face.textContent = ''; face.append(dial(hr)); }
+      const hr = Math.floor((s.day % 1) * 48) / 2; if (hr !== faceAt) { faceAt = hr; face.textContent = ''; face.append(dial(hr, ui.game.sunHeight() > -0.03)); }
       const on = sea && !info.helm && info.offer, to = sea ? info.helm || on : info.way && (info.markers || []).find((m) => m.id === info.way); way.hidden = !to; way.classList.toggle('offer', !!on);
       if (to) { way.setAttribute('aria-label', on ? `Sail on to ${on.name}` : sea ? 'Take the wheel' : 'Stop showing the way'); const secs = to.seconds || 0; set(way.children[1], on ? `Sail on to ${on.name}` : sea ? `${secs < 50 ? 'Soon' : `${Math.max(1, Math.round(secs / 60))} min`} ${to.home ? 'home' : `to ${to.to.replace(/^The /, 'the ')}`}` : `To ${thePlace(to.name)}`); }
       const goal = o.target && toWorld(o.target.lon, o.target.lat), way1 = goal && (!sea || worldAt(goal.x) === worldAt(info.x)) ? goal : null, target = way1 && { x: way1.x, z: way1.z, radius: o.target.radius };

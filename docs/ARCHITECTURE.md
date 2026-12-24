@@ -346,3 +346,14 @@ Only the Caribbean is another world, because the ocean between them is told and 
 - **Swift.** With open water all round her a ship runs up to `swift` times as fast, and slows down near a shore, a fight or a spyglass. `way.left` counts such water as shorter, so that times come out right. It is the same number on every sea of Europe (`SWIFT` in geo.js), and a test keeps it so. The gauge shows knots over the chart against the calendar (`knotsOf`), and beyond `TUNE.sea.hull` only a quarter of any further drive counts (`hullSpeed` in ways.js).
 - **Rough distances** for cards and stores come from `js/game/roads.js`, a net of sea roads drawn by hand. A new sea needs its corners there.
 - **Old saves** are moved to the new positions once (`fromOld`, `state.geo`).
+
+## The sky
+
+`js/world/heavens.js` reckons where the sun, the moon, five planets and the stars stand, from `state.day` and the ship's latitude and longitude. It uses no 3D library, so
+the rules use it too: `G.sunHeight()` decides when a lookout has "Darkness". The clock is a sundial: noon is when the sun is highest at that place.
+`js/world/stars.js` draws the stars, the Milky Way and the moon for the sea (`sky.js`) and the towns (`city/env.js`); colours and light follow the height of the sun, never the hour.
+`js/ui/skychart.js` is "The sky tonight", opened from the calendar. In towns +z is south, as on their maps.
+
+`js/world/stars-data.js` and `js/game/data/constellations.js` are made by `tools/build-stars.mjs` from the Yale Bright Star Catalogue and the figures of d3-celestial
+(Copyright (c) 2015, Olaf Frohn, BSD-3-Clause). Only constellations that were drawn on globes in 1588 are named. Kepler's new star of 1604 is in it.
+Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of the sun, comets.

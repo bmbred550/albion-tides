@@ -16,8 +16,8 @@ export const seasonOf = (month) => SEASONS[Math.floor(((month + 1) % 12) / 3)];
 export const dayOf = (year, month, d = 1) => Math.round((Date.UTC(year, month, d) - START) / MS);
 export const monthLength = (year, month) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 export const clockText = (day) => { const h = Math.floor(hourOf(day)); return `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`; };
-/** Part of the day in one word. */
-export const watchOf = (day) => { const h = hourOf(day); return h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 20 ? 'Evening' : 'Night'; };
+/** Part of the day in one word. sun: the height of the sun, from G.sunHeight(): in June it is still light at nine, and in December it is dark at five. */
+export const watchOf = (day, sun) => { const h = hourOf(day); return sun < -0.2 ? 'Night' : sun < 0.02 ? (h < 12 ? 'Dawn' : 'Dusk') : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening'; };
 /** Is the hour between a and b? The span may run past midnight. */
 export const between = (hour, [a, b]) => (a < b ? hour >= a && hour < b : hour >= a || hour < b);
 /** Days that London keeps: 'month-day'. */

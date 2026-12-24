@@ -268,6 +268,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 /* Desktop: the bars stand clear of the info row, and the toasts below the bars. */
 @media (min-width: 641px) and (min-height: 501px) { .foes { top: calc(134px + var(--st)); } .hud[data-mode=sea]:has(.foe) ~ .toasts { top: calc(200px + var(--st)); } .hud[data-mode=sea]:has(.foe + .foe) ~ .toasts { top: calc(252px + var(--st)); } }
 
+canvas.sky { display: block; width: min(100%, 620px); aspect-ratio: 1; margin: 8px auto 12px; }
 /* ================= Version 0.3: clock, calendar, maps, nature notes ================= */
 .corner { display: grid; justify-items: center; gap: 5px; flex: none; }
 .clock { display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 104px; padding: 3px 8px 4px 5px; background: rgba(11, 40, 53, .86); color: var(--paper-3); border: 1.5px solid var(--gold); border-radius: 23px; text-align: left; line-height: 1.12; }
@@ -275,7 +276,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 .hud .way { display: flex; flex-flow: row nowrap; white-space: nowrap; max-width: 100%; align-items: center; gap: 7px; min-height: 44px; padding: 5px 9px 6px 9px; background: var(--gold); color: var(--ink); font-weight: 600; font-size: 16px; line-height: 1.2; text-align: left; box-shadow: 0 2px 10px rgba(5, 20, 28, .35); } .way .ic { width: 20px; height: 20px; flex: none; }
 .hud .way span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .hud .way.offer { background: var(--paper); } .hud .way.offer .ic:last-child { display: none; }
 .vitals { top: calc(196px + var(--st)); }
-.calendar .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .calendar .cal-head h3 { margin: 0; padding: 0; border: 0; flex: 1; justify-content: center; }
+:is(.calendar, .skychart) .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } :is(.calendar, .skychart) .cal-head h3 { margin: 0; padding: 0; border: 0; flex: 1; justify-content: center; }
 .chart-extra .row { flex-wrap: wrap; } .chart-extra .btn { white-space: nowrap; padding-inline: 14px; flex: 1 1 auto; } .cal-head .next .ic { transform: scaleX(-1); }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 10px 0 12px; text-align: center; } .cal b { font: 400 15px/1.6 var(--caps); color: var(--ink-2); } .cal span { line-height: 34px; font-size: 17px; } .cal .feast { box-shadow: inset 0 -3px 0 var(--ochre); } .cal .today { background: var(--verm); color: #fff; font-weight: 700; }
 .clockface svg { width: 100%; max-width: 150px; display: block; margin: 0 auto; } .season { text-align: center; font: 400 26px/1.2 var(--head); margin: 8px 0 0; }

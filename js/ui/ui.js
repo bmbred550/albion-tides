@@ -9,6 +9,7 @@ import { createTitle } from './title.js';
 import { createAudio } from './audio.js';
 import { chartSheet, townSheet } from './chart.js';
 import { calendarSheet } from './almanac.js';
+import { skySheet } from './skychart.js';
 import { panelSheet } from './panels.js';
 import { usePictures } from './plates.js';
 import { questSheet } from './quest.js';
@@ -225,6 +226,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.openTown = () => ui.open(townSheet(ui));
   ui.openHere = () => (mode === 'city' && ui.info?.mapImage ? ui.openTown() : ui.open(chartSheet(ui, { local: mode === 'sea' })));
   ui.openCalendar = () => ui.open(calendarSheet(ui));
+  ui.openSky = () => ui.open(skySheet(ui));
   ui.openJournal = (tab, more) => ui.open(journalSheet(ui, tab, more));
   ui.openRutter = (cat) => ui.openJournal('sights', { cat });
   /** The notebook of a sealed letter or a long quest. */

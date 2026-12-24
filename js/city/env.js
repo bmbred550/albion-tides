@@ -4,6 +4,8 @@ import { makeTextures, TILE, rng } from '../gfx/textures.js';
 import { AREA, WATER_Y, QUAY } from './town.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
 import { U as SEA, noiseTexture, rippleTexture } from '../world/shade.js';
+import { smooth } from '../world/noise.js';
+import { createStars, H, HEAVENS_GLSL, MOON } from '../world/stars.js';
 
 export const U = { time: { value: 0 }, night: { value: 0 } };
 
@@ -64,6 +66,11 @@ const KEYS = [
   [0.845, '#a9a4e0', 1.2, '#6f80c0', '#584a62', 1.9, '#4a4c7c', '#1a2650', 1], [1.0, '#9db8ff', 1.25, '#5f7fc8', '#4a4058', 1.9, '#24365c', '#0b1535', 1],
 ].map((k) => ({ t: k[0], sun: C(k[1]), si: k[2], hs: C(k[3]), hg: C(k[4]), hi: k[5], fog: C(k[6]), zen: C(k[7]), n: k[8] }));
 
+// The hours in KEYS are those of a day in spring. What counts is the height of the sun: [height (sine), hour in KEYS], up in the morning and down in the evening.
+const UP = [[-0.26, 0.2], [-0.13, 0.235], [0, 0.265], [0.19, 0.33], [0.5, 0.5]], DOWN = [[-0.26, 0.86], [-0.13, 0.82], [-0.01, 0.795], [0.13, 0.745], [0.32, 0.66], [0.6, 0.5]];
+const along = (T, s) => { if (s <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (s < T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (s - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T.at(-1)[1]; };
+const NIGHT = new THREE.Vector3(0.35, 0.62, 0.7).normalize(), HANDOVER = -0.115;
+
 /** The player's ship is the sea's own model: while she lies here, its shaders take their light from the town's sky. */
 export function lendLight(sky) {
   const c = sky.cur; SEA.uFogK.value = 0; SEA.uNight.value = c.n; SEA.uFlash.value = 0; SEA.uTime.value = U.time.value;
@@ -73,14 +80,13 @@ export function lendLight(sky) {
 export function makeSky(scene, high, shadows = high) {
   SEA.uNoise.value ||= noiseTexture(256);
   const cur = { sun: C('#fff'), si: 1, hs: C('#fff'), hg: C('#fff'), hi: 1, fog: C('#fff'), zen: C('#fff'), n: 0, dir: new THREE.Vector3(0, 1, 0), sunDir: new THREE.Vector3(0, 1, 0) };
-  const un = { uZen: { value: cur.zen }, uHor: { value: cur.fog }, uSun: { value: cur.sun }, uDir: { value: cur.sunDir }, uNight: U.night, uTime: U.time, uNoise: SEA.uNoise };
+  const un = { uZen: { value: cur.zen }, uHor: { value: cur.fog }, uSun: { value: cur.sun }, uDir: { value: cur.sunDir }, uNight: U.night, uTime: U.time, uNoise: SEA.uNoise, ...H };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 18), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: un,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; gl_Position.z = gl_Position.w * 0.99999; }',
     fragmentShader: `varying vec3 vD; uniform vec3 uZen, uHor, uSun, uDir; uniform float uNight, uTime;
       uniform sampler2D uNoise;
-      float h2(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-      ${CLOUD_GLSL}
+      ${CLOUD_GLSL} ${HEAVENS_GLSL}
       void main(){
         vec3 d = normalize(vD); float y = max(d.y, 0.);
         vec3 c = mix(uHor, uZen, pow(smoothstep(0., .75, y), .55));
@@ -91,34 +97,36 @@ export function makeSky(scene, high, shadows = high) {
           vec3 shade = mix(uZen, uHor, .58) * mix(.80, 1., day * .5), light = mix(uHor, uSun, .5) * 1.18 + .07 * day;
           vec3 cl = mix(shade, light, k.y) + uSun * (k.z * pow(sd, 6.) * .5 + low * pow(sd, 3.) * .25) * day * up;
           c = mix(c, cl, k.x * mix(.92, .5, uNight));
-          vec2 sp = d.xz / (d.y + .35) * 70.; float st = step(.985, h2(floor(sp))) * smoothstep(.30, .05, length(fract(sp) - .5)) * (.35 + .9 * h2(floor(sp) + 11.)) * (.55 + .45 * sin(uTime * 2. + h2(floor(sp) + 3.) * 40.));
-          c += st * uNight * uNight * (1. - k.x) * smoothstep(.05, .3, d.y) * vec3(.9, .95, 1.);
+          c += (milkyWay(d) * smoothstep(.02, .3, d.y) + moonLight(d, c, ${MOON}, max(uNight, .02))) * (1. - k.x * .9);
         }
-        vec3 md = normalize(vec3(.35, .62, .7)); float mo = dot(d, md);
-        c += uNight * (smoothstep(.9990, .9993, mo) * vec3(1.3, 1.25, 1.05) + pow(max(mo, 0.), 90.) * .22 * vec3(.7, .8, 1.));
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
   dome.frustumCulled = false; dome.renderOrder = 3; scene.add(dome); // behind everything and drawn last, so that no cloud is painted where a house stands
+  const stars = createStars(scene, { noise: SEA.uNoise, time: U.time, order: 4 });
   scene.fog = new THREE.Fog(0xffffff, 60, 640);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1), sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(hemi, sun, sun.target);
   // One shadow map over the ground in front of the camera. With people in it, it is drawn every other frame;
   // on a phone only houses, ships and trees are in it, so it is drawn again only when the walker or the sun has moved on.
   const SIZE = high ? 2048 : 1024, HALF = high ? 46 : 50;
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(SIZE, SIZE); const c = sun.shadow.camera; c.left = c.bottom = -HALF; c.right = c.top = HALF; c.near = 1; c.far = 240; sun.shadow.bias = -0.0008; sun.shadow.normalBias = high ? 0.05 : 0.09; sun.shadow.radius = high ? 2.2 : 1.4; sun.shadow.intensity = 0.9; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; }
-  const q = new THREE.Vector3(), ahead = new THREE.Vector3(), drawn = new THREE.Vector3(0, 9, 0), sunAt = new THREE.Vector3(); let tick = 0;
+  const tone = new THREE.Color(), q = new THREE.Vector3(), ahead = new THREE.Vector3(), drawn = new THREE.Vector3(0, 9, 0), sunAt = new THREE.Vector3(); let tick = 0;
   return {
     cur, sun, hemi, dome,
-    set(f) {
-      f = ((f % 1) + 1) % 1; let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= f) i++;
-      const a = KEYS[i], b = KEYS[i + 1], k = THREE.MathUtils.smoothstep(f, a.t, b.t);
-      for (const n of ['sun', 'hs', 'hg', 'fog', 'zen']) cur[n].lerpColors(a[n], b[n], k); for (const n of ['si', 'hi', 'n']) cur[n] = a[n] + (b[n] - a[n]) * k;
-      const w = (f - 0.25) * Math.PI * 2; cur.sunDir.set(Math.cos(w), Math.sin(w) * 0.92, 0.42 + 0.25 * Math.sin(w)).normalize();
-      if (f > 0.235 && f < 0.815) { cur.dir.copy(cur.sunDir); cur.dir.y = Math.max(cur.dir.y, 0.3); cur.dir.normalize(); } else cur.dir.set(0.35, 0.62, 0.7).normalize();
+    /** above: from heavens(). day: state.day. */
+    set(above, day) {
+      const f = ((day % 1) + 1) % 1, s = above.sun[1], late = f > 0.9 ? 1 - smooth(0.97, 1.03, f) : f < 0.1 ? 1 - smooth(0.97, 1.03, f + 1) : smooth(0.45, 0.55, f);
+      const spot = (t) => { let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= t) i++; return [KEYS[i], KEYS[i + 1], THREE.MathUtils.smoothstep(t, KEYS[i].t, KEYS[i + 1].t)]; };
+      const [a, b, k] = spot(along(UP, s)), [c, d, q] = spot(along(DOWN, s)), moonlit = stars.update(above, day, 0.47);
+      for (const n of ['sun', 'hs', 'hg', 'fog', 'zen']) cur[n].lerpColors(a[n], b[n], k).lerp(tone.lerpColors(c[n], d[n], q), late);
+      for (const n of ['si', 'hi', 'n']) cur[n] = (a[n] + (b[n] - a[n]) * k) * (1 - late) + (c[n] + (d[n] - c[n]) * q) * late;
+      cur.sunDir.fromArray(above.sun);
+      if (s > HANDOVER) cur.dir.copy(cur.sunDir); else { cur.dir.copy(NIGHT).lerp(H.uMoon.value, smooth(0, 0.25, moonlit)); cur.si *= 0.62 + 0.5 * moonlit; }
+      cur.dir.y = Math.max(cur.dir.y, 0.3); cur.dir.normalize();
       // fade across the hand-over from sun to moon
-      const e = Math.min(Math.abs(f - 0.235), Math.abs(f - 0.815)) / 0.012; sun.intensity = cur.si * Math.min(1, e); sun.color.copy(cur.sun);
+      sun.intensity = cur.si * Math.min(1, Math.abs(s - HANDOVER) / 0.03); sun.color.copy(cur.sun);
       hemi.color.copy(cur.hs); hemi.groundColor.copy(cur.hg); hemi.intensity = cur.hi; scene.fog.color.copy(cur.fog); U.night.value = cur.n;
     },
     follow(p, cam) {

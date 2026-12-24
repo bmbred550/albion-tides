@@ -3,16 +3,18 @@ import * as THREE from 'three';
 import { U, SKY_GLSL, noiseTexture, slopeTexture } from './shade.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
 import { smooth, lerp, clamp } from './noise.js';
+import { heavens } from './heavens.js';
+import { createStars, H, HEAVENS_GLSL, MOON } from './stars.js';
 
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
-// Keyed by the height of the sun: [height, zenith, horizon, glow, key light, ambient]
+// Keyed by the height of the sun, the sine of its angle over the horizon: [height, zenith, horizon, glow, key light, ambient]
 const KEYS = [
   [-0.30, C('#0c1a36', 1.0), C('#35506e', 1.0), C('#000000'), C('#b4c8ea', 1.3), C('#6c86b4', 1.1)],
   [-0.10, C('#1d3260', 1.0), C('#6a6c98', 1.0), C('#c0603a', 0.6), C('#8ea8e0', 0.6), C('#6a80b8', 0.95)],
   [0.03, C('#3a4f9c', 0.85), C('#f7834f', 0.98), C('#ff5a14', 1.7), C('#ff8040', 2.0), C('#9484b4', 1.05)],
-  [0.20, C('#3f72ba', 0.92), C('#f8b878', 0.98), C('#ff9440', 1.25), C('#ffb468', 2.7), C('#a8b0cc', 1.05)],
-  [0.36, C('#2f74c2', 0.92), C('#e6d8bc', 0.98), C('#ffcf90', 0.7), C('#ffe0b0', 3.1), C('#a8c0da', 1.1)],
-  [0.55, C('#1f6cc2', 0.92), C('#b2dcf0', 1.0), C('#fff0c8', 0.4), C('#fff0d6', 3.4), C('#a4c8e6', 1.15)],
+  [0.15, C('#3f72ba', 0.92), C('#f8b878', 0.98), C('#ff9440', 1.25), C('#ffb468', 2.7), C('#a8b0cc', 1.05)],
+  [0.26, C('#2f74c2', 0.92), C('#e6d8bc', 0.98), C('#ffcf90', 0.7), C('#ffe0b0', 3.1), C('#a8c0da', 1.1)],
+  [0.40, C('#1f6cc2', 0.92), C('#b2dcf0', 1.0), C('#fff0c8', 0.4), C('#fff0d6', 3.4), C('#a4c8e6', 1.15)],
 ];
 const GREY_Z = new THREE.Color('#5d6e80'), GREY_H = new THREE.Color('#a4b1ba');
 /** cover: cloud cover, fog: density, wind: strength 0..1, amp: wave height factor, dark: overcast, rain */
@@ -23,36 +25,28 @@ export const WEATHER = {
   rain: { cover: 0.85, fog: 0.0014, wind: 0.8, amp: 1.2, dark: 0.68, rain: 0.6 },
   storm: { cover: 1, fog: 0.0019, wind: 1, amp: 2.1, dark: 0.92, rain: 1 },
 };
+const STARLIGHT = new THREE.Vector3(0.35, 0.8, 0.45).normalize();
 const NEXT = { clear: ['breeze', 'breeze', 'clear', 'fog'], breeze: ['clear', 'clear', 'rain', 'breeze'], fog: ['clear', 'breeze'], rain: ['breeze', 'clear', 'storm', 'fog'], storm: ['rain', 'rain', 'breeze'] };
 
 export function createSky(scene, { quality, bus }) {
   U.uNoise.value ||= noiseTexture(256); U.uSlope.value ||= slopeTexture(U.uNoise.value);
   const low = quality.level === 'low';
-  const cloud = { uCover: { value: 0.4 }, uDark: { value: 0 }, uMoon: { value: new THREE.Vector3(0, -1, 0) } };
+  const cloud = { uCover: { value: 0.4 }, uDark: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(5200, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...cloud },
+    side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...H, ...cloud },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p; }',
     fragmentShader: /* glsl */`
-      varying vec3 vDir; uniform float uCover; uniform float uDark; uniform vec3 uMoon; ${SKY_GLSL} ${CLOUD_GLSL}
+      varying vec3 vDir; uniform float uCover; uniform float uDark; ${SKY_GLSL} ${CLOUD_GLSL} ${HEAVENS_GLSL}
       void main() {
         vec3 d = normalize(vDir);
         vec3 c = skyBase(d);
         float up = smoothstep(0.0, 0.12, d.y);
-        // stars
-        if (uNight > 0.02 && d.y > 0.0) {
-          vec3 s = d * 95.0; vec3 id = floor(s); vec3 f = fract(s) - 0.5;
-          float h = fract(sin(dot(id, vec3(12.99, 78.23, 37.72))) * 43758.5453);
-          vec3 o = (vec3(fract(h * 71.3), fract(h * 337.1), fract(h * 913.7)) - 0.5) * 0.6;
-          float st = step(0.965, h) * smoothstep(0.16, 0.0, length(f - o)) * (0.6 + 0.4 * sin(uTime * 2.0 + h * 900.0));
-          c += st * uNight * up * vec3(0.9, 0.95, 1.1) * (0.6 + 1.6 * fract(h * 53.0));
-        }
+        if (uDeep > 0.02 && d.y > 0.0) c += milkyWay(d) * up * (1.0 - uDark);
         // sun and moon
         float mu = dot(d, uSun);
         vec3 disc = vec3(0.0);
         disc += uKeyCol * (1.0 - uNight) * (smoothstep(0.99955, 0.9998, mu) * 6.0 + pow(max(mu, 0.0), 900.0) * 1.2) * smoothstep(-0.02, 0.01, d.y);
-        float mm = dot(d, uMoon);
-        float md = smoothstep(0.9994, 0.99955, mm);
-        disc += md * uNight * vec3(1.05, 1.02, 0.9) * (0.65 + 0.5 * texture2D(uNoise, d.xy * 9.0).r) + pow(max(mm, 0.0), 260.0) * uNight * vec3(0.16, 0.2, 0.3);
+        disc += moonLight(d, c, ${MOON}, max(uNight, 0.02)) * smoothstep(-0.01, 0.02, d.y) * (1.0 - 0.8 * uDark);
         // clouds on a curved ceiling
         float cl = 0.0; vec3 cc = vec3(1.0);
         if (d.y > 0.005) {
@@ -71,6 +65,7 @@ export function createSky(scene, { quality, bus }) {
   }));
   dome.frustumCulled = false; dome.renderOrder = 5;
   scene.add(dome);
+  const stars = createStars(scene, { noise: U.uNoise, time: U.uTime, order: 6 });
 
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = quality.shadows;
@@ -118,7 +113,8 @@ export function createSky(scene, { quality, bus }) {
     weather: w, sun, hemi, dome,
     windDir: 0.9, windSpeed: 0.5,                       // direction the wind blows TOWARD, compass radians
     setWeather(name, instant) { if (!WEATHER[name]) return; w.name = name; w.left = 45 + Math.random() * 50; if (instant) for (const k in WEATHER[name]) w[k] = WEATHER[name][k]; },
-    update(dt, t, day, focus, camera, freeze) {
+    /** at: { lat, lon } of the ship. */
+    update(dt, t, day, focus, camera, freeze, at) {
       U.uTime.value = t;
       // --- weather
       if (!freeze && (w.left -= dt) <= 0) { const o = NEXT[w.name]; api.setWeather(o[(Math.random() * o.length) | 0]); }
@@ -127,13 +123,8 @@ export function createSky(scene, { quality, bus }) {
       api.windDir += (Math.sin(t * 0.021) * 0.010 + Math.sin(t * 0.0083 + 2) * 0.008) * dt;
       api.windSpeed = clamp(w.wind + Math.sin(t * 0.23) * 0.07 + Math.sin(t * 0.61) * 0.04, 0.4, 1);
       // --- sun and moon
-      const f = ((day % 1) + 1) % 1;
-      const p = (f - 0.21) / 0.62, q = ((f - 0.83 + 1) % 1) / 0.38;
-      const e = Math.sin(Math.PI * clamp(p, -0.3, 1.3)) * 0.9;
-      const night = f < 0.21 || f > 0.83 ? Math.sin(Math.PI * clamp(q, 0, 1)) : 0;
-      const sy = p >= 0 && p <= 1 ? e : -Math.min(0.5, night * 0.7);
-      U.uSun.value.set(Math.cos(Math.PI * p), sy, 0.42).normalize();
-      cloud.uMoon.value.set(Math.cos(Math.PI * (0.15 + q * 0.7)), 0.25 + 0.5 * Math.sin(Math.PI * q), 0.5).normalize();
+      const above = heavens(day, at.lat, at.lon), moonlit = stars.update(above, day, w.cover, w.dark ** 0.6); api.above = above; api.moonlit = moonlit;
+      U.uSun.value.fromArray(above.sun);
       const h = U.uSun.value.y;
       U.uNight.value = smooth(0.04, -0.2, h);
       let i = 0; while (i < KEYS.length - 2 && h > KEYS[i + 1][0]) i++;
@@ -148,7 +139,7 @@ export function createSky(scene, { quality, bus }) {
       U.uZenith.value.copy(zen); U.uHorizon.value.copy(hor); U.uGlow.value.copy(glow); U.uAmb.value.copy(amb);
       // the key light passes from sun to moon while it is dimmed
       const useSun = h > -0.02, dim = useSun ? smooth(-0.02, 0.03, h) : smooth(-0.02, -0.12, h);
-      U.uKey.value.copy(useSun ? U.uSun.value : cloud.uMoon.value);
+      if (useSun) U.uKey.value.copy(U.uSun.value); else { U.uKey.value.copy(STARLIGHT).lerp(H.uMoon.value, smooth(0, 0.25, moonlit)); key.multiplyScalar(0.5 + 0.45 * moonlit); }   // without a moon, a little light from the whole sky
       if (U.uKey.value.y < 0.06) { U.uKey.value.y = 0.06; U.uKey.value.normalize(); }
       key.multiplyScalar(dim); U.uKeyCol.value.copy(key);
       U.uFogK.value = w.fog; cloud.uCover.value = w.cover; cloud.uDark.value = dark;
