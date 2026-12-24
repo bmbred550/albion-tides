@@ -15,6 +15,7 @@ export const SANTIAGO = { id: 'santiago', lon: -75.855, lat: 20.055, name: 'Sant
  * not drawn: it is told, page by page (js/game/west.js).
  */
 export const CHARTS = {
+  baltic: { id: 'baltic', name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, harbours: [], lat0: 57.3, lon0: 19.3, unit: 860, x0: 20000, coast: 'coast-baltic.json' },
   home: { id: 'home', name: 'The Seas of England', bounds: BOUNDS, port: LONDON, harbours: [LONDON, AMSTERDAM], lat0: 52.5, lon0: -1.5, unit: 1112, x0: 0, coast: 'coast.json' },
   indies: { id: 'indies', name: 'The Caribbean', bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, port: SANTIAGO, harbours: [SANTIAGO], lat0: 17, lon0: -72.5, unit: 420, x0: -20000, coast: 'coast-indies.json' },
 };
