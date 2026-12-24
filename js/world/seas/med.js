@@ -15,6 +15,8 @@ export const RULE = {
   drownedvilla: [14, 900], nuraghe: [-16, -8], lionterrace: [-22, -9], burntisles: [22, 900], shiproad: [-5, -1], roundharbour: [-24, -13], oracle: [-26, -14],
 };
 export const HIT = { drownedvilla: 0, foamrock: 9, chainrocks: 12, burntisles: 17 };
+/** The cliffs keep away from these, or they would stand on top of one, out of sight. */
+export const OPEN = ['therock', 'bulwark', 'scylla', 'capetemple', 'holymountain', 'greatlantern', 'nuraghe', 'lionterrace', 'roundharbour', 'oracle', 'sandcity', 'shiproad', 'chainrocks', 'firemountain', 'knightscastle', 'marshcolumn', 'rivergrove', 'qaitbay', 'nilemouth', 'windyhill', 'bullhorns'];
 /** For the linked finds: how far from the shoreline the model stands. */
 const RELIC_SHORE = { bucentaur: 45, skycity: 60, twoposts: 12, knightscastle: -16, marshcolumn: -14, rivergrove: -12, qaitbay: -12, nilemouth: -10, windyhill: -22, bullhorns: -20, spongeboat: 30, cisternwell: -14 };
 

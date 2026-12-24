@@ -121,5 +121,5 @@ function dredge(spot, material) {
   return { object: group, update(dt, t, fx) { const h = waveHeight(spot.x, spot.z, t); buoy.position.y = h; buoy.rotation.set(Math.sin(t * 1.3) * 0.12, 0, Math.sin(t * 1.7) * 0.14); mud.position.y = 0.5 + h * 0.4; if (Math.random() < dt * 2) { const a = Math.random() * 6.28, d = Math.random() * 9; fx.emit?.(1, spot.x + Math.cos(a) * d, 0.4, spot.z + Math.sin(a) * d, 0, 0.4, 0); } } };
 }
 /** Where finds stand on land, so that no village grows on top of them. */
-export const relicGround = (chart) => RELICS.filter((r) => SHORE[r.model] < 0 && (!chart || chartOf(r.lon, r.lat) === chart)).map((r) => { const p = snapToShore(toWorld(r.lon, r.lat).x, toWorld(r.lon, r.lat).z, SHORE[r.model]); return { x: p.x, z: p.z, r: 20 }; });
+export const relicGround = (chart) => RELICS.filter((r) => SHORE[r.model] < 0 && (!chart || chartOf(r.lon, r.lat) === chart)).map((r) => { const p = snapToShore(toWorld(r.lon, r.lat).x, toWorld(r.lon, r.lat).z, SHORE[r.model]); return { x: p.x, z: p.z, r: 20, model: r.model }; });
 export const RELIC_MODELS = { pharos, mound, boatstones, seadragon, stumps, walls, auks, dredge, ...SEA_RELICS.build };
