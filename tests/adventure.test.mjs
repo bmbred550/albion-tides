@@ -89,7 +89,7 @@ test('linked finds open only when the pages before them are found and understood
     assert.equal(x.clues.length, 3); assert.ok(x.from.length && x.link.length > 100 && x.ways.length === 3, x.id); for (const w of x.ways) okCheck(w, x.id);
     const t = rig(4), { game } = t, s = game.state, G = game.G; for (const f in s.captain.study) s.captain.study[f] = 0;
     const all = () => { for (const y of x.needs.found || []) { const [id] = [].concat(y); const e = entryById[id]; if (e.kind === 'sight') s.discoveries[id] ??= 1; else if (e.kind === 'wild') s.wild[id] ??= 1; else s.secrets[id] = { ...s.secrets[id], clues: 3, found: 1 }; } for (const k of x.needs.tool || []) s.tools[k] = 1; for (const a of x.needs.scene || []) s.captain.scenes[a] = 1; };
-    all(); for (const [f, n] of Object.entries(x.needs.study || {})) s.captain.study[f] = TUNE.study.ranks[n];
+    all(); for (const [f, n] of Object.entries(x.needs.study || {})) s.captain.study[f] = TUNE.study.ranks[n]; s.day = Math.max(s.day, x.needs.since || 0);
     for (const y of x.needs.found) s.ident[[].concat(y)[0]] = 0; G.checkLinks(); if (x.needs.found.some((y) => NAMES[[].concat(y)[0]].at[0] > 0)) assert.equal(s.secrets[x.id]?.open, undefined, `${x.id}: "a black and white bird" is not enough`);
     for (const y of x.needs.found) { const [id, n = 1] = [].concat(y); s.ident[id] = n; } t.panels.length = 0; G.checkLinks(); assert.ok(s.secrets[x.id].open != null, `${x.id} opens`); const p = t.panels[0]; assert.equal(p.type, 'link'); p.choices[0].run(); assert.equal(s.quests.tracked, `secret:${x.id}`); s.mode = 'sea'; assert.ok(game.objective().target); G.checkLinks(); t.panels.length = 0; G.checkLinks(); assert.equal(t.panels.length, 0, 'said once');
   }

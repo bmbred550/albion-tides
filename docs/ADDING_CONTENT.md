@@ -94,11 +94,12 @@ A sea beyond the first chart is a set of files of its own. `north` (the Norse Se
    `tales`, `pages`, `sites`, `shipNames`, `fishers`, `navy`, `villains`, `passages`, `rowen`.
    A pack must not import the shared lists, because they import it.
 4. `js/world/seas/<id>.js`: the shapes: `RULE`, `HIT`, `BUILD`, `LIVE` for finds, `TOWNS` for towns seen from the sea, `RELICS`, `CUE`. Add it to `LOOKS` in `js/world/seas/index.js`.
-   Hills, cliffs and moors are an entry in `js/world/seas/land.js`.
+   Hills, cliffs and moors are an entry in `js/world/seas/land.js`. Name a model in `OPEN` when cliffs should stand back round it, so that it can be seen from the water.
 5. A way in: an entry in `passages`. A **seam** is a line in open water where one chart takes over from the other. A **gate** is a longer way that is told and costs days.
    `js/game/data/passages.js` explains both. The helmsman, the pilot and the search areas find their way over them by themselves.
 
-`tests/towns.test.mjs` tests every town and every passage without a line for them.
+`tests/towns.test.mjs` tests every town and every passage, and `tests/seas.test.mjs` every find, landing, creature, set and Rowen point of a pack, without a line for them.
+A find that depends on history can need `since: 179`: the days that must have passed since 1 April 1588.
 
 ## Another town
 

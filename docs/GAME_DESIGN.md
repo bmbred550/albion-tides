@@ -380,6 +380,18 @@ The game year is about 1588, so the later fort, El Morro, is not there.
 **Real:** the piles and the harbour gate, the weigh house on the Dam, the Old Church with its captains' gravestones and the town-paid organ, the taking of Brill in 1572 and its English garrison from 1585, the ruin off Katwijk seen at low water in the 16th century, the legends of Edam (1403), Urk and Koudekerke, Waghenaer's pilot-book of 1584, the windmill sawyer of Uitgeest.
 **Invented:** Geertrui Pauwels and the Open Compass, the Dry Herring, Mayken Verhulst's story, all the townspeople, the pile money's price, and both sealed letters. The town is a small model of the real one, not a map of it.
 
+## The Norse Seas (version 1.0)
+
+A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroes. Two seams in open water join it to the first chart. Three cities: Edinburgh (still on the first chart), Bergen and Hamburg.
+
+**Finds.** Twenty-two, on the star ladder. 1: Staffa, Kirkwall, the Skaw, Heligoland, the Pulpit. 2: Callanish, St Kilda, Brodgar, Mousa, Folgefonna, the amber shore, the bonxie, the sea eagle. 3: the Swelkie (after Portland Race), Urnes (after Lindisfarne), Rungholt (after Dunwich), Kirkjubøur (after Kirkwall), the grampus (after the porpoise), the simmer dim (June and July, at night, after Mousa), and the wreck of El Gran Grifón (after Mousa and the Farne Islands, and not before the end of September 1588, when it happened). 4: the pirates' steeple of Marienhafe (after Heligoland and Rungholt).
+**Letters.** Paid by the Hour of Darkness (the simmer dim), The Mast that Rang (Marienhafe).
+**Few animals.** Three, each where and when it can be seen: orcas off Shetland from May to August and off Norway in winter, great skuas from April to August, sea eagles all year.
+
+**Real:** the places, their dates and their stories: the melodious cave and the visit of 1772, the murder of Earl Magnus and the skull found in 1919, the lights of the Skaw of 1560, the white cliff of Heligoland that was quarried and fell in 1711, the seven parishes under the ice, the mill Grotti, the north wall of Urnes, the flood of 1362 and the pig in bed, the unfinished cathedral of Kirkjubøur, the two pairs of lovers in the tower of Mousa, the 300 guests of Fair Isle and Juan Gómez de Medina, the Likedeelers at Marienhafe and the masts full of gold (a legend), the Dutch herring fleet in Bressay Sound.
+**Invented:** all the townspeople, the wind-seller's prices, the drying bird that is as hard as a shoe, the fourth mast in the steeple, both letters, and what everybody says. The Swelkie is drawn as a neat whirlpool. The Skaw of 1588 had a light, but nobody knows exactly what it looked like.
+**Sources:** Historic Environment Scotland and the UNESCO lists (Orkney, St Kilda, Urnes, the Wadden Sea), Orkneyinga saga, Egil's saga, Snorri's Edda, Colin Martin on El Gran Grifón, Andreas Busch and the Nordfriisk Instituut on Rungholt, NatureScot and the Shetland Amenity Trust on orcas, skuas and the simmer dim.
+
 ## Life at sea
 
 Ten hands use one cask each of food and water a day. Fatigue slows the ship and the guns; more hands share the watch.
