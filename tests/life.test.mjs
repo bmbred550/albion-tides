@@ -1,3 +1,5 @@
+import { ENTRIES } from '../js/game/discoveries.js';
+import { lastYears } from '../js/game/life.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rig, memStore } from './helpers.mjs';
@@ -47,11 +49,19 @@ test('three bad rolls end the life, and write it down', () => {
   const storage = memStore(), t = grown(3, { storage }), { game } = t, s = game.state, G = game.G; let told = null; t.bus.on('died', (l) => { told = l; }); s.discoveries.dover = 10.2; s.ident.dover = 2; G.mark('Did a thing.', 'fame'); s.day = 420.5; s.life.day = 420; s.pending = [{ type: 'x' }];
   game.hurt(99, 'board'); G.flushEdge(); dice(G, [3, 4, 5]); let p = first(t); for (let i = 0; i < 3; i++) { go(p, 'Hold on'); p = first(t); } assert.equal(p.bad, 3); s.captain.fortune = 0; go(p, 'Let go'); p = first(t); assert.equal(p.type, 'life'); const L = p.life; assert.equal(told, L);
   assert.match(L.words, /was born on .* and died sword in hand/); assert.equal(L.found, 1); assert.equal(L.age, game.lifeInfo().age); assert.ok(L.stats.length === 8 && L.stats.every(([k, v]) => k && v != null && !/undefined|NaN/.test(String(v)))); assert.ok(!/undefined|NaN|null/.test(JSON.stringify(L.words + L.last + L.undone))); assert.ok(L.undone.length >= 3);
-  const lines = L.years.flatMap((y) => y.items.map((i) => i.text)); assert.ok(lines.includes('Did a thing.')); assert.ok(lines.some((x) => /^Drew the .*Dover/.test(x))); assert.ok(L.years.every((y) => y.age > 10 && y.items.every((i) => ICONS[i.icon])));
+  const lines = L.years.flatMap((y) => y.items.map((i) => i.text)); assert.ok(lines.includes('Did a thing.')); assert.ok(!lines.some((x) => /^Drew /.test(x)), 'an easy find is not told again'); assert.ok(L.years.every((y) => y.age > 10 && y.items.every((i) => ICONS[i.icon])));
   // nothing goes on after it
   const day = s.day; assert.equal(game.hurt(5, 'shot'), 0); s.mode = 'sea'; game.seaTick(0.5, { x: 2100, z: 1900, sail: 1, weather: 'clear', windSpeed: 0.5 }); assert.equal(s.day, day); assert.deepEqual(s.pending, []); assert.equal(game.die('test'), L, 'nobody dies twice');
   // and it is there after a reload, and after the next captain has begun
   assert.match(L.born, /^\d+ \w+ \d{4}$/); const g = createGame({ bus: createBus(), storage }), got = []; assert.equal(g.peekSave().ended.name, L.name); g.G.panel = (x) => got.push(x); assert.ok(g.load()); assert.equal(g.state.life.ended.words, L.words); g.G.resumeLife(); assert.equal(got[0].type, 'life'); assert.equal(g.pastLives()[0].words, L.words); g.newGame({ name: 'Next' }); assert.equal(g.state.life.ended, null); assert.equal(g.pastLives().length, 1); assert.equal(g.peekSave()?.ended ?? null, null);
+});
+
+test('the last page tells again only of the finds with five stars, also in lives kept from before', () => {
+  const t = grown(), { game } = t, s = game.state, G = game.G; for (const e of ENTRIES) { if (e.kind === 'sight') { s.discoveries[e.id] = 10; s.ident[e.id] = 2; } if (e.stars === 5) { s.secrets[e.id] = { found: 800 }; s.ident[e.id] = 2; } } G.mark('Did a thing.', 'fame'); s.day = 1200.5; s.life.day = 1200;
+  const five = ENTRIES.filter((e) => e.stars === 5).length, all = G.chronicle(), L = G.lifeRecord('test'), drawn = (years) => years.flatMap((y) => y.items).filter((x) => /^Drew /.test(x.text)); assert.ok(all.length > five + 50, 'the diary keeps them all'); assert.ok(L.found > five + 50);
+  assert.equal(drawn(L.years).length, five); assert.ok(drawn(L.years).every((x) => x.stars === 5)); assert.ok(L.years.some((y) => y.items.some((x) => x.text === 'Did a thing.'))); assert.deepEqual(lastYears(L), L.years);
+  const old = { years: [{ year: 1590, age: 24, items: all.slice(0, 3).filter((x) => /^Drew/.test(x.text)).map(({ text, icon }) => ({ date: '1 Jan', text, icon })) }, { year: 1592, age: 26, items: [...drawn(L.years).map(({ date, text, icon }) => ({ date, text, icon })), { date: '2 Jan', text: 'Did a thing.', icon: 'fame' }] }] };
+  const cut = lastYears(old); assert.equal(cut.length, 1, 'a year with nothing left is not shown'); assert.equal(cut[0].items.length, five + 1);
 });
 
 test('closing the game does not cheat death', () => {

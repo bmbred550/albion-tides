@@ -5,6 +5,8 @@ import { dieFace, sign } from './dice.js';
 import { TUNE } from '../game/data/tuning.js';
 import { SKILLS } from '../game/data/skills.js';
 import { checkEl } from './dice.js';
+import { starRow } from './discovery.js';
+import { lastYears } from '../game/life.js';
 
 const hearts = (n, of, cls = '') => h('span.lifebar', { class: cls, role: 'img', 'aria-label': `Health ${n} of ${of}` }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
@@ -51,12 +53,12 @@ export function seasonSheet(ui, { then } = {}) {
 /** The last page. life: a record from game.lifeRecord(), which stands on its own. past: opened from the list of past captains. */
 export function lifeSheet(ui, life, { past = false } = {}) {
   const fresh = () => { if (!ui.sandbox) try { sessionStorage.setItem('albion-new-life', '1'); } catch { /* the title screen will do */ } ui.erase(); };
-  const born = life.years?.[0], year = (t) => String(t).split(' ').pop();
+  const years = lastYears(life), year = (t) => String(t).split(' ').pop();
   return { kind: 'event', cls: 'lifepage', icon: 'book', kicker: `${year(life.born)} to ${year(life.died)}`, title: `The Life of ${life.name}`, closable: past, cancel: past ? () => ui.close() : () => {}, onOpen: () => { if (!past) ui.audio.play('bell'); },
     build: () => ({ side: h('div.host', null, portrait({ id: 'player', name: life.name, look: life.avatar }, null, 'large'), h('p.say', null, h('b', null, life.title), h('br'), `Master of the ${life.ship}`), life.scars?.length ? h('ul.marks', null, life.scars.map((x) => h('li', null, x))) : null),
       body: [h('p.story.first', null, life.words), h('p.remembered', null, life.last),
         h('dl.lifestats', null, life.stats.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, typeof v === 'number' ? fmt(v) : v)))),
-        born ? [h('h3', null, 'Year by year'), h('ol.years', null, life.years.map((y) => h('li', null, h('div.y', null, h('b', null, y.year), h('small', null, `aged ${y.age}`)), h('ul', null, y.items.map((x) => h('li', null, icon(x.icon), h('span', null, x.text), h('small', null, x.date)))))))] : null,
+        years.length ? [h('h3', null, 'Year by year'), h('ol.years', null, years.map((y) => h('li', null, h('div.y', null, h('b', null, y.year), h('small', null, `aged ${y.age}`)), h('ul', null, y.items.map((x) => h('li', null, icon(x.icon), h('span', null, x.text, x.stars ? ' ' : null, x.stars ? starRow(x.stars) : null), h('small', null, x.date)))))))] : null,
         h('h3', null, 'Left undone'), h('ul.undone', null, life.undone.map((x) => h('li', null, x)))],
       foot: past ? h('button.btn.wide', { data: { k: 'back' }, onClick: () => ui.close() }, 'Close the book') : h('div.row', null, h('button.btn.primary.grow', { data: { k: 'again' }, onClick: fresh }, 'Begin a new life'), h('button.btn', { data: { k: 'title' }, onClick: () => ui.erase() }, 'Title')) }) };
 }

@@ -60,6 +60,7 @@ export const TUNE = {
     layUp: { least: 10, perDay: 3, most: 45 },  // the same in any other port, where the yard is in less of a hurry to be admired
     season: { days: 90, price: 40, notes: 6 },
     nurse: { price: 3, most: 60 },              // crowns a day at St Bartholomew's
+    lastPageStars: 5,                           // the last page tells again only of the finds with this many stars or more
     testEnd: true,                              // the button in Settings that ends a life at once, for testing. Set to false to take it away
   },
   /** The crossing (west.js, data/west.js). */

@@ -12,6 +12,7 @@ import { MONTHS, dateOf } from './calendar.js';
 import { MATES, PASTS, LEANS, SKILLS } from './data/skills.js';
 import { FIELDS } from './data/fields.js';
 import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
+import { ENTRIES } from './discoveries.js';
 import { clamp, num, pick, plural } from './util.js';
 
 const T = TUNE.life;
@@ -29,6 +30,11 @@ export function repairLife(s, old) {
 const KEEP = /^(Bought a|Captured|Named|Story:|Paid|Became known|Finished|Answered a sealed|Spoke to everybody|The Albion Rutter|Towed)|has become a true friend/;
 const hash = (t) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 const long = (day) => { const d = dateOf(day); return `${d.d} ${MONTHS[d.month]} ${d.year}`; };
+
+/** A life holds too many finds to go through them all again, so the last page tells of the hardest ones only. Everything else that happened stays. */
+const onLastPage = (x) => !x.stars || x.stars >= T.lastPageStars;
+/** The years of a kept life, for the last page. Lives written down before 1.9.3 hold every find, without its stars: those go by their name. */
+export const lastYears = (life) => life.years.map((y) => ({ ...y, items: y.items.map((x) => (x.stars || x.icon !== 'sight' || !/^Drew /.test(x.text) ? x : { ...x, stars: ENTRIES.find((e) => x.text.toLowerCase() === `drew ${e.name.toLowerCase()}.`)?.stars || 1 })).filter(onLastPage) })).filter((y) => y.items.length);
 
 export function installLife(G) {
   G.public.push('lifeInfo', 'hurt', 'die', 'seasonPlans', 'spendSeason', 'nursePlan', 'nurse', 'edge', 'chronicle');
@@ -168,14 +174,14 @@ export function installLife(G) {
     const l = L(); if (l.ended) return l.ended; l.dying = null; l.hp = 0; G.rt.due = false; G.rt.battle = null; S().pending = [];
     l.ended = G.lifeRecord(cause, ill, place); G.keepLife(l.ended); G.autosave(); G.emit('died', l.ended); G.panel({ type: 'life', life: l.ended }); return l.ended;
   };
-  /** The diary: every find and every turn of the life, in order. The calendar shows it month by month, and the last page year by year. */
-  G.chronicle = () => [...G.rutter().filter((e) => e.status === 'found').map((e) => ({ day: e.found, text: `Drew ${e.kind === 'wild' && e.tier === 2 ? 'the ' : ''}${e.name.replace(/^(The|A|An) /, (m) => m.toLowerCase())}.`, icon: 'sight' })),
+  /** The diary: every find and every turn of the life, in order. The calendar shows it month by month. The last page keeps only its greatest finds (see lastYears). */
+  G.chronicle = () => [...G.rutter().filter((e) => e.status === 'found').map((e) => ({ day: e.found, stars: e.stars, text: `Drew ${e.kind === 'wild' && e.tier === 2 ? 'the ' : ''}${e.name.replace(/^(The|A|An) /, (m) => m.toLowerCase())}.`, icon: 'sight' })),
     ...L().story.map((x) => ({ day: x.day, text: x.text.replace(/^Story: /, ''), icon: x.icon || 'quest' }))].sort((a, z) => a.day - z.day);
   /** Everything that the last page shows, as plain data: it is also kept in the list of past captains. */
   G.lifeRecord = (cause = 'test', ill = null, place = where()) => {
     const s = S(), l = L(), p = s.player, c = s.captain, day = Math.min(s.day, l.day + 1), age = ageAt(day), W = ill ? ILLS[ill] : CAUSES[cause] || CAUSES.test, sea = s.mode === 'sea';
     const pages = G.rutter().filter((e) => e.status === 'found'), total = G.total(), years = new Map();
-    for (const x of G.chronicle()) { const y = dateOf(x.day).year; if (x.day > day + 1) continue; if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
+    for (const x of G.chronicle()) { const y = dateOf(x.day).year; if (x.day > day + 1 || !onLastPage(x)) continue; if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
     const best = G.studies().reduce((a, b) => (b.notes > a.notes ? b : a)), tongues = G.languages().filter((x) => x.level > 0), known = Object.values(c.traits).map((t) => LEANS[t].name.toLowerCase()), friend = Object.entries(c.mates).filter(([, n]) => n >= TUNE.dice.friendAt).map(([id]) => MATES[id].name);
     const b = l.born, born = `${b.d} ${MONTHS[b.m]} ${b.y}`, fame = p.fame, last = REMEMBERED.filter(([n]) => fame >= n).at(-1)[1], loose = Object.entries(VILLAINS).find(([id, v]) => !v.story && !s.flags[`beat_${id}`]);
     const hard = pages.filter((e) => e.stars > 1).sort((a, b) => b.stars - a.stars || b.tier - a.tier)[0];
@@ -185,7 +191,7 @@ export function installLife(G) {
     const undone = [s.flags.ending ? null : 'The Albion Rutter, which Barnaby had wanted finished.', pages.length < total ? `${plural(total - pages.length, 'blank page')} in the Rutter.` : null, loose ? `${loose[1].name}, who is still at large.` : null, (s.west.crossings ? FAR.slice(1) : FAR)[hash(p.name + s.flags.voyages) % (s.west.crossings ? FAR.length - 1 : FAR.length)]].filter(Boolean);
     return { id: `${hash(p.name)}-${Math.round(day * 100)}`, name: p.name, avatar: { ...p.avatar }, title: p.title, ship: s.ship.name, born, died: long(day), age, cause: W.of, place, words, last, fame, found: pages.length, total,
       stats: [['Voyages', s.flags.voyages + (sea ? 1 : 0)], ['Days at sea', l.sea], ['Pages in the Rutter', `${pages.length} of ${total}`], ['Stars', pages.reduce((n, e) => n + e.stars, 0)], ['Fame', fame], ['Fights won', s.flags.wins], ['Best study', best.rank ? `${best.name} ${best.rank}` : 'None'], ['Crowns left behind', Math.round(p.gold + s.bank.deposit)]],
-      scars: l.scars.map((x) => SCARS.find((q) => q.id === x.id).name), undone, years: [...years].map(([year, items]) => ({ year, age: year - b.y, items: items.map(({ day: d, text, icon }) => ({ date: `${dateOf(d).d} ${MONTHS[dateOf(d).month].slice(0, 3)}`, text, icon })) })) };
+      scars: l.scars.map((x) => SCARS.find((q) => q.id === x.id).name), undone, years: [...years].map(([year, items]) => ({ year, age: year - b.y, items: items.map(({ day: d, text, icon, stars }) => ({ date: `${dateOf(d).d} ${MONTHS[dateOf(d).month].slice(0, 3)}`, text, icon, ...(stars ? { stars } : {}) })) })) };
   };
   /** For the journal, the HUD and the hospital. */
   G.lifeInfo = () => { const l = L(), i = l.ill, b = l.born; return { age: G.age(), born: `${b.d} ${MONTHS[b.m]} ${b.y}`, hp: l.hp, max: G.maxHealth(), ill: i ? { ...i, name: ILLS[i.id].name, need: ILLS[i.id].need, tip: ILLS[i.id].tip, care: CARE[i.care]?.label || CARE.deck.label } : null, scars: l.scars.map((x) => SCARS.find((c) => c.id === x.id)), wear: l.wear, sea: l.sea, tender: G.tender(), ended: l.ended, plague: plague() }; };
