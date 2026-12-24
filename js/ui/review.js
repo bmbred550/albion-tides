@@ -37,6 +37,12 @@ const tale = (step, pages, then) => (x) => {
   const { game, G, s } = x; s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); ready(s);
   const q = quietly(G, () => game.takeSeek('seaclock')).quest; q.step = step; q.pages = ['leaf', ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
 };
+/** The same for the quest of the Baltic. Step -1 is the letter. */
+const star = (step, pages, then) => (x) => {
+  const { game, G, s } = x; s.quests.active = []; s.quests.done = []; forget(s, 'stjerneborg'); know(s, ['kullen', 'uraniborg', 'amber', 'frauenburg']); ranks(s, { globe: 7, relics: 5 }); G.giveGift('kingletter'); if (step < 0) return void game.takeSeek('newstar');
+  const q = quietly(G, () => game.takeSeek('newstar')).quest; q.step = step; q.pages = ['sophie', ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
+};
+const under = (at, got, done, open = {}) => (q, { G }) => { const T = SITES.stjerneborg.things; q.site = { at, got, open, dial: { pole: T.pole.start, height: T.height.start }, rung: [], think: {}, bad: 0, done }; G.enterSite(q.id); };
 const below = (at, got, done, open = {}) => (q, { G }) => { const T = SITES.binham.things; q.site = { at, got, open, dial: { moon: T.moon.start, tide: T.tide.start }, rung: [], think: {}, bad: 0, done }; G.enterSite(q.id); };
 /** The same for the Sunken Palace: at step, with pages; at: where one stands in it, and what is done. */
 const sunk = (step, pages, at, done = [], dial = {}) => ({ G, s, game }) => {
@@ -134,6 +140,24 @@ export const STOPS = [
       { label: '2 stars: the spoonbills, no studies', run: place('spoonbill', {}) }, { label: '2 stars: the same, with the study', run: place('spoonbill', { nature: 5 }) },
       { label: '3 stars: the Mermaid of Edam, with the study', note: 'But without an earlier page', run: place('edam', { folk: 6 }) }, { label: '3 stars: the same, with an earlier page', run: place('edam', { folk: 6 }, ['orford']) },
       { label: '4 stars: the blunt tower, half ready', run: place('plompe', { folk: 7, relics: 7 }, ['edam']) }, { label: '4 stars: everything it takes', run: place('plompe', { folk: 7, relics: 7, globe: 4 }, ['edam', 'dunwich']) }] },
+  { id: 'baltic', icon: 'gem', title: 'Discoveries of the Baltic', at: 'sea', pos: [18.98, 57.95],
+    text: 'From the Sound to Narva: five take one glance, six take a study, and the rest want earlier pages, some of them from the old chart. Four appear only when two pages belong together.',
+    ways: [{ label: '1 star: Kronborg', run: place('kronborg', {}) }, { label: '2 stars: the stone men, no studies', run: place('raukar', {}) }, { label: '2 stars: the same, with the study', run: place('raukar', { nature: 5 }) },
+      { label: '3 stars: Ale\'s Stones, with the study', note: 'But without an earlier page', run: place('ales', { relics: 7 }) }, { label: '3 stars: the same, with an earlier page', run: place('ales', { relics: 7 }, ['picturestone']) },
+      { label: '4 stars: the tower at Frauenburg, everything it takes', run: place('frauenburg', { globe: 8, relics: 6 }, ['uraniborg', 'amber']) }, { label: 'A creature: the swimming elk', run: creature('elk', { nature: 6 }) }] },
+  { id: 'newstar', icon: 'moonstar', title: 'The second riddle quest: the star that was not there', at: 'sea', pos: [12.65, 55.87],
+    text: 'Five stars. A letter from Tycho Brahe\'s sister, a canon\'s window-sill, and an observatory under a field. Start at the beginning, or jump to a step. The answers are below.',
+    ways: [{ label: 'The start: Dr Bewick\'s story', run: star(-1, []) }, { label: '1. The man who did not move', run: star(0, []) }, { label: '2. What the canon left', run: star(1, [], (q, { G }) => G.openTaleSearch(q.id)) }, { label: '3. Where the wind does not come', run: star(2, ['middle', 'chair']) },
+      { label: '4. Under the grass', free: true, run: star(3, ['middle', 'chair'], under('steps', {}, {})) },
+      { label: '4b. At the great rings, with the sight', free: true, run: star(3, ['middle', 'chair', 'lintel', 'heavens', 'belt', 'starlog', 'sight'], under('rings', { jepp: true, lintel: true, heavens: true, belt: true, starlog: true }, { wanderers: true, jepp: true }, { warm: true })) },
+      { label: '5. What is not there', run: star(4, ['middle', 'chair'], (q, { G }) => G.taleReport('library').run()) }],
+    answers: ['The man who did not move is Copernicus: the page is the Tower at the End of the World, Frauenburg.', 'At the tower, any of the three ways works. A good roll also gives the second sum.', 'The place is the five green humps south of the garden.', 'The lions: press Mercury, Venus, Mars, Jupiter, Saturn. The rings round the Sun on the painted wall give the order.', 'The sight is with Jepp, under the table in the east room. Put it in the bracket at the great rings.',
+      'The star stands highest at 84 and lowest at 28. Half-way is the Pole: 56. From there to the star it is 28, and 90 less 28 is 62. First ring 56, second ring 62, then pull the rope.', 'Each of the three endings with Dr Bewick is good. They pay in fame, in calm or in gold.'] },
+  { id: 'norse', icon: 'wave', title: 'Discoveries of the Norse Seas', at: 'sea', pos: [-2.55, 59.2],
+    text: 'From the Hebrides to the Elbe: five take one glance, six take a study, and the rest want earlier pages, some of them from the old chart.',
+    ways: [{ label: '1 star: the Cave of the Columns', run: place('staffa', {}) }, { label: '2 stars: the bird-people, no studies', run: place('kilda', {}) }, { label: '2 stars: the same, with the study', run: place('kilda', { nature: 5 }) },
+      { label: '3 stars: the Swelkie, with the study', note: 'But without an earlier page', run: place('swelkie', { folk: 6 }) }, { label: '3 stars: the same, with an earlier page', run: place('swelkie', { folk: 6 }, ['race']) },
+      { label: '3 stars: the carved church, everything it takes', run: place('urnes', { relics: 7 }, ['lindisfarne']) }, { label: 'A creature: the grampus', run: creature('orca', { nature: 7 }, ['porpoise']) }] },
   { id: 'fight', icon: 'pirate', title: 'Trade and battle, kept simple', at: 'sea', pos: [1.5, 51.6],
     text: 'A pirate can be paid, talked round, outrun or left to the master gunner, who settles the whole fight with one roll.',
     ways: [{ label: 'A pirate comes alongside', run: ({ game, G }) => game.challenged(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null, greeted: false, fought: false, done: false })) }] },

@@ -91,10 +91,10 @@ export const STOCKHOLM = {
     inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights in a cupboard', nights: NIGHTS, listen: 'What they say after the second herring' },
     church: { ...HOUSES.church, kind: 'church', listen: { label: 'Listen to the King\'s new Mass', hint: 'It is beautiful, and forbidden, or the other way about. You will be calm afterwards', text: 'Half of the people are singing it, and the other half are not singing it, as loudly as they can. It does not matter. The sound goes up, and in the roof it becomes one thing.' }, box: { label: 'A coin for the ferrywomen', text: '"It is for new oars", says Master Erik. "And for soap, for their mouths. They have asked me to say that they bought oars."' } },
     yard: { ...HOUSES.yard, kind: 'yard', price: 0.88, work: [['hull', 'Swedish iron in her ribs', 'He puts bolts through her as long as your arm, and strikes each of them once. They all give the same note.', 'The hull is stronger'], ['guns', 'Copper guns from Falun', 'They are as red as foxes. "Not on top", says Henrik. "Down. Down! One day somebody will remember that I said so."', 'More guns']] },
-    own: { ...HOUSES.own, icon: 'library' },
+    own: { ...HOUSES.own, icon: 'library', theme: 'study' },
   },
   fee: 'The weigh-master takes {n} crowns, and gives you a nod. The nod is not included in the price.',
-  market: { flag: 'sweden', sells: { iron: 0.9, copper: 0.5, tar: 0.7, furs: 0.3 }, guests: ['timber', 'hides', 'stockfish'], wants: ['broadcloth', 'salt', 'rye', 'wine', 'knives', 'pewter', 'hbeer', 'sugar'], cheap: 0.52, dear: 1.5, greet: '"Welcome." That is the whole speech. She has already poured you something.' },
+  market: { flag: 'sweden', sells: { iron: 0.9, falun: 0.6, tar: 0.7, furs: 0.3 }, guests: ['timber', 'oxhide', 'stockfish'], wants: ['broadcloth', 'salt', 'rye', 'wine', 'knives', 'pewter', 'hbeer', 'sugar'], cheap: 0.52, dear: 1.5, greet: '"Welcome." That is the whole speech. She has already poured you something.' },
   idle: ['"It is lighter today than yesterday", says somebody. The others consider it.', '"The King has built another tower. He has gone up to see where to put the next."'],
   choices: {
     church: (T) => {

@@ -92,13 +92,19 @@ A sea beyond the first chart is a set of files of its own. `north` (the Norse Se
    lands on the chart), `sights`, `landings`, `fishing`, `names`, `stars`, `leads`, `short`, `sets`, `categories`, `goods`, `trade` (old goods sold or wanted there), `speech`,
    `told` (`{ find: 'what people say about it' }`, for rumours), `idle` (what they say when there is nothing to tell), `relics` (linked finds), `secrets`, `wildlife`, `seeks`,
    `tales`, `pages`, `sites`, `shipNames`, `fishers`, `navy`, `villains`, `passages`, `rowen`.
+   Also: `gifts` (things that people give and nobody sells, see `data/gifts.js`; `needs: { gift: [...] }` asks for one), `ashore` (what a landing finds and says) and `looks` (what one does at a find).
+   `fishers` and `navy` are `{ flag, names }`, with an entry for a region where it is different. A fishing ground needs a `good` and a `rate`.
    A pack must not import the shared lists, because they import it.
 4. `js/world/seas/<id>.js`: the shapes: `RULE`, `HIT`, `BUILD`, `LIVE` for finds, `TOWNS` for towns seen from the sea, `RELICS`, `CUE`. Add it to `LOOKS` in `js/world/seas/index.js`.
-   Hills, cliffs and moors are an entry in `js/world/seas/land.js`.
+   Hills, cliffs and moors are an entry in `js/world/seas/land.js`. Name a model in `OPEN` when cliffs should stand back round it, so that it can be seen from the water.
 5. A way in: an entry in `passages`. A **seam** is a line in open water where one chart takes over from the other. A **gate** is a longer way that is told and costs days.
    `js/game/data/passages.js` explains both. The helmsman, the pilot and the search areas find their way over them by themselves.
 
-`tests/towns.test.mjs` tests every town and every passage without a line for them.
+`tests/towns.test.mjs` tests every town and every passage, and `tests/seas.test.mjs` every find, landing, creature, set and Rowen point of a pack, without a line for them.
+A find that depends on history can need `since: 179`: the days that must have passed since 1 April 1588.
+
+Animals of a sea are `WILD` and `WILD_WATER` in its file under `js/world/seas/`. Its engraved plates are `js/ui/seas/<id>.js`, with a line in `js/ui/seas/index.js`.
+A place to walk through and solve (5 stars) is an entry in `sites` of the pack, a scene `js/site/<name>.js` and a line in `js/site/places.js`. The comment at the top of `js/game/data/sites.js` explains the levers, dials and stages.
 
 ## Another town
 

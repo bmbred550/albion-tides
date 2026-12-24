@@ -90,7 +90,7 @@ export const VISBY = {
     own: { ...HOUSES.own, icon: 'spade' },
   },
   fee: 'It costs {n} crowns to lie here. It is the same as in the year 1350, when it was cheap.',
-  market: { flag: 'denmark', sells: { hides: 0.5, tar: 0.6, timber: 0.4, wool: 0.6 }, guests: ['iron', 'wax', 'rye'], wants: ['broadcloth', 'knives', 'salt', 'beer', 'pewter', 'wine'], cheap: 0.52, dear: 1.55, greet: '"My great-great-grandfather would have bought the ship as well. I will take a small piece of the cheese."' },
+  market: { flag: 'denmark', sells: { oxhide: 0.5, tar: 0.6, timber: 0.4, wool: 0.6 }, guests: ['iron', 'wax', 'rye'], wants: ['broadcloth', 'knives', 'salt', 'beer', 'pewter', 'wine'], cheap: 0.52, dear: 1.55, greet: '"My great-great-grandfather would have bought the ship as well. I will take a small piece of the cheese."' },
   idle: ['There is a long pause. "No", says somebody in the end.', '"Somebody has painted his door", says Gertrud. "It is all that we talk about."'],
   choices: {
     own: (T) => {

@@ -12,7 +12,7 @@ import { townView } from '../harbour.js';
 
 /** [min, max] distance from the shore (below 0 on land), and how near a hull may come. */
 export const RULE = {
-  kronborg: [-22, -13], chalkwall: [-9, -5], cragcastle: [-24, -14], watercastle: [-22, -14], tallspire: [-32, -20], cragtower: [-13, -7], picturestones: [-13, -7], ambershore: [-3, 1], raukar: [0, 5],
+  kronborg: [-22, -13], chalkwall: [1, 4], cragcastle: [-24, -14], watercastle: [-22, -14], tallspire: [-32, -20], cragtower: [-13, -7], picturestones: [-13, -7], ambershore: [-3, 1], raukar: [0, 5],
   twincastles: [-20, -12], uraniborg: [-60, -9], shipstones: [-16, -9], bluemaiden: [-60, -4], drownedcity: [16, 900], dryharbour: [-13, -7], ironisle: [-60, -4], walkingdune: [-22, -12], canonstower: [-24, -14],
 };
 export const HIT = { drownedcity: 0, raukar: 6 };
@@ -133,7 +133,7 @@ export const BUILD = {
     for (const y of [0.6, 1.5, 2.4]) k.box(5, y, 6.9, 2.4, 0.16, 0.1, '#efe6d2'); k.rock(5, 0.6, 5.4, 2.3, '#8b8a84', 77, 1.3, 1); for (let i = 0; i < 6; i++) pine(k, -18 + i * 7.4, 0, -10, 7 + r() * 2);
   },
   ironisle(k, r) { // black rock with rust running down it
-    k.rock(0, -2, 0, 14, '#3a3738', 71, 0.36, 2); k.rock(-11, -1, 3, 6, '#454042', 72, 0.4, 1); k.rock(12, -1, 2, 6.4, '#3f3b3d', 73, 0.36, 1); for (let i = 0; i < 9; i++) k.rock(-9 + i * 2.3, 1.6 + Math.sin(i) * 0.8, 7 - Math.abs(i - 4) * 0.6, 1, i % 2 ? '#8a4a2c' : '#a3592f', i, 0.6, 0);
+    k.rock(0, -2, 0, 14, '#54423d', 71, 0.36, 2); k.rock(-11, -1, 3, 6, '#6e4636', 72, 0.4, 1); k.rock(12, -1, 2, 6.4, '#3f3b3d', 73, 0.36, 1); for (let i = 0; i < 9; i++) k.rock(-9 + i * 2.3, 1.6 + Math.sin(i) * 0.8, 7 - Math.abs(i - 4) * 0.6, 1, i % 2 ? '#8a4a2c' : '#a3592f', i, 0.6, 0);
     for (let i = 0; i < 7; i++) pine(k, -10 + i * 3.4, 2.2, -4 - (i % 2) * 2, 4.4 + r() * 2.4, '#35502f'); k.box(4, 2, 4, 0.3, 6, 0.3, WOOD); k.cyl(4, 8, 4, 0.8, 0.8, 0.9, '#a13f2f', 8);
   },
   walkingdune(k, r) { // a hill of sand with a village going under it
@@ -229,7 +229,7 @@ export const TOWNS = {
         const a = Math.PI * i / 26, p = at(-Math.cos(a) * 50, 5 + Math.sin(a) * 40); if (!p.ok) { last = null; continue; } put(p, 0); if (i % 2 === 0) { k.box(0, -4, 0, 3, 12, 3, W); k.battlement(0, 8, 0, 3, 3, W, 2); } take(p.x, p.z, 2.4);
         if (last) { const dx = p.x - last.x, dz = p.z - last.z, l = Math.hypot(dx, dz), mx = (p.x + last.x) / 2, mz = (p.z + last.z) / 2; k.at(mx, Math.min(ground(p.x, p.z), ground(last.x, last.z)), mz, Math.atan2(-dz, dx)); k.box(0, -4, 0, l + 0.6, 9, 1, W); } last = p; }
       for (const [u, v] of [[-22, 24], [20, 26]]) { const p = at(u, v); put(p, 0.4); for (const e of [-1, 1]) { k.box(0, -3, e * 2.6, 11, 10, 0.7, W); for (const x of [-3.4, 0, 3.4]) k.box(x, 1.6, e * 2.6, 1.2, 4, 0.9, '#6f7a74'); } k.box(-5.2, -3, 0, 0.7, 14, 5.6, W); take(p.x, p.z, 7); } } }),
-  stockholm: townView({ seed: 1523, houses: 100, reach: 54, walls: ['#d8a06a', '#c98a56', '#e6c088', '#b8684a', '#a8483a', '#e6d3ab'], roofs: ['#6b5a54', '#8c4636', '#5a636c', '#7a4a3a'], shape: 'steps', size: [2.4, 4.4, 5], stone: '#8f8578', churches: [[14, 28, '#b5694c', COPPER, true, 1.25], [34, 24, '#a05a44', COPPER, true, 0.85]], cranes: [24],
-    extras(k, { at, put, take }) { const p = at(-18, 15); put(p, undefined, 1); const G = '#cbbd9f'; k.box(0, -4, 0, 24, 13, 16, G); k.roof(0, 9, 5.4, 24, 3.4, 5.4, COPPER, G); k.roof(0, 9, -5.4, 24, 3.4, 5.4, COPPER, G); for (const x of [-8, -4, 0, 4, 8]) for (const y of [2, 5.6]) k.window(x, y, 8.05, 1.1, 1.7); k.cyl(3, 0, -1, 4.2, 4, 19, '#b8ab90', 14); k.spire(3, 19, -1, 4.6, 5, COPPER, 14); k.cyl(3, 23, -1, 0.12, 0.12, 4, '#c9a13a', 5); for (const [x, y] of [[-0.9, 25.6], [0.9, 25.6], [0, 26.8]]) k.box(3 + x, y, -1, 1, 0.7, 0.4, '#e0b63a'); tower(k, -12, 8, 2.4, 11, G, COPPER); tower(k, 12, 8, 2.4, 11, G, COPPER); take(p.x, p.z, 17); } }),
+  stockholm: townView({ seed: 1523, houses: 100, reach: 54, walls: ['#d8a06a', '#c98a56', '#e6c088', '#b8684a', '#a8483a', '#e6d3ab'], roofs: ['#6b5a54', '#8c4636', '#5a636c', '#7a4a3a'], shape: 'steps', size: [2.4, 4.4, 5], stone: '#8f8578', churches: [[12, 13, '#b5694c', COPPER, true, 1.15], [30, 9, '#a05a44', COPPER, true, 0.85]], cranes: [24],
+    extras(k, { at, put, take }) { const p = at(-32, 14); put(p, undefined, 0.85); const G = '#cbbd9f'; k.box(0, -4, 0, 24, 13, 16, G); k.roof(0, 9, 5.4, 24, 3.4, 5.4, COPPER, G); k.roof(0, 9, -5.4, 24, 3.4, 5.4, COPPER, G); for (const x of [-8, -4, 0, 4, 8]) for (const y of [2, 5.6]) k.window(x, y, 8.05, 1.1, 1.7); k.cyl(3, 0, -1, 4.2, 4, 19, '#b8ab90', 14); k.spire(3, 19, -1, 4.6, 5, COPPER, 14); k.cyl(3, 23, -1, 0.12, 0.12, 4, '#c9a13a', 5); for (const [x, y] of [[-0.9, 25.6], [0.9, 25.6], [0, 26.8]]) k.box(3 + x, y, -1, 1, 0.7, 0.4, '#e0b63a'); tower(k, -12, 8, 2.4, 11, G, COPPER); tower(k, 12, 8, 2.4, 11, G, COPPER); take(p.x, p.z, 13); } }),
 };
 export const CUE = {};

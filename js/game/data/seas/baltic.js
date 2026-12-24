@@ -31,6 +31,11 @@ const FLAGS = {
 };
 const SHIP_NAMES = { sweden: ['Lilla Björnen', 'Svarta Hönan', 'Sankt Erik', 'Tre Bröder', 'Gröna Draken', 'Kajsa', 'Våran Gud Hjälpe'] };
 
+/** Who fishes and who patrols: the King of Denmark's waters, and further north the King of Sweden's. */
+const swedish = (names) => ({ flag: 'sweden', names }), BOATS = ['Strömming', 'Lilla Sill', 'Two Aunts', 'Karin'], GUARDS = ['Vasa Sheaf', 'Tre Kronor', 'Hjorten'];
+const FISHERS = { flag: 'denmark', names: ['The Dry Priest', 'Sankt Peder', 'Little Maren', 'Black Eel'], wendish: { flag: 'hansa', names: ['Anneke', 'Smoked Eel', 'Three Brothers'] }, prussia: { flag: 'hansa', names: ['Mewka', 'Old Neighbour', 'The Amber Net'] }, aland: swedish(BOATS), finland: swedish(BOATS), livonia: swedish(BOATS) };
+const NAVY = { flag: 'denmark', names: ['Fortuna', 'Gideon', 'The Raphael', 'Josaphat'], aland: swedish(GUARDS), finland: swedish(GUARDS), livonia: swedish(GUARDS) };
+
 const W = { cat: 'baltic' };
 const SIGHTS = [
   { ...W, id: 'kronborg', name: 'Kronborg Castle', kind: 'Fortress', lon: 12.622, lat: 56.036, radius: 60, model: 'kronborg', rank: 3, hint: 'at Elsinore, where the Sound is narrowest',
@@ -248,13 +253,15 @@ const LANDINGS = [
   { id: 'ruhnu', name: 'Runö', lon: 23.25, lat: 57.8, radius: 32, flavour: 'An island of seal hunters, all alone in the middle of the Gulf. They speak a Swedish that Sweden has forgotten. Nobody has ever been in charge of them, and nobody has liked to say so.' },
 ];
 const FISHING = [
-  { id: 'soundherring', name: 'The Herring Ground of Scania', lon: 12.72, lat: 55.33, radius: 60 },
-  { id: 'cods', name: 'The Cod Bank off Bornholm', lon: 15.6, lat: 55.05, radius: 70 },
-  { id: 'stromming', name: 'The Strömming Ground', lon: 19.35, lat: 59.05, radius: 70 },
+  { id: 'soundherring', name: 'The Herring Ground of Scania', lon: 12.72, lat: 55.33, radius: 60, good: 'herring', rate: 1.9 },
+  { id: 'cods', name: 'The Cod Bank off Bornholm', lon: 15.6, lat: 55.05, radius: 70, good: 'stockfish', rate: 1.7 },
+  { id: 'stromming', name: 'The Strömming Ground', lon: 19.35, lat: 59.05, radius: 70, good: 'herring', rate: 1.6 },
 ];
 const GOODS = {
   rye: { name: 'Danzig rye', cat: 'provisions', base: 20, depth: 90, from: ['prussia', 'wendish', 'livonia'], icon: 'sack' },
   wax: { name: 'Livonian wax', cat: 'stuffs', base: 72, depth: 42, from: ['livonia', 'finland', 'prussia'], icon: 'jar' },
+  oxhide: { name: 'Jutland hides', cat: 'stuffs', base: 32, depth: 60, from: ['kattegat', 'belts', 'sound'], icon: 'hide' },
+  falun: { name: 'Falun copper', cat: 'metal', base: 58, depth: 45, from: ['aland'], icon: 'ingot' },
   iron: { name: 'Swedish iron', cat: 'metal', base: 44, depth: 60, from: ['aland', 'gotland'], icon: 'ingot' },
 };
 /** Goods of the other seas that are sold here as well, and English goods that are wanted here. */
@@ -324,7 +331,7 @@ const ROWEN = [
 
 export const BALTIC = {
   chart: 'baltic', categories: { baltic: { name: 'The Baltic', icon: 'globe', text: 'Through the King of Denmark\'s front door. Barnaby wrote: "No tide, hardly any salt, and in winter no water. I shall need a thicker coat."' } },
-  regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: ['Two Aunts', 'Strömming', 'The Dry Priest', 'Sankt Peder', 'Little Maren'], villains: VILLAINS, passages: PASSAGES,
+  regions: REGIONS, regionAt, flags: FLAGS, shipNames: SHIP_NAMES, fishers: FISHERS, navy: NAVY, villains: VILLAINS, passages: PASSAGES,
   sheet: { roses: [[18.6, 56.1], [20.1, 58.7]], lands: [['JUTLAND', 9.95, 56.3], ['SCANIA', 13.6, 55.85], ['SWEDEN', 15.2, 58.4], ['GOTHLAND', 18.5, 57.4], ['POMERANIA', 16.0, 53.95], ['PRUSSIA', 20.9, 54.3], ['LIVONIA', 24.9, 57.3], ['FINLAND', 24.4, 60.55]] },
   speech: { swedish: { name: 'Swedish', flags: ['sweden'], land: [{ west: 11, east: 19.6, south: 56.35, north: 61 }, { west: 19.5, east: 27, south: 59.72, north: 61 }], text: 'Sweden, Åland and the south coast of Finland.', first: 'Swedish. It goes up at the end, like a boat over a wave, and then it waits for you.' } },
   sights: SIGHTS, relics: [...RELICS, RELIC], wildlife: WILDLIFE, landings: [...LANDINGS, LANDING], fishing: FISHING, names: { ...NAMES, stjerneborg: NAME }, stars: { ...STARS, stjerneborg: [5] }, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE, looks: LOOKS, lookSays: LOOK_SAYS,

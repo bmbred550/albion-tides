@@ -81,7 +81,7 @@ export const DANZIG = {
     inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights at the cousin\'s', nights: NIGHTS, listen: 'What is said in passing' },
     church: { ...HOUSES.church, kind: 'church', listen: { label: 'Wait for noon', hint: 'Adam and Eve will ring it. You will be calm afterwards', text: 'Adam pulls, and Eve pulls, and the whole church holds its breath. Twelve apostles go by. Death looks round the door, sees how many people there are, and goes in again.' }, box: { label: 'A candle for the raftsmen', text: 'There are eleven hundred of them on the river, says Veit, and tonight one of them will fall in. The candle is for the one who pulls him out.' }, read: { label: 'Follow the great clock', title: 'The great clock', hint: 'Sun, moon and saints, all in brass', study: 'globe', dc: 13, win: CLOCK.ok, lose: CLOCK.no, tip: ['frauenburg', 'amber'] } },
     yard: { ...HOUSES.yard, kind: 'yard', price: 0.86, work: [['sails', 'A taller mainmast', 'It goes up in the hook as if it weighed nothing, turns once to look at the town, and comes down into your ship with a sigh.', 'The ship is faster'], ['hold', 'Lift out the lower deck', 'Four men walk for an hour, and your ship is one floor deeper than she was.', 'The hold is bigger']] },
-    own: { ...HOUSES.own },
+    own: { ...HOUSES.own, theme: 'study' },
   },
   fee: 'The clerk has counted your masts, and charges {n} crowns for them.',
   market: { flag: 'hansa', sells: { rye: 0.9, amber: 0.35, wax: 0.4, timber: 0.6, hemp: 0.4 }, guests: ['furs', 'aqua', 'iron'], wants: ['broadcloth', 'herring', 'salt', 'pewter', 'wine', 'oil', 'books'], cheap: 0.53, dear: 1.5, greet: '"English cloth? Do not smile. If you smile, it costs more. There. Now we can talk."' },
