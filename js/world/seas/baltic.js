@@ -2,6 +2,7 @@
  * The finds of the Baltic as they look from the sea, in the same form as ../lowsights.js.
  * BUILD draws into a Kit whose front (+z) looks out to sea; LIVE, RELICS and WILD return { object, update }.
  */
+import { SITTING, elkBody } from '../beasts.js';
 import * as THREE from 'three';
 import { Kit } from '../kit.js';
 import { shoreDist, seaward } from '../coast.js';
@@ -192,8 +193,7 @@ export const RELICS = { shore: RELIC_SHORE, build: { templecliff, monsterhead, c
 
 /** A raft of small talking ducks with long tails, up and down like corks, and gone under one after another. */
 function longtail(spot, material) {
-  const k = new Kit(), W = '#f4f1e8', B = '#33292a'; k.rock(0, 0.12, 0, 0.42, W, 3, 0.62, 1); k.rock(0, 0.3, -0.05, 0.3, B, 4, 0.5, 1); k.rock(0, 0.1, 0.32, 0.25, B, 5, 0.8, 1); k.cyl(0, 0.25, 0.42, 0.12, 0.1, 0.34, W, 6); k.rock(0, 0.68, 0.46, 0.18, W, 6, 0.95, 1); k.box(0, 0.6, 0.68, 0.09, 0.08, 0.17, '#d98a94'); for (const e of [-1, 1]) k.box(e * 0.15, 0.56, 0.44, 0.07, 0.16, 0.13, B);
-  k.tri([-0.05, 0.25, -0.35], [0.05, 0.25, -0.35], [0, 0.75, -1.45], B); k.tri([0.05, 0.25, -0.35], [-0.05, 0.25, -0.35], [0, 0.75, -1.45], B); const geo = k.geometry(), group = new THREE.Group(), r = rng(12), list = []; group.position.set(spot.x, 0, spot.z);
+  const k = new Kit(); SITTING.longtail(k); const geo = k.geometry(), group = new THREE.Group(), r = rng(12), list = []; group.position.set(spot.x, 0, spot.z);
   for (let i = 0; i < 20; i++) { const m = new THREE.Group(), a = i * 2.4, q = 1.6 + Math.sqrt(i) * 2; m.add(new THREE.Mesh(geo, material)); m.scale.setScalar(1.7); m.userData = { x: Math.cos(a) * q, z: Math.sin(a) * q, ph: i * 0.55, turn: r() * 6.28 }; group.add(m); list.push(m); }
   return { object: group, birds: true, lead: list[0], perform: 0, slots: list.slice(0, 8).map((m) => ({ holder: m, own: [m.children[0]], size: 1.9, foot: true, clip: ['swim', 'sit'] })), update(dt, t, fx) {
     const show = (this.perform = Math.max(0, this.perform - dt)); for (const m of list) { const q = m.userData, s = show ? 0 : Math.max(0, Math.sin(t * 0.32 + q.ph) - 0.72) * 6, x = q.x + Math.sin(t * 0.13 + q.ph) * 1.2, z = q.z + Math.cos(t * 0.11 + q.ph) * 1.2; m.position.set(x, waveHeight(spot.x + x, spot.z + z, t) - Math.min(1.4, s), z); m.rotation.set(Math.min(1.1, s), q.turn + Math.sin(t * 0.2 + q.ph) * 0.5, 0, 'YXZ'); if (fx && s > 0.05 && s < 0.12 && Math.random() < 0.3) fx.splash(spot.x + x, 0.4, spot.z + z, 0.3); }
@@ -201,8 +201,7 @@ function longtail(spot, material) {
 }
 /** One great head crossing a channel, with a rack like two open hands, and a calf behind it. */
 function elk(spot, material) {
-  const make = (horns) => { const k = new Kit(), C = '#4b382b', D = '#3b2b21', P = '#cbb58c'; k.rock(0, -0.35, -1.5, 1.25, C, 4, 0.62, 1); k.rock(0, 0.15, -0.5, 0.85, D, 5, 0.85, 1); k.box(0, 0.05, 0.4, 0.72, 1.35, 0.95, C, 0.85); k.box(0, 0.95, 1.15, 0.56, 0.62, 1.7, C, 0.9); k.rock(0, 1.05, 2.05, 0.4, D, 6, 0.85, 1); k.box(0, 0.05, 0.95, 0.12, 0.9, 0.3, D);
-    for (const e of [-1, 1]) { k.box(e * 0.29, 1.35, 0.9, 0.06, 0.12, 0.14, '#120e0b'); k.tri([e * 0.3, 1.5, 0.35], [e * 0.95, 1.85, 0.1], [e * 0.3, 1.2, 0.15], C); k.tri([e * 0.3, 1.2, 0.15], [e * 0.95, 1.85, 0.1], [e * 0.3, 1.5, 0.35], C); if (!horns) continue; k.box(e * 0.55, 1.6, 0.35, 0.8, 0.18, 0.2, P); sheet(k, [e * 0.9, 1.6, 0.6], [e * 0.9, 1.6, -0.1], [e * 2, 2.35, -0.5], [e * 2, 2.35, 0.9], P); for (let i = 0; i < 5; i++) { const z = -0.45 + i * 0.32; k.tri([e * 1.95, 2.3, z], [e * 1.95, 2.3, z + 0.2], [e * 2.45, 3, z + 0.1], P); k.tri([e * 1.95, 2.3, z + 0.2], [e * 1.95, 2.3, z], [e * 2.45, 3, z + 0.1], P); } } return k.geometry(); };
+  const make = (horns) => { const k = new Kit(); elkBody(k, horns); return k.geometry(); };
   const group = new THREE.Group(); group.position.set(spot.x, 0, spot.z); const list = [[true, 1.75, 0], [false, 1.15, -5.5]].map(([h, s, back]) => { const m = new THREE.Group(); m.add(new THREE.Mesh(make(h), material)); m.scale.setScalar(s); m.userData = back; group.add(m); return m; });
   return { object: group, lead: list[0], perform: 0, slots: list.map((m) => ({ holder: m, own: [m.children[0]], size: 5, clip: ['swim', 'idle'] })), update(dt, t, fx) { for (const m of list) { const a = t * 0.055 + m.userData / 17, x = Math.cos(a) * 17, z = Math.sin(a) * 17; m.position.set(x, waveHeight(spot.x + x, spot.z + z, t) * 0.7 + Math.sin(t * 2 + m.userData) * 0.08, z); m.rotation.y = -a; if (fx && Math.random() < dt * 2) fx.emit(1, spot.x + x, 0.5, spot.z + z, 0, 0.6, 0, 0.3, 0.8, 0.5, 1.2, 1.25, 1.28, 0.3); } } };
 }

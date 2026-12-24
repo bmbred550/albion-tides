@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { Kit } from './kit.js';
+import * as Beast from './beasts.js';
 import { whales } from './sights.js';
 import { shoreDist, snapToShore } from './coast.js';
 import { groundHeight } from './land.js';
@@ -15,21 +16,12 @@ import { SEA_WILD, SEA_WILD_WATER } from './seas/index.js';
 const NEAR = 1000, FAR = 1300;         // built inside NEAR, dropped beyond FAR
 /** Least water under them. Flowers want the cliff top instead. */
 const WATER = { orca: 30, bonxie: 14, seaeagle: 14, porpoise: 24, dolphin: 60, shark: 40, whale: 50, puffin: 26, shearwater: 40, brent: 12, gull: 16, pups: 13, seafire: 60, ...SEA_WILD_WATER };
-const two = (k, a, b, c, color) => { k.tri(a, b, c, color); k.tri(c, b, a, color); };
-
-/** A smooth swimmer along z, nose at +z. rad: radii from nose to tail. side(q, lo) gives the colour of a face. */
-function body(k, rad, len, side, flat = 0.88) {
-  const N = rad.length - 1, S = 10, P = (q, t) => [Math.cos(t) * rad[q], Math.sin(t) * rad[q] * flat, len * (0.5 - q / N)];
-  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = j / S * 6.2832, b = (j + 1) / S * 6.2832, up = Math.sin((a + b) / 2); k.quad(P(i, a), P(i, b), P(i + 1, b), P(i + 1, a), side(i, up), (j % 2) * 0.04); }
-}
-function fluke(k, z, w, c) { for (const e of [-1, 1]) two(k, [e * 0.04, 0, z + w * 0.3], [e * w, 0.06, z - w * 0.35], [0, 0.02, z - w * 0.12], c); }
-function fin(k, z, h, l, c, lean = 0.6) { two(k, [0, 0, z + l / 2], [0, h, z - l * lean], [0, 0, z - l / 2], c); }
 
 const SWIM = {
-  porpoise: { n: 3, scale: 1.5, ring: 9, gap: 1.1, rate: 1.5, up: 0.55, down: 1.5, tilt: 0.5, make(k) { const c = '#39424a'; body(k, [0.1, 0.34, 0.46, 0.5, 0.44, 0.28, 0.13, 0.05], 3.2, (i, u) => (u < -0.3 ? '#b9bdb9' : u < 0.2 ? '#68727a' : c)); fluke(k, -1.6, 0.62, c); k.at(0, 0.4, 0); fin(k, -0.15, 0.42, 0.7, c, 0.5); } },
-  dolphin: { n: 7, scale: 1.6, ring: 13, gap: 0.62, rate: 2.1, up: 2.1, down: 2.0, tilt: 0.95, splash: true, make(k) { const c = '#2c3440'; body(k, [0.07, 0.11, 0.33, 0.46, 0.47, 0.4, 0.22, 0.1, 0.04], 3.7, (i, u) => (u < -0.45 ? '#e9e6da' : u < 0.35 ? (i < 4 ? '#d8b867' : '#9aa4aa') : c)); fluke(k, -1.85, 0.66, c); for (const e of [-1, 1]) two(k, [e * 0.36, -0.2, 0.9], [e * 0.95, -0.55, 0.25], [e * 0.36, -0.22, 0.45], c); k.at(0, 0.38, 0); fin(k, -0.1, 0.62, 0.8, c, 0.7); } },
-  orca: { n: 5, scale: 1.9, ring: 15, gap: 0.95, rate: 0.85, up: 0.75, down: 2.1, tilt: 0.42, make(k) { const c = '#15181c'; body(k, [0.12, 0.42, 0.66, 0.8, 0.84, 0.74, 0.52, 0.28, 0.1], 6, (i, u) => (u < -0.45 || (i < 3 && u < -0.1) ? '#f4f3ec' : i === 5 && u < 0.35 ? '#9aa1a4' : c)); for (const e of [-1, 1]) { k.rock(e * 0.6, 0.38, 1.75, 0.24, '#f4f3ec', 3, 0.6, 0); two(k, [e * 0.5, -0.25, 1.3], [e * 1.6, -0.75, 0.5], [e * 0.5, -0.3, 0.5], c); } fin(k, -0.1, 1.75, 1.25, c, 0.4); fluke(k, -3.1, 1.25, c); } },
-  shark: { n: 2, scale: 1.5, ring: 16, gap: 2.6, rate: 0, up: 0.75, down: 0, tilt: 0, make(k) { const c = '#5d5a50', d = '#48463f'; body(k, [0.62, 0.86, 1.02, 1.08, 1, 0.8, 0.52, 0.26, 0.12], 10.5, (i, u) => (u < -0.2 ? '#7d786a' : i % 3 ? c : d)); k.at(0, 0, 0); k.cyl(0, -0.35, 5.0, 0.6, 0.56, 0.7, '#ece4d2', 10); k.rock(0, 0.5, 5.5, 0.42, c, 9, 0.7, 1); for (const e of [-1, 1]) two(k, [e * 0.8, -0.3, 2.6], [e * 2.5, -0.7, 1], [e * 0.8, -0.3, 1.4], d); k.at(0, 0.85, 0); fin(k, -0.4, 1.75, 1.9, d, 0.45); k.at(0, 0, 0); two(k, [0, 0.1, -4.9], [0, 1.9, -6.6], [0, 0.1, -5.7], d); two(k, [0, 0, -5.1], [0, -0.9, -6.1], [0, 0.1, -5.7], d); } },
+  porpoise: { n: 3, scale: 1.5, ring: 9, gap: 1.1, rate: 1.5, up: 0.55, down: 1.5, tilt: 0.5, make: Beast.porpoise },
+  dolphin: { n: 7, scale: 1.6, ring: 13, gap: 0.62, rate: 2.1, up: 2.1, down: 2.0, tilt: 0.95, splash: true, make: Beast.dolphin },
+  orca: { n: 5, scale: 1.9, ring: 15, gap: 0.95, rate: 0.85, up: 0.75, down: 2.1, tilt: 0.42, make: Beast.orca },
+  shark: { n: 2, scale: 1.5, ring: 16, gap: 2.6, rate: 0, up: 0.35, down: 0, tilt: 0, make: Beast.shark },
 };
 function swimmers(spot, material, spec, seed) {
   const k = new Kit(); spec.make(k); const geo = k.geometry(), group = new THREE.Group(), r = rng(seed), dir = 1; group.position.set(spot.x, 0, spot.z);
@@ -42,20 +34,20 @@ function swimmers(spot, material, spec, seed) {
 }
 
 const BIRD = {
-  puffin: { sit: 16, fly: 5, flap: 17, high: [3, 7], size: 1.7, wing: [0.34, 0.95], ring: [14, 24], speed: 0.62, back: '#1d1b1e', belly: '#f4f0e6', sitting(k) { k.rock(0, 0.12, 0, 0.3, '#1d1b1e', 3, 0.75, 1); k.rock(0, 0.1, 0.16, 0.22, '#f4f0e6', 4, 0.8, 1); k.rock(0, 0.5, 0.2, 0.17, '#f4f0e6', 5, 1, 1); k.box(0, 0.6, 0.16, 0.2, 0.1, 0.24, '#1d1b1e'); k.box(0, 0.42, 0.42, 0.09, 0.18, 0.22, '#e2661f'); }, head(k) { k.rock(0, 0.03, 0.5, 0.16, '#f4f0e6', 5, 1, 1); k.box(0, -0.06, 0.7, 0.08, 0.17, 0.2, '#e2661f'); } },
-  gull: { sit: 9, fly: 8, flap: 3.2, high: [3.5, 10], size: 1.6, wing: [0.32, 1.15], ring: [9, 26], speed: 0.5, back: '#b9c0c4', belly: '#fbf9f1', sitting(k) { k.rock(0, 0.16, 0, 0.32, '#fbf9f1', 3, 0.75, 1); k.rock(0, 0.24, -0.14, 0.27, '#b9c0c4', 4, 0.6, 1); k.box(0, 0.2, -0.5, 0.14, 0.08, 0.34, '#22252a'); k.rock(0, 0.56, 0.24, 0.15, '#fbf9f1', 5, 1, 1); k.box(0, 0.5, 0.42, 0.06, 0.08, 0.18, '#e6ad2e'); }, head(k) { k.box(0, -0.04, 0.5, 0.14, 0.13, 0.24, '#fbf9f1'); k.box(0, -0.06, 0.66, 0.06, 0.07, 0.16, '#e6ad2e'); } },
-  shearwater: { sit: 0, fly: 11, flap: 0, high: [0.9, 4.5], size: 1.8, wing: [0.24, 1.35], ring: [10, 34], speed: 0.42, back: '#2a2624', belly: '#eeeae0', head(k) { k.box(0, -0.04, 0.55, 0.12, 0.12, 0.3, '#2a2624'); } },
-  bonxie: { sit: 6, fly: 5, flap: 3.4, high: [4, 12], size: 2, wing: [0.42, 1.2], ring: [8, 24], speed: 0.5, back: '#4f3d2c', belly: '#6b543c', sitting(k) { k.rock(0, 0.18, 0, 0.36, '#5a4632', 3, 0.8, 1); k.rock(0, 0.27, -0.16, 0.3, '#43342a', 4, 0.6, 1); k.rock(0, 0.6, 0.24, 0.17, '#4f3d2c', 5, 1, 1); k.box(0, 0.53, 0.43, 0.08, 0.1, 0.18, '#22201d'); }, head(k) { k.box(0, -0.05, 0.5, 0.17, 0.15, 0.24, '#4f3d2c'); k.box(0, -0.07, 0.67, 0.08, 0.09, 0.15, '#22201d'); for (const e of [-1, 1]) k.box(e * 0.95, 0.03, 0.02, 0.24, 0.02, 0.26, '#f4f0e6'); } },
-  seaeagle: { sit: 0, fly: 2, flap: 1.1, high: [9, 15], size: 3.4, wing: [0.62, 1.55], ring: [12, 22], speed: 0.24, back: '#6b5236', belly: '#5a452f', head(k) { k.box(0, -0.06, 0.52, 0.2, 0.18, 0.3, '#c9b083'); k.box(0, -0.1, 0.73, 0.1, 0.13, 0.18, '#efb72e'); k.box(0, -0.04, -0.62, 0.36, 0.05, 0.42, '#f6f3ea'); } },
-  brent: { sit: 18, fly: 7, flap: 7, high: [6, 9], size: 1.9, wing: [0.3, 1.05], ring: [26, 26], speed: 0.24, vee: true, back: '#3a3735', belly: '#6d665d', sitting(k) { k.rock(0, 0.14, 0, 0.36, '#4a4541', 6, 0.7, 1); k.rock(0, 0.12, -0.34, 0.22, '#f1ede2', 7, 0.8, 1); k.cyl(0, 0.2, 0.3, 0.1, 0.08, 0.62, '#171717', 6); k.rock(0, 0.86, 0.36, 0.13, '#171717', 8, 0.9, 1); k.box(0, 0.8, 0.52, 0.07, 0.07, 0.16, '#171717'); k.box(0, 0.62, 0.3, 0.23, 0.05, 0.16, '#f1ede2'); }, head(k) { k.cyl(0, 0, 0.4, 0.09, 0.09, 0.1, '#171717', 6); k.box(0, -0.05, 0.72, 0.13, 0.13, 0.7, '#171717'); } },
+  puffin: { sit: 16, fly: 5, flap: 17, high: [3, 7], size: 1.7, wing: [0.34, 0.95], ring: [14, 24], speed: 0.62, back: '#26242b', belly: '#8d8b8c' },
+  gull: { sit: 9, fly: 8, flap: 3.2, high: [3.5, 10], size: 1.6, wing: [0.32, 1.15], ring: [9, 26], speed: 0.5, back: '#b4c0c8', belly: '#f6f4ec', tip: '#24272c', edge: '#f2f1ea' },
+  shearwater: { sit: 0, fly: 11, flap: 0, high: [0.9, 4.5], size: 1.8, wing: [0.24, 1.35], ring: [10, 34], speed: 0.42, back: '#37312f', belly: '#eeeae0' },
+  bonxie: { sit: 6, fly: 5, flap: 3.4, high: [4, 12], size: 2, wing: [0.42, 1.2], ring: [8, 24], speed: 0.5, back: '#604b36', belly: '#7a6046', tip: '#3b2f26', flash: '#f4f0e6', edge: '#4b3a2b' },
+  seaeagle: { sit: 0, fly: 2, flap: 1.1, high: [9, 15], size: 3.4, wing: [0.62, 1.55], ring: [12, 22], speed: 0.24, back: '#83684a', belly: '#6a5038', tip: '#463527', edge: '#54402e', fingers: 6 },
+  brent: { sit: 18, fly: 7, flap: 7, high: [6, 9], size: 1.9, wing: [0.3, 1.05], ring: [26, 26], speed: 0.24, vee: true, back: '#4c4744', belly: '#7a7168', tip: '#2a2729' },
 };
-function flock(spot, material, B, seed) {
+function flock(spot, material, id, seed) {
+  const B = BIRD[id];
   const group = new THREE.Group(), r = rng(seed); group.position.set(spot.x, 0, spot.z);
   let raft = null, anchor = new THREE.Object3D(); const slots = [], span = 2 * (B.wing[1] + 0.12); group.add(anchor);
-  if (B.sit) { const k = new Kit(), seats = []; for (let i = 0; i < B.sit; i++) { const a = i * 2.4, q = 1.2 + Math.sqrt(i) * 1.7, at = [Math.cos(a) * q, 0, Math.sin(a) * q, r() * 6.28, B.size * (0.9 + r() * 0.2)]; k.at(...at); B.sitting(k); if (i < 9) seats.push(at); }
+  if (B.sit) { const k = new Kit(), seats = []; for (let i = 0; i < B.sit; i++) { const a = i * 2.4, q = 1.2 + Math.sqrt(i) * 1.7, at = [Math.cos(a) * q, 0, Math.sin(a) * q, r() * 6.28, B.size * (0.9 + r() * 0.2)]; k.at(...at); Beast.SITTING[id](k); if (i < 9) seats.push(at); }
     const own = new THREE.Mesh(k.geometry(), material); raft = new THREE.Group(); raft.add(own); group.add(raft); for (const [x, , z, a, s] of seats) { const h = new THREE.Group(); h.position.set(x, 0, z); h.rotation.y = a; h.scale.setScalar(s); raft.add(h); slots.push({ holder: h, own: [own], size: span, axis: 'x', foot: true, only: ['sit', 'swim'], clip: ['sit', 'swim'] }); } }
-  const kb = new Kit(); body(kb, [0.06, 0.16, 0.2, 0.17, 0.08, 0.05], 1, (i, u) => (u < 0.1 ? B.belly : B.back), 0.9); B.head(kb); const bodyG = kb.geometry();
-  const wingG = [-1, 1].map((e) => { const k = new Kit(), [w, l] = B.wing; const A = [0, 0, w * 0.6], C = [0, 0, -w * 0.6], D = [e * l * 0.55, 0.02, w * 0.5], E = [e * l, 0, -w * 0.35], F = [e * l * 0.5, 0, -w * 0.55]; for (const [p, q, s] of [[A, D, F], [A, F, C], [D, E, F]]) { if (e > 0) { k.tri(p, q, s, B.back); k.tri(s, q, p, B.belly); } else { k.tri(s, q, p, B.back); k.tri(p, q, s, B.belly); } } return k.geometry(); });
+  const kb = new Kit(); Beast.FLYING[id](kb); const bodyG = kb.geometry(), wingG = [-1, 1].map((e) => { const k = new Kit(); Beast.wing(k, e, ...B.wing, B); return k.geometry(); });
   const birds = Array.from({ length: B.fly }, (_, i) => { const g = new THREE.Group(), w = wingG.map((q) => new THREE.Mesh(q, material)); g.add(new THREE.Mesh(bodyG, material), ...w); g.scale.setScalar(B.size); g.userData = { w, a: B.vee ? 0 : r() * 6.28, R: B.ring[0] + r() * (B.ring[1] - B.ring[0]), y: B.high[0] + r() * (B.high[1] - B.high[0]), ph: r() * 6.28, i }; group.add(g); slots.push({ holder: g, own: [...g.children], size: span, axis: 'x', clip: ['fly', 'glide'] }); return g; });
   return { object: group, lead: anchor, perform: 0, slots, update(dt, t) {
     if (raft) { raft.position.y = waveHeight(spot.x, spot.z, t) * 0.8; raft.rotation.y = t * 0.02; }
@@ -65,9 +57,9 @@ function flock(spot, material, B, seed) {
   } };
 }
 function pups(spot, material) {
-  const k = new Kit(), rock = '#5d584f'; const flesh = new Kit(), holds = []; for (const [x, z, q] of [[0, 0, 5], [6, 2.4, 3.4], [-5.6, 2, 3.4], [1.6, -5.4, 2.8]]) k.rock(x, -0.9, z, q, rock, x + 71, 0.42, 1, '#7a7460');
-  const stone = new THREE.Mesh(k.geometry(), material), seal = (x, y, z, a, s, c, d) => { const k = flesh; k.at(x, y, z, a, s); k.rock(0, 0.28, 0, 0.62, c, 3, 0.62, 1); k.rock(0, 0.2, -0.75, 0.42, c, 4, 0.5, 1); k.rock(0, 0.6, 0.62, 0.32, c, 5, 1, 1); for (const e of [-1, 1]) k.box(e * 0.13, 0.66, 0.88, 0.08, 0.09, 0.07, '#15130f'); k.box(0, 0.52, 0.92, 0.12, 0.08, 0.08, '#15130f'); two(k, [-0.35, 0.15, -1.1], [0, 0.22, -1.8], [0.35, 0.15, -1.1], d); };
-  for (const [x, y, z, a, grown] of [[-0.8, 1.15, 0.9, 0.4, 0], [0.9, 1.2, 0.2, 5.6, 0], [-1.6, 1.05, -1.4, 2.4, 1], [2.1, 1, -1.5, 1.2, 0], [5.8, 0.55, 2.4, 0.9, 1], [6.9, 0.45, 3.4, 0.2, 0], [-5.4, 0.55, 2.2, 5.2, 0], [-6.4, 0.45, 1, 4.6, 1], [1.7, 0.35, -5.2, 3, 0]]) { if (!grown) holds.push([x, y, z, a]); seal(x, y, z, a, grown ? 1.75 : 1.15, grown ? '#6f6a62' : '#f7f2e4', grown ? '#5a554e' : '#e6dfcc'); }
+  const k = new Kit(), rock = '#5d584f'; const flesh = new Kit(), holds = []; for (const [x, z, q] of [[0, 0, 5], [6, 2.4, 3.4], [-5.6, 2, 3.4], [1.6, -5.4, 2.8]]) k.rock(x, -0.9, z, q, rock, x + 71, 0.42, 2, '#8d866f');
+  const stone = new THREE.Mesh(k.geometry(), material), seal = (x, y, z, a, s, c, d) => { flesh.at(x, y, z, a, s); Beast.seal(flesh, c, d, c); };
+  for (const [x, y, z, a, grown] of [[-0.8, 1.15, 0.9, 0.4, 0], [0.9, 1.2, 0.2, 5.6, 0], [-1.6, 1.05, -1.4, 2.4, 1], [2.1, 1, -1.5, 1.2, 0], [5.8, 0.55, 2.4, 0.9, 1], [6.9, 0.45, 3.4, 0.2, 0], [-5.4, 0.55, 2.2, 5.2, 0], [-6.4, 0.45, 1, 4.6, 1], [1.7, 0.35, -5.2, 3, 0]]) { if (!grown) holds.push([x, y, z, a]); seal(x, y, z, a, grown ? 1.75 : 1.15, grown ? (a > 3 ? '#a39c8f' : '#8a837a') : '#fbf7ea', grown ? '#5f5a53' : '#e9e0c8'); }
   const m = new THREE.Group(), own = new THREE.Mesh(flesh.geometry(), material); m.add(stone, own); m.position.set(spot.x, 0, spot.z);
   return { object: m, birds: true, update: null, slots: holds.map(([x, y, z, a]) => { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = a; m.add(h); return { holder: h, own: [own], size: 3.4, foot: true, clip: ['idle', 'sit'] }; }) };
 }
@@ -94,7 +86,7 @@ export function createWildlife({ scene, game, material, player: pl, art }) {
   }
   function make(e) {
     const m = e.o.model, seed = hashStr(e.o.id);
-    const b = SEA_WILD[m] ? SEA_WILD[m](e.spot, material, seed) : m === 'whale' ? whales(e.spot, material) : SWIM[m] ? swimmers(e.spot, material, SWIM[m], seed) : BIRD[m] ? flock(e.spot, material, BIRD[m], seed) : m === 'pups' ? pups(e.spot, material) : m === 'thrift' ? thrift(e.spot, material) : seafire(e.spot);
+    const b = SEA_WILD[m] ? SEA_WILD[m](e.spot, material, seed) : m === 'whale' ? whales(e.spot, material) : SWIM[m] ? swimmers(e.spot, material, SWIM[m], seed) : BIRD[m] ? flock(e.spot, material, m, seed) : m === 'pups' ? pups(e.spot, material) : m === 'thrift' ? thrift(e.spot, material) : seafire(e.spot);
     e.built = b; e.mesh = b.object; scene.add(e.mesh); creatures.dress(e.s.id, b); return e.mesh;
   }
   function drop(e) { if (e.mesh) { e.built.gone = true; scene.remove(e.mesh); e.mesh.traverse((q) => { if (q.userData.art) return; q.geometry?.dispose(); if (q.material && q.material !== material) { q.material.map?.dispose(); q.material.dispose(); } }); } e.mesh = e.built = null; }

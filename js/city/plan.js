@@ -13,6 +13,7 @@
  * }
  * help: { place, home, row, tree, r, b, flagOn, free }, the tools of ./santiago.js and ./amsterdam.js, for whatever a town has that no other has.
  */
+import { hills } from '../gfx/hills.js';
 import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
@@ -200,12 +201,7 @@ export function makeTown(spec) {
 
   /** What stands behind the town and across the water: hills too big for the batches. */
   function scenery(scene, high) {
-    const P = [], C = [], ix = [], r = rng(8), n = high ? 96 : 56, c = new THREE.Color(), [lo, mid, top] = (spec.hills || ['#6f8a4c', '#5c7a52', '#6f7f7c']).map((h) => new THREE.Color(h)), noise = (x) => Math.sin(x * 1.7 + 1) * 0.5 + Math.sin(x * 3.9 + 4) * 0.28 + Math.sin(x * 8.3 + 2) * 0.16 + Math.sin(x * 17.1) * 0.07;
-    for (const [a0, a1, d, h, deep, seed, foot = -0.4] of spec.ridges || []) { // from angle a0 to a1 (0 is north, clockwise), its foot at distance d
-      const rows = 6, base = P.length / 3; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (a1 - a0) * t, H = h * (0.72 + noise(t * 9 + seed) * 0.42) * Math.min(1, Math.sin(Math.PI * t) * 3 + 0.1); for (let k = 0; k <= rows; k++) { const u = k / rows, D = d + deep * u, y = foot + H * (u ** 1.35) * (1 + 0.16 * noise(t * 40 + k * 2.1 + seed)), wob = noise(t * 23 + k + seed) * deep * 0.09; P.push(Math.sin(a) * (D + wob), y, 20 - Math.cos(a) * (D + wob)); const s = Math.min(1, y / 95); c.copy(lo).lerp(mid, Math.min(1, s * 2.4)).lerp(top, Math.max(0, s - 0.4) * 1.6); const q = 0.82 + r() * 0.3; C.push(c.r * q, c.g * q, c.b * q); } }
-      for (let i = 0; i < n; i++) for (let k = 0; k < rows; k++) { const o = base + i * (rows + 1) + k; ix.push(o, o + rows + 1, o + 1, o + 1, o + rows + 1, o + rows + 2); }
-    }
-    if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals(); g.dispose(); const m = new THREE.Mesh(f, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'hills'; m.frustumCulled = false; scene.add(m); }
+    hills(scene, high, spec.ridges || [], spec.hills || ['#6f8a4c', '#5c7a52', '#6f7f7c']);
     const e = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-P2).translate(0, -0.35, -292), new THREE.MeshLambertMaterial({ color: spec.plain || '#6f8a4c' })); e.name = 'plain'; scene.add(e); spec.view?.(scene, high);
   }
 

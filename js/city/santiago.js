@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
+import { hills } from '../gfx/hills.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
 import { createWorks, gableRoof, hipRoof, lantern, lampPost, door, wall, panel, goods } from './kit.js';
 import { sign } from './landmarks.js';
@@ -49,7 +50,7 @@ function casa(W, { w, d, floors = 1, wallC, trim, porch = false, sides = '', doo
   const { b, r } = W, c = wallC || pick(r, LIME), g = trim || pick(r, GREENS), h = floors === 2 ? 6.3 : 3.7 + r() * 0.3, base = mul(pick(r, ['#c78a62', '#8fa9a0', '#b9805f', '#d9b06a']), 0.95);
   for (const s of 'fbrl') wall(b, s, w, d, (q) => { panel(b, 'lime', 0, 0, q, h, c, 0.86, 0.88); if (s !== 'b') b.box('lime', 0, 0, 0.03, q, 0.75, 0.05, base, { skip: 'bd' }); });
   wall(b, 'f', w, d, () => {
-    door(W, doorX, 1.35, 2.5, { c: g, frame: WOOD, lamp: !plain && r() < 0.5 });
+    door(W, doorX, 1.35, 2.5, { z: 0.09, c: g, frame: WOOD, lamp: !plain && r() < 0.5 });
     const n = Math.max(1, Math.round((w - 1.8) / 2.6)); for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + 0.5) / n; if (Math.abs(x - doorX) > 1.45) reja(W, x, 0.75, 1.05, 1.95, g); }
     if (floors === 2) { gallery(W, w * 0.92, 3.4, 1.05, 2.55, { posts: false }); for (const x of w > 6 ? [-w * 0.28, 0, w * 0.28] : [-w * 0.22, w * 0.22]) { b.quad('planks', [x - 0.5, 3.45, 0.03], [x + 0.5, 3.45, 0.03], [x + 0.5, 5.6, 0.03], [x - 0.5, 5.6, 0.03], mul(g, 0.7), g); b.beam('timber', x, 3.45, x, 5.6, 0.05, 0.04, WOOD, 0.03); } }
     if (porch) { gallery(W, w, 0, 2.1, 2.75, { rail: false }); }
@@ -58,7 +59,39 @@ function casa(W, { w, d, floors = 1, wallC, trim, porch = false, sides = '', doo
   if (porch) { const z0 = d / 2, z1 = d / 2 + 2.45; b.quad('roof', [-w / 2 - 0.2, 2.7, z1], [w / 2 + 0.2, 2.7, z1], [w / 2 + 0.2, 3.45, z0], [-w / 2 - 0.2, 3.45, z0], mul('#ffc7a0', 0.85), '#ffc7a0'); b.quad('planks', [-w / 2 - 0.2, 3.38, z0], [w / 2 + 0.2, 3.38, z0], [w / 2 + 0.2, 2.62, z1], [-w / 2 - 0.2, 2.62, z1], '#6d4a2e'); }
   const tc = pick(r, TILES), rh = Math.min(2.3, d * 0.24);
   if (r() < 0.45) hipRoof(W, w, d, h, rh, { c: tc, eave: 0.55 }); else gableRoof(W, w, d, h, rh, { c: tc, over: 0.25, eave: 0.55, sag: 0.05, barge: WOOD, gable: (gw, gh) => b.tri('lime', [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], mul(c, 0.95)) });
+  dressCasa(W, { w, d, h, c, g, floors, doorX, porch, plain, sides, base });
   if (collide) W.solid(0, 0, w, d, h + 1.5, 0.6);
+}
+/** What sun, rain and the people inside have done to a house: painted bands, plaster off the brick, pots, jars, a vine. Dice of its own, so that nothing else in town moves. */
+let nth = 0;
+const BLOOM = [['#8a1f5c', '#e85aa6'], ['#a8321f', '#ff7a4a'], ['#7a2a86', '#d08af0'], ['#b8761a', '#ffd25a'], ['#c9b8a0', '#fffaf0']];
+function flowers(b, r, x, y, z, w, h, [lo, hi], n, deep = 0.16) { for (let i = 0; i < n; i++) { const u = (r() + r()) * 0.5 - 0.5 + (r() - 0.5) * 0.3, v = r(), s = 0.07 + r() * 0.07, leaf = i % 3 === 0; b.blob('flat', x + u * w, y + v * h, z + deep * (0.4 + r()), s * (leaf ? 1.4 : 1), s, s, leaf ? '#2f5a26' : lo, leaf ? '#86ac46' : hi, r, 0.25, 5, 3); } }
+function jar(b, x, z, s, c = '#c4683c') { b.lathe('flat', x, 0, z, [[0.18 * s, 0, mul(c, 0.6)], [0.44 * s, 0.32 * s, c], [0.46 * s, 0.6 * s, mul(c, 1.1)], [0.26 * s, 0.92 * s, c], [0.31 * s, 1.0 * s, mul(c, 1.15)]], 10, c, { cap: false }); b.lathe('flat', x, 0.9 * s, z, [[0.25 * s, 0], [0.02, 0.01]], 8, '#2f2018'); }
+function dressCasa(W, { w, d, h, c, g, floors, doorX, porch, plain, sides, base }) {
+  const { b } = W, r = rng(900 + nth++ * 7), white = '#fffaf0', trim = r() < 0.6 ? white : mul(c, 1.18), paint = pick(r, ['#c9573a', '#2f7f8a', '#d9a23c', '#8a4a6a', '#5a8a4a']), bloom = pick(r, BLOOM);
+  for (const s of 'fbrl') wall(b, s, w, d, (q) => {
+    if (s === 'b' && !W.high) return;
+    b.box('lime', 0, h - 0.34, 0.06, q + 0.12, 0.34, 0.12, trim, { skip: 'b' }); b.box('lime', 0, h - 0.62, 0.03, q, 0.12, 0.05, paint, { skip: 'b' }); b.box('lime', 0, 0.75, 0.04, q, 0.07, 0.07, trim, { skip: 'b' }); if (floors === 2) b.box('lime', 0, 3.14, 0.05, q + 0.06, 0.2, 0.1, trim, { skip: 'b' });
+    for (const e of [-1, 1]) { b.box('lime', e * (q / 2 - 0.2), 0, 0.05, 0.42, h - 0.3, 0.1, trim, { skip: 'bd' }); if (W.high) for (let y = 0.9; y < h - 0.6; y += 0.62) b.box('lime', e * (q / 2 - 0.2), y, 0.07, 0.46, 0.05, 0.1, mul(c, 0.8), { skip: 'bd' }); }
+    const n = Math.round(q / 0.62); if (W.high && (s === 'f' || s === 'b')) for (let i = 0; i < n; i++) b.box('timber', -q / 2 + q * (i + 0.5) / n, h - 0.46, 0.3, 0.12, 0.13, 0.5, '#6d4529', { skip: 'bt' }); // rafter ends
+    if (s !== 'f' && r() < 0.8) { const x = (r() < 0.5 ? -1 : 1) * q * (0.3 + r() * 0.06), y = 0.86 + r() * 0.5, W2 = 0.35 + r() * 0.5; for (let k = 0; k < 3; k++) { const ww = W2 * [0.7, 1, 0.55][k]; b.quad('brick', [x - ww, y + k * 0.19, 0.022], [x + ww * 0.8, y + k * 0.19, 0.022], [x + ww, y + k * 0.19 + 0.19, 0.022], [x - ww * 0.8, y + k * 0.19 + 0.19, 0.022], '#d99a78', '#eab694'); } } // where the plaster fell off
+    if (s !== 'f' && s !== 'b' && !sides.includes(s)) { const x = 0; b.box('lime', x, 1.1, 0.05, 1.3, 1.75, 0.08, trim, { skip: 'b' }); b.at(0, 0, 0.09, 0, () => reja(W, x, 1.2, 0.95, 1.45, g, 0.2)); }
+    if (s === 'l' || s === 'r') { b.at(0, h + 0.55, 0.03, 0, () => { b.lathe('flat', 0, 0, 0, [[0.36, 0], [0.3, 0.06]], 10, trim, { cap: false }); b.lathe('flat', 0, 0, 0, [[0.28, 0], [0.27, 0.03]], 10, '#4a3626'); }, P2); }
+  });
+  wall(b, 'f', w, d, () => {
+    if (!porch) { // a painted hood on two scrolls over the door
+      const y = 2.72; b.box('lime', doorX, y, 0.16, 2.05, 0.15, 0.36, trim, { skip: 'b' }); b.box('lime', doorX, y + 0.15, 0.2, 2.3, 0.1, 0.46, mul(trim, 0.95), { skip: 'b' }); for (const e of [-1, 1]) { b.box('lime', doorX + e * 0.92, 0, 0.05, 0.24, y, 0.12, trim, { skip: 'bd' }); b.box('lime', doorX + e * 0.92, y - 0.3, 0.12, 0.2, 0.3, 0.24, paint, { skip: 'b' }); } if (floors === 1) b.tri('lime', [doorX - 0.9, y + 0.25, 0.2], [doorX + 0.9, y + 0.25, 0.2], [doorX, y + 0.66, 0.2], c);
+      if (r() < 0.75) { const e = doorX > 0 ? -1 : 1; lantern(W, doorX + e * 1.5, 2.15, 0.42, true, 0.9); }
+    }
+    b.box('stone', doorX, 0, porch ? 0.5 : 0.42, 2.2, 0.14, 0.8, '#efdcb8', { skip: 'bd' });
+    const n = Math.max(1, Math.round((w - 1.8) / 2.6)); for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + 0.5) / n; if (Math.abs(x - doorX) <= 1.45) continue; b.box('lime', x, 2.84, 0.18, 1.5, 0.13, 0.42, trim, { skip: 'b' }); if (r() < 0.7) { b.box('flat', x, 0.62, 0.52, 1.0, 0.16, 0.24, '#b5643c', { skip: '' }); flowers(b, r, x, 0.78, 0.42, 0.95, 0.14, pick(r, BLOOM), W.high ? 11 : 5, 0.12); } }
+    if (floors === 2) for (let i = 0; i < 3; i++) { const x = (i - 1) * w * 0.3 + 0.5; if (r() < 0.7) { b.lathe('flat', x, 4.42, 0.98, [[0.1, 0], [0.16, 0.2]], 7, '#b5643c'); flowers(b, r, x, 4.62, 0.9, 0.42, 0.2, pick(r, BLOOM), W.high ? 7 : 4, 0.1); } }
+    if (!plain && r() < 0.6) { // bougainvillea up one corner and along under the eaves
+      const e = doorX > 0 ? -1 : 1, x = e * (w / 2 - 0.42), top = Math.min(h - 0.5, 3.4), k = W.high ? 1 : 0.32; b.pole('flat', [x, 0, 0.14], [x - e * 0.1, top * 0.6, 0.12], 0.07, 0.05, 5, '#6d563f'); b.pole('flat', [x - e * 0.1, top * 0.6, 0.12], [x - e * 0.5, top, 0.14], 0.05, 0.03, 5, '#6d563f');
+      flowers(b, r, x - e * 0.05, 1.3, 0.1, 0.8, top - 1.3, bloom, 60 * k | 0, 0.2); flowers(b, r, x - e * 1.1, top - 0.35, 0.1, 2.3, 0.6, bloom, 70 * k | 0, 0.24);
+    }
+    const Z = porch ? 2.7 : 0.75, side = doorX > 0 ? -1 : 1; if (r() < 0.7) { const x = Math.max(-w / 2 + 0.6, Math.min(w / 2 - 0.6, doorX + side * 1.65)); jar(b, x, Z, 0.75 + r() * 0.35, pick(r, ['#c4683c', '#d98a52', '#a85a38'])); } if (r() < 0.5) { const x = doorX - side * 1.5; if (Math.abs(x) < w / 2 - 0.4) { b.lathe('flat', x, 0, Z, [[0.2, 0], [0.3, 0.42], [0.34, 0.46]], 8, '#b5643c', { cap: false }); flowers(b, r, x, 0.46, Z - 0.15, 0.6, 0.45, pick(r, BLOOM), W.high ? 14 : 6, 0.3); } }
+  });
 }
 /** A palm-thatched house of poles and palm boards. */
 function bohio(W, { w = 6, d = 4.6, open = false, collide = true } = {}) {
@@ -80,13 +113,15 @@ const TREES = [
   (b, r, high) => { b.lathe('flat', 0, 0, 0, [[0.36, 0, '#a89e8c'], [0.27, 0.8, '#c4bba8'], [0.33, 4.4, '#d8d0be'], [0.22, 8.4, '#cfc7b5']], 8, '#cfc7b5', { cap: false }); b.lathe('flat', 0, 8.3, 0, [[0.24, 0, '#7fa04a'], [0.19, 1.3, '#93b558'], [0.05, 1.7, '#93b558']], 7, '#7fa04a'); fronds(b, r, 9.7, high ? 13 : 9, 3.5, 0.95, '#3f6a2a', '#7da23e', high, 0.55); },
   (b, r, high) => { let p = [0, 0, 0]; for (let i = 0; i < 6; i++) { const q = [0.07 * (i + 1) ** 1.55, (i + 1) * 1.12, 0]; b.pole('flat', p, q, 0.23 - i * 0.017, 0.215 - i * 0.017, 7, i % 2 ? '#a08a68' : '#8d7858'); p = q; } b.at(p[0], 0, 0, 0, () => { fronds(b, r, p[1], high ? 12 : 8, 3, 1.2, '#4b7a2c', '#a4bd4a', high, 0.62); for (let i = 0; i < 5; i++) { const a = i * 1.26; b.blob('flat', Math.sin(a) * 0.28, p[1] - 0.22, Math.cos(a) * 0.28, 0.17, 0.2, 0.17, '#5b6a24', '#a4a03c', r, 0, 6, 4); } }); },
   (b, r, high) => { b.lathe('flat', 0, 0, 0, [[1.5, 0, '#8f8676'], [0.9, 0.9, '#aaa190'], [0.8, 5, '#b8b0a0'], [0.6, 7.4, '#a59c8b']], 9, '#aaa190', { cap: false }); for (let i = 0; i < 6; i++) { const a = i * 1.047; b.tri('cloth', [0, 2.6, 0], [Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6], [Math.sin(a) * 2.3, 0, Math.cos(a) * 2.3], '#978e7d'); }
-    for (const [x, y, z, s] of [[0, 9.6, 0, 3], [3.4, 8.8, 0.6, 2.3], [-3.2, 8.9, -0.8, 2.4], [0.5, 8.7, -3.3, 2.3], [-0.4, 8.6, 3.3, 2.2], [2.2, 10.4, -1.8, 1.8], [-2, 10.5, 1.7, 1.9]]) { b.pole('flat', [0, 6.6, 0], [x * 0.8, y - 0.6, z * 0.8], 0.3, 0.14, 5, '#a59c8b'); b.blob('flat', x, y, z, s, s * 0.6, s, '#33561f', '#8db045', r, 0.2, high ? 9 : 6, high ? 6 : 4); } },
-  (b, r, high) => { b.cyl('flat', 0, 0, 0, 0.15, 0.1, 1.5, 6, '#8fa05a'); for (let i = 0; i < (high ? 8 : 6); i++) { const a = i * 2.4, L = 1.7 + r() * 0.6, s = [Math.sin(a), Math.cos(a)], m = [s[0] * L * 0.5, 2.5 + r() * 0.3, s[1] * L * 0.5], e = [s[0] * L, 1.6 + r() * 0.5, s[1] * L], w = 0.3; b.quad('cloth', [0, 1.4, 0], [m[0] + s[1] * w, m[1], m[2] - s[0] * w], e, [m[0] - s[1] * w, m[1], m[2] + s[0] * w], '#4f8a2e', '#a9cc50'); } },
+    for (const [x, y, z, s] of [[0, 9.6, 0, 3], [3.4, 8.8, 0.6, 2.3], [-3.2, 8.9, -0.8, 2.4], [0.5, 8.7, -3.3, 2.3], [-0.4, 8.6, 3.3, 2.2], [2.2, 10.4, -1.8, 1.8], [-2, 10.5, 1.7, 1.9]]) { b.pole('flat', [0, 6.6, 0], [x * 0.8, y - 0.6, z * 0.8], 0.3, 0.14, 5, '#a59c8b'); b.blob('flat', x, y, z, s, s * 0.55, s, '#2f5220', '#86aa44', r, 0.16, high ? 10 : 7, high ? 6 : 4); if (high) for (let i = 0; i < 9; i++) { const a = i * 2.4 + s, q = 0.45 + (i % 3) * 0.24, k = s * (0.3 + r() * 0.12); b.blob('flat', x + Math.cos(a) * s * q, y + s * 0.42 * (1.15 - q * 0.8), z + Math.sin(a) * s * q, k, k * 0.62, k, '#3f6a28', i % 2 ? '#a2c254' : '#8db348', r, 0.22, 7, 5); } } },
+  (b, r, high) => { b.cyl('flat', 0, 0, 0, 0.17, 0.1, 1.6, 7, '#93a45e'); for (let i = 0; i < (high ? 10 : 6); i++) { const a = i * 2.4, L = 1.7 + r() * 0.7, S = Math.sin(a), Q = Math.cos(a), up = 1.1 + r() * 0.5, seg = high ? 6 : 2, at = (t) => [S * L * t, 1.5 + up * 2 * t - up * 2.1 * t * t, Q * L * t];
+    for (let k = 0; k < seg; k++) { const p = at(k / seg), q = at((k + 0.86) / seg), w0 = 0.33 * Math.sin(Math.PI * (0.1 + k / seg * 0.82)), w1 = 0.33 * Math.sin(Math.PI * (0.1 + (k + 0.86) / seg * 0.82)); for (const e of [-1, 1]) { const e0 = [p[0] + Q * w0 * e, p[1] - w0 * 0.3, p[2] - S * w0 * e], e1 = [q[0] + Q * w1 * e, q[1] - w1 * 0.42, q[2] - S * w1 * e]; b.quad('cloth', ...(e > 0 ? [p, e0, e1, q] : [p, q, e1, e0]), k % 2 ? '#5c9434' : '#4c862e', '#a4c850'); } } }
+    b.pole('flat', [0, 1.7, 0], [0.42, 1.55, 0.2], 0.05, 0.03, 4, '#6d7a3a'); for (let i = 0; i < 7; i++) b.blob('flat', 0.4 + Math.sin(i * 2.1) * 0.1, 1.5 - i * 0.05, 0.2 + Math.cos(i * 2.1) * 0.1, 0.045, 0.11, 0.045, '#8a9a2f', '#d8cf4a', r, 0, 5, 3); },
 ];
 
 /* ------------------------------------------------------------------ the town */
 function build(ctx, high) {
-  const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
+  nth = 0; const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, k === 2 ? 1.5 : 0.35, 4, false); };
   /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s }, draw) => {
@@ -170,6 +205,14 @@ function build(ctx, high) {
   for (let i = 0; i < 4; i++) for (let q = 0; q < 6; q++) b.box('flat', 39.6 + i * 1.4, q * 0.15, 52.4, 1.2, 0.14, 1.9, pick(r, ['#8a5a36', '#a87448', '#6d452b', '#c49a6c']), { skip: 'd' }); W.solid(41.7, 52.4, 5.6, 2, 1);
   K.laundry(W, -36.5, 9, -43.6, 9.4, 4.4); K.laundry(W, 36.5, -14, 44, -13.6, 4.4); K.cart(W, -40.4, 34, 0.15, 'hay', true); K.cart(W, 40.6, -30, 3, 'barrels');
 
+  /* across the streets: little flags for the saint's day; under the palms: hammocks, jars, fruit */
+  const q = rng(77), bunting = (x0, z0, x1, z1, y, n = high ? 16 : 9) => { b.rope([x0, y, z0], [x1, y, z1], 0.7, '#e6dabd', 0.016, 7); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, Y = y - 2.8 * t * (1 - t), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L * 0.2, uz = (z1 - z0) / L * 0.2; for (const e of [1, -1]) b.tri('cloth', [x - ux * e, Y, z - uz * e], [x + ux * e, Y, z + uz * e], [x, Y - 0.46, z], ['#d8442f', '#f6c93e', '#2f8a9a', '#f7efe0', '#d9609a'][i % 5]); } };
+  bunting(-9.6, 33.4, 11.4, 33.6, 4.1); bunting(-12, 40, 4.8, 41.4, 4); bunting(-22, 14, 22, 14.4, 5.6, high ? 30 : 16); bunting(-18.6, -20, 18.6, -20, 6, high ? 26 : 14); bunting(-28, 41.6, -36, 41.8, 5.4); bunting(36, 41.7, 44, 41.8, 5);
+  for (const [x, z, s] of [[-14.8, -3.4, 1.3], [-15.8, -4.4, 1], [16.6, 11.4, 1.2], [-8.6, 45.6, 1.1], [14.2, 44.4, 1.25], [-24.6, 44.2, 1], [40.4, 43.6, 1.1], [7.6, -21.2, 1.2], [-7.6, -21.2, 1.2]]) if (free(W, x, z, 0.5)) { jar(b, x, z, s, pick(q, ['#c4683c', '#d98a52', '#a85a38'])); W.round(x, z, 0.5 * s, 1); }
+  for (const [x, z, a] of [[-54, 47.4, 0.2], [61.4, 46.6, -0.3], [-31, 25, 0.1]]) if (free(W, x, z, 1.4)) b.at(x, 0, z, a, () => { for (const e of [-1, 1]) { b.pole('timber', [e * 1.5, 0, 0], [e * 1.7, 1.9, 0], 0.09, 0.07, 6, '#7d5a3a'); b.rope([e * 1.66, 1.6, 0], [e * 1.05, 0.95, 0], 0.05, '#d9c8a0', 0.018, 2); } const n = 8; for (let i = 0; i < n; i++) { const f = (t) => [-1.05 + 2.1 * t, 0.95 - 1.7 * t * (1 - t)], [xa, ya] = f(i / n), [xb, yb] = f((i + 1) / n), w = 0.42; for (const e of [-1, 1]) b.quad('cloth', ...(e > 0 ? [[xa, ya, 0], [xa, ya + 0.16, w], [xb, yb + 0.16, w], [xb, yb, 0]] : [[xa, ya, 0], [xb, yb, 0], [xb, yb + 0.16, -w], [xa, ya + 0.16, -w]]), i % 2 ? '#d8442f' : '#f3e2b8', i % 2 ? '#e8735a' : '#fff4d6'); } });
+  for (const [x, z] of [[-10.6, 41.8], [12.6, 45.6], [31, 44.4], [-41.6, 41.2], [22, 45.2], [-17, 11.4]]) if (free(W, x, z, 0.4)) for (let k = 0; k < 2; k++) { const X = x + k * 0.62, c = pick(q, [['#b8761a', '#ffc84a'], ['#5a8a2a', '#b8d85a'], ['#a8321f', '#ff7a4a']]); b.lathe('thatch', X, 0, z, [[0.2, 0], [0.32, 0.3]], 8, '#d9ae6a'); for (let i = 0; i < (high ? 10 : 5); i++) b.blob('flat', X + (q() - 0.5) * 0.4, 0.34 + q() * 0.08, z + (q() - 0.5) * 0.4, 0.1, 0.09, 0.1, c[0], c[1], q, 0.05, 6, 4); }
+  for (let i = 0; i < (high ? 90 : 36); i++) { const x = -64 + q() * 128, z = -58 + q() * 112; if (Math.abs(x) < 22 && z > -24 && z < 19) continue; if (!free(W, x, z, 0.35) || free(W, x, z, 1.3)) continue; for (let k = 0; k < 4; k++) { const a = q() * 6.28; b.tri('cloth', [x + Math.cos(a) * 0.12, 0, z + Math.sin(a) * 0.12], [x - Math.cos(a) * 0.12, 0, z - Math.sin(a) * 0.12], [x + Math.sin(a) * 0.22, 0.3 + q() * 0.25, z + Math.cos(a) * 0.22], '#5f7f34', '#a9c05a'); } if (i % 3 === 0) flowers(b, q, x, 0.12, z, 0.5, 0.25, pick(q, BLOOM), 5, 0.3); } // weeds and flowers along the walls
+
   /* gardens and what grows in them */
   const plot = (x, z, w, d) => { for (let i = 0; i < w / 1.3; i++) for (let q = 0; q < d / 1.3; q++) if (r() < 0.86) { const X = x + i * 1.3 + r() * 0.3, Z = z + q * 1.3; b.blob('flat', X, 0.35, Z, 0.36, 0.42, 0.36, '#3f6a28', r() < 0.3 ? '#cfd062' : '#8db84a', r, 0.4, 5, 3); } };
   plot(-24, -66, 9, 3.6); plot(4, -66, 10, 4); plot(-64, -50, 7, 8); plot(56, -28, 8, 7); K.fenceRun(W, -26, -56.8, -10, -56.8); K.fenceRun(W, 2, -56.8, 15, -56.8); K.hay(W, 57, -8, 0.8);
@@ -184,15 +227,8 @@ const free = (W, x, z, q) => !W.solids.some((s) => { const c = Math.cos(s.rot ||
 
 /** Behind the town, on the other side of the bay and out to sea: mountains, too big for the batches of the town. */
 function scenery(scene, high) {
-  const P = [], C = [], ix = [], r = rng(8), n = high ? 96 : 56, c = new THREE.Color(), lo = new THREE.Color('#5f8a3c'), mid = new THREE.Color('#3f7044'), top = new THREE.Color('#5b7f86');
-  const noise = (x) => Math.sin(x * 1.7 + 1) * 0.5 + Math.sin(x * 3.9 + 4) * 0.28 + Math.sin(x * 8.3 + 2) * 0.16 + Math.sin(x * 17.1) * 0.07;
-  /** A ridge from angle a0 to a1 (0 is north, clockwise), its foot at distance d. */
-  const ridge = (a0, a1, d, h, deep, seed, foot = -0.4) => { const rows = 6, base = P.length / 3; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (a1 - a0) * t, H = h * (0.72 + noise(t * 9 + seed) * 0.42) * Math.min(1, Math.sin(Math.PI * t) * 3 + 0.1); for (let k = 0; k <= rows; k++) { const u = k / rows, D = d + deep * u, y = foot + H * (u ** 1.35) * (1 + 0.16 * noise(t * 40 + k * 2.1 + seed)) , wob = noise(t * 23 + k + seed) * deep * 0.09; P.push(Math.sin(a) * (D + wob), y, 20 - Math.cos(a) * (D + wob)); const s = Math.min(1, y / 95); c.copy(lo).lerp(mid, Math.min(1, s * 2.4)).lerp(top, Math.max(0, s - 0.45) * 1.5); const q = 0.82 + r() * 0.3; C.push(c.r * q, c.g * q, c.b * q); } }
-    for (let i = 0; i < n; i++) for (let k = 0; k < rows; k++) { const o = base + i * (rows + 1) + k; ix.push(o, o + rows + 1, o + 1, o + 1, o + rows + 1, o + rows + 2); } };
-  ridge(-1.75, 1.75, 150, 34, 110, 3); ridge(-1.95, 1.95, 270, 92, 190, 11); ridge(-1.6, 1.7, 420, 150, 160, 23);   // the Sierra Maestra
-  ridge(2.0, 2.92, 330, 26, 90, 5, -3.6); ridge(3.42, 4.3, 300, 30, 100, 17, -3.6);                                  // the two sides of the bay, with the way out between them
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals(); g.dispose();
-  const m = new THREE.Mesh(f, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'sierra'; m.frustumCulled = false; scene.add(m);
+  hills(scene, high, [[-1.75, 1.75, 150, 34, 110, 3], [-1.95, 1.95, 270, 92, 190, 11], [-1.6, 1.7, 420, 150, 160, 23], // the Sierra Maestra
+    [2.0, 2.92, 330, 26, 90, 5, -3.6], [3.42, 4.3, 300, 30, 100, 17, -3.6]], ['#6f9a3f', '#4a7a44', '#6b8a86'], 'sierra'); // the two sides of the bay, with the way out between them
   const e = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-P2).translate(0, -0.35, -292), new THREE.MeshLambertMaterial({ color: '#86a04f' })); e.name = 'savanna'; scene.add(e);
 }
 

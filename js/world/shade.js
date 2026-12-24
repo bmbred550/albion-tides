@@ -18,6 +18,7 @@ export const U = {
   uNight: { value: 0 },
   uFlash: { value: 0 },
   uNoise: { value: null },
+  uSlope: { value: null },
 };
 
 /** Tileable RGBA noise: R smooth fbm, G fine fbm, B cellular-ish, A white. */
@@ -58,6 +59,16 @@ export function noiseTexture(size = 256) {
   return t;
 }
 
+/** How steep the noise is: across and up for its R channel in RG, for its B channel in BA. Relief from this has no blocks in it, unlike screen derivatives. */
+export function slopeTexture(noise) {
+  const { data, width: n } = noise.image, out = new Uint8Array(n * n * 4), G = new Float32Array(n * n * 4), at = (x, y, c) => data[(((y + n) % n) * n + (x + n) % n) * 4 + c];
+  for (const [c, o, s] of [[0, 0, 2], [2, 2, 1]]) {
+    let sum = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = (y * n + x) * 4 + o; G[k] = at(x + s, y, c) - at(x - s, y, c); G[k + 1] = at(x, y + s, c) - at(x, y - s, c); sum += G[k] ** 2 + G[k + 1] ** 2; }
+    const m = 127 / (Math.sqrt(sum / (2 * n * n)) * 2.6); for (let k = o; k < n * n * 4; k += 4) for (const q of [k, k + 1]) out[q] = Math.max(0, Math.min(255, 127.5 + G[q] * m));
+  }
+  const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 let ripples = null;
 /** Tileable ripple slopes in RG, for the sea and the rivers. Made once. */
 export function rippleTexture(size = 256) {
@@ -84,7 +95,7 @@ export function rippleTexture(size = 256) {
 
 export const SKY_GLSL = /* glsl */`
 uniform float uTime; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uKeyCol; uniform vec3 uZenith; uniform vec3 uHorizon;
-uniform vec3 uGlow; uniform vec3 uAmb; uniform float uFogK; uniform float uNight; uniform float uFlash; uniform sampler2D uNoise;
+uniform vec3 uGlow; uniform vec3 uAmb; uniform float uFogK; uniform float uNight; uniform float uFlash; uniform sampler2D uNoise; uniform sampler2D uSlope;
 vec3 skyBase(vec3 d) {
   float h = max(d.y, 0.0);
   vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-h * 3.2));
@@ -128,8 +139,10 @@ export function seaMaterial(mat, h = {}) {
 export function sceneryMaterial(opts = {}) {
   return seaMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: opts.side ?? THREE.FrontSide }), {
     key: 'scenery',
-    vHead: 'attribute float glow; varying float vGlow;', vBegin: 'vGlow = glow;',
-    fHead: 'varying float vGlow;',
+    vHead: 'attribute float glow; varying float vGlow; varying vec3 vLp;', vBegin: 'vGlow = glow; vLp = position;',
+    fHead: 'varying float vGlow; varying vec3 vLp;',
+    // a brush over everything, so that no wall, leaf or stone is one flat colour
+    fColor: 'vec3 br = texture2D(uNoise, vLp.xz * 0.061 + vLp.yy * vec2(0.047, 0.083)).rgb; diffuseColor.rgb *= 0.80 + 0.26 * br.r + 0.16 * br.g;',
     fEmissive: 'totalEmissiveRadiance += vGlow * (0.06 + uNight) * vec3(1.6, 0.85, 0.3);',
   });
 }

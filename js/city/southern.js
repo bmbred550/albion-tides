@@ -4,6 +4,7 @@
  * Also the parts that every town plan needs (doors, ground, town map, far hills), so that a plan holds only what is its own.
  * Frames are those of js/city/kit.js: origin on the ground, +z is the front.
  */
+import { hills } from '../gfx/hills.js';
 import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
@@ -131,8 +132,10 @@ export function cube(W, { w, d, floors = 1, c, trim, sides = '', collide = true,
   for (const s of 'fbrl') wall(b, s, w, d, (q) => { panel(b, 'lime', 0, 0, q, h, col, 0.84, 0.94); if (s !== 'f' && !sides.includes(s)) return; const k = Math.max(1, Math.round(q / 2.8)); for (let f = 0; f < floors; f++) for (let i = 0; i < k; i++) { const x = -q / 2 + q * (i + 0.5) / k; if (s === 'f' && !f && Math.abs(x) < 1.7) continue; if (r() < 0.25) continue; const y = f * 3.5 + 1.6; b.quad('flat', [x - 0.35, y, 0.03], [x + 0.35, y, 0.03], [x + 0.35, y + 0.85, 0.03], [x - 0.35, y + 0.85, 0.03], DARK); archFill(b, 'flat', x, 0.7, y + 0.85, 0.35, 0.03, DARK, 'round', 6); if (W.high) for (let u = 1; u < 4; u++) { b.box('timber', x - 0.35 + u * 0.175, y, 0.06, 0.03, 1, 0.03, g); b.box('timber', x, y + u * 0.24, 0.07, 0.7, 0.03, 0.03, g, { skip: '' }); } } });
   wall(b, 'f', w, d, () => {
     if (shop) { arcade(W, Math.min(w - 0.6, 5.4), { n: 2, h: 1.6, rise: 0.8, top: 2.9, deep: 1.2, c: col, mat: 'lime', shape: 'shoe', cap: false, solid: false, wide: 0.86 }); b.box('planks', 0, 0.7, 0.35, Math.min(w - 0.9, 5), 0.1, 0.9, '#b98a58', { skip: '', turn: true }); W.solid(0, 0.4, w * 0.8, 0.8, 1); } else { b.quad('planks', [-0.6, 0, 0.05], [0.6, 0, 0.05], [0.6, 1.8, 0.05], [-0.6, 1.8, 0.05], mul(g, 0.75), g); archFill(b, 'planks', 0, 1.2, 1.8, 0.75, 0.05, g, 'shoe', 8); archBand(b, 'stone', 0, 1.3, 1.8, 0.8, 0.22, 0.08, '#f4e2c0', 'shoe', 8); for (const s of [-1, 1]) b.box('stone', s * 0.76, 0, 0.05, 0.22, 1.8, 0.1, '#f4e2c0', { skip: 'bd' }); }
-    if (floors > 1 && r() < 0.6) { const x = (r() - 0.5) * w * 0.3; b.box('lime', x, 3.3, 0.55, 2.4, 2.4, 1.1, col, { skip: '' }); for (let i = 0; i < 4; i++) b.pole('timber', [x - 0.9 + i * 0.6, 2.6, 0], [x - 0.9 + i * 0.6, 3.3, 0.95], 0.06, 0.06, 5, '#7a5a3c'); b.quad('flat', [x - 0.4, 4, 1.13], [x + 0.4, 4, 1.13], [x + 0.4, 5.1, 1.13], [x - 0.4, 5.1, 1.13], DARK); }
+    if (floors > 1 && r() < 0.6) { const x = (r() - 0.5) * w * 0.3; b.box('lime', x, 3.3, 0.55, 2.4, 2.4, 1.1, col, { skip: '' }); for (let i = 0; i < 4; i++) b.pole('timber', [x - 0.9 + i * 0.6, 2.6, 0], [x - 0.9 + i * 0.6, 3.3, 0.95], 0.06, 0.06, 5, '#7a5a3c'); b.box('timber', x, 3.75, 1.12, 1.9, 1.5, 0.1, '#6d4a30', { skip: 'b' }); b.quad('flat', [x - 0.82, 3.88, 1.18], [x + 0.82, 3.88, 1.18], [x + 0.82, 5.12, 1.18], [x - 0.82, 5.12, 1.18], '#3a281c', '#57402c'); const m = W.high ? 9 : 5; for (let i = 0; i <= m; i++) b.box('timber', x - 0.82 + 1.64 * i / m, 3.88, 1.2, 0.045, 1.24, 0.05, '#a87848', { skip: 'btd' }); for (let i = 0; i <= m - 2; i++) b.box('timber', x, 3.88 + 1.2 * i / (m - 2), 1.21, 1.64, 0.045, 0.05, '#bd8c58', { skip: 'blr' });
+      for (let i = 0; i < 6; i++) b.box('timber', x, 5.5 + i * 0.035, 0.62 - i * 0.02, 2.7 - i * 0.12, 0.05, 1.4 - i * 0.06, i % 2 ? g : '#7a5236', { skip: '' }); }
   });
+  for (const s of W.high ? 'flr' : 'f') wall(b, s, w, d, (q) => { b.box('lime', 0, h - 0.22, 0.05, q + 0.1, 0.14, 0.1, '#fffaf0', { skip: 'b' }); b.box('lime', 0, 0, 0.03, q, 0.6, 0.05, mul(g, s === 'f' ? 1.25 : 1.1), { skip: 'bd' }); }); // a blue or green foot against the flies
   flatRoof(W, w, d, h, { c: col }); if (top) dome(W, 0, h, 0, Math.min(w, d) * 0.28, { drum: 0.4, mat: 'lime', c: '#fffaf0', windows: false, fin: null });
   if (collide) W.solid(0, 0, w, d, h + 0.6, 0.3); return h;
 }
@@ -255,13 +258,7 @@ export const townMap = ({ streets, water = [], bridges = [], labels = [], roof =
 };
 /** Far hills behind the town and across the water, and the land they stand on. ridges: [from, to, distance, height, depth, seed, foot]; angles clockwise from north. */
 export const far = ({ ridges, colours, land = '#a9a565', plain = true, more }) => (scene, high) => {
-  const P = [], C = [], ix = [], r = rng(8), n = high ? 96 : 56, c = new THREE.Color(), [lo, mid, top] = colours.map((q) => new THREE.Color(q));
-  const noise = (x) => Math.sin(x * 1.7 + 1) * 0.5 + Math.sin(x * 3.9 + 4) * 0.28 + Math.sin(x * 8.3 + 2) * 0.16 + Math.sin(x * 17.1) * 0.07;
-  for (const [a0, a1, d, h, deep, seed, foot = -0.4] of ridges) {
-    const rows = 6, base = P.length / 3; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (a1 - a0) * t, H = h * (0.72 + noise(t * 9 + seed) * 0.42) * Math.min(1, Math.sin(Math.PI * t) * 3 + 0.1); for (let k = 0; k <= rows; k++) { const u = k / rows, y = foot + H * (u ** 1.35) * (1 + 0.16 * noise(t * 40 + k * 2.1 + seed)), D = d + deep * u + noise(t * 23 + k + seed) * deep * 0.09; P.push(Math.sin(a) * D, y, 20 - Math.cos(a) * D); const s = Math.min(1, y / 95); c.copy(lo).lerp(mid, Math.min(1, s * 2.4)).lerp(top, Math.max(0, s - 0.45) * 1.5); const q = 0.82 + r() * 0.3; C.push(c.r * q, c.g * q, c.b * q); } }
-    for (let i = 0; i < n; i++) for (let k = 0; k < rows; k++) { const o = base + i * (rows + 1) + k; ix.push(o, o + rows + 1, o + 1, o + 1, o + rows + 1, o + rows + 2); }
-  }
-  if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals(); g.dispose(); const m = new THREE.Mesh(f, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'hills'; m.frustumCulled = false; scene.add(m); }
+  hills(scene, high, ridges, colours);
   if (plain) { const e = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-P2).translate(0, -0.35, -292), new THREE.MeshLambertMaterial({ color: land })); e.name = 'plain'; scene.add(e); }
   more?.(scene, high);
 };

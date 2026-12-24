@@ -6,6 +6,7 @@
 import { mul } from '../gfx/batch.js';
 import { lantern, lampPost, door, wall, panel, goods, battlements } from './kit.js';
 import * as K from './props.js';
+import * as Beast from '../world/beasts.js';
 import * as S from './southern.js';
 import { P2, N, pick, MARBLE, DARK } from './southern.js';
 import { ALEXANDRIA as TOWN } from '../game/data/towns/alexandria.js';
@@ -23,7 +24,7 @@ function needle(W, h, w) {
 }
 /** A broken column, standing or lying. */
 const drum = (W, x, z, h, lying = 0, R = 0.5) => { const { b } = W; if (lying) { b.at(x, R * 0.8, z, lying, () => b.pole('stone', [0, 0, -h / 2], [0, 0.1, h / 2], R, R * 0.92, 12, W.r() < 0.5 ? RED : '#efe2ca')); return W.round(x, z, R + 0.5, 1); } b.box('stone', x, 0, z, R * 3, 0.4, R * 3, '#e6d8bc'); b.cyl('stone', x, 0.4, z, R, R * 0.92, h, 12, W.r() < 0.5 ? RED : '#efe2ca'); W.round(x, z, R * 1.6, h); };
-const camel = (W, x, z, ry, c = '#c99f68') => { const { b, r } = W; b.at(x, 0, z, ry, () => { const lo = mul(c, 0.65); b.blob('flat', 0, 1.5, 0, 0.46, 0.5, 0.95, lo, c, r, 0.05, 9, 6); b.blob('flat', 0, 2.05, -0.05, 0.28, 0.42, 0.42, lo, c, r, 0.05, 7, 5); for (const [p, q] of [[-0.24, 0.6], [0.24, 0.6], [-0.24, -0.6], [0.24, -0.6]]) { b.pole('flat', [p, 1.35, q], [p, 0.65, q + 0.05], 0.13, 0.08, 5, c); b.pole('flat', [p, 0.65, q + 0.05], [p, 0, q], 0.07, 0.09, 5, c); } b.pole('flat', [0, 1.5, 0.8], [0, 1.35, 1.35], 0.2, 0.16, 6, c); b.pole('flat', [0, 1.35, 1.35], [0, 2.35, 1.7], 0.16, 0.11, 6, c); b.blob('flat', 0, 2.42, 1.95, 0.14, 0.15, 0.32, lo, c, r, 0, 7, 5); b.box('cloth', 0, 1.8, -0.05, 1.05, 0.08, 0.9, '#a8392f', { skip: '' }); for (const s of [-1, 1]) b.blob('cloth', s * 0.62, 1.4, -0.05, 0.28, 0.42, 0.5, '#7a5a34', '#c9a468', r, 0.08, 7, 5); W.round(0, 0, 1, 2); }); };
+const camel = (W, x, z, ry, c) => { const { b, r } = W; b.at(x, 0, z, ry, () => { Beast.camel(b, c); b.box('cloth', 0, 1.98, 0.28, 0.98, 0.05, 0.34, '#a8392f', { skip: '' }); b.box('cloth', 0, 2.0, -0.5, 0.9, 0.05, 0.3, '#a8392f', { skip: '' }); for (const s of [-1, 1]) { b.quad('cloth', ...(s > 0 ? [[0.52, 1.2, 0.5], [0.52, 1.2, -0.7], [0.46, 2, -0.66], [0.46, 2, 0.46]] : [[-0.52, 1.2, -0.7], [-0.52, 1.2, 0.5], [-0.46, 2, 0.46], [-0.46, 2, -0.66]]), '#c9942f', '#a8392f'); b.blob('cloth', s * 0.72, 1.45, -0.08, 0.24, 0.4, 0.46, '#7a5a34', '#dcbc80', r, 0.08, 9, 6); b.rope([s * 0.72, 1.86, 0.1], [0, 2.3, 0.05], 0.02, '#8a6a42', 0.02, 3); } W.round(0, 0, 1, 2); }); };
 
 function build(ctx, high) {
   const T = S.begin(ctx, high, 331), { r, b, W, place, row, tree, home } = T;

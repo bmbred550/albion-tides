@@ -1,4 +1,5 @@
 /** Street furniture, wharf gear, boats and ships. All in metres, written into a Batch. */
+import * as Beast from '../world/beasts.js';
 import { mul } from '../gfx/batch.js';
 import { lantern } from './kit.js';
 
@@ -85,16 +86,7 @@ export function cart(W, x, z, turn, load = 'hay', withHorse = false) {
     if (withHorse) horse(W, 0, 2.9, 0, '#8a5a36');
   });
 }
-export function horse(W, x, z, turn, c = '#6d472c') {
-  const { b, r } = W, d = mul(c, 0.5);
-  b.at(x, 0, z, turn, () => {
-    b.blob('flat', 0, 1.18, 0, 0.36, 0.4, 0.95, mul(c, 0.65), c, r, 0, 10, 7); b.blob('flat', 0, 1.25, -0.62, 0.37, 0.4, 0.42, mul(c, 0.65), c, r, 0, 8, 6); b.blob('flat', 0, 1.25, 0.6, 0.33, 0.42, 0.42, mul(c, 0.65), c, r, 0, 8, 6);
-    b.pole('flat', [0, 1.4, 0.75], [0, 2.02, 1.32], 0.25, 0.15, 7, c); b.pole('flat', [0, 2.1, 1.22], [0, 1.72, 1.78], 0.17, 0.1, 7, c); b.blob('flat', 0, 1.7, 1.78, 0.1, 0.1, 0.12, d, d, r, 0, 6, 4);
-    for (const s of [-1, 1]) { b.lathe('flat', s * 0.08, 2.2, 1.22, [[0.05, 0], [0.005, 0.18]], 4, c); for (const q of [0.62, -0.66]) { b.pole('flat', [s * 0.19, 1.1, q], [s * 0.18, 0.55, q + (q < 0 ? -0.08 : 0.02)], 0.13, 0.075, 6, c); b.pole('flat', [s * 0.18, 0.57, q + (q < 0 ? -0.08 : 0.02)], [s * 0.18, 0.1, q], 0.075, 0.06, 6, d); b.cyl('flat', s * 0.18, 0, q + 0.03, 0.1, 0.075, 0.13, 6, '#2a221d'); } }
-    for (let i = 0; i < 5; i++) b.blob('flat', 0, 1.62 + i * 0.13, 0.72 + i * 0.11, 0.05, 0.15, 0.1, d, d, r, 0.1, 5, 3);
-    b.pole('flat', [0, 1.4, -0.98], [0, 0.7, -1.2], 0.09, 0.05, 5, d);
-  });
-}
+export function horse(W, x, z, turn, c = '#6d472c') { W.b.at(x, 0, z, turn, () => Beast.horse(W.b, c)); }
 export function stall(W, x, z, turn, i) {
   const { b, r } = W, C = [['#b63d2e', '#f7e8c6'], ['#2f6a80', '#f3e6c4'], ['#5f8040', '#f4e8c8'], ['#d1902f', '#f9efd4'], ['#7d3b62', '#f2e2c6'], ['#c2562c', '#efe0ba']][i % 6];
   b.at(x, 0, z, turn, () => {

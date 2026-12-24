@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { TILE } from './textures.js';
+import { skinOf } from './skin.js';
 
 const cache = new Map();
 /** CSS colour -> linear [r,g,b]. */
@@ -151,6 +152,10 @@ export class Batch {
       const t = i / n0, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
       this.pole('flat', p, q, r, r, 3, c); p = q;
     }
+  }
+  /** A smooth skin over rings of points, see skin.js. With it the animals of js/world/beasts.js can stand in a town. */
+  skin(rings, paint, { caps = true } = {}) {
+    const { P, N, C, T } = skinOf(rings, paint, caps); this.spot(P[0][0], P[0][2]); const B = this.buf('flat'), o = B.count; P.forEach((q, i) => this.vert(B, ...q, ...N[i], C[i], 0, 0)); for (const t of T) B.i.push(o + t[0], o + t[1], o + t[2]); this.tris += T.length;
   }
   /** Lumpy ball: foliage, sacks, hay. Colour runs from dark foot to light crown. */
   blob(mat, x, y, z, rx, ry, rz, cLow, cHigh, r, lump = 0.18, seg = 8, rings = 5) {

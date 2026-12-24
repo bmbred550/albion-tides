@@ -1,6 +1,7 @@
 /** Small geometry kit: accumulates coloured primitives into one mesh. Local axes: y up, front = +z. */
 import * as THREE from 'three';
 import { rng } from './noise.js';
+import { skinOf } from '../gfx/skin.js';
 
 const col = new THREE.Color();
 export class Kit {
@@ -52,12 +53,32 @@ export class Kit {
   }
   /** Rough boulder or crag: a displaced icosphere. sy stretches it, flat < 1 squares off the top. */
   rock(x, y, z, r, color, seed = 1, sy = 1, detail = 1, top = null) {
-    const g = new THREE.IcosahedronGeometry(1, detail), a = g.attributes.position, R = rng(seed * 7919 + 13), m = new Map(), P = [];
-    for (let i = 0; i < a.count; i++) { const k = `${a.getX(i).toFixed(2)},${a.getY(i).toFixed(2)},${a.getZ(i).toFixed(2)}`; if (!m.has(k)) m.set(k, 0.74 + R() * 0.5); const s = m.get(k) * r; P.push([x + a.getX(i) * s, y + a.getY(i) * s * sy, z + a.getZ(i) * s]); }
-    for (let i = 0; i < P.length; i += 3) {
-      const [A, B, D] = [P[i], P[i + 1], P[i + 2]], nx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), ny = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]), nz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]);
-      this.tri(A, B, D, top && ny > 0.8 * Math.hypot(nx, ny, nz) ? top : color, (R() - 0.5) * 0.12);
+    const g = new THREE.IcosahedronGeometry(1, detail), a = g.attributes.position, R = rng(seed * 7919 + 13), m = new Map(), P = [], K = [], q = [R() * 6.28, R() * 6.28, R() * 6.28], jag = detail ? 0.22 : 0.42;
+    for (let i = 0; i < a.count; i++) {
+      const X = a.getX(i), Y = a.getY(i), Z = a.getZ(i), k = `${X.toFixed(2)},${Y.toFixed(2)},${Z.toFixed(2)}`;
+      if (!m.has(k)) m.set(k, { s: 0.99 + 0.11 * (Math.sin(X * 2.6 + q[0]) + Math.sin(Y * 3.1 + q[1]) + Math.sin(Z * 2.8 + q[2])) + (R() - 0.5) * jag, n: [0, 0, 0] }); const v = m.get(k); K.push(v); P.push([x + X * v.s * r, y + Y * v.s * r * sy, z + Z * v.s * r]);
     }
+    const N = []; for (let i = 0; i < P.length; i += 3) {
+      const [A, B, D] = [P[i], P[i + 1], P[i + 2]], n = [(B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]), (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0])];
+      N.push(n); for (let e = 0; e < 3; e++) for (let c = 0; c < 3; c++) K[i + e].n[c] += n[c];
+    }
+    for (let i = 0; i < P.length; i += 3) { // worn by weather: half facet, half round
+      const n = N[i / 3], l = Math.hypot(...n) || 1, o = this.n.length; this.tri(P[i], P[i + 1], P[i + 2], top && n[1] > 0.8 * l ? top : color, (R() - 0.5) * 0.08 + n[1] / l * 0.12);
+      for (let e = 0; e < 3; e++) { const v = K[i + e].n, w = Math.hypot(...v) || 1, u = [0, 1, 2].map((c) => n[c] / l * 0.45 + v[c] / w * 0.55), t = Math.hypot(...u) || 1, X = u[0] / t, Z = u[2] / t; this.n[o + e * 3] = (this.cs * X + this.sn * Z) / this.s; this.n[o + e * 3 + 1] = u[1] / t; this.n[o + e * 3 + 2] = (this.cs * Z - this.sn * X) / this.s; }
+    }
+  }
+  /** A smooth skin over rings of points, see js/gfx/skin.js. */
+  skin(rings, paint, { caps = true } = {}) {
+    const { P, N, C, T } = skinOf(rings, paint, caps), V = P.map((q) => this._v(...q)), M = N.map((u) => [(this.cs * u[0] + this.sn * u[2]) / this.s, u[1], (this.cs * u[2] - this.sn * u[0]) / this.s]);
+    for (const t of T) for (const v of t) { this.p.push(...V[v]); this.n.push(...M[v]); this.c.push(...C[v]); this.g.push(this.glow); }
+  }
+  /** A soft lump: leaves, moss, a round back. Colour runs from lo underneath to hi on top. ref: normals lean away from this point, so that several lumps light up as one. */
+  puff(x, y, z, rx, ry, rz, lo, hi, { seed = 1, lump = 0.2, seg = 7, rings = 4, ref = null } = {}) {
+    const R = rng(seed * 6151 + 5), A = new THREE.Color(lo), B = new THREE.Color(hi), rows = [];
+    for (let i = 1; i < rings; i++) { const t = i / rings * Math.PI, row = []; for (let j = 0; j < seg; j++) { const a = (j + (i % 2) * 0.5) / seg * 6.28319, f = 1 + (R() - 0.5) * 2 * lump; row.push([x + Math.cos(a) * Math.sin(t) * rx * f, y - Math.cos(t) * ry * f, z + Math.sin(a) * Math.sin(t) * rz * f]); } rows.push(row); }
+    const from = this.n.length; const near = (e) => Array.from({ length: seg }, () => [x, y + e * ry, z]);
+    this.skin([near(-1), ...rows, near(1)], (i, j, p) => col.copy(A).lerp(B, Math.min(1, Math.max(0, (p[1] - y) / ry * 0.55 + 0.45))), { caps: false });
+    if (ref) { const r = this._v(...ref); for (let i = from; i < this.n.length; i += 3) { const dx = this.p[i] - r[0], dy = this.p[i + 1] - r[1], dz = this.p[i + 2] - r[2], l = Math.hypot(dx, dy, dz) || 1, a = this.n[i] + dx / l * 1.3, b = this.n[i + 1] + dy / l * 1.3, c = this.n[i + 2] + dz / l * 1.3, m = Math.hypot(a, b, c) || 1; this.n[i] = a / m; this.n[i + 1] = b / m; this.n[i + 2] = c / m; } }
   }
   /** Lit window on the +z face */
   window(x, y, z, w = 0.4, h = 0.5, face = 0) {

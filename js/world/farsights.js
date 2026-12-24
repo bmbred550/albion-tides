@@ -1,5 +1,6 @@
 /** The finds of the Caribbean as they look from the sea. Used by sights.js: FAR_BUILD draws into a Kit, FAR_LIVE returns { object, update }. */
 import * as THREE from 'three';
+import { manatee } from './beasts.js';
 import { Kit } from './kit.js';
 import { groundHeight } from './land.js';
 import { U } from './shade.js';
@@ -7,7 +8,7 @@ import { palm } from './terrain.js';
 
 /** [min, max] distance from the shore, as in sights.js. */
 export const FAR_RULE = { tableland: [-46, -30], pitons: [-14, -4], manatees: [10, 900], pitch: [-22, -12], wreckcross: [-9, -5], glowbay: [9, 900], seacave: [-7, -2] };
-const LUSH = '#3f7f33', LIMESTONE = '#a89d86';
+const LUSH = '#5a8a3c', LIMESTONE = '#a89d86';
 
 const palms = (k, list, seed = 1) => { for (const [i, [x, z, h]] of list.entries()) { const c = Math.cos(k.face), s = Math.sin(k.face), X = k.ox + c * x + s * z, Z = k.oz - s * x + c * z; k.at(X, groundHeight(X, Z) - 0.1, Z, i * 2.1 + seed, h); palm(k, 2.3, 0.7, i % 2 ? '#5a9a38' : '#4c8a34', 8); } k.at(k.ox, k.oy, k.oz, k.face); };
 
@@ -19,8 +20,11 @@ export const FAR_BUILD = {
     for (let i = 0; i < 26; i++) { const a = r() * 6.28, q = Math.sqrt(r()); k.rock(Math.cos(a) * q * 13.5, 24.6, Math.sin(a) * q * 8.5, 0.9 + r() * 0.7, i % 2 ? '#3f7f33' : '#5a9a3c', i, 0.7, 0); }
   },
   pitons(k) {
-    for (const [x, z, q, h, seed] of [[-12, -3, 8.5, 34, 3], [12, 2, 7, 31, 8]]) { const N = 14; const at = (t, j) => { const a = t / N * 6.2832, w = [1.35, 0.86, 0.55, 0.3, 0.09][j] * q * (1 + 0.16 * Math.sin(a * 3 + seed + j)); return [x + Math.cos(a) * w, [-26, 0.2, 0.52, 0.8, 1][j] * (j ? h : 1), z + Math.sin(a) * w]; };
-      for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) k.quad(at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1), j > 1 && (i + seed) % 5 === 0 ? '#7f7a63' : i % 2 ? LUSH : '#4a8a39', ((i * 7 + j) % 5) * 0.03 - 0.06); for (let i = 0; i < N; i++) k.tri(at(i + 1, 4), at(i, 4), [x, h + 0.8, z], LUSH); }
+    for (const [x, z, q, h, seed] of [[-13, -6, 17, 36 + k.oy, 3], [15, 0, 14, 31 + k.oy, 8]]) { // steep, with bare rock where nothing holds on, and trees up to the top
+      const N = 34, L = [[1.16, -0.2], [1.06, 0], [0.98, 0.1], [0.91, 0.21], [0.82, 0.33], [0.73, 0.45], [0.63, 0.56], [0.53, 0.66], [0.43, 0.76], [0.32, 0.85], [0.2, 0.93], [0.09, 0.98], [0.01, 1]], wob = (a, j) => 0.10 * Math.sin(a * 3 + seed + j * 0.3) + 0.075 * Math.sin(a * 7 + seed * 2 - j * 0.45) + 0.05 * Math.sin(a * 13 + j * 1.3);
+      k.skin(L.map(([w, t], j) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.2832, f = w * q * (1 + wob(a, j)); return [x + Math.cos(a) * f + Math.sin(t * 2.2 + seed) * 2 * t, t * h - k.oy + Math.sin(a * 5 + j * 1.7) * 1.1 * (1 - t) * (j ? 1 : 0), z + Math.sin(a) * f * 0.85]; })),
+        (j, i) => { const a = i / N * 6.2832, bare = wob(a, j) * 7 + Math.sin(a * 11 + j * 0.9) * 0.45; return j > 1 && j < 11 && bare < -0.62 ? ((i + j) % 2 ? '#948b76' : '#aaa088') : bare > 0.7 ? '#7a9a50' : ['#4f7440', '#5d8446', '#6a8f4a'][(i * 5 + j * 3) % 3]; });
+    }
     palms(k, [[-2, 7, 1.7], [1, 6, 2], [3, 8, 1.6]]);
   },
   pitch(k, r) {
@@ -43,9 +47,7 @@ export const FAR_BUILD = {
 };
 
 function manatees(spot, material) {
-  const k = new Kit(), C = '#8d8a80', seg = 9, prof = [[2.5, 0.28], [2.2, 0.5], [1.7, 0.62], [0.8, 0.95], [-0.4, 1.02], [-1.5, 0.7], [-2.3, 0.34], [-2.7, 0.5], [-3.3, 0.55], [-3.7, 0.15]];
-  for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) { const P = (q, t) => { const a = t / seg * 6.2832, [z, w] = prof[q], flat = q > 6 ? 0.2 : 0.85; return [Math.cos(a) * w * (q > 6 ? 1.5 : 1), Math.sin(a) * w * flat, z]; }; k.quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), C, (j % 2) * 0.05); }
-  for (const e of [-1, 1]) { k.box(e * 0.95, -0.55, 1, 0.75, 0.16, 0.5, '#7b786f', 1, true); k.box(e * 0.3, 0.38, 2.05, 0.09, 0.09, 0.09, '#1c1a18'); }
+  const k = new Kit(); manatee(k);
   const geo = k.geometry(), group = new THREE.Group(); group.position.set(spot.x, 0, spot.z); const list = [[0, 0, 1.5], [4.5, 2.5, 1.35], [2.4, 1.2, 0.75]].map(([x, z, s], i) => { const m = new THREE.Mesh(geo, material); m.scale.setScalar(s); m.userData = { x, z, i }; group.add(m); return m; });
   return { object: group, update(dt, t, fx) { for (const m of list) { const { x, z, i } = m.userData, a = t * 0.05 + i * 0.5, up = Math.sin(t * 0.42 + i * 1.3); m.position.set(x + Math.cos(a) * 6, 0.1 + up * 0.65, z + Math.sin(a) * 6); m.rotation.set(-0.22 - up * 0.16, -a, 0); if (up > 0.96 && Math.random() < dt * 3) fx.splash(spot.x + m.position.x, 0.4, spot.z + m.position.z, 0.3); } } };
 }

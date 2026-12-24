@@ -1,6 +1,6 @@
 /** Sky dome, sun, moon, stars, clouds, light rig, weather, rain and lightning. */
 import * as THREE from 'three';
-import { U, SKY_GLSL, noiseTexture } from './shade.js';
+import { U, SKY_GLSL, noiseTexture, slopeTexture } from './shade.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
 import { smooth, lerp, clamp } from './noise.js';
 
@@ -26,7 +26,7 @@ export const WEATHER = {
 const NEXT = { clear: ['breeze', 'breeze', 'clear', 'fog'], breeze: ['clear', 'clear', 'rain', 'breeze'], fog: ['clear', 'breeze'], rain: ['breeze', 'clear', 'storm', 'fog'], storm: ['rain', 'rain', 'breeze'] };
 
 export function createSky(scene, { quality, bus }) {
-  U.uNoise.value ||= noiseTexture(256);
+  U.uNoise.value ||= noiseTexture(256); U.uSlope.value ||= slopeTexture(U.uNoise.value);
   const low = quality.level === 'low';
   const cloud = { uCover: { value: 0.4 }, uDark: { value: 0 }, uMoon: { value: new THREE.Vector3(0, -1, 0) } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(5200, 32, 20), new THREE.ShaderMaterial({

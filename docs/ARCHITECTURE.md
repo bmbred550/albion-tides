@@ -318,3 +318,18 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - `G.port()` is the harbour that the ship lies in or is nearest to. `G.refuge()` is where a pilot, or a tow, would take her.
 - A course may carry `dock`, the id of a harbour: the ship then goes in by herself.
 - `data/coast.json` is made by `tools/build-coast.mjs`, which also opens the Zuiderzee again and takes the later polders away.
+
+## Version 1.4 additions: coasts, animals, Santiago
+
+| File | What |
+|---|---|
+| `js/gfx/skin.js` | A smooth skin over rings of points. `Kit.skin` (sea) and `Batch.skin` (towns) both use it, so one animal can stand in either |
+| `js/world/beasts.js` | Bodies of all animals: `hull`, `ball`, `limb`, `blade`, `wing`, and one function per kind. Movement stays in `wildlife.js`, `sights.js` and `seas/` |
+| `js/gfx/hills.js` | Mountains behind a town: `hills(scene, high, ridges, colours)` |
+| `js/world/terrain.js` | Rock, turf and woods in the ground shader; trees for three climates in `treeGeometries(tropic, dry, level)` |
+
+- `slopeTexture` in `js/world/shade.js` holds the slope of the noise (R in RG, B in BA). Relief is read from it, because relief from screen derivatives shows 2 by 2 pixel blocks.
+- Inside `if (max(face, crag) > 0.0)` in the ground shader, textures are read with `textureGrad`; plain reads have no defined derivatives there.
+- Trees change shape with distance: `im.geometry` is swapped when a chunk changes its level of detail. The phone version of the shader (key `-low`) reads the rock from one side only and leaves two layers of relief out.
+- `Kit.rock` is half flat, half round, and stays within about 0.5 to 1.5 of its radius.
+- `dressCasa` in `js/city/santiago.js` has dice of its own (`nth`), so a change there moves nothing else in town.
