@@ -59,6 +59,6 @@ export function drawPortrait(look) {
 export function portrait(person, art, cls = '') {
   const url = art?.url?.(`portrait-${person.id}`);
   const box = h('div.portrait', { class: cls, 'aria-label': person.name || 'Portrait' });
-  if (url) { const img = h('img', { src: url, alt: person.name || '' }); img.onerror = () => { img.remove(); box.append(drawPortrait(person.look)); }; box.append(img); } else box.append(drawPortrait(person.look));
+  if (url) { const img = h('img', { src: url, alt: person.name || '' }); box.classList.add('painted'); img.onerror = () => { img.remove(); box.classList.remove('painted'); box.append(drawPortrait(person.look)); }; box.append(img); } else box.append(drawPortrait(person.look));
   return box;
 }

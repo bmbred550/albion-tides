@@ -124,7 +124,7 @@ async function start() {
   ui.setMode('title');
   unveil();
 
-  let last = performance.now(), t = 0;
+  let last = performance.now(), t = 0, cityDrawn = false;
   const step = (dt) => {
     t += dt;
     input.enabled = mode !== 'title' && !ui.paused && !switching;
@@ -132,14 +132,14 @@ async function start() {
     if (mode === 'title') current.titleUpdate?.(dt, t);
     else if (!ui.paused && !switching) current.update(dt, t);
     ui.updateHud(dt, mode === 'title' ? null : current.hudInfo?.());
-    renderer.render(current.scene, current.camera);
+    if (mode !== 'title' || !ui.titlePainted || !cityDrawn) { renderer.render(current.scene, current.camera); cityDrawn = true; } // behind a painting the city need not be drawn, once it has warmed up
   };
   const seen = new Set();
   const frame = (now) => {
     requestAnimationFrame(frame); // first, so that one bad frame can never stop the game
     // A frame's timestamp can be earlier than the clock read at start-up, so never step backwards.
     const raw = now - last, dt = Math.max(0, Math.min(0.1, raw / 1000)); last = now;
-    if (switching || ui.paused || document.hidden) pace.rest(); else pace.frame(raw);
+    if (switching || ui.paused || document.hidden || (mode === 'title' && ui.titlePainted)) pace.rest(); else pace.frame(raw);
     try { step(dt); } catch (e) {
       const key = String(e?.message);
       if (!seen.has(key)) { seen.add(key); console.error('[frame]', e); }

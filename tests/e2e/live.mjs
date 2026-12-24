@@ -19,7 +19,7 @@ const frames = () => p.evaluate(() => window.__game.ctx.renderer.info.render.fra
 async function alive(name) {
   const f = await frames(); await p.waitForTimeout(2500); const n = await frames() - f;
   console.log(`${name}: ${n} frames in 2.5 s (software rendering)`);
-  if (n < 2) errors.push(`${name}: the frame loop stopped`);
+  if (n < 2 && !(name === 'title' && await p.evaluate(() => window.__game.ui.titlePainted))) errors.push(`${name}: the frame loop stopped`);
   await shot(name);
 }
 await p.goto(url); await ready(); await alive('title');
