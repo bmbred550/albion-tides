@@ -9,6 +9,7 @@ import { CHARTS } from '../js/core/geo.js';
 import { setUp, change, CHANGES } from '../js/game/rowen.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
+import { SEEKS } from '../js/game/data/seeks.js';
 import { ICONS } from '../js/ui/icons.js';
 
 const fresh = (seed = 3) => { const storage = memStore(), t = rig(seed, { storage }); t.panels.length = 0; return { ...t, storage }; };
@@ -33,7 +34,7 @@ test('Rowen: the points for the stars are what they promise', () => {
   t = at('four'); assert.ok(near(t, 'shark') < 260, `the shark is ${near(t, 'shark')} away`); t.game.spotWild('shark'); assert.equal(t.game.tierOf('shark'), 2);
   t = at('letter'); assert.ok(t.game.seekOffers().some((x) => x.id === 'seaclock' && !x.locked)); t = at('priory'); assert.equal(t.game.seekView(t.game.state.quests.tracked).now.kind, 'site');
   t = at('linked'); t.game.discoverAt('reculver'); t.drain((p) => Math.max(0, p.choices.findIndex((c) => c.cancel))); assert.ok(t.game.state.secrets.pharos?.open != null); t = at('ill'); assert.equal(t.game.lifeInfo().ill.name, 'Ship\'s fever');
-  t = at('all'); assert.equal(ENTRIES.filter((e) => !t.game.isFound(e.id)).map((e) => e.id).join(), 'seaclock');
+  t = at('all'); assert.equal(ENTRIES.filter((e) => !t.game.isFound(e.id)).map((e) => e.id).join(), SEEKS.filter((x) => x.tale).map((x) => x.find).join());
 });
 
 test('Rowen: every change does something, and leaves a game that can be saved', async () => {

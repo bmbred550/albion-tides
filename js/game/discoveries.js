@@ -111,7 +111,7 @@ export function installDiscoveries(G) {
   G.pageCard = (id, more = {}, state = 'new') => {
     const e = entryById[id], d = G.describe(id), end = () => { G.checkNames(); G.checkLinks(); }, again = (ok) => (ok ? G.pageCard(id, {}, 'known') : end());
     const list = state === 'new' ? looks(id, more, again) : [];
-    G.panel({ type: 'discovery', id, state, kind: e.kind, sight: { ...e.def, name: d.name, short: d.text, lore: d.lore, kind: d.sort, when: d.when }, page: d, ask: LOOKS[e.cat]?.ask, looks: list, quick: more.quick && !list.length, lead: more.lead || null, set: more.set || null, extra: more.extra || [], note: d.tier ? null : pick(G.rng, NAMELESS),
+    G.panel({ type: 'discovery', id, state, kind: e.kind, sight: { ...e.def, name: d.name, short: d.text, lore: d.lore, kind: d.sort, when: d.when }, page: d, ask: LOOKS[e.cat]?.ask, looks: list, quick: more.quick && !list.length, lead: more.lead || null, set: more.set || (state === 'new' && e.kind !== 'sight' ? G.setStep(id) : null), extra: more.extra || [], note: d.tier ? null : pick(G.rng, NAMELESS),
       reward: { fame: more.fame || 0, xp: more.xp || 0, report: G.duePay(id), full: G.fullPay(id) }, count: G.countFound(e.cat), total: G.total(e.cat), done: end });
   };
   /** What the Library gives for a page depends on how much is in it. The rest is paid when you understand more. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { rig, memStore, tradeVoyage, duel, careerVoyage } from './helpers.mjs';
 import { createGame, SAVE_KEY } from '../js/game/game.js';
-import { BOUNDS, toWorld } from '../js/core/geo.js';
+import { BOUNDS, toWorld, chartOf } from '../js/core/geo.js';
 import { STORY, LETTER } from '../js/game/data/story.js';
 import { createBus } from '../js/core/bus.js';
 import { PERKS } from '../js/game/data/careers.js';
@@ -220,7 +220,7 @@ test('chains: every sight is reached from the opening ones, and every set can be
   const t = rig(5), { game } = t, s = game.state, todo = ['tilbury', 'reculver', 'dover']; s.story.step = 7; let sets = 0; // play it through, following only the leads
   for (const id of ['halcyon', 'lizard']) { game.G.openArea(id, 'story'); todo.push(id); }
   while (todo.length) { const id = todo.shift(); if (s.discoveries[id]) continue; const gold = s.player.gold; assert.ok(game.discoverAt(id)); const p = t.panels.find((q) => q.type === 'discovery'); if (p.lead) { assert.ok(p.lead.text); assert.ok(s.areas[p.lead.to]); todo.push(p.lead.to); } if (p.set.done) { sets++; assert.ok(s.player.gold >= gold + 150); } t.drain(); }
-  assert.equal(Object.keys(s.discoveries).length, SIGHTS.length); assert.equal(sets, SETS.length); assert.ok(game.sightRange() > 1.05); assert.equal(game.searchAreas().length, 0);
+  assert.equal(Object.keys(s.discoveries).length, SIGHTS.length); assert.equal(sets, SETS.filter((x) => x.sights.every((id) => ids.has(id))).length); assert.ok(game.sightRange() > 1.05); assert.equal(game.searchAreas().length, 0);
 });
 
 test('where next: adventures first, with one trade run and one hunt beside them, and all of it can be taken and followed', () => {
@@ -313,7 +313,7 @@ function steer(way, x, z, { near = 14, most = 4500 } = {}) {
   while (Math.hypot(way.x - x, way.z - z) > near && n++ < most) { const a = way.aim(x, z), e = wrap(Math.atan2(a.x - x, -(a.z - z)) - head); head += Math.max(-1, Math.min(1, e * 2.4)) * 0.5 * dt; const v = 22 * (1 - 0.6 * Math.min(1, Math.abs(e))); x += Math.sin(head) * v * dt; z -= Math.cos(head) * v * dt; if (shoreDist(x, z) < 0 && n > 60) aground++; }
   return { n, aground, there: n < most };
 }
-const EVERYWHERE = [...SIGHTS, ...LANDINGS, ...FISHING, ...WILDLIFE.flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })))];
+const EVERYWHERE = [...SIGHTS, ...LANDINGS, ...FISHING, ...WILDLIFE.flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })))].filter((o) => chartOf(o.lon, o.lat).id === 'home'), HOME_LIFE = WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat).id === 'home'));
 test('the helmsman finds a way home by water from every place on the chart', async () => {
   await coast(); const helm = createHelm([]);
   for (const o of EVERYWHERE) {
@@ -345,7 +345,7 @@ test('calendar: months, seasons and one clock', () => {
 });
 
 test('wildlife keeps its seasons, lives in water a ship can reach, and there is always something about', async () => {
-  await coast(); assert.ok(WILDLIFE.length <= 12, 'a small set');
+  await coast(); assert.ok(HOME_LIFE.length <= 12, 'a small set');
   for (const w of WILDLIFE) { const n = w.short.split(' ').length; assert.ok(n >= 15 && n <= 32, `${w.id} ${n} words`); assert.ok(w.peak.every((m) => monthsOf(w).includes(m)), w.id); }
   const t = rig(4), { game } = t, s = game.state;
   for (let i = 0; i < 366; i++) { s.day = i + 0.9; const now = game.wildNow(); assert.ok(new Set(now.map((o) => o.id)).size >= 3, `day ${i}`); for (const o of now) { assert.ok(monthsOf(WILDLIFE.find((w) => w.id === o.id)).includes(monthOf(s.day))); let wet = false; for (let a = 0; a < 16 && !wet; a++) wet = shoreDist(o.x + Math.cos(a / 2.55) * 45, o.z + Math.sin(a / 2.55) * 45) > 8; assert.ok(wet || shoreDist(o.x, o.z) > 8, `${o.id} on day ${i}`); } }

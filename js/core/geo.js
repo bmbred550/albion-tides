@@ -18,6 +18,10 @@ export const HARBOURS = [
   { id: 'edinburgh', name: 'Leith, the port of Edinburgh', town: 'Edinburgh', short: 'Edinburgh', lon: -3.165, lat: 55.995, dockRadius: 28, heading: 0.6, refuge: ['north'] },
   { id: 'bergen', name: 'Bergen', short: 'Bergen', lon: 5.27, lat: 60.4, dockRadius: 26, heading: -1.571 },
   { id: 'hamburg', name: 'Hamburg', short: 'Hamburg', lon: 9.96, lat: 53.545, dockRadius: 26, heading: -1.571 },
+  { id: 'venice', name: 'Venice', short: 'Venice', lon: 12.36, lat: 45.415, dockRadius: 28, heading: 2.2 },
+  { id: 'constantinople', name: 'Constantinople', short: 'Constantinople', lon: 28.99, lat: 41.02, dockRadius: 28, heading: 3.5 },
+  { id: 'alexandria', name: 'Alexandria', short: 'Alexandria', lon: 29.9, lat: 31.235, dockRadius: 28, heading: -0.6 },
+  { id: 'algiers', name: 'Algiers', short: 'Algiers', lon: 3.09, lat: 36.8, dockRadius: 28, heading: 0.8 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
@@ -34,6 +38,9 @@ export const CHARTS = {
   /** From the Hebrides to the Skaw, and from the Elbe to Stad. What lies west of 6.15 E and south of 56.2 N is on the chart of England, and beyond the Skaw begins the Baltic. */
   north: { id: 'north', name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, lat0: 58, lon0: 1, unit: 620, x0: -40000, coast: 'coast-north.json', step: 2,
     claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
+  /** From Cadiz to Jaffa. The Black Sea is shut to foreign ships, and the way in from England is told (a gate, js/game/data/seas/med.js). */
+  med: { id: 'med', name: 'The Middle Sea', tropic: true, bounds: { west: -7.6, east: 36.4, south: 30.6, north: 45.9 }, lat0: 38, lon0: 14.5, unit: 320, x0: 40000, coast: 'coast-med.json', step: 5,
+    claims: (lon, lat) => lon > -30 && lat < 46.5 },
 };
 const BAND = 20000, LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims), byBand = Object.fromEntries(LIST.map((c) => [Math.round(c.x0 / BAND), c]));
 /** The chart that a place on the globe is drawn on. */

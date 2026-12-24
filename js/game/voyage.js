@@ -1,8 +1,9 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { adventureById } from './data/adventures.js';
-import { LONDON, chartAt, portNear, toWorld } from '../core/geo.js';
+import { LONDON, chartAt, chartOf, portNear, toWorld } from '../core/geo.js';
 import { WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
 import { FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
+import { packOf } from './data/packs.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
 import { regionAt, REGIONS } from './data/seas.js';
@@ -150,7 +151,7 @@ export function installVoyage(G) {
 
   // ---- landings ----------------------------------------------------------
   G.openLanding = (id) => {
-    const far = FAR_LANDINGS.find((o) => o.id === id), l = far || WORLD_LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l); const A = far && FAR_ASHORE;
+    const far = FAR_LANDINGS.find((o) => o.id === id), l = far || WORLD_LANDINGS.find((o) => o.id === id); if (!l) return; G.hearAshore(l); const A = far ? FAR_ASHORE : packOf(chartOf(l.lon, l.lat).id)?.ashore;
     const s = S(), used = ((s.flags.landings ||= {})[id] ||= {});
     const fresh = (k) => !(s.day - (used[k] ?? -99) < 3);
     const again = () => G.openLanding(id);
