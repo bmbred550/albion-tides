@@ -8,6 +8,7 @@ import { buildingSheet } from './buildings.js';
 import { ENTRIES, entryById } from '../game/discoveries.js';
 import { RELICS } from '../game/data/relics.js';
 import { SEEKS } from '../game/data/seeks.js';
+import { TALES } from '../game/data/tales.js';
 import { STARS } from '../game/data/stars.js';
 import { SEA_EVENTS } from '../game/data/events.js';
 import { freshLife } from '../game/life.js';
@@ -33,9 +34,9 @@ const only = (s, id, pages) => { for (const x of STARS[id][1]?.found || []) forg
 const creature = (id, study, pages = []) => ({ G, s }) => { ranks(s, study); forget(s, id); only(s, id, pages); G.spotWild(id); };
 const place = (id, study, pages = []) => ({ game, G, s }) => { ranks(s, study); forget(s, id); only(s, id, pages); G.rt.lastFind = -9; /* or a second find on one day gets no card */ game.discoverAt(id); };
 /** The long quest, as it stands at a step. */
-const tale = (step, pages, then) => (x) => {
-  const { game, G, s } = x; s.quests.active = []; s.quests.done = []; forget(s, 'seaclock'); ready(s);
-  const q = quietly(G, () => game.takeSeek('seaclock')).quest; q.step = step; q.pages = ['leaf', ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
+const tale = (step, pages, then, seek = 'seaclock') => (x) => {
+  const { game, G, s } = x; s.quests.active = []; s.quests.done = []; const need = SEEKS.find((o) => o.id === seek); forget(s, need.find); ready(s); know(s, need.needs.found); ranks(s, { relics: 4, globe: 2, ...need.needs.study });
+  const q = quietly(G, () => game.takeSeek(seek)).quest; q.step = step; q.pages = [...TALES[seek].start, ...pages]; s.quests.tracked = q.id; then ? then(q, x) : G.emit('open', { sheet: 'quest', id: q.id });
 };
 /** The same for the quest of the Baltic. Step -1 is the letter. */
 const star = (step, pages, then) => (x) => {
@@ -50,6 +51,8 @@ const sunk = (step, pages, at, done = [], dial = {}) => ({ G, s, game }) => {
   if (!at) return G.emit('open', { sheet: 'quest', id: q.id }); const open = {}; for (const [k, g] of Object.entries(D.gates)) if (done.includes(g.until)) open[k] = true;
   q.site = { at, got: Object.fromEntries([...pages, ...done].map((x) => [x, true])), open, dial: { row: D.things.row.start, place: D.things.place.start, ...dial }, rung: [], think: {}, bad: 0, done: Object.fromEntries(done.map((x) => [x, true])) }; G.enterSite(q.id);
 };
+/** In a place to solve: at a node, with stages done and dials set. */
+const inside = (at, done = {}, got = {}, dial = {}, open = {}) => (q, { G }) => { const D = SITES[G.taleStep(q.id).site]; q.site = { at, got, open, dial: { ...Object.fromEntries(Object.entries(D.things).filter(([, t]) => t.kind === 'dial').map(([k, t]) => [k, t.start])), ...dial }, rung: [], think: {}, bad: 0, done }; G.enterSite(q.id); };
 const deck = (flag, name, speech) => ({ game, G, s }) => { s.captain.speech = { ...speech }; s.captain.mate = null; game.hailShip(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'merchant', flag, name, hostile: false, mood: 'calm', heard: false })); };
 const letter = (tier) => ({ G, s }) => { ranks(s, { nature: 3 }); forget(s, 'garefowl'); s.quests.active = []; s.quests.done = SEEKS.filter((x) => x.id !== 'elder').map((x) => `seek:${x.id}`); know(s, ['puffin'], tier); G.openBuilding('adventurers'); };
 const scene = (id, node, study, speech, mate = null) => ({ G, s }) => { ranks(s, study); s.captain.speech = { ...speech }; s.captain.mate = mate; if (mate) s.captain.mates[mate] = 1; delete s.captain.scenes[id]; s.pending = []; G.openScene(id, null, { node, marks: [] }); };
@@ -115,6 +118,15 @@ export const STOPS = [
       { label: '4c. At the clock, with the key', free: true, run: tale(3, ['table', 'worked', 'slab', 'painting', 'prints', 'key'], below('clock', { slab: true, painting: true, prints: true, key: true }, { bells: true, key: true }, { tunnel: true })) },
       { label: '5. Who should know?', run: tale(4, ['table', 'worked', 'slab', 'painting', 'prints', 'key'], (q, { G }) => G.taleReport('library').run()) }],
     answers: ['The two sisters are the Reculver Towers.', 'At the towers, any of the three ways works. A good roll also gives the note on the back of the lead sheet.', 'The harbour is Blakeney.', 'The bells: right, middle, left, middle, right rope. The holes in the stone are the tune, low, high, middle, high, low.', 'At the fork, go left. The key is under the fiddler\'s hand.', 'At the clock: put the key in the keyhole and turn it, set the moon to day 5 and the sea to 7, and pull the lever.', 'Why 5 and 7: there are five strokes beside the painted moon. The flood is at 3 at new moon and 48 minutes later each day, so four hours later after five days.', 'The last choice has no wrong answer.'] },
+  { id: 'howe', icon: 'letter', title: 'The second riddle quest, step by step', at: 'sea', pos: [-3.33, 58.945],
+    text: 'The House of the Shortest Day, in Orkney. Start at the beginning, or jump to a step. The answers are below.',
+    ways: [
+      { label: '1. The guests who stayed', run: tale(0, [], null, 'shortday') }, { label: '2. What the garrison left', run: tale(1, [], (q, { G }) => G.openTaleSearch(q.id), 'shortday') }, { label: '3. Where to go ashore', run: tale(2, ['stick', 'count'], null, 'shortday') },
+      { label: '4. Inside the howe', free: true, run: tale(3, ['stick', 'count'], inside('middle'), 'shortday') },
+      { label: '4b. The chest is open: the light', free: true, run: tale(3, ['stick', 'count', 'trees', 'northwest', 'high', 'hakon'], inside('middle', { chest: true }, {}, { ring1: 10, ring2: 3, ring3: 14 }), 'shortday') },
+      { label: '4c. At the door, with the mirror', free: true, run: tale(3, ['stick', 'trees', 'northwest', 'high', 'hakon', 'mirror', 'faint'], inside('door', { chest: true, light: true }, { mirror: true }, { ring1: 10, ring2: 3, ring3: 14, turn: 6, tilt: 3 }, { crawl: true }), 'shortday') },
+      { label: '5. What nobody can carry', run: tale(4, ['stick', 'trees', 'northwest', 'high', 'hakon', 'mirror', 'faint'], (q, { G }) => G.taleReport('library').run(), 'shortday') }],
+    answers: ['The guests are the giants of the Ring of Brodgar, between its two lochs.', 'At Mousa, any of the three ways gives the carved stick. A good roll also gives the note that explains it.', 'The harbour is Hamnavoe.', 'The chest: S, O, L. Left ring S, middle ring O, right ring L. The little trees over the cell count it: twigs on the left are the row on the stick, twigs on the right the place in the row. 2 and 5, 3 and 4, 1 and 4.', 'The mirror: turn it to the left cell, and tip it as high as a man on a man.', 'Why: the treasure is "in the north-west" and "high up". Master Rollo writes that the passage looks at the midwinter sunset, which is south-west, so the left cell is north-west.', 'Take the mirror from the stone, crawl to the end of the passage, and push.', 'The last choice has no wrong answer.'] },
   { id: 'choices', icon: 'journal', title: 'More ways through a story', at: 'sea', pos: [-4.9, 50.0],
     text: 'One scene, three captains. Choices with a gold tag are only there for those who know something. The rest show their odds, and what helps.',
     ways: [{ label: 'Knows nothing special', run: scene('cipher', 'oak', {}, {}) }, { label: 'Linguistics 4, and some Spanish', run: scene('cipher', 'oak', { tongues: 4 }, { spanish: 12 }) },

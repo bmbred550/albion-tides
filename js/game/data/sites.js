@@ -2,10 +2,13 @@
  * Places to walk through and solve, one step at a time (../site.js for the rules, js/site/ for the picture).
  *   nodes: where one can stand: name: said on the way there, at [x, z] in metres, look: the way one faces on arriving (degrees, 0 = north, 90 = east), tilt: up or down, to: nodes one can walk to.
  *   things: what can be touched: near: the nodes it can be reached from, view: { from: [x, y, z], at: [x, y, z] } for the close look.
+ *     spot: where the mark to touch hangs, when it is not the point that is looked at. A node may have one, too, when it is very near.
  *     act: the words on the button, for a lever.
  *     kind  read (gives a page of the notebook), take, pulls (one of several, in the right order), dial (a value), lever, gate
  *   out: the way back to the ship, seen from a node.
  *     dial: steps, start, and what it says: by (degrees for each step) or names (one word for each step). lever: solve (its stage), and answer and power of its own when there is more than one.
+ *     after: a stage; the thing is only there when that is done. text on a lever with solve is said when one stands before it.
+ *   last: the node where one stands when everything is solved, if it is another one.
  *   nodes may have a height: at: [x, z, y].
  *   dull: what a failed Think says, when the abbot does not fit.
  *   gates: a way that stays shut until a stage of any kind is done.

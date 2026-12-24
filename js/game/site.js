@@ -18,18 +18,22 @@ export function installSite(G) {
   G.leaveSite = () => { if (!G.rt.site) return; G.rt.site = null; G.autosave(); G.emit('site:leave', {}); };
 
   const shut = (def, s, node, to) => { const g = Object.entries(def.gates || {}).find(([k, x]) => k === to && x.from === node && !s.open[k]); return g ? g[1] : null; };
+  /** A wheel stays as it is once the lever that asked for it has moved. */
+  const solved = (def, s, id) => Object.values(def.things).some((t) => t.solve && s.done[t.solve] && id in (t.answer || def.answer));
+  /** Some things are only there when a stage is done. A lever and its wheels are only there until they have done their work. */
+  const there = (def, s, id) => { const t = def.things[id]; return (!t.after || s.done[t.after]) && !(t.solve && s.done[t.solve]) && !solved(def, s, id); };
   const stage = (def, s) => def.stages.find((x) => !s.done[x.id]) || null;
   /** Everything the scene and the overlay need. */
   G.siteView = () => {
     const c = cur(); if (!c) return null; const { def, s, q } = c, st = stage(def, s);
-    return { id: c.st.site, quest: q.id, name: def.name, def, at: s.at, exits: def.nodes[s.at].to.map((id) => ({ id, shut: !!shut(def, s, s.at, id) })), things: Object.entries(def.things).filter(([, t]) => t.near.includes(s.at)).map(([id]) => id), got: { ...s.got }, done: { ...s.done }, open: { ...s.open }, dial: { ...s.dial }, rung: [...s.rung], stage: st && { id: st.id, title: st.title, hints: st.hints.slice(0, s.think[st.id] || 0), more: st.hints.length - (s.think[st.id] || 0) }, finished: !st, pages: q.pages };
+    return { id: c.st.site, quest: q.id, name: def.name, def, at: s.at, exits: def.nodes[s.at].to.map((id) => ({ id, shut: !!shut(def, s, s.at, id) })), things: Object.entries(def.things).filter(([k, t]) => t.near.includes(s.at) && there(def, s, k)).map(([id]) => id), got: { ...s.got }, open: { ...s.open }, done: { ...s.done }, dial: { ...s.dial }, rung: [...s.rung], stage: st && { id: st.id, title: st.title, hints: st.hints.slice(0, s.think[st.id] || 0), more: st.hints.length - (s.think[st.id] || 0) }, finished: !st, pages: q.pages };
   };
   G.siteMove = (to) => { const c = cur(); if (!c || !c.def.nodes[c.s.at].to.includes(to)) return { ok: false }; const g = shut(c.def, c.s, c.s.at, to); if (g) return { ok: false, text: g.shut }; c.s.at = to; return { ok: true }; };
   /** A stage is done. The gates that waited for it open. */
   const finish = (c, id) => { c.s.done[id] = true; for (const [k, g] of Object.entries(c.def.gates || {})) if (g.until === id) { c.s.open[k] = true; say('open', { gate: k }); } G.addXp('adventure', 25); G.learn(TALES[seekById[c.q.seek].tale].field, 1); G.autosave(); return c.def.stages.find((x) => x.id === id).done; };
   /** Touches a thing. Returns { text, page?, solved? }. */
   G.siteTouch = (id) => {
-    const c = cur(), t = c?.def.things[id]; if (!t || !t.near.includes(c.s.at)) return null; const { s, def, q } = c;
+    const c = cur(), t = c?.def.things[id]; if (!t || !t.near.includes(c.s.at) || !there(c.def, c.s, id)) return null; const { s, def, q } = c;
     if (t.kind === 'read') { const page = G.givePage(q, t.page); s.got[id] = true; return { text: t.text, page: page ? t.page : null }; }
     if (t.kind === 'take') { if (s.got[id]) return { text: t.gone }; s.got[id] = true; const page = G.givePage(q, t.page); say('take', { id }); const st = def.stages.find((x) => x.id === id); if (st) finish(c, id); return { text: t.text, page: page ? t.page : null, solved: true }; }
     if (t.kind === 'pulls') {
@@ -45,14 +49,12 @@ export function installSite(G) {
       const st = def.stages.find((x) => x.id === t.solve); if (s.done[t.solve]) return { text: '' };
       const answer = t.answer || def.answer, power = t.power ?? def.power, off = Object.keys(answer).find((k) => s.dial[k] !== answer[k]), why = power && !s.got[power] ? 'unwound' : off ? `${off}Wrong` : null;
       if (why) { s.bad++; say('clunk', { why, id }); return { text: st[why] }; }
-      const text = finish(c, t.solve); say('run', { id }); return { text, solved: true, finished: !stage(def, s) };
+      const text = finish(c, t.solve); if (def.last && !stage(def, s)) s.at = def.last; say('run', { id }); return { text, solved: true, finished: !stage(def, s) };
     }
     return null;
   };
-  /** A wheel stays as it is once the lever that asked for it has moved. */
-  const solved = (c, id) => Object.values(c.def.things).some((t) => t.solve && c.s.done[t.solve] && id in (t.answer || c.def.answer));
   /** Turns a wheel by some teeth. */
-  G.siteDial = (id, by) => { const c = cur(), t = c?.def.things[id]; if (t?.kind !== 'dial' || solved(c, id) || !t.near.includes(c.s.at)) return null; const v = c.s.dial[id] = (((c.s.dial[id] + Math.round(by)) % t.steps) + t.steps) % t.steps; say('turn', { id, value: v }); return v; };
+  G.siteDial = (id, by) => { const c = cur(), t = c?.def.things[id]; if (t?.kind !== 'dial' || !there(c.def, c.s, id) || !t.near.includes(c.s.at)) return null; const v = c.s.dial[id] = (((c.s.dial[id] + Math.round(by)) % t.steps) + t.steps) % t.steps; say('turn', { id, value: v }); return v; };
   /** Solved: the way out, and the page. */
   G.siteOver = () => { const c = cur(); if (!c || stage(c.def, c.s)) return false; const { q } = c, find = seekById[q.seek].find; delete q.site; G.rt.site = null; G.taleNext(q); G.emit('site:leave', { done: true, find }); if (!G.isFound(find)) { G.pend({ type: 'secret', id: find, boost: 1 }); G.findSecret(find); } return true; };
 

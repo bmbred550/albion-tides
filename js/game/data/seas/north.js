@@ -4,6 +4,7 @@
  * This file is the model for a sea of your own; docs/ADDING_CONTENT.md explains every key.
  */
 import * as finds from './north-finds.js';
+import * as howe from './north-tale.js';
 const REGIONS = {
   hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-5.95, 58.4]] },
   orkney: { name: 'The Northern Isles', danger: 2, rough: 3, at: [-2.0, 59.35], haunts: [[-2.3, 59.45], [-3.7, 58.85], [-0.6, 59.9]] },
@@ -15,8 +16,8 @@ const REGIONS = {
 };
 export const NORTH = {
   chart: 'north', regions: REGIONS,
-  sights: finds.SIGHTS, relics: finds.RELICS, secrets: finds.SECRETS, wildlife: finds.WILDLIFE, names: finds.names, stars: finds.stars, leads: finds.leads, told: finds.told, idle: finds.idle,
-  seeks: finds.seeks, sets: finds.sets, landings: finds.landings, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
+  sights: finds.SIGHTS, relics: [...finds.RELICS, howe.RELIC], secrets: finds.SECRETS, wildlife: finds.WILDLIFE, names: { ...finds.names, maeshowe: howe.NAME }, stars: { ...finds.stars, maeshowe: [5] }, leads: finds.leads, told: finds.told, idle: finds.idle,
+  seeks: [...finds.seeks, howe.SEEK], tales: { shortday: howe.TALE }, pages: howe.PAGES, sites: { maeshowe: howe.SITE }, sets: finds.sets, landings: finds.landings, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
   regionAt(lon, lat) {
     if (lon > 6 && lat < 55.7) return 'bight';
     if (lon > 6 && lat < 58) return 'jutland';
@@ -48,6 +49,10 @@ export const NORTH = {
       tries: ['Try the pirate\'s cup in the Upright Anchor.', 'Read the painted shields in St Nicholas\'.', 'Learn some German at the Johanneum.'] },
     { id: 'orkney', title: 'Off Orkney', tests: 'Stones, birds, a mill under the sea, and the wreck of the Armada', at: 'sea', pos: [-2.55, 59.2], date: [1589, 6, 14, 13], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 2 }, 'race', 'mousa'], without: ['kirkwall', 'brodgar', 'callanish', 'kilda', 'bonxie'], letters: ['watchman'],
       tries: ['Open the chart. The places here are ringed, and a tap sails you there. The great red church is the nearest.', 'Mousa and the Farne Islands are in the Rutter, so the story of the Great Griffin has opened. Look for a mast in a cliff on Fair Isle.', 'Read the letter from the night watchman. It is June. Sail north past Shetland, and be on deck at midnight.', 'Watch for a black fin off Shetland, and for a brown bird that robs the others.'], set: (G) => { for (const id of ['kirkwall', 'brodgar', 'callanish', 'kilda', 'swelkie', 'faroes', 'staffa']) G.openArea(id, 'rumour'); } },
+    { id: 'shortday', title: 'Five stars: the letter from Orkney', tests: 'The second long riddle quest, from its first step', at: 'sea', pos: [-3.45, 58.99], date: [1589, 9, 20, 11], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 900, pages: [{ stars: 2 }, 'brodgar', 'mousa'], letters: ['shortday'], tale: { step: 0, pages: [] },
+      tries: ['Open the letter at the top of the screen, and answer its rhyme with a page of the Rutter.', 'Sail to Mousa for what the garrison left, then name the harbour.', 'Land there, and walk to the hollow hill.'] },
+    { id: 'howe', title: 'Five stars: inside the howe', tests: 'The place to solve under the green hill', at: 'sea', pos: [-3.33, 58.945], date: [1589, 9, 20, 11], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 900, pages: [{ stars: 2 }, 'brodgar', 'mousa'], letters: ['shortday'], tale: { step: 3, pages: ['stick', 'count'] },
+      tries: ['Go ashore at Hamnavoe, and choose the way to the hollow hill.', 'Look at everything first. There are three things to solve: a chest, a light and a door.', 'The notebook at the top gives hints, if you think it over. All the answers are on the review page.'] },
     { id: 'fjords', title: 'Before the Pulpit', tests: 'The Norwegian fjords', at: 'sea', pos: [5.9, 59.05], date: [1589, 5, 20, 11], levels: 8, skills: 4, study: 6, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 2 }, 'whitby', 'lindisfarne'], without: ['lysefjord', 'folgefonna', 'seaeagle'],
       tries: ['Sail into the narrow fjord to the east and look up.', 'The ice is in the Hardanger Fjord, and the church with the snakes is at the far end of the Sogne Fjord. A tap on the chart sails you there.', 'Lindisfarne is in the Rutter, so the carved church can be fully understood. Without it the page stays half known.'], set: (G) => { for (const id of ['lysefjord', 'folgefonna', 'urnes', 'skaw']) G.openArea(id, 'rumour'); } },
     { id: 'redrock', title: 'Off the red rock', tests: 'The German Bight, and the pirate\'s last mast', at: 'sea', pos: [7.6, 54.3], date: [1589, 9, 3, 12], levels: 9, skills: 5, study: 6, speech: { german: 6 }, ship: 'pinnace', upgrades: 2, days: 40, gold: 1200, pages: [{ stars: 1 }, 'reculver', 'dunwich'], without: ['heligoland', 'rungholt', 'marienhafe', 'ambershore', 'skaw'], letters: ['goldmast'],

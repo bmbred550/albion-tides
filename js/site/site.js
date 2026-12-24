@@ -22,9 +22,9 @@ export function createSite(ctx) {
     go(n) { const to = stand(n), dir = Math.atan2(to.x - pos.x, -(to.z - pos.z)), look = rad(node(n).look), on = Math.abs(wrap(dir - look)) < 1.8; close = null; glide(to, { yaw: on ? look : dir, pitch: on ? rad(node(n).tilt || 0) : 0 }, 1.25, place.via?.[`${over}>${n}`]); over = n; },
     /** Comes close to a thing. */
     look(k) { const v = def.things[k].view; if (!v) return; close = k; const to = new THREE.Vector3(...v.from), a = aimAt(to, v.at); if (H < 500) a.pitch -= 0.12; /* the words lie over the lower half */ glide(to, a, 0.9); },
-    back() { if (!close) return; const v = def.things[close].view, to = stand(over); close = null; const end = here()?.finished && place.finale, a = aimAt(to, end || v.at); glide(to, { yaw: a.yaw, pitch: end ? a.pitch : 0 }, end ? 2.6 : 0.8); },
-    /** Turns to the next thing on that side, or a quarter round when there is none. */
-    turn(d) { if (!move && !close) { const a = side(d)[0]?.a, by = a == null ? d * Math.PI / 2 : a; move = { from: pos.clone(), to: pos.clone(), y0: yaw, dy: by, p0: pitch, p1: pitch, t: 0, time: calm.matches ? 0.05 : 0.25 + Math.abs(by) * 0.2 }; } },
+    back() { if (!close) return; const n = here()?.at; if (n !== over && here()?.finished) { close = null; over = n; glide(stand(n), { yaw: rad(node(n).look), pitch: 0 }, 5); return; } const v = def.things[close].view, to = stand(over); close = null; const end = here()?.finished && place.finale, a = aimAt(to, end || v.at); glide(to, { yaw: a.yaw, pitch: end ? a.pitch : 0 }, end ? 2.6 : 0.8); },
+    /** Turns to the next thing on that side that is not in view yet, or a quarter round when there is none. */
+    turn(d) { if (!move && !close) { const l = side(d), a = (l.find((s) => !s.on) || l[0])?.a, by = a == null ? d * Math.PI / 2 : a; move = { from: pos.clone(), to: pos.clone(), y0: yaw, dy: by, p0: pitch, p1: pitch, t: 0, time: calm.matches ? 0.05 : 0.25 + Math.abs(by) * 0.2 }; } },
   };
   /** What lies to the left (-1) or right (1) of the middle of the view, nearest first; a: how far to turn. */
   const side = (d) => spots.map((s) => ({ ...s, a: wrap(s.dir - yaw) })).filter((s) => s.a * d > 0.14).sort((p, q) => Math.abs(p.a) - Math.abs(q.a));
@@ -44,8 +44,8 @@ export function createSite(ctx) {
   function hot() {
     if (move) return []; const v = here(), out = []; if (!v) return out;
     const put = (key, kind, at, label, extra) => { const dir = aimAt(pos, at).yaw; V.set(...at).project(camera); const x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H; out.push({ key, kind, label, dir, x, y, on: V.z < 1 && x > 20 && x < W - 20 && y > 74 && y < H - 78, off: Math.hypot(V.x, V.y), ...extra }); };
-    for (const k of things()) if (k !== close) { const q = def.things[k]; put(k, 'thing', q.view?.at || q.at, q.label); }
-    if (!close) { for (const e of v.exits) { const [x, z, y = 0] = node(e.id).at, [a, b, c = 0] = node(v.at).at, l = Math.hypot(x - a, z - b), f = Math.min(1, 3.4 / l); put(e.id, 'go', e.shut && place.shutAt?.[e.id] || [a + (x - a) * f, 0.95 + c + (y - c) * f, b + (z - b) * f], e.shut ? 'It is shut' : node(e.id).name, { shut: e.shut }); } if (def.out?.node === v.at) put('out', 'out', def.out.at, def.out.label); }
+    for (const k of things()) if (k !== close) { const q = def.things[k]; put(k, 'thing', q.spot || q.view?.at || q.at, q.label); }
+    if (!close) { for (const e of v.exits) { const [x, z, y = 0] = node(e.id).at, [a, b, c = 0] = node(v.at).at, l = Math.hypot(x - a, z - b), f = Math.min(1, 3.4 / l); put(e.id, 'go', e.shut && place.shutAt?.[e.id] || node(e.id).spot || [a + (x - a) * f, 0.95 + c + (y - c) * f, b + (z - b) * f], e.shut ? 'It is shut' : node(e.id).name, { shut: e.shut }); } if (def.out?.node === v.at) put('out', 'out', def.out.at, def.out.label); }
     return out;
   }
   const api = {
