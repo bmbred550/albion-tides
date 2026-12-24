@@ -80,14 +80,15 @@ export const BUILD = {
   },
   picturestones(k) { // tall slabs with round heads, painted red and white long ago
     for (const [x, z, s, a] of [[-6.5, 0, 1, 0.15], [0, 1.4, 1.3, 0], [6.5, -0.4, 1.05, -0.2], [11.6, -3, 0.7, -0.4]]) {
-      k.at(k.ox + Math.cos(k.face) * x + Math.sin(k.face) * z, k.oy, k.oz - Math.sin(k.face) * x + Math.cos(k.face) * z, k.face + a, s); k.box(0, -2, 0, 2.5, 6, 0.55, '#cbbfa4', 1.12); k.cyl(0, 4, 0, 1, 1.75, 0.8, '#cbbfa4', 14); k.cyl(0, 4.8, 0, 1.75, 1.2, 0.9, '#cbbfa4', 14);
-      const g = (x0, y0, x1, y1, w, c) => { const d = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / d * w, ny = (x1 - x0) / d * w; k.quad([x0 - nx, y0 - ny, 0.42], [x1 - nx, y1 - ny, 0.42], [x1 + nx, y1 + ny, 0.42], [x0 + nx, y0 + ny, 0.42], c); }, R = '#a8412e';
-      g(-0.95, 0.9, 0.95, 0.9, 0.12, R); g(-0.95, 0.9, -1.15, 1.5, 0.08, R); g(0.95, 0.9, 1.15, 1.5, 0.08, R); g(0, 0.9, 0, 2.7, 0.05, R); k.quad([-0.8, 1.6, 0.42], [0.8, 1.6, 0.42], [0.8, 2.6, 0.42], [-0.8, 2.6, 0.42], '#eadfc4'); for (let i = 0; i < 4; i++) g(-0.8 + i * 0.53, 1.6, -0.8 + i * 0.53, 2.6, 0.03, R); for (let i = 0; i < 10; i++) { const p = i * 0.628, q = p + 0.628; g(Math.cos(p) * 0.55, 3.6 + Math.sin(p) * 0.55, Math.cos(q) * 0.55, 3.6 + Math.sin(q) * 0.55, 0.06, R); }
+      k.at(k.ox + Math.cos(k.face) * x + Math.sin(k.face) * z, k.oy, k.oz - Math.sin(k.face) * x + Math.cos(k.face) * z, k.face + a, s); const E = [[1.2, -1], [1.28, 3], [1.15, 3.5], [1.62, 3.9], [1.75, 4.5], [1.4, 5.2], [0.7, 5.6], [0, 5.7]], C = '#cbbfa4', T = 0.28; // half of a mushroom, cut from a slab
+      for (let i = 0; i < E.length - 1; i++) { const [a, y0] = E[i], [b, y1] = E[i + 1]; k.quad([-a, y0, T], [a, y0, T], [b, y1, T], [-b, y1, T], C); k.quad([a, y0, -T], [-a, y0, -T], [-b, y1, -T], [b, y1, -T], C); k.quad([a, y0, T], [a, y0, -T], [b, y1, -T], [b, y1, T], '#aea28a'); k.quad([-a, y0, -T], [-a, y0, T], [-b, y1, T], [-b, y1, -T], '#aea28a'); }
+      const g = (x0, y0, x1, y1, w, c) => { const d = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / d * w, ny = (x1 - x0) / d * w; k.quad([x0 - nx, y0 - ny, 0.3], [x1 - nx, y1 - ny, 0.3], [x1 + nx, y1 + ny, 0.3], [x0 + nx, y0 + ny, 0.3], c); }, R = '#a8412e';
+      g(-0.95, 0.9, 0.95, 0.9, 0.12, R); g(-0.95, 0.9, -1.15, 1.5, 0.08, R); g(0.95, 0.9, 1.15, 1.5, 0.08, R); g(0, 0.9, 0, 2.7, 0.05, R); k.quad([-0.8, 1.6, 0.3], [0.8, 1.6, 0.3], [0.8, 2.6, 0.3], [-0.8, 2.6, 0.3], '#eadfc4'); for (let i = 0; i < 4; i++) g(-0.8 + i * 0.53, 1.6, -0.8 + i * 0.53, 2.6, 0.03, R); for (let i = 0; i < 10; i++) { const p = i * 0.628, q = p + 0.628; g(Math.cos(p) * 0.55, 4.25 + Math.sin(p) * 0.55, Math.cos(q) * 0.55, 4.25 + Math.sin(q) * 0.55, 0.06, R); }
     }
     k.at(k.ox, k.oy, k.oz, k.face);
   },
   ambershore(k, r) { // a sandy bluff, nets on poles, and a gallows for whoever picks up a stone
-    heap(k, 0, -9, 26, 9, 7, ['#d9c690', '#cdb87f', '#e0d0a0']); for (let i = 0; i < 8; i++) pine(k, -21 + i * 6, 3.4, -10 - (i % 2) * 2, 5 + r() * 2);
+    heap(k, 0, -9, 26, 9, 7, ['#d9c690', '#d5c18b', '#dccb97']); for (let i = 0; i < 8; i++) pine(k, -21 + i * 6, 3.4, -10 - (i % 2) * 2, 5 + r() * 2);
     k.box(-13, -1, 1, 0.35, 7.5, 0.35, WOOD); k.box(-9.6, -1, 1, 0.35, 7.5, 0.35, WOOD); k.box(-11.3, 6.3, 1, 4.4, 0.35, 0.35, WOOD); k.box(-11.3, 4.6, 1, 0.07, 1.8, 0.07, '#8d8264');
     for (let i = 0; i < 3; i++) { const x = 1 + i * 4.6; k.at(k.ox + Math.cos(k.face) * x + Math.sin(k.face) * 5, k.oy, k.oz - Math.sin(k.face) * x + Math.cos(k.face) * 5, k.face + i * 0.7); k.box(0, -0.6, 0, 0.8, 1.7, 0.6, ['#6b4a2f', '#4e5a63', '#7a3f30'][i]); k.box(0, 1.1, 0, 0.5, 0.55, 0.5, '#d9a27a'); k.cyl(0.8, -0.4, 0.4, 0.07, 0.07, 4.4, WOOD, 5); k.cyl(0.8, 3.8, 0.4, 0.2, 0.9, 1.3, '#a59a80', 8, false); } k.at(k.ox, k.oy, k.oz, k.face);
     k.glow = 0.7; for (let i = 0; i < 26; i++) k.rock(-16 + r() * 32, 0.25, 2.4 + r() * 3, 0.16 + r() * 0.24, ['#e8a62c', '#d98a1f', '#f1c04a'][i % 3], i, 0.7, 0); k.glow = 0;
@@ -135,7 +136,7 @@ export const BUILD = {
     for (let i = 0; i < 7; i++) pine(k, -10 + i * 3.4, 2.2, -4 - (i % 2) * 2, 4.4 + r() * 2.4, '#35502f'); k.box(4, 2, 4, 0.3, 6, 0.3, WOOD); k.cyl(4, 8, 4, 0.8, 0.8, 0.9, '#a13f2f', 8);
   },
   walkingdune(k, r) { // a hill of sand with a village going under it
-    heap(k, -3, -5, 30, 14, 14, ['#ead9a6', '#e2cf98', '#f0e1b3', '#dcc88f'], -3, 24); heap(k, 20, -2, 15, 9, 7, ['#ead9a6', '#e2cf98'], -3); heap(k, -26, 0, 12, 8, 5, ['#e2cf98', '#dcc88f'], -3);
+    heap(k, -3, -5, 30, 14, 14, ['#e8d7a4', '#e4d29d', '#ebdba9'], -3, 24); heap(k, 20, -2, 15, 9, 7, ['#e8d7a4', '#e4d29d'], -3); heap(k, -26, 0, 12, 8, 5, ['#e4d29d', '#e0cd98'], -3);
     k.box(12, 0, 6.6, 3.2, 5.4, 4.4, PALE); k.spire(12, 5.4, 6.6, 2.3, 4.6, SLATE, 4); k.box(17.4, 0.6, 7.2, 4, 1.4, 3.2, '#8d8264'); k.roof(17.4, 2, 7.2, 4, 1.7, 3.2, '#8b7443', '#8d8264', 0.3); k.roof(22.6, 0.6, 7, 4, 1.7, 3.2, '#7a6a3e', '#8d8264', 0.3); // roofs, each lower than the last
     for (let i = 0; i < 30; i++) { const x = -30 + r() * 54; k.box(x, 0.2, 7 + r() * 4, 0.08, 0.9 + r() * 0.7, 0.08, '#8f9a5a'); }
   },
@@ -177,7 +178,7 @@ function craterlake(spot, material) {
 /** The winter road: ice from shore to shore, a line of spruce tops, and a sledge upon it. */
 function iceroad(spot, material) {
   const group = new THREE.Group(), k = new Kit(), r = rng(1323), C = ['#e8eef0', '#dfe8ec', '#f1f5f5', '#d3dfe5']; group.position.set(spot.x, 0, spot.z);
-  for (let i = 0; i < 90; i++) { const a = i * 2.4, q = Math.sqrt(i) * 4.4, x = Math.cos(a) * q * 1.5, z = Math.sin(a) * q; if (shoreDist(spot.x + x, spot.z + z) < 1) continue; k.cyl(x, -0.6, z, 3.6 + r(), 3.3, 1.05 + r() * 0.22, C[i % 4], 6); if (i % 7 === 0) k.rock(x + 1, 0.7, z, 1.1, '#cfe0e8', i, 0.8, 0); }
+  for (let i = 0; i < 150; i++) { const a = i * 2.4, q = Math.sqrt(i) * 3.1, x = Math.cos(a) * q * 1.5, z = Math.sin(a) * q; if (shoreDist(spot.x + x, spot.z + z) < 1) continue; k.cyl(x, -0.6, z, 3.7 + r() * 0.6, 3.4 + r() * 0.5, 1.05 + r() * 0.22, C[i % 4], 6); if (i % 13 === 0) k.rock(x + 1, 0.7, z, 0.9, '#cfe0e8', i, 0.8, 0); }
   for (let i = 0; i < 11; i++) { pine(k, -50 + i * 10, 0.5, Math.sin(i * 0.7) * 4 + 3, 3.6, '#35502f'); } group.add(new THREE.Mesh(k.geometry(), material));
   const s = new Kit(); for (const e of [-1, 1]) s.box(e * 0.7, 0, 0, 0.16, 0.2, 4.4, WOOD); s.box(0, 0.3, -0.4, 1.7, 0.9, 3, '#8a5a34'); s.box(0, 1.2, -0.9, 0.9, 1.3, 0.8, '#6f2f2a'); s.box(0, 2.5, -0.9, 0.5, 0.5, 0.5, '#d9a27a'); s.box(0, 2.9, -0.9, 0.7, 0.35, 0.7, '#4c3a29');
   s.box(0, 1.2, 4.2, 0.95, 1.1, 2.6, '#6b4a30'); s.box(0, 2, 5.6, 0.5, 1.4, 0.6, '#6b4a30'); s.box(0, 3, 6, 0.46, 0.55, 1.1, '#5b3e28'); for (const x of [-0.32, 0.32]) for (const z of [3.2, 5.2]) s.box(x, 0, z, 0.2, 1.3, 0.2, '#4f3422'); for (const e of [-1, 1]) s.box(e * 0.62, 1.1, 2.6, 0.09, 0.09, 4, WOOD);

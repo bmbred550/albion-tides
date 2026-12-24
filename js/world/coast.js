@@ -23,7 +23,7 @@ export async function loadCoast(json, id = 'home') {
       for (let i = 0; i < flat.length; i += 2) {
         a += flat[i]; b += flat[i + 1];
         const p = toWorld(a * json.q, b * json.q);
-        for (const [x, z, r] of EASE[id]) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
+        for (const [x, z, r] of EASE[id] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; } }
         ring.push([p.x, p.z]);
       }
       return ring;
