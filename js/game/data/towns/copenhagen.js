@@ -2,6 +2,7 @@
  * Copenhagen in 1588. King Frederick II died in April; his son Christian is eleven, and four lords of the council rule until he is grown.
  * The castle with the Blue Tower, the forge at Bremerholm, the Old Market, the toll and the boy's love of ships are real. The rest of the people are invented.
  */
+import { ENTRIES } from '../../discoveries.js';
 export const HOUSES = {
   quay: { name: 'The Customs House', prompt: 'Speak to the customs man', icon: 'harbour', who: 'oluf', sign: ['Customs', '#1f4f6b', 'harbour'] },
   hall: { name: 'The Old Market', prompt: 'Enter the Town Hall', icon: 'merchants', who: 'karen', sign: ['Town Hall', '#8a3b26', 'merchants'] },
@@ -65,17 +66,65 @@ export const KING = {
   first: 'Behind a table that was made for a much larger king sits a boy of eleven with a pale plait on one side of his face. He has a ship in front of him, a yard long, and he is correcting its rigging. The Chancellor coughs. "Is it true", says Christian the Fourth, by the Grace of God King of Denmark and Norway, of the Wends and the Goths, "that you have SEEN things?"',
   again: 'The ship on the table is a new one. It has more guns. "Good", says the King of Denmark and Norway. "They have been at me with Latin since Tuesday."',
   asks: [
-    { id: 'teeth', ask: 'Have you got one with teeth?', want: ['Beast', 'Sea beast', 'Whale', 'Seal', 'Shark'], cats: ['wild'], good: 'He makes you do the noise. He makes the Chancellor do the noise. Then he writes it down, with the length, and asks whether it could sink a pinnace.' },
-    { id: 'guns', ask: 'Have you got one with walls, that nobody could take?', want: ['Fortress', 'Castle', 'Tower'], cats: [], good: 'He draws it from what you say, and then he draws himself taking it. He does it from the landward side, by night, with the wind behind him. You cannot find anything wrong with it. That is a little frightening.' },
-    { id: 'why', ask: 'Have you got one that nobody can explain? Not even Master Tycho?', want: ['Legend', 'Curiosity', 'Natural wonder', 'Mystery', 'Whirlpool'], cats: ['mystery'], good: 'He is silent for quite a long time. "Somebody will explain it", he says in the end. "I shall pay them." And one day, you think, he probably will.' },
-    { id: 'old', ask: 'Have you got one that is older than anybody?', want: ['Ruin', 'Ship of stones', 'Stones', 'Tomb', 'Wreck', 'Temple', 'Lost temple', 'Lost city'], cats: ['relic'], good: '"Was it one of ours?" he asks. You say that it was probably one of his. He goes and tells the wall, where all the other kings are hanging.' },
-    { id: 'light', ask: 'Have you got one that is good for ships? A light, or a mark?', want: ['Lighthouse', 'Sea mark', 'Cliffs', 'Cape', 'Island', 'Observatory', 'Harbour'], cats: [], good: '"There should be a better lamp on it", says the King of Denmark. He takes a clean sheet, and begins to draw a better lamp.' },
+    { id: 'teeth', ask: 'Have you got one with teeth?', want: ['Beast', 'Sea beast', 'Whale', 'Great fish', 'Monster in stone', 'Winter duck'], cats: ['wild'], good: 'He makes you do the noise. He makes the Chancellor do the noise. Then he writes it down, with the length, and asks whether it could sink a pinnace.' },
+    { id: 'guns', ask: 'Have you got one with walls, that nobody could take?', want: ['Fortress', 'Sea castle'], cats: [], good: 'He draws it from what you say, and then he draws himself taking it. He does it from the landward side, by night, with the wind behind him. You cannot find anything wrong with it. That is a little frightening.' },
+    { id: 'why', ask: 'Have you got one that nobody can explain? Not even Master Tycho?', want: ['Legend', 'Curiosity', 'Natural wonder', 'Witches\' island', 'Marvel of the sea', 'Crater'], cats: ['secret'], good: 'He is silent for quite a long time. "Somebody will explain it", he says in the end. "I shall pay them." And one day, you think, he probably will.' },
+    { id: 'old', ask: 'Have you got one that is older than anybody?', want: ['Ruin', 'Ship of stones', 'Wreck', 'Temple', 'Abbey', 'Abbey isle', 'Holy isles', 'Holy island'], cats: ['relic'], good: '"Was it one of ours?" he asks. You say that it was probably one of his. He goes and tells the wall, where all the other kings are hanging.' },
+    { id: 'light', ask: 'Have you got one that is good for ships? A light, or a mark?', want: ['Lighthouse', 'Sea mark', 'Cliffs', 'Headland', 'Island', 'Islands', 'Observatory', 'Hazard'], cats: [], good: '"There should be a better lamp on it", says the King of Denmark. He takes a clean sheet, and begins to draw a better lamp.' },
   ],
   poor: '"That is very nice", he says politely. You know that voice. You have used it to aldermen.', none: 'You turn over the pages, and there is none that he has not had. "Then go and find one", says the King. "I would, if I were you. I would go NOW."',
 };
 /** What he gives, at so many pages told. */
 export const GIFTS = [
-  { at: 2, id: 'pass', title: 'A free passage', text: 'He writes it himself, with his tongue between his teeth, and puts so much wax on it that the Chancellor has to open a window. It says that this captain is to be let through the Sound for nothing, because he tells the truth, "or at least it is good".', gain: 'You pay no more toll in the Sound' },
-  { at: 4, id: 'letter', title: 'A letter to Master Tycho', text: '"My father gave him an island", says the King. "He does not like visitors. He likes letters even less. But he has to read THIS one." On the outside, in a round hand, stands: To Tycho, at the Stars.', gain: 'The King\'s letter to Tycho Brahe' },
-  { at: 7, id: 'model', title: 'The ship on the table', text: 'He turns it round so that the bow points to you, and pushes it across the table. It costs him something. "The mizzen is too far forward", he says. "In a real one I would move it. You could move yours." Jens Bagge does it that same week, and will not take money. He was quite right about the mizzen.', gain: 'The King\'s mizzen: a faster ship' },
+  { at: 2, id: 'kingspass', title: 'A free passage', text: 'He writes it himself, with his tongue between his teeth, and puts so much wax on it that the Chancellor has to open a window, and it says that this captain is to be let through the Sound for nothing, because he tells the truth, "or at least it is good".', gain: 'You pay no more toll in the Sound' },
+  { at: 4, id: 'kingletter', title: 'A letter to Master Tycho', text: '"My father gave him an island", says the King. "He does not like visitors. He likes letters even less. But he has to read THIS one." On the outside, in a round hand, stands: To Tycho, at the Stars.', gain: 'The King\'s letter to Tycho Brahe' },
+  { at: 7, id: 'mizzen', title: 'The ship on the table', text: 'He turns it round so that the bow points to you, and pushes it across the table. It costs him something. "The mizzen is too far forward", he says. "In a real one I would move it. You could move yours." Jens Bagge does it that same week, and will not take money. He was quite right about the mizzen.', gain: 'The King\'s mizzen: a faster ship' },
 ];
+
+/** Which pages please him: by the kind of the find or by its category. */
+const suits = (a, e) => a.want.includes(e.def.kind) || a.cats.includes(e.cat) || a.cats.includes(e.kind);
+/** Three pages to choose from, one of them at least an answer if the Rutter has one. */
+function offers(T, a) {
+  const { G, w } = T, free = ENTRIES.filter((e) => G.isFound(e.id) && G.tierOf(e.id) > 0 && !w.king.told.includes(e.id)), mix = (l) => l.map((x) => [G.rng(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+  const yes = mix(free.filter((e) => suits(a, e))), no = mix(free.filter((e) => !suits(a, e))); return yes.length ? mix([yes[0], ...no.slice(0, 2), ...(no.length < 2 ? yes.slice(1, 3 - no.length) : [])]) : [];
+}
+function audience(T) {
+  const { G, s, w } = T, k = (w.king ||= { told: [], good: 0, turn: 0, day: -9, met: 0 }), a = KING.asks[k.turn % KING.asks.length], first = !k.met; k.met = 1;
+  const end = (title, text, rewards, good = true) => T.back('castle', title, text, rewards, good), hello = first ? KING.first : KING.again;
+  const list = offers(T, a); if (!list.length) return T.event({ icon: 'palace', pic: 'copenhagen-king', title: 'The King of Denmark', text: `${hello}\n\n"${a.ask}"\n\n${KING.none}`, choices: [{ label: 'Another question, perhaps?', run() { k.turn++; audience(T); } }, { label: 'Bow, and go', cancel: true, run() {} }] });
+  T.event({ icon: 'palace', pic: 'copenhagen-king', title: 'The King of Denmark', text: `${hello}\n\n"${a.ask}"`, choices: [...list.map((e) => ({ label: G.nameOf(e.id), icon: 'book', hint: 'Tell him of this one', run() {
+    k.day = s.day; k.turn++; if (!suits(a, e)) return end('Politely', KING.poor, ['He will ask something else tomorrow'], false);
+    k.told.push(e.id); k.good++; G.addXp('adventure', 20); G.addMorale(4); const out = ['Adventure +20'], gift = GIFTS.find((g) => k.good >= g.at && !G.hasTool(g.id)); G.practise('danish');
+    if (!gift) return end(`"${a.ask}"`, a.good, [...out, `Good answers: ${k.good}`]);
+    T.event({ icon: 'palace', title: `"${a.ask}"`, text: a.good, rewards: out, good: true, outcome: true, choices: [T.go(() => { const got = G.giveGift(gift.id); end(gift.title, gift.text, [got, gift.gain]); })] });
+  } })), { label: 'You must look it up first', cancel: true, run() {} }] });
+}
+export const COPENHAGEN = {
+  id: 'copenhagen', name: 'Copenhagen', theme: 'hansa', speech: 'danish', folk: TOWNSFOLK, say: SAY,
+  houses: {
+    quay: { ...HOUSES.quay, kind: 'quay', stock: [[10, 'Enough for Lübeck or Danzig'], [20, 'Enough for London'], [30, 'Enough for Finland and back']], food: 'Butter, rye bread, and herring in a barrel with the King\'s mark on it.', mend: 'The King\'s own carpenters do it, and the King\'s own clerk counts the nails.', hire: 'They come aboard with a blanket and a song each. The songs all have forty verses.' },
+    hall: { ...HOUSES.hall, kind: 'market' },
+    inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights between two feather beds', nights: NIGHTS, listen: 'What they say over the snaps' },
+    church: { ...HOUSES.church, kind: 'church', listen: { label: 'Listen to the choir', hint: 'You will be calm afterwards', text: 'Twelve boys sing one line, over and over, until it is right. When it is right, nobody says anything. They begin the next.' }, box: { label: 'A coin for those at sea', text: 'The box is shaped like a church, with a church in it. The sexton says that there is another in that one.' }, read: { label: 'Read Master Hans\'s book', title: 'The deeds of the Danes', hint: 'Saxo, in Latin, with giants', study: 'folk', speech: 'latin', dc: 13, win: 'A king of Denmark takes a white cape on Rügen, and pulls down a god with four heads, and uses him as firewood. "On the northern cape", says Master Hans. "Go and look. But begin with the town that drowned."', lose: 'You read four pages about a prince of Jutland who pretends to be mad, and lose your place, and cannot say what became of him.', tip: ['vineta', 'mon'] } },
+    yard: { ...HOUSES.yard, kind: 'yard', price: 0.9, work: [['guns', 'Two guns from the King\'s forge', 'Fourteen men and one hammer. They come out black, and are called Peter and Karen.', 'More guns'], ['sails', 'A new suit of sails', 'Hemp from Riga, cut by a sailmaker who has never been to sea. He says that it is not necessary, one only has to imagine it.', 'The ship is faster']] },
+    castle: { ...HOUSES.castle, icon: 'palace' },
+  },
+  market: { flag: 'denmark', sells: { rye: 0.6, herring: 0.7, hides: 0.5, hemp: 0.4, timber: 0.4 }, guests: ['furs', 'amber', 'iron'], wants: ['broadcloth', 'pewter', 'beer', 'books', 'wine', 'salt', 'copper'], cheap: 0.55, dear: 1.5, greet: '"Good day. The butter is fresh, the ox is asleep, and the price is on the horn."' },
+  idle: ['"He was at the forge on Thursday again. We have had to move an anchor."', '"In Elsinore they have had English players", says Mette. "One of them fell off the wall on purpose. We gave him soup."'],
+  /** The Sound Toll: told, talked down, or waived by the King. */
+  arrive(T, { first, towed, text, card, done }) {
+    if (towed) return false; const { G, s } = T; if (G.hasTool('kingspass')) { card({ text: `${text} Oluf comes out with his list, sees the wax, and goes in again backwards.`, choices: [done] }); return true; }
+    const toll = Math.min(s.player.gold, Math.max(8, Math.round(G.shipStats().cargo * 0.22))), low = Math.ceil(toll / 3), check = { skill: 'tongue', speech: 'danish', dc: 13, past: 'merchant', ashore: true }, end = (o) => card({ outcome: true, choices: [done], ...o });
+    card({ text: `${text}\n\n${first ? 'A man with a red beard and a very long list steps over your rail. "The King\'s toll for the Sound", he says. "You say yourself what the ship is worth. But the King may buy her at that price."' : '"The Sound", says Oluf, "is still narrow." He unrolls the list.'}`, choices: [
+      { label: `Pay the toll: ${toll} crowns`, icon: 'coin', cancel: true, run() { T.pay(toll); end({ text: 'He writes it down, and blows on it, and wishes you a wide sea.', rewards: [`-${toll} crowns`], good: true }); } },
+      { label: 'Say that she is worth hardly anything', icon: 'speech', check: G.odds(check), hint: `A third of it, if he believes you`, run: () => G.attempt({ title: 'What is she worth?', icon: 'harbour', check, settle: (r) => { const n = Math.min(s.player.gold, r.ok ? low : Math.round(toll * 1.4)); T.pay(n); return { text: r.ok ? 'You show him the pump, and let him hear it. He looks at your crew. "The King would not want her", he says, and writes down a very small number.' : '"At that price", says Oluf, "the King will take two." It costs you a good deal to stay the owner of your own ship.', rewards: [`-${n} crowns`], label: 'Walk into the town' }; } }) }] });
+    return true;
+  },
+  choices: {
+    castle: (T) => {
+      const k = T.w.king, wait = k && T.s.day - k.day < 0.9, next = GIFTS.find((g) => !T.G.hasTool(g.id));
+      return [{ label: 'Ask for the King', icon: 'palace', hint: wait ? 'He has Latin until tomorrow' : k ? `${k.good} good ${k.good === 1 ? 'answer' : 'answers'} so far${next ? '. He is thinking of something for you' : ''}` : 'He likes to be told things, if they are true', disabled: !!wait, run: () => audience(T) }];
+    },
+  },
+  goal: (T) => (T.w.king ? null : { text: 'A small boy on the castle wall is looking at your ship. Ask for the King, or cast off from the customs house', building: 'castle' }),
+};

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { rig } from './helpers.mjs';
 import { createGame, repairState } from '../js/game/game.js';
 import { createBus } from '../js/core/bus.js';
-import { toWorld } from '../js/core/geo.js';
+import { toWorld, CHARTS } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { ENTRIES, entryById } from '../js/game/discoveries.js';
 import { STARS } from '../js/game/data/stars.js';
@@ -100,10 +100,10 @@ test('a page that hides more says that something about it is odd', () => {
 });
 
 test('linked finds stand in water that a ship can reach, and can be won', async () => {
-  await loadCoast(JSON.parse(readFileSync(new URL('../data/coast.json', import.meta.url))));
+  for (const c of Object.values(CHARTS)) await loadCoast(JSON.parse(readFileSync(new URL(`../data/${c.coast}`, import.meta.url))), c.id);
   for (const x of RELICS.filter((r) => !r.quest)) {
     const at = toWorld(x.lon, x.lat); let wet = 0; for (let i = 0; i < 24; i++) for (const r of [0.3, 0.6, 0.9]) wet += shoreDist(at.x + Math.cos(i / 3.82) * x.radius * r, at.z + Math.sin(i / 3.82) * x.radius * r) > 8; assert.ok(wet > 14, `${x.id} has ${wet} of 72 water`);
-    const t = rig(4), { game } = t, s = game.state, G = game.G; s.mode = 'sea'; s.day = 1; G.rt.wx = { weather: x.sky[0], wind: 0.6 }; if (x.months) { while (![4, 5, 6].includes(new Date(Date.UTC(1588, 3, 1 + Math.floor(s.day))).getUTCMonth())) s.day += 5; s.day = Math.floor(s.day) + 0.5; }
+    const t = rig(4), { game } = t, s = game.state, G = game.G; s.mode = 'sea'; s.day = 1; G.rt.wx = { weather: x.sky[0], wind: 0.6 }; if (x.months) { while (!x.months.includes(new Date(Date.UTC(1588, 3, 1 + Math.floor(s.day))).getUTCMonth())) s.day += 5; s.day = Math.floor(s.day) + 0.5; }
     assert.ok(!game.secretsNow(at).some((o) => o.id === x.id), `${x.id} is not there for a stranger`); s.secrets[x.id] = { clues: 3, open: 1 }; assert.ok(game.secretsNow(at).some((o) => o.id === x.id), x.id);
     let n = 0; while (s.secrets[x.id].found == null) { assert.ok(++n < 30); s.secrets[x.id].tried = null; s.captain.uneasy = 0; game.openSecret(x.id); t.drain((p) => (p.type === 'event' && p.story ? n % 3 : -1)); }
     assert.ok(game.countFound(entryById[x.id].cat) >= 1); assert.ok(s.notes[x.id]);

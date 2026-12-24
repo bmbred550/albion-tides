@@ -18,6 +18,7 @@ import { STARS } from './data/stars.js';
 import { FIELDS } from './data/fields.js';
 import { SKILLS } from './data/skills.js';
 import { CAREERS } from './data/careers.js';
+import { GIFTS } from './data/gifts.js';
 import { TOOLS } from './data/workshop.js';
 import { adventureById } from './data/adventures.js';
 import { regionAt, REGIONS } from './data/seas.js';
@@ -57,6 +58,7 @@ export function installDiscoveries(G) {
     speech: (o) => Object.entries(o).map(([k, n]) => { const l = G.language(k); return { ok: l.total >= n, icon: 'speech', text: `${l.name}${l.helper && l.total >= n ? `, by ${l.helper}` : ''}` }; }),
     skill: (o) => Object.entries(o).map(([k, n]) => ({ ok: G.skill(k).total >= n, icon: SKILLS[k].icon, text: `${SKILLS[k].name} ${n}` })),
     tool: (ids) => ids.map((t) => ({ ok: G.hasTool(t), icon: TOOLS[t].icon, text: TOOLS[t].name })),
+    gift: (ids) => ids.map((t) => ({ ok: G.hasTool(t), icon: GIFTS[t].icon, text: GIFTS[t].name })),
     scene: (ids) => ids.map((a) => ({ ok: S().captain.scenes[a] != null, icon: 'spade', text: `An adventure ashore${S().captain.scenes[a] != null ? `: ${low(adventureById[a].title)}` : ''}` })),
     lvl: (o) => Object.entries(o).map(([c, n]) => ({ ok: S().player.lvl[c] >= n, icon: c, text: `${CAREERS[c].name} level ${n}` })),
     fame: (n) => [{ ok: S().player.fame >= n, icon: 'fame', text: `${n} fame` }],

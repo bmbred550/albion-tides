@@ -78,3 +78,35 @@ export const FIELD = {
   put: 'You look at it for a while, the three of you, since his wife has come out too. Then you put it back. Ragnvald counts eleven steps from the stone, aloud, so that this time somebody knows. In the evening the whole street has heard, and not one of them has heard what.',
   rest: 'There is nothing to be done until the ground has been turned again. "In the spring", says Ragnvald, "or when I feel like turnips."',
 };
+
+export const VISBY = {
+  id: 'visby', name: 'Visby', theme: 'ruin', speech: 'danish', folk: TOWNSFOLK, say: SAY,
+  houses: {
+    quay: { ...HOUSES.quay, kind: 'quay', stock: [[10, 'Enough for any harbour round about'], [24, 'Enough for London'], [30, 'Enough for Narva and back']], food: 'Smoked lamb, flat bread, and turnips. He looks sorry about the turnips.', mend: 'Olof and his brother do it, and argue about which of them did it best.', hire: 'Two of them have never been off the island. They ask if it is far to the edge.' },
+    hall: { ...HOUSES.hall, kind: 'market' },
+    inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights with a hot stone', nights: NIGHTS, listen: 'What they say, in between' },
+    church: { ...HOUSES.church, kind: 'church', listen: { label: 'Sit in the church without a roof', hint: 'Next door. You will be calm afterwards', text: 'The arches of Saint Catherine\'s go on holding up the sky, since nobody has told them that they may stop. A thrush is singing in the choir. She has the place to herself, and she knows it.' }, box: { label: 'A coin for a roof', text: 'There is a box for each of the sixteen churches. "Choose one", says Jacob. "At this rate we shall have the first of them dry in nine hundred years."' }, read: { label: 'Read the marks on the pillars', title: 'Nine nations of sailors', hint: 'They all left something', study: 'tongues', dc: 13, win: 'House-marks, runes, a Russian saint, and somebody\'s ship with a net of ropes under the sail. "That is copied", says Jacob. "From the big stones, up in the north-east. We used to have better artists."', lose: 'You make out HERE WAS HANS. There are eleven of him.', tip: ['picturestone', 'raukar'] } },
+    yard: { ...HOUSES.yard, kind: 'yard', price: 0.85, work: [['sails', 'Rig her the old way', 'He puts a net of thin ropes under the foot of your sail, like the ships on the stones. He does not know why it works, and neither do you, but it does.', 'The ship is faster'], ['hull', 'New pine below, new tar above', 'He asked the planks, he says, and they were quite willing.', 'The hull is stronger']] },
+    own: { ...HOUSES.own, icon: 'spade' },
+  },
+  fee: 'It costs {n} crowns to lie here. It is the same as in the year 1350, when it was cheap.',
+  market: { flag: 'denmark', sells: { hides: 0.5, tar: 0.6, timber: 0.4, wool: 0.6 }, guests: ['iron', 'wax', 'rye'], wants: ['broadcloth', 'knives', 'salt', 'beer', 'pewter', 'wine'], cheap: 0.52, dear: 1.55, greet: '"My great-great-grandfather would have bought the ship as well. I will take a small piece of the cheese."' },
+  idle: ['There is a long pause. "No", says somebody in the end.', '"Somebody has painted his door", says Gertrud. "It is all that we talk about."'],
+  choices: {
+    own: (T) => {
+      const { G, s, w } = T, f = (w.field ||= { spot: Math.floor(G.rng() * FIELD.spots.length), clue: 0, day: -999, found: 0, wrong: [] }), rest = Math.ceil(f.day + (f.found ? 120 : 6) - s.day), read = { skill: 'eyes', study: 'relics', dc: 14, ashore: true, past: 'warrener' };
+      const spot = FIELD.spots[f.spot], back = (title, text, rewards, good) => T.back('own', title, text, rewards, good);
+      const share = () => T.event({ icon: 'chest', pic: 'visby-hoard', title: 'Somebody\'s bad evening', text: FIELD.hit, choices: [
+        { label: 'Take it to the bailiff', icon: 'letter', lean: 'careful', hint: 'It is the King\'s by law', run() { G.lean('careful'); G.addGold(110); G.addFame(16); back('The King\'s share', FIELD.king, ['+110 crowns', 'Fame +16']); } },
+        { label: 'Share it with Ragnvald, behind the shutters', icon: 'coin', lean: 'shrewd', hint: 'It is the ground\'s by custom', run() { G.lean('shrewd'); G.addGold(230); back('Turnips', FIELD.keep, ['+230 crowns']); } },
+        { label: 'Put it back', icon: 'spade', lean: 'kind', hint: 'He never came back to count it', run() { G.lean('kind'); G.addMorale(14); G.calm(3); G.learn('relics', 5); const luck = G.addFortune(1); back('Eleven steps from the stone', FIELD.put, ['Morale +14', 'Antiquities: 5 notes', ...(luck ? ['Fortune +1'] : [])]); } }] });
+      const dig = (x) => { s.day += 0.5; f.day = s.day; if (x.id !== spot.id) { f.wrong.push(x.id); return back(x.label, `${x.wrong} ${FIELD.rest}`, ['Half a day'], false); } f.found++; f.spot = Math.floor(G.rng() * FIELD.spots.length); f.clue = 0; f.wrong = []; share(); };
+      const walk = () => T.event({ icon: 'spade', pic: 'visby-field', title: FIELD.title, text: `${FIELD.text}${f.clue ? `\n\nYou have seen this much: ${FIELD.clue[spot.id]}.` : ''}`, choices: [
+        !f.clue && { label: 'Walk the field slowly, and look', icon: 'spyglass', check: G.odds(read), run: () => G.attempt({ title: 'A thin and stony field', icon: 'spade', check: read, settle: (r) => { f.clue = r.ok ? 1 : 0; if (!r.ok) { s.day += 0.5; } return { text: r.ok ? `You go up and down until the light comes in low from the side. Then you see it: ${FIELD.clue[spot.id]}.` : 'You find a button. Ragnvald says that it is his.', then: walk }; } }) },
+        ...FIELD.spots.filter((x) => !f.wrong.includes(x.id)).map((x) => ({ label: x.label, icon: 'spade', hint: x.hint, run: () => dig(x) })), { label: 'Leave the ground alone', cancel: true, run: () => T.open('own') }].filter(Boolean) });
+      return [{ label: 'Walk over the field with him', icon: 'spade', hint: rest > 0 ? 'The ground has to be turned first' : 'Everybody here ploughs very slowly', disabled: rest > 0, run: walk }];
+    },
+  },
+  text: { own: (T) => { const f = T.w.field; return f && T.s.day - f.day < (f.found ? 120 : 6) ? `${SAY.own}\n\n${FIELD.rest}` : null; } },
+  goal: (T) => (!T.w.field ? { text: 'Everybody in Visby ploughs very slowly. Knock at Ragnvald\'s farm, or cast off from the old harbour', building: 'own' } : null),
+};

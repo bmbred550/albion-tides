@@ -4,7 +4,7 @@
  * and Bureus is given his passion for runes a few years early.
  */
 export const HOUSES = {
-  quay: { name: 'The Iron Quay', prompt: 'Speak to the weigh-master', icon: 'harbour', who: 'nils', sign: ['Iron Quay', '#1f4f6b', 'harbour'] },
+  quay: { name: 'The Iron Quay', prompt: 'Speak to the weigh-master', icon: 'harbour', who: 'jarn', sign: ['Iron Quay', '#1f4f6b', 'harbour'] },
   hall: { name: 'The Town Hall', prompt: 'Enter the Town Hall', icon: 'merchants', who: 'margareta', sign: ['Town Hall', '#8a3b26', 'merchants'] },
   inn: { name: 'The Golden Bear', prompt: 'Enter the Golden Bear', icon: 'tavern', who: 'kerstin', sign: ['Golden Bear', '#7a4a1f', 'tavern'] },
   church: { name: 'Saint Nicholas, the Great Church', prompt: 'Enter the Great Church', icon: 'church', who: 'erik', sign: ['Great Church', '#5b5344', 'church'] },
@@ -14,7 +14,7 @@ export const HOUSES = {
 const L = (o) => ({ build: 'slim', skin: 0xf4d2b0, hair: 0xe0c078, hairStyle: 'short', beard: 'none', coat: 0x26303c, trim: 0xf4f0e6, hose: 0x2b2a2e, dress: null, apron: null, cloak: null, hat: 0x26242a, hatStyle: 'flat', ruff: false, ...o });
 const far = (id) => (s) => !!(s.discoveries[id] || s.secrets?.[id]?.found);
 export const TOWNSFOLK = [
-  { id: 'nils', name: 'Nils Järn', role: 'Weigh-master', building: 'quay', look: L({ build: 'broad', beard: 'full', coat: 0x5a4a44 }), lines: [
+  { id: 'jarn', name: 'Nils Järn', role: 'Weigh-master', building: 'quay', look: L({ build: 'broad', beard: 'full', coat: 0x5a4a44 }), lines: [
     { t: 'Iron, copper, tar, and furs. We do not sell anything that you could eat. There was nothing left over.' },
     { t: 'There is a mountain at Falun, made of copper. The King eats off it, prays under it, and pays with it. One day we shall find the bottom, and then we shall have a hole.' },
     { t: 'I have heard of that island. The Finns say that there is so much iron in it that the compass goes and hides. I should like to weigh it.', if: far('needle') } ] },
@@ -76,9 +76,43 @@ export const RUNES = {
   none: '"Bring me something that I have not got", he says. "From Gotland. From Skåne. From wherever they pulled a boat up. I will teach you to read it. I only have to learn it first."',
   gifts: [
     { at: 1, id: 'abc', title: 'Sixteen letters', text: 'He writes them down for you: sixteen strokes, for a language that needs twice as many. "The same one is a D and a T, the same one is a G and a K. One simply has to know what they wanted to say." You practise on the table. It says HERRING. He is delighted.', gain: 'A lesson in Linguistics' },
-    { at: 3, id: 'staff', title: 'A rune-staff', text: 'It is a stick of apple wood, worn dark. Seven signs go round and round for the days, nineteen for the moon, and little pictures for the feasts: a horn, a fish, a key. "With that a farmer knows when it will be new moon, for as long as the world lasts", says Bureus. "Mine came from the man with the milk."', gain: 'A rune-staff: the moon and the season are easier to reckon. +1 on every roll of navigation' },
+    { at: 3, id: 'staff', title: 'A rune-staff', text: 'It is a stick of apple wood, worn dark. Seven signs go round and round for the days, nineteen for the moon, and little pictures for the feasts: a horn, a fish, a key. "With that a farmer knows when it will be new moon, for as long as the world lasts", says Bureus. "Mine came from the man with the milk."', gain: 'A rune-staff: the moon and the season are easier to reckon. +1 whenever you use geography' },
     { at: 5, id: 'name', title: 'Your name in stone', text: 'He takes you out behind the great church, where a runestone has been built into the corner of a house, and shows you a place low down where the moss is new. He has been out at night, with a chisel. It says: THE CAPTAIN SAW THIS. "In five hundred years", says Bureus, "somebody will walk eleven days to read that."', gain: 'Fame, and somewhere to be remembered' },
   ],
 };
 /** Saint George and the Dragon, by Bernt Notke of Lübeck, 1489: the hand that painted the Dance of Death. */
 export const DRAGON = { text: 'You walk slowly round it. From the front you are the dragon, and from behind you are the princess. Only from one place, over by the third pillar, can you see the rider\'s face. He is not angry. He is not even looking at the dragon. He looks as if he were a long way off already, and it had been a long day.', ok: 'You have seen that look before: on the bishop, and the emperor, and the merchant, in a chapel in Lübeck, where Death took them by the hand. It is the same knife, and the same man. He made the one that nobody can beat, and then he went over the sea and made one who tries. You stand there until they lock up.', no: 'It is a very fine horse, you think. There is something else, but you cannot get hold of it. It has to do with the face.' };
+
+export const STOCKHOLM = {
+  id: 'stockholm', name: 'Stockholm', theme: 'hansa', speech: 'swedish', folk: TOWNSFOLK, say: SAY,
+  houses: {
+    quay: { ...HOUSES.quay, kind: 'quay', stock: [[10, 'Enough for Åland or Visby'], [24, 'Enough for London'], [30, 'Enough for Narva and home']], food: 'Dried pike, crispbread, and a cheese that has to be warmed at the fire before it lets you in.', mend: 'Tar, moss, and iron nails. They do not save on the nails.', hire: 'They say yes. That is all they say. But they mean it.' },
+    hall: { ...HOUSES.hall, kind: 'market' },
+    inn: { ...HOUSES.inn, kind: 'inn', sleep: 'Three nights in a cupboard', nights: NIGHTS, listen: 'What they say after the second herring' },
+    church: { ...HOUSES.church, kind: 'church', listen: { label: 'Listen to the King\'s new Mass', hint: 'It is beautiful, and forbidden, or the other way about. You will be calm afterwards', text: 'Half of the people are singing it, and the other half are not singing it, as loudly as they can. It does not matter. The sound goes up, and in the roof it becomes one thing.' }, box: { label: 'A coin for the ferrywomen', text: '"It is for new oars", says Master Erik. "And for soap, for their mouths. They have asked me to say that they bought oars."' } },
+    yard: { ...HOUSES.yard, kind: 'yard', price: 0.88, work: [['hull', 'Swedish iron in her ribs', 'He puts bolts through her as long as your arm, and strikes each of them once. They all give the same note.', 'The hull is stronger'], ['guns', 'Copper guns from Falun', 'They are as red as foxes. "Not on top", says Henrik. "Down. Down! One day somebody will remember that I said so."', 'More guns']] },
+    own: { ...HOUSES.own, icon: 'library' },
+  },
+  fee: 'The weigh-master takes {n} crowns, and gives you a nod. The nod is not included in the price.',
+  market: { flag: 'sweden', sells: { iron: 0.9, copper: 0.5, tar: 0.7, furs: 0.3 }, guests: ['timber', 'hides', 'stockfish'], wants: ['broadcloth', 'salt', 'rye', 'wine', 'knives', 'pewter', 'hbeer', 'sugar'], cheap: 0.52, dear: 1.5, greet: '"Welcome." That is the whole speech. She has already poured you something.' },
+  idle: ['"It is lighter today than yesterday", says somebody. The others consider it.', '"The King has built another tower. He has gone up to see where to put the next."'],
+  choices: {
+    church: (T) => {
+      const { G, s, w } = T, dance = !!s.towns.luebeck?.seen, check = { skill: 'wits', study: 'relics', dc: 15, ashore: true, mods: dance ? [{ label: 'You have seen the Dance of Death in Lübeck', n: 6 }] : [] };
+      return [{ label: w.dragon ? 'Go round the dragon once more' : 'Walk round the rider and the dragon', icon: 'swords', check: w.dragon ? null : G.odds(check), hint: w.dragon ? 'You know now who made him' : 'Carved by a man from Lübeck', run() {
+        if (w.dragon) return T.back('church', 'The rider', 'He still does not look at the dragon. You find that you like him better for it.', []);
+        T.event({ icon: 'swords', pic: 'stockholm-dragon', title: 'The rider\'s face', text: DRAGON.text, choices: [{ label: 'Where have you seen him before?', icon: 'spyglass', check: G.odds(check), run: () => G.attempt({ title: 'The rider\'s face', icon: 'swords', check, settle: (r) => { s.day += 0.3; if (!r.ok) return { text: `${DRAGON.no}${dance ? '' : ' Somebody says that there is another work by the same hand, in Lübeck.'}`, then: () => T.open('church') }; w.dragon = 1; G.learn('relics', 5); G.calm(2); const luck = G.addFortune(1); return { text: dance ? DRAGON.ok : 'He made it as other people pray, you think: with his whole weight. There is another face like that somewhere. "In Lübeck", says Master Erik. "The same hand painted Death there. I should like to see it. Or perhaps not."', rewards: ['Antiquities: 5 notes', ...(luck ? ['Fortune +1'] : [])], then: () => T.open('church') }; } }) }, { label: 'Leave him to his work', cancel: true, run: () => T.open('church') }] }); } }];
+    },
+    own: (T) => {
+      const { G, s, w } = T, told = (w.told ||= []), list = Object.keys(RUNES.finds).filter((id) => G.isFound(id) && !told.includes(id)).slice(0, 4), next = RUNES.gifts.find((g) => told.length < g.at);
+      const tell = (id) => () => {
+        told.push(id); G.addXp('adventure', 15); G.practise('swedish'); G.learn('tongues', 2); const gift = RUNES.gifts.find((g) => g.at === told.length), rewards = ['Linguistics: 2 notes', 'Adventure +15'];
+        if (!gift) return T.back('own', G.nameOf(id), RUNES.finds[id], rewards);
+        T.event({ icon: 'letter', title: G.nameOf(id), text: RUNES.finds[id], rewards, good: true, outcome: true, choices: [T.go(() => { const got = gift.id === 'abc' ? (G.learn('tongues', 8), 'Linguistics: 8 notes') : gift.id === 'staff' ? G.giveGift('runestaff') : (G.addFame(30), G.mark('Had a runestone cut for him in Stockholm.', 'letter'), 'Fame +30'); T.back('own', gift.title, gift.text, [got, ...(gift.id === 'staff' ? ['+1 on every roll of geography'] : [])]); })] });
+      };
+      return [...list.map((id) => ({ label: `Tell him of ${G.nameOf(id)}`, icon: 'quill', hint: 'You have seen it with your own eyes', run: tell(id) })),
+        !list.length && { label: 'Ask what he would like to hear of', icon: 'quill', hint: next ? 'He has a list' : 'He has no more questions, for once', run() { T.back('own', 'A long list', next ? RUNES.none : 'He looks at his table, and at you, and at the table. "I shall need a larger attic", he says.', next ? T.tip(Object.keys(RUNES.finds).filter((id) => !G.isFound(id))) : []); } }];
+    },
+  },
+  goal: (T) => (!T.w.told ? { text: 'Somebody is throwing paper out of an attic at the Chancery. Go up, or cast off from the iron quay', building: 'own' } : null),
+};

@@ -4,7 +4,7 @@
  * This file is the model for a sea of your own; docs/ADDING_CONTENT.md explains every key.
  */
 const REGIONS = {
-  hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-6.1, 58.35]] },
+  hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-5.95, 58.4]] },
   orkney: { name: 'The Northern Isles', danger: 2, rough: 3, at: [-2.0, 59.35], haunts: [[-2.3, 59.45], [-3.7, 58.85], [-0.6, 59.9]] },
   faroe: { name: 'The Faroe Banks', danger: 1, rough: 4, at: [-5.4, 61.2], haunts: [[-5.6, 61.6], [-7.5, 61.2]] },
   forties: { name: 'The Long Forties', danger: 2, rough: 2, at: [1.4, 57.6], haunts: [[1.4, 57.6], [0.2, 57.0], [2.8, 58.7]] },
@@ -26,7 +26,7 @@ export const NORTH = {
   flags: { hebrides: ['scotland', 'ireland', 'flanders'], orkney: ['scotland', 'flanders', 'hansa'], faroe: ['denmark', 'flanders', 'england'], forties: ['scotland', 'flanders', 'denmark', 'hansa'], norway: ['denmark', 'hansa', 'scotland'], jutland: ['denmark', 'hansa', 'flanders'], bight: ['hansa', 'hansa', 'flanders', 'denmark'] },
   sheet: { roses: [[1.2, 57.4], [-6.9, 60.6], [7.2, 55.4]], lands: [['SCOTLAND', -4.2, 57.1], ['NORWAY', 7.9, 60.7], ['JUTLAND', 9.0, 56.3], ['SAXONY', 9.2, 53.45]] },
   /** Languages: flemish and danish are in speech.js, and the Baltic and the Elbe speak this one. */
-  speech: { german: { name: 'German', flags: ['hansa'], land: [{ west: 6.6, east: 9.99, south: 53, north: 54.95 }], text: 'Low German, the language of the Hansa from the Elbe to Riga.', first: 'German. The end of the sentence is where they keep the news.' } },
+  speech: { german: { name: 'German', flags: ['hansa'], land: [{ west: 6.6, east: 21.3, south: 53, north: 54.95 }, { west: 20.6, east: 28.2, south: 55, north: 59.65 }], text: 'Low German, the language of the Hansa from the Elbe to Riga.', first: 'German. The end of the sentence is where they keep the news.' } },
   goods: {
     trainoil: { name: 'Train oil', cat: 'stores', base: 38, depth: 60, from: ['norway', 'faroe', 'orkney'], icon: 'barrel' },
     hbeer: { name: 'Hamburg beer', cat: 'drink', base: 30, depth: 60, from: ['bight', 'jutland'], icon: 'barrel' },

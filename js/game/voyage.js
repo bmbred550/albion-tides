@@ -6,6 +6,7 @@ import { FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
 import { packOf } from './data/packs.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
 import { GOODS } from './data/goods.js';
+import { packOf } from './data/packs.js';
 import { regionAt, REGIONS } from './data/seas.js';
 import { SHIPS } from './data/ships.js';
 import { routeLength } from './explore.js';

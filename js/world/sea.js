@@ -296,7 +296,7 @@ export async function createSea(ctx, chart = CHARTS.home) {
     const way = game.passageAhead?.(pl, 280); if (way) return { key: `p${way.id}`, label: way.label, run: () => goOver(way.id, !!pilot || !!ctx.state.course) };
     return null;
   }
-  const FLAGS = { black: 'the black flag', pirate: 'the black flag', england: 'the flag of England', flanders: 'the flag of Flanders', france: 'the French flag', denmark: 'the Danish flag', hansa: 'the flag of the Hansa', ireland: 'the Irish flag', scotland: 'the Scottish flag', portugal: 'the Portuguese flag', spain: 'the Spanish flag', dutch: 'Dutch colours' };
+  const FLAGS = { black: 'the black flag', pirate: 'the black flag', england: 'the flag of England', flanders: 'the flag of Flanders', france: 'the French flag', denmark: 'the Danish flag', sweden: 'the Swedish flag', hansa: 'the flag of the Hansa', ireland: 'the Irish flag', scotland: 'the Scottish flag', portugal: 'the Portuguese flag', spain: 'the Spanish flag', dutch: 'Dutch colours' };
   function strengthOf(n) { // guns and timber against ours
     if (!n.guns) return 'no guns'; const mine = Math.max(1, stats.cannons * stats.gunDamage) * Math.max(1, ctx.state.ship?.hull || stats.maxHull), q = n.guns * (n.gunDamage || 6) * n.hull / mine;
     return q < 0.5 ? 'much weaker than you' : q < 0.85 ? 'weaker than you' : q < 1.25 ? 'a fair match' : q < 2.2 ? 'stronger than you' : 'far stronger than you';
