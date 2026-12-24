@@ -32,7 +32,7 @@ const rosesOf = (id) => ROSES[id] || packOf(id)?.sheet.roses || [], landsOf = (i
 const ROSES = { home: [[2.2, 53.6], [-3.3, 49.75], [-5.4, 52.9]], indies: [[-65, 23.2], [-76.2, 13.4], [-83.2, 18.6]] };
 const COUNTRIES = { home: [['HOLLAND', 4.72, 52.06], ['ENGLAND', -1.3, 52.4], ['SCOTLAND', -4.0, 56.9], ['IRELAND', -7.9, 53.2], ['FRANCE', 2.6, 47.0]], indies: [['CUBA', -78.6, 21.75], ['HISPANIOLA', -71.1, 18.95], ['TERRA FIRMA', -67.5, 9.55], ['FLORIDA', -81.3, 25.05], ['YUCATAN', -84.9, 14.2]] };
 /** The great names, for a chart that is seen whole. */
-const GREAT = { europe: [['The German Ocean', 3.2, 56.1], ['The Norse Sea', 0.5, 61.7], ['The Baltic', 19.4, 56.3], ['The Western Ocean', -7.6, 46.3], ['The Middle Sea', 18.2, 34.4], ['The Tyrrhenian Sea', 11.7, 39.8], ['The Levant', 31.5, 33.4]], indies: [] };
+const GREAT = { europe: [['The German Ocean', 3.2, 56.1], ['The Norse Sea', 0.5, 61.7], ['The Baltic', 19.4, 56.3], ['The Western Ocean', -7.6, 46.3], ['The Middle Sea', 18.2, 34.4], ['The Tyrrhenian Sea', 11.7, 39.8], ['The Levant', 31.5, 33.4]], indies: [], africa: [['The Ocean Sea', -14.5, -7], ['The Gulf of Guinea', 0.6, 1.6]] };
 const C = { sea: '#d9d3b4', wash: 'rgba(38,92,110,', land: '#efe1bb', ink: '#27333a', verm: '#b5351c', rhumb: 'rgba(120,96,48,.32)', gold: '#a87a22' };
 const HUDC = { sea: '#17465a', land: '#e2d0a0', ink: '#0c2735' };
 
@@ -161,7 +161,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
   const NW = toWorld(CH.bounds.west, CH.bounds.north, CH), SE = toWorld(CH.bounds.east, CH.bounds.south, CH), W = SE.x - NW.x, H = SE.z - NW.z, sea = ui.mode === 'sea' && !away, on = (p) => worldAt(p.x) === CH;
   const lie = away ? port : portNear(game.state.pos.x, game.state.pos.z);   // the harbour that she lies in, or is nearest to
   const me = sea ? { x: ui.info?.x ?? game.state.pos.x, z: ui.info?.z ?? game.state.pos.z, h: ui.info?.heading ?? 0 } : { ...toWorld(lie.lon, lie.lat), h: Math.PI / 2 };
-  const others = Object.values(WORLDS).filter((c) => c !== CH && (c === here || !c.far || game.state.west?.crossings));
+  const others = Object.values(WORLDS).filter((c) => c !== CH && (c === here || !c.far || (c.id === 'africa' ? game.state.south : game.state.west)?.crossings));
   let sel = null, pin = null;   // sel: the mark that was tapped, pin: the point to sail to { x, z, name, home?, way?, line?, length? }
   let tgt; const marks = game.chartMarks().map((m) => ({ ...m, ...toWorld(m.lon, m.lat) })).filter(on), obj = game.objective(); tgt = obj.target && { ...toWorld(obj.target.lon, obj.target.lat), radius: obj.target.radius }; if (tgt && !on(tgt)) tgt = null;
   const areas = game.searchAreas().map((a) => ({ ...a, kind: 'area', ...toWorld(a.lon, a.lat) })).filter(on);

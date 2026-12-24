@@ -10,6 +10,8 @@
  * SCENES  { id, pool, icon, title, text, choices }. A choice: { label, hint, skill, study, speech, dc, past, mate, lean, needs, hurt, cause, win, lose } with
  *         win and lose as { text, gain } (gain as in G.applyGain), or `out` instead of a roll. Losses are for an average ship.
  */
+import * as SOUTHWARD from './south.js';
+
 export const OPENS = { found: ['landsend', 'scilly'] };                 // these two pages open the chapter
 export const READY = { found: ['landsend', 'scilly', 'mount'], count: 12, study: { globe: 4 }, tool: ['staff'], sea: 3, days: 40 };
 export const HORN = { id: 'horn', plus: 1, more: 1, ease: 0.85 };
@@ -46,22 +48,25 @@ const HOME = [
 export const ROUTES = {
   south: { name: 'South, with the trade wind', icon: 'sun', legs: SOUTH, hint: 'The way that the Spanish go. About 40 days', pic: 'cross-trades' },
   north: { name: 'North, by the marks on the horn', icon: 'moonstar', legs: NORTH, needs: 'horn', months: [3, 4, 5, 6, 7], hint: 'From island to island, as the Norse went. About 50 days, but never long without land', pic: 'cross-north' },
-  home: { name: 'Home, with the great stream', icon: 'home', legs: HOME, hint: 'North to the west wind, and then with it. About 36 days', pic: 'cross-home' },
+  home: { back: true, name: 'Home, with the great stream', icon: 'home', legs: HOME, hint: 'North to the west wind, and then with it. About 36 days', pic: 'cross-home' },
+  ...SOUTHWARD.ROUTES,                                                  // to Africa and home again: side: 'south'
 };
+/** Which ocean a route belongs to: 'west' or 'south'. It is also where its journal is kept in the state, and its numbers in TUNE. */
+export const sideOfRoute = (r) => ROUTES[r]?.side || 'west';
 
 /** The roll at the end: does the captain find the land? Each miss costs days, and makes the next try easier. */
 export const LANDFALL = {
-  out: { dc: 17, again: 5, easier: 3, title: 'Land, or not', choices: [
+  out: { dc: 17, again: 5, easier: 3, title: 'Land, or not', seen: '"There", you say, and point at a cloud. The cloud does not move. There is something green underneath it.', choices: [
     { label: 'Trust the staff and the sums', hint: 'The sun at noon, the star at night', skill: 'wits', study: 'globe', past: 'scholar' },
     { label: 'Trust the birds, the clouds and the colour of the water', hint: 'Land tells tales about itself', skill: 'eyes', study: 'nature', past: 'fisher', mate: 'pip' }],
     miss: ['You sail through the place where the island is. It is not there. You sail through it again, in case it was shy. Five more days.', 'A cloud, very like an island. You anchor to it in your mind, and at sunset it goes away. Five more days.', 'Two pilots, two answers, and an argument about whose thumb was on the scale. Five more days.'] },
-  home: { dc: 14, again: 4, easier: 3, title: 'Which land is it?', choices: [
+  home: { dc: 14, again: 4, easier: 3, title: 'Which land is it?', seen: '"There", you say, and point at some rain. The rain moves over, and there it is.', choices: [
     { label: 'Trust the lead and the sand', hint: 'England has a taste', skill: 'hand', study: 'globe', past: 'fisher', mate: 'ned' },
     { label: 'Trust the staff and the sums', hint: 'Fifty degrees north, or near it', skill: 'wits', study: 'globe', past: 'scholar' }],
     miss: ['It is France. You say good morning, and leave. Four more days.', 'It is Ireland, and it has rocks. Four more days.', 'It is nothing at all, with rain on it. Four more days.'] },
 };
 
-export const STOPS = {
+export const STOPS = { ...SOUTHWARD.STOPS,
   gomera: { icon: 'anchor', title: 'A quiet bay in Gomera', text: 'The harbour of San Sebastián is Spanish, with a tower. The next bay is also Spanish, but it has only goats, a spring, and a man called Tomé who will sell anything to anybody after dark.', choices: [
     { label: 'Fill the ship by night', hint: 'Water, limes and goat. You pay for what you load', skill: 'craft', speech: 'spanish', dc: 12, past: 'warrener', win: { text: 'Limes by the sack, and forty goats\' worth of cheese. Tomé counts your money twice and your crew once, and wishes you a long life, somewhere else.', fresh: true, fill: 45, gain: { morale: 8 } }, lose: { text: 'Half the casks are aboard when a bell begins to ring. You go, with what you have. There is a hole in the sail which is the shape of a Spanish opinion.', fresh: true, fill: 28, gain: { hull: -12, morale: -4 } } },
     { label: 'Walk up to the governor and ask', hint: 'In good Spanish, with a straight face', needs: { speech: { spanish: 2 } }, skill: 'tongue', speech: 'spanish', dc: 14, past: 'player', lean: 'bold', win: { text: 'You are, you explain, from the part of Flanders that is loyal. He has never been so well flattered in such strange Spanish. He sends you oranges.', fresh: true, fill: 50, gain: { morale: 14, fame: 4 } }, lose: { text: 'He listens to the end, for the pleasure of it. Then he sends for the guard. You reach the boat without your hat, or two of your hands.', fill: 0, gain: { crew: -2, morale: -8, hurt: 4, cause: 'shot' } } },
@@ -76,6 +81,8 @@ export const STOPS = {
 
 /** Between the edge and home, when the ship or the crew have had enough. */
 export const COUNCIL = {
+  wreck: 'The carpenter does not say anything. He opens the hatch, and lets you look. There is more sea in the ship than there ought to be, and not enough ship round it. She may get home. She will not get any further.',
+  soon: 'You turn her round while you can still see where you came from. There is no shame in it, says the bosun, and he says it a little too often.',
   title: 'The crew at the mast', text: 'They come aft all together, and quietly. The bosun has been chosen to speak, and wishes that he had not. "We have talked, Captain. There is nothing out here. There is nothing in front of it. We want to go home while there is still a ship to go in."',
   stay: { label: 'Ask them for three more days', hint: 'Columbus asked for three', skill: 'tongue', dc: 15, past: 'player', win: 'You do not make a speech. You show them the chart, and the line on it, and how short the rest of it is. Nobody cheers. Somebody goes back to the wheel.', lose: 'You make a very good speech. When it is over they thank you, and turn the ship round.' },
   horn: 'Sound the horn, and then ask them', hornWin: 'It is a bad noise, like a cow with news. But it goes out over the water, and comes back from nowhere, and every man on deck turns to look the way that you are going. The bosun puts his hat on again.',
@@ -133,10 +140,21 @@ export const SCENES = [
     { label: 'Have seen it coming', hint: 'Ice that is worn smooth is ready to turn', needs: { study: { globe: 5 } }, out: { text: 'You had seen the tide mark halfway up the side, and you are already half a mile off. The crew watch it go over, and then they watch you.', gain: { morale: 14, xp: ['adventure', 50] } } },
     { label: 'Go a long way round', lean: 'careful', out: { text: 'There is another behind it, and another behind that. It is a long way round.', gain: { days: 5, tired: 6 } } }]),
 ];
+SCENES.push(...SOUTHWARD.SCENES);
 export const sceneById = Object.fromEntries(SCENES.map((x) => [x.id, x]));
 
 /** What the captain writes when a crossing is over. */
 export const ENDS = {
   out: { title: 'The New World', text: 'It comes up green out of a blue sea, with a cloud on its head, and it smells of flowers and rain. Nobody says anything. The parrots do. Then the cook, who has complained every day since Scilly, takes off his hat.\n\nYou are in the Caribbees. Everything west of here belongs to the King of Spain, if you ask him. If you ask the people who live here, you will hear something else.', first: 'First of all the captains in the Rutter, you have crossed the ocean.' },
   home: { title: 'Home water', text: 'A smell of wet sheep and coal smoke comes over the bow, and it is the most beautiful thing that has ever happened to a nose. There is Scilly, with every one of its teeth. Somebody asks what day it is. Nobody knows, and nobody minds.', first: 'You have been to the New World and come home. Most of the people who can say that are Spanish.' },
+};
+const WORDS = {
+  turnBack: 'Turn back to Scilly', backTitle: 'Back to Scilly', backTo: 'England', into: 'Coming back into home water…', arrive: 'Coming into warm water…', homeIn: 'Coming into home water…', button: ['Sail in among the islands', 'Take her in'],
+  rescue: 'The pumps have stopped keeping up. A Bristol ship with a hold full of cod finds you low in the water, and passes a rope without being asked.',
+  log: { turned: 'Stood out into the west, and turned back.', out: (d) => `Crossed the ocean to the New World in ${d} days.`, home: (d) => `Came home from the New World in ${d} days.`, storyOut: (d) => `Crossed the ocean in ${d} days, and saw the New World.`, storyHome: 'Came home from the New World.' },
+};
+/** Everything that differs between the two oceans. */
+export const SIDES = {
+  west: { gate: GATE, council: COUNCIL, landfall: LANDFALL, ends: ENDS, words: WORDS, pics: ['west-land', 'west-home', 'west-back'] },
+  south: { gate: SOUTHWARD.GATE, council: SOUTHWARD.COUNCIL, landfall: SOUTHWARD.LANDFALL, ends: SOUTHWARD.ENDS, words: SOUTHWARD.WORDS, pics: ['south-land', 'south-home', 'south-back'] },
 };

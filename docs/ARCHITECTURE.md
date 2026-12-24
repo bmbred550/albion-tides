@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -335,10 +335,26 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - `Kit.rock` is half flat, half round, and stays within about 0.5 to 1.5 of its radius.
 - `dressCasa` in `js/city/santiago.js` has dice of its own (`nth`), so a change there moves nothing else in town.
 
+## Africa (version 1.10)
+
+A third world, `africa`, from the White Cape (21 N) to the Cape of Needles (35 S). No ship can sail there from Europe: the only way is the told passage.
+
+| File | What |
+|---|---|
+| `data/south.js` | The passage: gates, four ways, landings on the way, landfall, words. `js/game/west.js` holds the rules for this one and for the crossing to the west; `side: 'south'` on a route picks `TUNE.south` |
+| `data/seas/africa.js`, `africa-finds.js`, `africa-tale.js`, `africa-rowen.js` | The sea pack, the linked finds, the quest "The First Mark", the test points |
+| `tools/coast-africa.mjs` | Makes `data/coast-africa.json`; after it run `node tools/build-ways.mjs` |
+| `js/world/seas/africa.js`, `js/ui/seas/africa.js` | Shapes at sea, plates in the Rutter |
+| `js/city/guinea.js` | Earth, leaf and mat houses for the five towns |
+| `js/site/ochrecave.js`, `js/site/drawings-africa.js` | The cave of the quest and its drawings |
+
+- `state.south` is to Africa what `state.west` is to the New World. The chapter opens with the page on Gibraltar, or when a ship simply sails to the ring off Morocco.
+- In `BUILD` a Kit already stands where the find is, so `k.at(...)` there means a place in the world, not in the model: it moves the shape thousands of units away.
+
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only the Caribbean is another world, because the ocean between them is told and not drawn.
+Only the Caribbean and Africa are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.

@@ -37,6 +37,11 @@ export const HARBOURS = [
   { id: 'domingo', name: 'Santo Domingo', short: 'Santo Domingo', lon: -69.88, lat: 18.43, dockRadius: 28, heading: 3.14 },
   { id: 'cartagena', name: 'Cartagena of the Indies', town: 'Cartagena', short: 'Cartagena', lon: -75.61, lat: 10.4, dockRadius: 28, heading: -1.571 },
   { id: 'kalinago', name: 'Waitukubuli, the Kalinago landing', town: 'Waitukubuli', short: 'Waitukubuli', lon: -61.215, lat: 15.5, dockRadius: 28, heading: 1.571 },
+  { id: 'ribeira', name: 'Ribeira Grande on Santiago of the Cape Verde Islands', town: 'Ribeira Grande', short: 'Ribeira Grande', lon: -23.62, lat: 14.87, dockRadius: 28, heading: 3.3 },
+  { id: 'elmina', name: 'São Jorge da Mina', town: 'Elmina', short: 'Elmina', lon: -1.35, lat: 5.03, dockRadius: 28, heading: 3.14 },
+  { id: 'gwato', name: 'Gwato, the port of Benin', town: 'Gwato', short: 'Gwato', lon: 5.5, lat: 6.12, dockRadius: 28, heading: 3.9, water: 'The river of Benin' },
+  { id: 'mpinda', name: 'Mpinda, the port of the Kingdom of Kongo', town: 'Mpinda', short: 'Mpinda', lon: 12.42, lat: -6.07, dockRadius: 28, heading: -1.571, water: 'The river Nzadi' },
+  { id: 'hoerikwa', name: 'The Camp under Table Mountain', town: 'Table Bay', short: 'Table Bay', lon: 18.43, lat: -33.87, dockRadius: 28, heading: -0.7 },
   { id: 'reval', name: 'Reval', short: 'Reval', lon: 24.764, lat: 59.482, dockRadius: 26, heading: 0.5 },
   { id: 'varna', name: 'Varna', short: 'Varna', lon: 27.96, lat: 43.19, dockRadius: 26, heading: 1.8 },
   { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
@@ -45,8 +50,8 @@ export const HARBOURS = [
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
- * Two worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, and the Caribbean.
- * The ocean between them is not drawn: it is told, page by page (js/game/west.js).
+ * Three worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, the Caribbean, and
+ * the west of Africa down to the Cape of Good Hope. No ship simply sails from one to another. The ocean between them is not drawn: it is told, page by page (js/game/west.js).
  *   kx: world units to a degree of longitude, the same everywhere in one world. On the seas round England a degree of latitude is 1112
  *   units, so one unit is about 100 metres. North and south of them the scale follows the latitude, as on a Mercator chart, so that every
  *   coast keeps its shape. deep: the ways of the helmsman, made by tools/build-ways.mjs.
@@ -54,6 +59,7 @@ AMSTERDAM.refuge = ['holland', 'zuider'];
 export const WORLDS = {
   europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 30.3, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
   indies: { id: 'indies', name: 'The Caribbean', far: true, bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, lon0: -72.5, lat0: 17, unit: 420, even: [-90, 90], x0: -20000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
+  africa: { id: 'africa', name: 'West Africa', far: true, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -45000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
 };
 const RAD = Math.PI / 180, merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD;
 for (const w of Object.values(WORLDS)) { w.kx = w.unit * Math.cos(w.lat0 * RAD); w.charts = []; w.harbours = []; }
@@ -64,6 +70,8 @@ const latitude = (w, y) => { const [s, n] = w.even, N = (n - w.lat0) * w.unit, Z
 const SWIFT = 2.2;
 /** Knots in one world unit a second: a degree of latitude is 60 sea miles, and a second at sea is 86,400 / 50 seconds of the calendar (TUNE.day.sea). */
 export const knotsOf = (w, day = 50) => (60 / w.unit) * (3600 / (86400 / day));
+/** South of this line, and east of the ocean, everything is Africa. */
+const AFRICA = 27;
 /**
  * The waters of a world: which pack of finds, people and ships (js/game/data/packs.js) a place belongs to. A ship sails from one to the next without noticing.
  *   claims(lon, lat): the first chart that claims a place has it, and England has the rest.
@@ -73,6 +81,8 @@ export const knotsOf = (w, day = 50) => (60 / w.unit) * (3600 / (86400 / day));
 export const CHARTS = {
   home: { id: 'home', world: WORLDS.europe, name: 'The Seas of England', bounds: BOUNDS, port: LONDON, swift: SWIFT },
   indies: { id: 'indies', world: WORLDS.indies, name: 'The Caribbean', far: true, tropic: true, bounds: WORLDS.indies.bounds, port: SANTIAGO, swift: 1, claims: (lon) => lon < -30 },
+  /** From the white cape of the Sahara to the end of Africa. It stands before the seas of Europe, which claim whatever lies south of them. */
+  africa: { id: 'africa', world: WORLDS.africa, name: 'West Africa', far: true, tropic: true, dry: (lon, lat) => lat < -14.5 || lat > 13.4, bounds: WORLDS.africa.bounds, swift: 1, claims: (lon, lat) => lon >= -30 && lat < AFRICA },
   /** From the Hebrides to the Skaw, and from the Elbe to Stad. */
   north: { id: 'north', world: WORLDS.europe, name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, swift: SWIFT,
     claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
@@ -93,7 +103,9 @@ const LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims);
 /** The waters that a place on the globe belongs to. */
 export const chartOf = (lon, lat) => CLAIMING.find((c) => c.claims(lon, lat)) || CHARTS.home;
 /** The world that a position lies in. */
-export const worldAt = (x) => (x < -12000 ? WORLDS.indies : WORLDS.europe);
+export const worldAt = (x) => (x < -30000 ? WORLDS.africa : x < -12000 ? WORLDS.indies : WORLDS.europe);
+/** The world that a place on the globe lies in. */
+export const worldOf = (lon, lat) => (lon < -30 ? WORLDS.indies : lat < AFRICA ? WORLDS.africa : WORLDS.europe);
 for (const c of LIST) { c.world.charts.push(c); c.harbours = [LONDON, AMSTERDAM, SANTIAGO, ...HARBOURS].filter((p) => chartOf(p.lon, p.lat) === c); c.port ||= c.harbours[0] || LONDON; c.coast = c.world.coast; c.world.harbours.push(...c.harbours); }
 for (const w of Object.values(WORLDS)) w.port = w.charts[0].port;
 /** Every harbour by its id. */
@@ -101,7 +113,7 @@ export const harbourById = Object.fromEntries(LIST.flatMap((c) => c.harbours).ma
 
 /** world: draws the place in that world, even if it belongs to another one. */
 export function toWorld(lon, lat, world) {
-  const w = world?.world || world || (lon < -30 ? WORLDS.indies : WORLDS.europe);
+  const w = world?.world || world || worldOf(lon, lat);
   return { x: w.x0 + (lon - w.lon0) * w.kx, z: -northing(w, lat) };
 }
 export function toGeo(x, z) {
@@ -109,7 +121,7 @@ export function toGeo(x, z) {
   return { lon: (x - w.x0) / w.kx + w.lon0, lat: latitude(w, -z) };
 }
 /** The waters that a world position lies in. */
-export const chartAt = (x, z) => { if (x < -12000) return CHARTS.indies; const g = toGeo(x, z); return chartOf(g.lon, g.lat); };
+export const chartAt = (x, z) => { const w = worldAt(x); if (w.far) return w.charts[0]; const g = toGeo(x, z); return chartOf(g.lon, g.lat); };
 /** Is the land here one of olives and stubble? And the tropics, where palms grow? */
 export const climateOf = (lon, lat) => { const c = chartOf(lon, lat); return (typeof c.dry === 'function' ? c.dry(lon, lat) : c.dry) ? 'dry' : c.tropic ? 'tropic' : 'mild'; };
 /**

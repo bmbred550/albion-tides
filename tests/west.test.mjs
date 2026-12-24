@@ -10,7 +10,7 @@ import { setUp } from '../js/game/rowen.js';
 import { chartAt, toWorld, SANTIAGO, CHARTS } from '../js/core/geo.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { FAR_SIGHTS, FAR_LANDINGS } from '../js/game/data/indies.js';
-import { ENTRIES, farAway } from '../js/game/discoveries.js';
+import { ENTRIES, sideOf } from '../js/game/discoveries.js';
 import { ROUTES, SCENES, STOPS, GATE, HORN } from '../js/game/data/west.js';
 import { HOUSE_IDS, NEIGHBOURS } from '../js/game/data/santiago.js';
 import { ICONS } from '../js/ui/icons.js';
@@ -31,7 +31,7 @@ function cross(t, route, { each } = {}) {
 test('the New World: nobody hears of it before the two western pages are drawn', () => {
   const t = rig(2), { game } = t, G = game.G; assert.equal(game.westInfo(), null); assert.equal(game.total('west'), 0); assert.ok(!game.rutter().some((e) => e.cat === 'west')); const all = game.total();
   for (const f in game.state.captain.study) game.state.captain.study[f] = 400; for (const k in game.state.captain.skills) game.state.captain.skills[k] = 5; // or the pages stay unread
-  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter(farAway).length); assert.ok(!game.westInfo().ok);
+  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter((e) => sideOf(e) === 'indies').length); assert.ok(!game.westInfo().ok);
   assert.ok(!G.isFound(HORN.id)); const list = game.westInfo().list; assert.ok(!list.some((x) => /horn/i.test(x.text)), 'the horn is never a condition');
 });
 

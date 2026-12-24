@@ -41,7 +41,7 @@ for (const P of PACKS.filter((p) => p.sights?.length)) {
   test(`${P.chart}: the helmsman reaches every find, landing, shoal and creature from the first harbour`, () => {
     const helm = createHelm([], chart), h = chart.port, H = toWorld(h.lon, h.lat);
     for (const o of [...(P.sights || []), ...(P.landings || []), ...(P.fishing || []), ...(P.relics || []).filter((r) => !r.quest), ...haunts]) {
-      const w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < 24000, `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
+      const w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
     }
   });
   test(`${P.chart}: whoever knows enough understands every page, and its sets are paid`, () => {

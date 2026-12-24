@@ -395,6 +395,22 @@ Four more places to go ashore, 28 more finds, and a quest with five stars. Getti
 **Handled with care:** slave ships landed in Cartagena and Havana, and the game says so. Nobody can be bought or sold; a captain can only help people to get away.
 **Sources:** Pané's account in the life of Columbus by his son Ferdinand; Harrington, Cuba before Columbus (1921); the British Museum and University of Leicester work on Mona; UNESCO on Havana, Santo Domingo and Cartagena; Bigges on Drake's voyage; Breton's Carib dictionary (1665).
 
+## West Africa, down to the Cape of Good Hope (version 1.10)
+
+A map of its own, reached from the mouth of the Mediterranean by a small told voyage, and by nothing else. It is meant to be the easy one of the two.
+
+**The passage.** Out: along the shore (about 12 days, past Cape Bojador) or by the islands (15 days, with stores in Madeira). Home: the Turn of the Sea from the north of the map (18 days), or by Saint Helena from the Cape (40 days, three landings), so that nobody has to sail the coast twice. It needs any ship above the smallest and food for 16 days. Rolls are lower, losses smaller, and a missed landfall gets easier each time.
+In 60 robot voyages each, choosing the best roll on every page, every ship arrived on both ways out and on the way home; on the southern way to the New World without the horn it was 58%.
+
+**What each place is for.** Ribeira Grande: water, cloth, and a woman who has never left the island and has the whole coast in her knots. Elmina: the gold market, the caster of proverbs in brass, and a castle with a cellar that nobody wants to talk about. Gwato: the pepper of Benin, the brass casters, the altar of the hand. Mpinda: a Christian kingdom with a school and a very long talk about a goat. Hoerikwa: a camp under Table Mountain with mat houses, a heap of stones and an old man's fire.
+**Finds.** 1 star: the bank of Arguin, Fogo, the Skeleton Coast, the dune sea, Table Mountain, the jackass penguin. 2: the stone circles of the Gambia, the Lion Mountain, Mount Cameroon, the needle of Sao Tome, the valley of the Moon, Cape Cross, Saint Helena, the Cape of Good Hope, Yellala, the river horse, the grey parrot, the elephants in the surf, the quagga. 3: Cape Agulhas (after the Cape), the right whale (after the penguin), the white shark (after Cape Cross), the old walls of Eredo (after the Lion Mountain), the Magellanic Clouds, the plant with two leaves. 4: the gold wreck, the hairy people, the giant of the storm. 5: the First Mark.
+**The First Mark.** A riddle (the rock of Yellala), a search (the painted hands), a name on the chart (the Bay of Still Water), and then a cave: paint in the order of a song, a moon of eight shells and a shadow of a stick that say when the sea goes home, and the oldest drawing in the world. It can be begun and ended in London or at Table Bay.
+
+**Real:** the ways of the Portuguese (the volta do mar, Gil Eanes at Bojador in 1434), Drake's raid on Ribeira Grande in 1585, the castle of Elmina and Kwamena Ansa, the Richard of Arundel at Benin in 1588, the brass casters of Igun Street, the letters of the kings of Kongo, Almeida's death at Table Bay in 1510, the rock of Yellala with the names of Cao's men, the padrao of Cape Cross, the wreck of the Bom Jesus (1533, found 2008), Sungbo's Eredo, Hanno's "hairy people". Blombos Cave: the drawing of about 73,000 years, the cut ochre, the shell beads, the paint in abalone shells.
+**Invented:** everybody ashore. That the cave was open in 1588, the old woman, the song, the room behind the water. The hands lie at Elands Bay; that an older mark is under them is invented. Distances on the map are drawn smaller than they are.
+**Handled with care:** Ribeira Grande and Elmina lived on selling people, and the game says so in the mouths of those who live there. Nobody can be bought or sold. The Oba's stop to the sale of men, and King Afonso's letters against it, are told as well.
+**Sources:** Hakluyt (Welsh's voyages to Benin); Pacheco Pereira's Esmeraldo; the Periplus of Hanno; Henshilwood and others in Nature (2018) and Science (2011).
+
 ## Amsterdam (version 0.9)
 
 **Why go.** The Open Compass buys copies of your pages (30% of the Library's price, 60% for the New World). You keep the page and the Library still pays. At 5, 12 and 24 true coasts there is a present: a sheet that marks two finds, a pilot-book (+1 on Geography rolls, and you see farther), and your name on the title page.

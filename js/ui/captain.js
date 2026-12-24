@@ -9,7 +9,7 @@ import { captainPage, pastLine } from './dice.js';
 import { GOODS } from '../game/data/goods.js';
 import { VILLAINS } from '../game/data/seas.js';
 import { SEA_WORD } from '../game/data/ships.js';
-import { westPage } from './west.js';
+import { westPage, southPage } from './west.js';
 import { endLifeTest, rowenLink } from './life.js';
 
 const tabs = (st, refresh, list) => h('div.tabs', { class: list.length > 5 ? 'many' : '', role: 'tablist' }, list.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), data: { k: `t-${id}` }, onClick: () => { st.tab = id; refresh(); } }, t)));
@@ -35,6 +35,7 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
           leads.length ? [h('h3', null, 'Leads', h('span.h-note', null, 'Ringed on your chart')), h('ul.quests', null, leads.map((g) => h('li.quest', null, h('div.q-top', null, h('b', null, g.title), money(g.pay)), h('p', null, g.text), h('div.q-foot', null, h('span.status', { class: g.rough > 0 ? 'rough' : '' }, g.rough > 0 ? 'Too rough for this ship' : `About ${g.days} days there and back`), h('button.btn.small', { 'aria-pressed': String(Q.tracked === g.track), data: { k: `tr-${g.track}` }, onClick: () => { game.track(Q.tracked === g.track ? null : g.track); refresh(); } }, Q.tracked === g.track ? 'Following' : 'Follow this')))))] : null],
         sights: () => rutter(ui, st, refresh),
         west: () => westPage(ui, st, refresh),
+        south: () => southPage(ui, st, refresh),
         learn: () => learningPage(ui),
         captain: () => [h('div.capt', null, portrait({ id: 'player', name: s.player.name, look: s.player.avatar }, null), h('div', null, h('h3.plain', null, s.player.name), h('p.note', null, `${pastLine(game) ? `${pastLine(game)}. ` : ''}${s.player.title}`), chips([['coin', `${fmt(s.player.gold)} crowns`], ['fame', `${s.player.fame} fame`], ['swords', `${s.flags.wins || 0} fights won`], ['anchor', `${s.flags.voyages || 0} voyages`]]))),
           captainPage(ui, refresh),
@@ -42,7 +43,7 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
             h('ul.perks', null, PERKS[k].slice(2, Math.min(MAX_LEVEL + 1, l + 2)).map((p, i) => h('li', { class: i + 2 <= l ? '' : 'next' }, h('b', null, `${i + 2}. ${p.name}`), h('small', null, p.text))))); })],
         log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
       };
-      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(game.westInfo() ? [['west', 'West']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[st.tab === 'west' && !game.westInfo() ? 'tasks' : st.tab]()] };
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(game.westInfo() ? [['west', 'West']] : []), ...(game.southInfo() ? [['south', 'Africa']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'west' && !game.westInfo()) || (st.tab === 'south' && !game.southInfo()) ? 'tasks' : st.tab]()] };
     } };
 }
 

@@ -318,6 +318,6 @@ const ROWEN = [
 ];
 
 export const INDIES = {
-  chart: 'indies', regions: {}, flags: {}, shipNames: SHIP_NAMES, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: { ...NAMES, ...TALE.names }, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
+  chart: 'indies', goal: ['The New World', 'Sail among the islands, and put in at a harbour for stores and stories'], regions: {}, flags: {}, shipNames: SHIP_NAMES, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: { ...NAMES, ...TALE.names }, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
   goods: GOODS, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, gifts: GIFTS, pages: PAGES, tales: { suncradle: TALE }, sites: { suncradle: SITE }, rowen: ROWEN,
 };

@@ -3,14 +3,14 @@
  * createGame({ bus, rng?, storage? }) returns the API in docs/ARCHITECTURE.md plus the
  * methods the panels need. Each module adds functions to the shared object G.
  */
-import { LONDON, chartOf, toWorld, fromOld } from '../core/geo.js';
+import { LONDON, chartOf, worldOf, toWorld, fromOld } from '../core/geo.js';
 import { makeRng, clamp, num } from './util.js';
 import { SHIPS, UPGRADES } from './data/ships.js';
 import { installSantiago } from './santiago.js';
 import { installAmsterdam, freshLow, repairLow } from './amsterdam.js';
 import { installTowns, repairTowns } from './town.js';
 import { installCastle } from './castle.js';
-import { installWest, freshWest, repairWest } from './west.js';
+import { installWest, freshWest, freshSouth, repairWest } from './west.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING, WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
 import { PEOPLE, DEFAULT_LOOK } from './data/people.js';
@@ -76,7 +76,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -254,7 +254,7 @@ export function createGame({ bus, rng, storage } = {}) {
     get state() { return G.state; },
     sights: SIGHTS.map((s) => ({ ...s })), landings: LANDINGS.map((s) => ({ ...s })), fishing: FISHING.map((s) => ({ ...s })), cityFolk: PEOPLE,
     /** Everything that stands on the coasts of one world (WORLDS in core/geo.js), for the sea scene. */
-    placesOn: (id) => { const far = id === 'indies', on = (list) => list.filter((o) => !o.crossing && !!chartOf(o.lon, o.lat).far === far).map((o) => ({ ...o })); return { sights: on(WORLD_SIGHTS), landings: on(WORLD_LANDINGS), fishing: on(WORLD_FISHING) }; },
+    placesOn: (id) => { const world = id === 'indies' || id === 'africa' ? id : 'europe', on = (list) => list.filter((o) => !o.crossing && worldOf(o.lon, o.lat).id === world).map((o) => ({ ...o })); return { sights: on(WORLD_SIGHTS), landings: on(WORLD_LANDINGS), fishing: on(WORLD_FISHING) }; },
     /** What the title screen should own up to: null | 'blocked' | 'old' | 'unreadable'. */
     get saveTrouble() { return !store.works ? 'blocked' : trouble; },
     hasSave() { try { return !!readSave(); } catch { return false; } },

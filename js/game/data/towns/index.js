@@ -42,6 +42,11 @@ import { HAVANA } from './havana.js';
 import { DOMINGO } from './domingo.js';
 import { CARTAGENA } from './cartagena.js';
 import { KALINAGO } from './kalinago.js';
+import { RIBEIRA } from './ribeira.js';
+import { ELMINA } from './elmina.js';
+import { GWATO } from './gwato.js';
+import { MPINDA } from './mpinda.js';
+import { HOERIKWA } from './hoerikwa.js';
 
-export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS, HAVANA, DOMINGO, CARTAGENA, KALINAGO];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS, LIVORNO, RAGUSA, VARNA, SINOPE, TREBIZOND, CAFFA, LISBON, SEVILLE, PARIS, HAVANA, DOMINGO, CARTAGENA, KALINAGO, RIBEIRA, ELMINA, GWATO, MPINDA, HOERIKWA];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

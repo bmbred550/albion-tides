@@ -74,7 +74,7 @@ export function installVoyage(G) {
       G.rt.region = region; if (G.hailCastle(region)) return; }
     const lack = G.roughFor(region);
     if (lack > 0) { const floor = max * 0.25; if (sh.hull > floor) sh.hull = Math.max(floor, sh.hull - max * 0.022 * lack * dt); G.tired(3 * lack * dt); }
-    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);
+    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.chart().id === 'africa' ? 'Fishermen in long canoes find you drifting, and take you' : G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);
     // Random events: none on the first leg, then about one in 60-80 seconds, never two within 45 s.
     if (s.day - G.rt.lastEvent > EVENT_GAP && Object.keys(s.discoveries).length && !info.nearLand && G.rng() < dt * TUNE.sea.eventRate) {
       G.rt.lastEvent = s.day;

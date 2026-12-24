@@ -1,10 +1,12 @@
 /**
- * The New World: getting ready, crossing the ocean, and coming home. The words and the numbers of the legs are in data/west.js.
+ * The New World and Africa: getting ready, crossing the ocean, and coming home. The words and the numbers of the legs are in data/west.js and data/south.js.
+ * There is one voyage at a time, in state.west.voyage. state.south = { open, crossings, returns, tries, pages, seen } is the journal of the way to Africa.
  * state.west = { open: day the chapter opened, voyage, crossings, returns, tries, pages: of the journal [{ text, title, day }], seen: legs that have been sailed, stall, watch }
  * voyage = { route, leg, told: the days of this leg have passed, at: 'leg' | 'scene' | 'stop' | 'land' | 'council' | 'next', scene, left: scenes to come on this leg, used: [ids], tries, from: day }
  * The crossing is one saved step at a time: every panel comes from state.west.voyage, so a reload opens the same page again.
  */
-import { OPENS, READY, HORN, GATE, CHAPTER, ROUTES, LANDFALL, STOPS, COUNCIL, SCENES, ENDS, sceneById } from './data/west.js';
+import { OPENS, READY, HORN, GATE, CHAPTER, ROUTES, SIDES, STOPS, SCENES, sceneById, sideOfRoute } from './data/west.js';
+import * as SOUTH from './data/south.js';
 import { chartAt, toWorld } from '../core/geo.js';
 import { TUNE } from './data/tuning.js';
 import { monthOf, MONTHS } from './calendar.js';
@@ -12,20 +14,25 @@ import { clamp, num, pick, plural } from './util.js';
 import { entryById } from './discoveries.js';
 
 export const freshWest = () => ({ open: null, voyage: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [], stall: null, watch: 0, news: 0 });
+export const freshSouth = () => ({ open: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [] });
 /** Throws away what a damaged save says about a crossing; the ship is then still where it began. */
 export function repairWest(s) {
   const w = s.west, v = w.voyage; for (const k of ['crossings', 'returns', 'tries', 'watch', 'news']) w[k] = Math.max(0, Math.round(num(w[k])));
-  w.pages = w.pages.filter((p) => p && p.text && Number.isFinite(p.day)).slice(-60);
-  w.seen = Array.isArray(w.seen) ? w.seen.filter((x) => { const [r, id] = String(x).split(':'); return ROUTES[r]?.legs.some((l) => l.id === id); }) : [];
+  for (const k of ['crossings', 'returns', 'tries']) s.south[k] = Math.max(0, Math.round(num(s.south[k]))); if (!Number.isFinite(s.south.open)) s.south.open = null;
+  for (const [side, o] of [['west', w], ['south', s.south]]) {
+    o.pages = Array.isArray(o.pages) ? o.pages.filter((p) => p && p.text && Number.isFinite(p.day)).slice(-60) : [];
+    o.seen = Array.isArray(o.seen) ? o.seen.filter((x) => { const [r, id] = String(x).split(':'); return sideOfRoute(r) === side && ROUTES[r]?.legs.some((l) => l.id === id); }) : [];
+  }
   if (v && !(ROUTES[v.route]?.legs[v.leg] && Array.isArray(v.used) && ['leg', 'scene', 'stop', 'land', 'council', 'next'].includes(v.at) && (v.at !== 'scene' || sceneById[v.scene]))) w.voyage = null;
   if (w.stall && !(Array.isArray(w.stall.goods) && Array.isArray(w.stall.wants))) w.stall = null;
 }
-const W = TUNE.west;
 
 export function installWest(G) {
-  G.public.push('westInfo', 'oceanGate', 'openOcean', 'abroad', 'chart');
-  const S = () => G.state, west = () => S().west, near = (p, g) => { const w = toWorld(g.lon, g.lat); return Math.hypot(w.x - p.x, w.z - p.z) < g.r; };
-  /** Is the ship on the other side of the ocean? */
+  G.public.push('westInfo', 'southInfo', 'oceanGate', 'openOcean', 'abroad', 'chart');
+  const S = () => G.state, west = () => S().west, south = () => S().south, near = (p, g) => { const w = toWorld(g.lon, g.lat); return Math.hypot(w.x - p.x, w.z - p.z) < g.r; };
+  /** The ocean that is being crossed, its journal, its numbers and its words. */
+  const side = () => sideOfRoute(west().voyage?.route), book = () => S()[side()], T = () => TUNE[side()], X = () => SIDES[side()];
+  /** Is the ship on the other side of an ocean? */
   G.abroad = () => !!G.chart().far;
   /** The waters that the ship is on (CHARTS in core/geo.js). */
   G.chart = () => chartAt(S().pos.x, S().pos.z);
@@ -35,41 +42,62 @@ export function installWest(G) {
     if (west().open != null || !G.meets(OPENS).ok) return; west().open = S().day; G.log('Turned to the last blank page of the Rutter.', 'globe');
     const done = G.pend({ type: 'chapter' }); G.chapterPanel(done);
   };
+  /** Africa: when the Pillars are drawn, or when somebody simply sails there. */
+  G.openSouth = (quiet) => {
+    if (south().open != null || !quiet && !G.meets(SOUTH.OPENS).ok) return false; south().open = S().day; G.log(SOUTH.WORDS.log.opened, 'globe'); if (quiet) return true;
+    G.panel({ type: 'event', icon: 'globe', pic: 'south-open', theme: 'sea', title: SOUTH.CHAPTER.title, text: SOUTH.CHAPTER.link, choices: [
+      { label: 'See what it will take', icon: 'globe', run() { G.track('south'); G.emit('west', 'south'); } }, { label: 'Not yet', hint: 'It is in your journal, under Africa', cancel: true, quiet: true, run() {} }] }); return true;
+  };
   G.chapterPanel = (done) => G.panel({ type: 'event', icon: 'globe', pic: 'west-open', theme: 'sea', title: CHAPTER.title, text: CHAPTER.link, choices: [
     { label: 'See what it will take', icon: 'globe', run() { done(); G.track('west'); G.emit('west'); } }, { label: 'Not yet', hint: 'It is in your journal, under West', cancel: true, quiet: true, run: done }] });
-  const horn = () => (G.isFound(HORN.id) ? { plus: HORN.plus + (G.tierOf(HORN.id) >= 2 ? HORN.more : 0), full: G.tierOf(HORN.id) >= 2 } : null);
+  const horn = () => (side() === 'west' && G.isFound(HORN.id) ? { plus: HORN.plus + (G.tierOf(HORN.id) >= 2 ? HORN.more : 0), full: G.tierOf(HORN.id) >= 2 } : null);
   const stores = () => Math.floor(Math.min(...Object.values(G.supplyDays())));
+  const shipLines = (sea, days, what) => { const d = stores(); return [{ ok: G.seaRank() >= sea, icon: 'ship', text: what }, { ok: d >= days, icon: 'barrel', text: `Food and water for ${days} days${d < days ? `. You have ${Math.max(0, d)}. Fewer hands eat less` : ''}` }]; };
+  const ready = (list) => ({ ok: list.every((x) => x.ok), list });
+  G.southReady = () => ready(shipLines(SOUTH.READY.sea, SOUTH.READY.days, 'Any ship but the very smallest: a Thames hoy, or better'));
   /** What it takes, one line each, and whether it is there. */
   G.westReady = () => {
-    const { sea, days, ...needs } = READY, list = [...G.meets(needs).list], d = stores();
-    list.push({ ok: G.seaRank() >= sea, icon: 'ship', text: 'A ship that can stand rough seas: a pinnace, or better' }, { ok: d >= days, icon: 'barrel', text: `Food and water for ${days} days${d < days ? `. You have ${Math.max(0, d)}. Fewer hands eat less` : ''}` });
-    return { ok: list.every((x) => x.ok), list };
+    const { sea, days, ...needs } = READY; return ready([...G.meets(needs).list, ...shipLines(sea, days, 'A ship that can stand rough seas: a pinnace, or better')]);
   };
   /** The legs that have been sailed, 'route:leg'. A captain who has crossed knows at least one whole way. */
   const seen = () => { const w = west(); return w.crossings && !w.seen.some((k) => !k.startsWith('home:')) ? [...w.seen, ...ROUTES.south.legs.map((l) => `south:${l.id}`)] : w.seen; };
   /** Everything for the journal. */
   G.westInfo = () => {
     const w = west(), v = w.voyage, h = horn(), lead = S().secrets[HORN.id]; if (w.open == null && !w.pages.length) return null;
-    return { ...G.westReady(), goal: CHAPTER.goal, crossings: w.crossings, returns: w.returns, tries: w.tries, pages: w.pages, seen: seen(), abroad: G.abroad(), voyage: v && { route: v.route, leg: v.leg }, horn: h ? { found: true, plus: h.plus, full: h.full, name: G.nameOf(HORN.id) } : { found: false, heard: lead?.open != null }, tracked: S().quests.tracked === 'west' };
+    return { ...G.westReady(), goal: CHAPTER.goal, crossings: w.crossings, returns: w.returns, tries: w.tries, pages: w.pages, seen: seen(), abroad: G.chart().id === 'indies', voyage: v && side() === 'west' ? { route: v.route, leg: v.leg } : null, horn: h ? { found: true, plus: h.plus, full: h.full, name: G.nameOf(HORN.id) } : { found: false, heard: lead?.open != null }, tracked: S().quests.tracked === 'west' };
+  };
+  G.southInfo = () => {
+    const w = south(), v = west().voyage; if (w.open == null && !w.pages.length) return null;
+    return { ...G.southReady(), goal: SOUTH.CHAPTER.goal, crossings: w.crossings, returns: w.returns, tries: w.tries, pages: w.pages, seen: w.seen, abroad: G.chart().id === 'africa', voyage: v && side() === 'south' ? { route: v.route, leg: v.leg } : null, tracked: S().quests.tracked === 'south' };
+  };
+  const lackText = (lack) => `Still needed: ${lack.slice(0, 2).map((x) => x.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join('; ')}${lack.length > 2 ? `; and ${lack.length - 2} more in the journal` : ''}`;
+  G.southGoal = (sea) => {
+    if (south().open == null) return null; const A = SOUTH.WORDS, away = G.chart().id === 'africa', spot = (g) => ({ lon: g.lon, lat: g.lat }), g = SOUTH.GATE;
+    if (away) { const p = S().pos, far = (o) => { const w = toWorld(o.lon, o.lat); return Math.hypot(w.x - p.x, w.z - p.z); }; return { title: A.homeGoal.title, text: sea ? A.homeGoal.sea : A.homeGoal.town, target: spot(far(g.home) < far(g.helena) ? g.home : g.helena), building: sea ? null : G.quayDoor() }; }
+    const lack = G.southReady().list.filter((x) => !x.ok); if (!lack.length) return { title: A.goal.title, text: sea ? SOUTH.CHAPTER.goal : A.goal.ready, target: spot(g.out), building: sea ? null : G.quayDoor() };
+    return { title: A.goal.title, text: lackText(lack), target: null, building: null };
   };
   /** What the journal and the red marker say about it. */
   G.westGoal = (sea) => {
-    if (west().open == null) return null; const title = G.abroad() ? 'The way home' : 'The New World';
-    if (G.abroad()) return { title, text: sea ? 'Sail east, out past the islands, to the edge of the chart' : 'Fill the hold and the casks at the quay, then sail east past the islands', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : G.quayDoor() };
+    if (west().open == null) return null; const away = G.chart().id === 'indies', title = away ? 'The way home' : 'The New World';
+    if (away) return { title, text: sea ? 'Sail east, out past the islands, to the edge of the chart' : 'Fill the hold and the casks at the quay, then sail east past the islands', target: { lon: GATE.home.lon, lat: GATE.home.lat }, building: sea ? null : G.quayDoor() };
     const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Everything is ready. Cast off, and sail to the western edge of the chart', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
-    return { title, text: `Still needed: ${lack.slice(0, 2).map((x) => x.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join('; ')}${lack.length > 2 ? `; and ${lack.length - 2} more in the journal` : ''}`, target: null, building: null };
+    return { title, text: lackText(lack), target: null, building: null };
   };
 
   // ---- the edge of the chart ------------------------------------------------------------------
   G.oceanGate = (p) => {
     if (west().voyage || G.rt.battle) return null;
-    if (G.abroad()) return near(p, GATE.home) ? 'Steer for home' : null;
+    const here = G.chart(), A = SOUTH.WORDS, g = SOUTH.GATE; if (here.id === 'africa') return near(p, g.home) ? A.home.label : near(p, g.helena) ? A.helena.label : null;
+    if (here.id === 'indies') return near(p, GATE.home) ? 'Steer for home' : null;
+    if (near(p, g.out)) return A.out.label;
     return west().open != null && G.chart().id === 'home' && near(p, GATE.out) ? 'Stand out into the west' : null;
   };
+  const set = (route, words) => { west().voyage = { route, leg: 0, told: false, at: 'leg', scene: null, left: ROUTES[route].legs[0].scenes, used: [], tries: 0, from: S().day }; if (!ROUTES[route].back) book().tries++; S().course = null; page(words[1], words[0]); step(); };
   const listText = (r) => r.list.filter((x) => !x.ok).map((x) => x.text).join('. ');
   G.openOcean = () => {
-    if (west().voyage) return; const s = S(), h = horn(), away = G.abroad(), left = stores();
-    const go = (route) => () => { west().voyage = { route, leg: 0, told: false, at: 'leg', scene: null, left: ROUTES[route].legs[0].scenes, used: [], tries: 0, from: s.day }; west().tries += away ? 0 : 1; s.course = null; page(away ? 'You turn her head to the north and east.' : 'You stand out into the west.', away ? 'Leaving the islands' : 'Leaving Scilly'); step(); };
+    if (west().voyage) return; const s = S(), h = horn(), away = G.abroad(), left = stores(), here = G.chart().id; if (here === 'africa' || here !== 'indies' && near(s.pos, SOUTH.GATE.out)) return openSouthward(left);
+    const go = (route) => () => set(route, away ? ['Leaving the islands', 'You turn her head to the north and east.'] : ['Leaving Scilly', 'You stand out into the west.']);
     if (away) return G.panel({ type: 'event', icon: 'home', pic: 'cross-home', theme: 'sea', place: true, title: 'The long way home', stats: true, text: `Nothing lies east of here but wind, and it is blowing the wrong way. You go north until it changes its mind, and then it takes you home. It will be about 36 days. You have food and water for ${left}.${left < 30 ? ' That is not enough, and everybody aboard can count.' : ''}`, choices: [
       { label: 'Steer for home', icon: 'home', hint: ROUTES.home.hint, run: go('home') }, { label: 'Not yet', cancel: true, quiet: true, run() {} }] });
     const r = G.westReady(); if (!r.ok) return G.panel({ type: 'event', icon: 'globe', pic: 'west-edge', theme: 'sea', place: true, title: 'The edge of the chart', stats: true, text: `Scilly is behind you, and there is nothing in front. The crew look at the nothing, and then at you. You are not ready for this. ${listText(r)}.`, choices: [{ label: 'Turn back, for now', cancel: true, run() {} }] });
@@ -80,29 +108,38 @@ export function installWest(G) {
       { label: 'Not today', cancel: true, quiet: true, run() {} }] });
   };
 
+  /** The three gates of the way to Africa. */
+  function openSouthward(left) {
+    const A = SOUTH.WORDS, away = G.abroad(), R = (id, words) => ({ label: ROUTES[id].name, icon: ROUTES[id].icon, hint: ROUTES[id].hint, run: () => set(id, words) }), not = { label: 'Not today', cancel: true, quiet: true, run() {} };
+    if (away) { const k = near(S().pos, SOUTH.GATE.home) ? 'home' : 'helena', w = A[k]; return G.panel({ type: 'event', icon: 'home', pic: 'cross-volta', theme: 'sea', place: true, stats: true, title: w.title, text: w.text(left), choices: [{ ...R(k === 'home' ? 'volta' : 'helena', w.first), label: 'Steer for home' }, not] }); }
+    G.openSouth(true); const r = G.southReady(), base = { type: 'event', icon: A.out.icon, pic: A.out.pic, theme: 'sea', place: true, stats: true, title: A.out.title };
+    if (!r.ok) return G.panel({ ...base, text: `${A.out.no} You are not ready for it. ${listText(r)}.`, choices: [{ label: 'Turn back, for now', cancel: true, run() {} }] });
+    G.panel({ ...base, text: A.out.text(left), choices: [R('shore', A.out.first), R('isles', A.out.first), not] });
+  }
+
   // ---- one page after another -------------------------------------------------------------------
-  const page = (text, title) => { west().pages.push({ title, text, day: S().day }); if (west().pages.length > 60) west().pages.shift(); };
-  const mods = () => { const h = horn(), m = monthOf(S().day), out = []; if (h && west().voyage.route !== 'home') out.push({ label: 'The Vinland horn', n: h.plus }); else if (h) out.push({ label: 'The Vinland horn', n: 1 }); if (m >= 9 || m <= 1) out.push({ label: 'Winter on the ocean', n: -W.winter }); return out; };
-  const check = (c) => ({ skill: c.skill, study: c.study, speech: c.speech, dc: c.dc + W.harder[west().voyage.route], past: c.past, mate: c.mate, mods: mods() });
+  const page = (text, title) => { const l = book().pages; l.push({ title, text, day: S().day }); if (l.length > 60) l.shift(); };
+  const mods = () => { const h = horn(), m = monthOf(S().day), out = []; if (h && west().voyage.route !== 'home') out.push({ label: 'The Vinland horn', n: h.plus }); else if (h) out.push({ label: 'The Vinland horn', n: 1 }); if (T().winter && (m >= 9 || m <= 1)) out.push({ label: 'Winter on the ocean', n: -T().winter }); return out; };
+  const check = (c) => ({ skill: c.skill, study: c.study, speech: c.speech, dc: c.dc + (T().harder[west().voyage.route] || 0), past: c.past, mate: c.mate, mods: mods() });
   const scale = () => G.shipStats().maxHull / 160;                                // losses are written for an average ship
   /** Days at sea, all at once: stores, tempers, health. Returns what the captain should know. */
-  function sail(days) {
+  function sail(days, gloom = T().gloom) {
     const s = S(), sh = s.ship, crew = sh.crew, was = s.life.ill?.id, m = sh.morale; let left = Math.max(0, days);
     while (left > 0 && !s.life.dying) { const d = Math.min(1, left); left -= d; G.passDays(d); G.live({ sea: true, quiet: true }); sh.fatigue = Math.min(sh.fatigue, 88); }
-    sh.morale = clamp(m - days * W.gloom * ease(), 0, 100); if (sh.food <= 0 || sh.water <= 0) sh.morale = Math.max(0, sh.morale - 14);
+    sh.morale = clamp(m - days * gloom * ease(), 0, 100); if (sh.food <= 0 || sh.water <= 0) sh.morale = Math.max(0, sh.morale - 14);
     const out = [`${plural(Math.round(days), 'day')}`]; if (sh.crew < crew) out.push(`Crew -${crew - sh.crew}`); if (s.life.ill && s.life.ill.id !== was) out.push(`You fall ill: ${G.lifeInfo().ill.name.toLowerCase()}`); if (sh.food <= 0) out.push('No food left'); if (sh.water <= 0) out.push('No water left'); return out;
   }
   const ease = () => (horn() ? HORN.ease : 1);
   /** What a choice brings. stores: days of food and water. */
   function gain(g = {}) {
-    const { days = 0, stores: st = 0, ...rest } = g, out = [], use = G.dailyUse(), sh = S().ship; if (rest.hull < 0) rest.hull = Math.round(rest.hull * scale() * W.harsh); if (rest.morale < 0) rest.morale = Math.round(rest.morale * ease() * W.harsh);
+    const { days = 0, stores: st = 0, ...rest } = g, out = [], use = G.dailyUse(), sh = S().ship; if (rest.hull < 0) rest.hull = Math.round(rest.hull * scale() * T().harsh); if (rest.morale < 0) rest.morale = Math.round(rest.morale * ease() * T().harsh);
     if (st) { const n = Math.round(st * use); sh.food = Math.max(0, sh.food + n); sh.water = Math.max(0, sh.water + n); out.push(`Food and water for ${plural(Math.abs(st), 'day')} ${st > 0 ? 'more' : 'less'}`); }
     if (days > 0) out.push(...sail(days)); else if (days < 0) { S().west.voyage.saved = (S().west.voyage.saved || 0) - days; out.push(`${plural(-days, 'day')} saved`); }
     out.push(...G.applyGain(rest)); if (sh.hull < 6) sh.hull = 6; return out;
   }
   /** Fills the casks up to so many days, for money, as far as the hold and the purse allow. */
   function fill(days) { if (!days) return []; const p = G.provision(days); if (!p.casks) return []; G.addGold(-p.cost); S().ship.food += p.food; S().ship.water += p.water; return [`Food and water for ${plural(stores(), 'day')}`, `-${p.cost} crowns`]; }
-  const mapOf = (outcome) => { const v = west().voyage; return v && !outcome && (v.at === 'leg' || v.at === 'land') ? { voyage: { route: v.route, leg: v.leg }, seen: seen() } : null; };
+  const mapOf = (outcome) => { const v = west().voyage; return v && !outcome && (v.at === 'leg' || v.at === 'land') ? { side: side(), voyage: { route: v.route, leg: v.leg }, seen: side() === 'west' ? seen() : book().seen } : null; };
   const put = (o) => G.panel({ type: 'event', theme: 'sea', stats: true, pic: ROUTES[west().voyage?.route]?.pic, ocean: mapOf(o.outcome), ...o });
   const saved = () => { const p = S().pending ||= []; if (!p.some((x) => x.type === 'west')) p.push({ type: 'west', id: 'west' }); G.autosave(); };
   const over = () => { west().voyage = null; S().pending = (S().pending || []).filter((x) => x.type !== 'west'); };
@@ -112,8 +149,8 @@ export function installWest(G) {
     const s = S(), v = west().voyage; if (!v || s.life.ended || s.life.dying) return;                       // it goes on when the captain wakes: G.resumeWest
     const R = ROUTES[v.route], leg = R.legs[v.leg]; if (v.at !== 'leg' || v.told) saved();
     if (v.at === 'leg') {
-      let rewards = []; if (!v.told) { const cut = Math.min(v.saved || 0, leg.days - 1); v.saved = 0; v.told = true; rewards = sail(leg.days - cut); page(leg.text, leg.title); const k = `${v.route}:${leg.id}`; if (!west().seen.includes(k)) west().seen.push(k); saved(); }
-      return put({ icon: R.icon, title: leg.title, text: leg.text, rewards, choices: [{ label: leg.find ? 'Go ashore' : leg.stop ? 'Look for a landing' : leg.land && !v.left ? 'Look for the land' : 'Sail on', run() { if (leg.find && !G.isFound(leg.find)) { G.discoverAt(leg.find); G.addMorale(14); forage(); } onward(); } }, ...turnBack(leg)] });
+      let rewards = []; if (!v.told) { const cut = Math.min(v.saved || 0, leg.days - 1); v.saved = 0; v.told = true; rewards = sail(leg.days - cut); page(leg.text, leg.title); const k = `${v.route}:${leg.id}`; if (!book().seen.includes(k)) book().seen.push(k); saved(); }
+      return put({ icon: R.icon, title: leg.title, text: leg.text, rewards, choices: [{ label: leg.go || (leg.find ? 'Go ashore' : leg.stop ? 'Look for a landing' : leg.land && !v.left ? 'Look for the land' : 'Sail on'), run() { if (leg.find && !G.isFound(leg.find)) { G.discoverAt(leg.find); G.addMorale(14); forage(); } onward(); } }, ...turnBack(leg)] });
     }
     if (v.at === 'council') return council();
     if (v.at === 'scene') {
@@ -132,19 +169,19 @@ export function installWest(G) {
         G.attempt({ title: x.title, icon: x.icon, check: ck, settle: (r) => { const o = r.ok ? c.win : c.lose; return { text: o.text, rewards: done(o), label: 'Sail on', then: onward }; } }); } }; }), ...turnBack(leg)] });
     }
     if (v.at === 'land') {
-      const L = LANDFALL[v.route === 'home' ? 'home' : 'out'], dc = Math.max(8, L.dc - v.tries * L.easier);
+      const L = X().landfall[R.back ? 'home' : 'out'], dc = Math.max(8, L.dc - v.tries * L.easier);
       return put({ icon: 'spyglass', title: L.title, text: v.tries ? 'You are closer than you were. You know at least where it is not.' : 'Everybody who is awake is looking forward, and everybody who is asleep has been told to dream forward.', choices: [...L.choices.map((c) => { const ck = check({ ...c, dc }); return { label: c.label, hint: c.hint, check: G.odds(ck), run: () => G.attempt({ title: L.title, icon: 'spyglass', check: ck, settle: (r) => {
-        if (r.ok) return { text: v.route === 'home' ? '"There", you say, and point at some rain. The rain moves over, and there it is.' : '"There", you say, and point at a cloud. The cloud does not move. There is something green underneath it.', label: 'Land!', then: arrive };
+        if (r.ok) return { text: L.seen, label: 'Land!', then: arrive };
         const t = L.miss[v.tries % L.miss.length]; v.tries++; page(t, L.title); return { text: t, rewards: gain({ days: L.again, morale: -6 }), label: 'Try again', then: onward }; } }) }; })] });
     }
   }
-  function forage() { S().flags.freshDay = S().day; const n = Math.min(Math.round(G.dailyUse() * W.vinland), Math.floor(G.cargoFree() / 2)); S().ship.food += Math.max(0, n); S().ship.water += Math.max(0, n); }
-  const turnBack = (leg) => (leg.back ? [{ label: 'Turn back to Scilly', quiet: true, hint: 'There is still time', run: goBack }] : []);
+  function forage() { S().flags.freshDay = S().day; const n = Math.min(Math.round(G.dailyUse() * TUNE.west.vinland), Math.floor(G.cargoFree() / 2)); S().ship.food += Math.max(0, n); S().ship.water += Math.max(0, n); }
+  const turnBack = (leg) => (leg.back ? [{ label: X().words.turnBack, quiet: true, hint: 'There is still time', run: goBack }] : []);
 
   /** Decides what comes next: trouble first, then what is left of this leg, then the next one. */
   function onward() {
-    const s = S(), v = west().voyage; if (!v || s.life.ended || s.life.dying) return; const legs = ROUTES[v.route].legs, leg = legs[v.leg], sh = s.ship, frac = sh.hull / G.shipStats().maxHull; const was = v.at;
-    if (v.route === 'home') { if (frac < W.sinking || sh.crew < 2) { over(); const p = toWorld(GATE.back.lon, GATE.back.lat); Object.assign(s.pos, { x: p.x, z: p.z }); return G.towHome('The pumps have stopped keeping up. A Bristol ship with a hold full of cod finds you low in the water, and passes a rope without being asked.'); } }
+    const s = S(), v = west().voyage; if (!v || s.life.ended || s.life.dying) return; const W = T(), R = ROUTES[v.route], g = X().gate.back, legs = R.legs, leg = legs[v.leg], sh = s.ship, frac = sh.hull / G.shipStats().maxHull; const was = v.at;
+    if (R.back) { if (frac < W.sinking || sh.crew < 2) { const text = X().words.rescue; over(); const p = toWorld(g.lon, g.lat); Object.assign(s.pos, { x: p.x, z: p.z }); return G.towHome(text); } }
     else if ((sh.morale < W.mutiny || frac < W.sinking || sh.crew < 2) && !(v.calm > 0)) { v.at = 'council'; return step(); }
     if (v.calm > 0) v.calm--;
     if (was === 'land') { v.at = 'land'; return step(); }
@@ -154,9 +191,9 @@ export function installWest(G) {
     v.leg++; v.at = 'leg'; v.told = false; v.left = legs[v.leg].scenes; step();
   }
   function council() {
-    const v = west().voyage, C = COUNCIL, wreck = S().ship.hull / G.shipStats().maxHull < W.sinking || S().ship.crew < 2, ck = check({ ...C.stay }), loud = { ...ck, adv: 'The Vinland horn' };
+    const v = west().voyage, C = X().council, wreck = S().ship.hull / G.shipStats().maxHull < T().sinking || S().ship.crew < 2, ck = check({ ...C.stay }), loud = { ...ck, adv: 'The Vinland horn' };
     const stay = (text) => { v.calm = 2; page(text, C.title); G.addMorale(12); return text; };
-    put({ icon: 'crew', title: C.title, text: wreck ? 'The carpenter does not say anything. He opens the hatch, and lets you look. There is more sea in the ship than there ought to be, and not enough ship round it. She may get home. She will not get any further.' : C.text, choices: [
+    put({ icon: 'crew', title: C.title, text: wreck ? C.wreck : C.text, choices: [
       ...(wreck ? [] : [...(horn() ? [{ label: C.horn, icon: 'moonstar', star: true, hint: 'You roll two dice, and keep the better one', check: G.odds(loud), run: () => G.attempt({ title: C.title, icon: 'moonstar', check: loud, settle: (r) => (r.ok ? (v.at = 'next', { text: stay(C.hornWin), rewards: ['Morale +12'], label: 'Sail on', then: onward }) : { text: C.hornLose, label: 'Turn back', then: goBack }) }) }] : [
         { label: C.stay.label, hint: C.stay.hint, check: G.odds(ck), run: () => G.attempt({ title: C.title, icon: 'crew', check: ck, settle: (r) => (r.ok ? (v.at = 'next', { text: stay(C.stay.win), rewards: ['Morale +12'], label: 'Sail on', then: onward }) : { text: C.stay.lose, label: 'Turn back', then: goBack }) }) }])]),
       { ...C.turn, quiet: !wreck, run: goBack }] });
@@ -164,22 +201,22 @@ export function installWest(G) {
   const shift = (g, text) => { const s = S(), p = toWorld(g.lon, g.lat); Object.assign(s.pos, { x: p.x, z: p.z, heading: g.heading }); s.mode = 'sea'; G.rt.region = null; G.rt.battle = null; G.rt.warned = {}; G.rt.lastEvent = s.day; G.autosave(); G.emit('ocean', { text }); };
   /** The crossing has failed, and the ship has not. The way back takes as long as the way out, less the time spent looking. */
   function goBack() {
-    const s = S(), v = west().voyage, gone = Math.max(2, (s.day - v.from) * W.back), far = v.leg > 0 || gone > 6; over(); const sh = s.ship, use = G.dailyUse() * gone;
-    sh.food = Math.max(sh.food, use * 0.75); sh.water = Math.max(sh.water, use * 0.85); /* the wind and the rain are kind to those who go home */ s.flags.freshDay = Math.max(s.flags.freshDay || 0, s.day - 6); const lost = far ? sail(gone) : [];
-    sh.morale = Math.max(sh.morale, 30); sh.hull = Math.max(sh.hull, G.shipStats().maxHull * 0.2); G.learn('globe', W.lesson); page(COUNCIL.back, 'Back to Scilly'); G.log('Stood out into the west, and turned back.', 'globe'); if (s.life.dying) { shift(GATE.back, 'Coming back into home water…'); return G.flushEdge(); }
-    G.panel({ type: 'event', icon: 'home', pic: 'west-back', theme: 'sea', title: 'Back to Scilly', text: far ? COUNCIL.back : 'You turn her round while you can still see where you came from. There is no shame in it, says the bosun, and he says it a little too often.', rewards: [...lost, `Geography: ${W.lesson} notes`], outcome: true, good: false, choices: [{ label: 'England', cancel: true, run() { shift(GATE.back, 'Coming back into home water…'); } }] });
+    const s = S(), v = west().voyage, W = T(), A = X(), w = A.words, back = () => shift(A.gate.back, w.into), gone = Math.max(2, (s.day - v.from) * W.back), far = v.leg > 0 || gone > 6, text = far ? A.council.back : A.council.soon; page(A.council.back, w.backTitle); over(); const sh = s.ship, use = G.dailyUse() * gone;
+    sh.food = Math.max(sh.food, use * 0.75); sh.water = Math.max(sh.water, use * 0.85); /* the wind and the rain are kind to those who go home */ s.flags.freshDay = Math.max(s.flags.freshDay || 0, s.day - 6); const lost = far ? sail(gone, W.gloom) : [];
+    sh.morale = Math.max(sh.morale, 30); sh.hull = Math.max(sh.hull, G.shipStats().maxHull * 0.2); G.learn('globe', W.lesson); G.log(w.log.turned, 'globe'); if (s.life.dying) { back(); return G.flushEdge(); }
+    G.panel({ type: 'event', icon: 'home', pic: A.pics[2], theme: 'sea', title: w.backTitle, text, rewards: [...lost, `Geography: ${W.lesson} notes`], outcome: true, good: false, choices: [{ label: w.backTo, cancel: true, run: back }] });
   }
   function arrive() {
-    const s = S(), v = west().voyage, home = v.route === 'home', first = home ? !west().returns : !west().crossings, E = ENDS[home ? 'home' : 'out'], days = Math.round(s.day - v.from); over();
-    if (home) west().returns++; else west().crossings++; const rewards = [`${days} days from land to land`];
-    if (first) { rewards.push(...G.applyGain(home ? W.reward.home : W.reward.out)); s.life.story.push({ day: Math.floor(s.day), text: home ? 'Came home from the New World.' : `Crossed the ocean in ${days} days, and saw the New World.`, icon: 'globe' }); } else G.addMorale(20); G.log(home ? `Came home from the New World in ${days} days.` : `Crossed the ocean to the New World in ${days} days.`, 'globe');
-    if (!home) s.ship.water += Math.min(Math.round(G.dailyUse() * 6), G.cargoFree()); s.ship.morale = Math.max(s.ship.morale, 55); page(E.text.split('\n\n')[0], E.title); if (S().quests.tracked === 'west') S().quests.tracked = null;
-    G.panel({ type: 'event', icon: 'globe', pic: home ? 'west-home' : 'west-land', theme: home ? 'sea' : 'shore', title: E.title, text: `${E.text}${first ? `\n\n${E.first}` : ''}`, rewards, outcome: true, good: true, choices: [{ label: home ? 'Take her in' : 'Sail in among the islands', cancel: true, run() { shift(home ? GATE.back : GATE.land, home ? 'Coming into home water…' : 'Coming into warm water…'); } }] });
+    const s = S(), v = west().voyage, home = !!ROUTES[v.route].back, W = T(), A = X(), w = A.words, B = book(), at = side(), first = home ? !B.returns : !B.crossings, E = A.ends[home ? 'home' : 'out'], days = Math.round(s.day - v.from); page(E.text.split('\n\n')[0], E.title); over();
+    if (B.open == null) B.open = s.day; if (home) B.returns++; else B.crossings++; const rewards = [`${days} days from land to land`];
+    if (first) { rewards.push(...G.applyGain(home ? W.reward.home : W.reward.out)); s.life.story.push({ day: Math.floor(s.day), text: home ? w.log.storyHome : w.log.storyOut(days), icon: 'globe' }); } else G.addMorale(20); G.log(home ? w.log.home(days) : w.log.out(days), 'globe');
+    if (!home) s.ship.water += Math.min(Math.round(G.dailyUse() * 6), G.cargoFree()); s.ship.morale = Math.max(s.ship.morale, 55); if (S().quests.tracked === at) S().quests.tracked = null;
+    G.panel({ type: 'event', icon: 'globe', pic: A.pics[home ? 1 : 0], theme: home ? 'sea' : 'shore', title: E.title, text: `${E.text}${first ? `\n\n${E.first}` : ''}`, rewards, outcome: true, good: true, choices: [{ label: w.button[home ? 1 : 0], cancel: true, run() { shift(home ? A.gate.back : A.gate.land, home ? w.homeIn : w.arrive); } }] });
   }
 
   /** After a reload, or when the captain has come back from the edge. */
   G.resumeWest = () => { const v = west().voyage; if (!v) return; if (v.at === 'next') onward(); else step(); };
   // A new page may open the chapter; a voyage survives being told that the captain is dying.
-  const links = G.checkLinks; G.checkLinks = (quiet) => { const out = links(quiet); if (!quiet) G.openChapter(); return out; };
+  const links = G.checkLinks; G.checkLinks = (quiet) => { const out = links(quiet); if (!quiet) { G.openChapter(); G.openSouth(); } return out; };
 }
 export const isWestPage = (id) => entryById[id]?.cat === 'west';

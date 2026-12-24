@@ -73,6 +73,8 @@ export const TUNE = {
     back: 0.7, lesson: 4,                       // how long the way back takes, next to the way out; what a failed try teaches
     reward: { out: { fame: 160, xp: ['adventure', 900], fortune: 2 }, home: { gold: 1500, fame: 240, xp: ['adventure', 1200], fortune: 2 } },
   },
+  /** The way to Africa (data/south.js), by the same rules, and meant to be the gentle one. */
+  south: { gloom: 0.5, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 2, reward: { out: { fame: 60, xp: ['adventure', 400], fortune: 1 }, home: { gold: 400, fame: 80, xp: ['adventure', 500], fortune: 1 } } },
   santiago: {
     most: 12, close: 7, forget: 4,              // how many people can notice an English ship, when it becomes official, and days for one of them to forget
     paper: 40, gift: 60, fine: 40,              // days that the lieutenant's paper holds; crowns

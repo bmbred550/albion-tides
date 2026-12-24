@@ -72,5 +72,6 @@ export const SHOWN = [
   { title: 'The Mediterranean', points: ['venice', 'constantinople'] },
   { title: 'The Black Sea', points: ['trebizond'] },
   { title: 'The Caribbean', points: ['santiago', 'havana'] },
+  { title: 'Africa', points: ['elmina', 'hoerikwa'] },
   { title: 'Not a place, but a part of the game', points: ['story', 'fight', 'west-horn', 'letter', 'all'] },
 ];

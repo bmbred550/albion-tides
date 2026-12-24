@@ -12,6 +12,7 @@ import { clamp, pick } from './util.js';
 export function installSantiago(G) {
   G.public.push('arrivePort', 'departPort');
   const S = () => G.state, west = () => S().west, T = TUNE.santiago, ISLES = Object.keys(INDIES_REGIONS);
+  const here = () => G.chart().id === 'indies';                                // the other harbours over there belong to town.js
   const berth = () => { const p = toWorld(SANTIAGO.lon, SANTIAGO.lat); return { x: p.x, z: p.z, heading: Math.PI }; };
   const papers = () => west().paper > S().day;
   /** More people have noticed. A licence makes them look the other way. */
@@ -20,8 +21,8 @@ export function installSantiago(G) {
 
   // ---- coming in and going out ---------------------------------------------------------------
   const arriveLondon = G.arriveLondon, departLondon = G.departLondon, whyNot = G.whyNot;
-  G.arrivePort = () => (G.abroad() ? arriveSantiago() : arriveLondon());
-  G.departPort = () => (G.abroad() ? departSantiago() : departLondon());
+  G.arrivePort = () => (here() ? arriveSantiago() : arriveLondon());
+  G.departPort = () => (here() ? departSantiago() : departLondon());
   G.whyNot = (stocked) => { const out = whyNot(stocked); return G.abroad() ? out.map((t) => t.replace('at the tavern', 'at the quay')) : out; };
   function arriveSantiago() {
     const s = S(), towed = s.flags.towed, w = west(), first = !w.ashore;
@@ -43,9 +44,9 @@ export function installSantiago(G) {
 
   // ---- the houses ---------------------------------------------------------------------------------
   const londonHouse = G.openBuilding, londonTalk = G.talkTo;
-  G.openBuilding = (id) => { if (!G.abroad()) return londonHouse(id); if (!HOUSES[id]) return; G.sfx('door'); if (id !== 'casa' && west().watch >= T.close && !papers() && west().warned !== Math.floor(S().day)) return guard(id); open[id](); };
+  G.openBuilding = (id) => { if (!here()) return londonHouse(id); if (!HOUSES[id]) return; G.sfx('door'); if (id !== 'casa' && west().watch >= T.close && !papers() && west().warned !== Math.floor(S().day)) return guard(id); open[id](); };
   G.talkTo = (id) => {
-    const p = neighbourById[id]; if (!G.abroad() || !p) return londonTalk(id);
+    const p = neighbourById[id]; if (!here() || !p) return londonTalk(id);
     const s = S(), seen = (s.flags.said ||= {}), pool = p.lines.filter((l) => !l.if || l.if(s)).sort((a, b) => !!b.if - !!a.if), n = seen[id] || 0; seen[id] = n + 1;
     const choices = [{ label: 'Good day', cancel: true, run() {} }]; if (p.building) choices.unshift({ label: `Go in: ${HOUSES[p.building].name}`, icon: HOUSES[p.building].icon, run: () => G.openBuilding(p.building) });
     if (id === 'mateo') choices.unshift({ label: 'Ask about the islands', icon: 'spyglass', hint: 'He knows every reef, and most of the stories', run: () => G.panel({ type: 'talk', person: p, text: G.rumour(), choices: [{ label: 'Thank him', cancel: true, run() {} }] }) });
@@ -137,7 +138,7 @@ export function installSantiago(G) {
   // ---- stories, instead of London gossip --------------------------------------------------------------
   const londonRumour = G.rumour;
   G.rumour = () => {
-    if (!G.abroad()) return londonRumour(); const s = S(), free = FAR_SIGHTS.filter((x) => TOLD[x.id] && !s.discoveries[x.id] && !s.areas[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    if (!here()) return londonRumour(); const s = S(), free = FAR_SIGHTS.filter((x) => TOLD[x.id] && !s.discoveries[x.id] && !s.areas[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
     if (!free.length) return pick(G.rng, ['"You have seen more of these islands than the men who own them."', '"The wind that brought you will not take you home. Go north until it changes its mind."', '"In September, stay in the harbour. If the birds leave, ask no questions."']);
     const x = pick(G.rng, free); G.openArea(x.id, 'rumour'); return `"${TOLD[x.id]}. Look ${x.hint}." The water to search is ringed on your chart.`;
   };

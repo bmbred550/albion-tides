@@ -8,9 +8,9 @@ import { FIELD_IDS } from './data/fields.js';
 import { CAREERS, TITLES, xpForLevel } from './data/careers.js';
 import { REGIONS } from './data/seas.js';
 import { TUNE } from './data/tuning.js';
-import { ENTRIES, entryById } from './discoveries.js';
+import { ENTRIES, entryById, sideOf } from './discoveries.js';
 import { dateOf, dayOf } from './calendar.js';
-import { toWorld, harbourById } from '../core/geo.js';
+import { chartOf, toWorld, harbourById } from '../core/geo.js';
 import { clamp } from './util.js';
 
 /** A number for all of them, or { id: number }. */
@@ -24,7 +24,8 @@ export function givePage(s, id, tier = 2, day = s.day - 30) {
   s.ident[id] = tier; s.paid[id] = TUNE.study.paid[tier]; delete s.areas[id];
 }
 export function takePage(s, id) { for (const m of [s.discoveries, s.wild, s.secrets, s.ident, s.paid, s.notes]) delete m[id]; }
-const upTo = (stars) => ENTRIES.filter((e) => e.stars <= stars).map((e) => e.id);
+/** All finds with up to that many stars. Africa's only where a point lies there, or where everything is found. */
+const upTo = (stars, P) => { const south = stars > 3 || (P.pos && chartOf(...P.pos).id === 'africa'); return ENTRIES.filter((e) => e.stars <= stars && (south || sideOf(e) !== 'africa')).map((e) => e.id); };
 
 const set = {
   levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); }, 3); },
@@ -52,9 +53,9 @@ export function setUp(game, P) {
     const [y, m, d, hour] = P.date || (P.step === 0 ? [1588, 4, 1, 9] : [1589, 6, 1, 10]); set.clock(G, s, dayOf(y, m - 1, d) + hour / 24);
     if (P.step !== 0) { set.skills(s, P.skills ?? 2); set.study(s, P.study ?? 2); set.levels(s, P.levels ?? 4); set.age(G, s, P.age ?? 24); set.fame(s, P.fame ?? 200); }
     Object.assign(c.speech, P.speech); if (P.mate) { c.mate = P.mate; c.mates[P.mate] = 3; } for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
-    let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
+    let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars, P) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
     if (P.step !== 0) { set.ship(G, s, P.ship || 'hoy', P.upgrades ?? 0, P.days ?? 14, P.crew); s.player.gold = P.gold ?? 1500; }
-    G.checkLinks(true);
+    G.checkLinks(true); if (s.discoveries.gibraltar != null) G.openSouth(true); // or its letter would interrupt whatever is to be tested
     for (const id of P.letters || []) { const r = game.takeSeek(id); if (!r.ok) throw new Error(`Rowen cannot have the letter ${id}: ${r.msg}`); if (P.tale) { r.quest.step = P.tale.step; r.quest.pages.push(...(P.tale.pages || [])); } s.quests.tracked = r.quest.id; }
     G.rt.pirateDay = s.day; /* no stranger spoils the first hours */
     s.life.hp = P.hp ?? G.maxHealth(); if (P.ill) s.life.ill = { id: P.ill, good: 0, days: 1, care: 'bunk' };

@@ -36,6 +36,8 @@ export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((
 export const entryById = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 /** On the other side of the ocean: a page of the New World, or a creature that lives only there. */
 export const farAway = (e) => !!CATEGORIES[e.cat]?.far || (e.kind === 'wild' && e.def.haunts.every((h) => chartOf(h.lon, h.lat).far));
+/** Which far waters it belongs to, 'indies' or 'africa', or null at home. */
+export const sideOf = (e) => (!farAway(e) ? null : CATEGORIES[e.cat]?.far ? CATEGORIES[e.cat].side || 'indies' : chartOf(e.def.haunts[0].lon, e.def.haunts[0].lat).id);
 const low = (t) => t.replace(/^(The|A|An) /, (m) => m.toLowerCase());
 
 export function installDiscoveries(G) {
@@ -44,8 +46,9 @@ export function installDiscoveries(G) {
   G.foundOn = (id) => { const e = entryById[id]; return e ? KINDS[e.kind].day(S(), id) ?? null : null; };
   G.isFound = (id) => G.foundOn(id) != null;
   G.countFound = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && G.isFound(e.id) ? 1 : 0), 0);
-  /** Pages that nobody has heard of yet are not counted and not shown: the New World, until its chapter opens. */
-  const listed = (e) => !farAway(e) || S().west.open != null || G.isFound(e.id);
+  /** Pages that nobody has heard of yet are not counted and not shown: the New World and Africa, each until its chapter opens. */
+  const heardOf = (side) => side == null || S()[side === 'africa' ? 'south' : 'west'].open != null;
+  const listed = (e) => heardOf(sideOf(e)) || G.isFound(e.id);
   G.total = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && listed(e) ? 1 : 0), 0);
 
   // ---- needs --------------------------------------------------------------------------
@@ -53,7 +56,7 @@ export function installDiscoveries(G) {
   const named = (e) => G.isFound(e.id) || (e.kind === 'sight' && (S().known[e.id] || S().areas[e.id]));
   const NEED = {
     /** ids, or [id, tier]: a page counts only when it is understood well enough, half known (1) unless it says otherwise. */
-    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].far ? 'the New World' : CATEGORIES[e.cat].name.toLowerCase()}` }; }),
+    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].far && sideOf(e) === 'indies' ? 'the New World' : CATEGORIES[e.cat].name.toLowerCase()}` }; }),
     any: (ids) => [{ ok: ids.some(G.isFound), icon: 'book', text: 'One of several pages' }],
     count: (n) => [{ ok: G.countFound() >= n, icon: 'journal', text: `${n} discoveries` }],
     study: (o) => Object.entries(o).map(([f, n]) => ({ ok: G.study(f).rank >= n, icon: FIELDS[f].icon, text: `${FIELDS[f].name} ${n}` })),
@@ -164,7 +167,7 @@ export function installDiscoveries(G) {
   G.rutter = (cat = null) => ENTRIES.filter((e) => (!cat || e.cat === cat) && listed(e)).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
   /** What people say about a creature that you have not seen. Those that are about now are talked of first. */
   G.hearsay = () => {
-    const s = S(), now = new Set(G.wildNow().map((w) => w.id)), told = (w) => { const far = farAway(entryById[w.id]); return G.abroad?.() ? far : !far || s.west.open != null; }, list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null && told(w)); if (!list.length) return null;
+    const s = S(), now = new Set(G.wildNow().map((w) => w.id)), told = (w) => { const side = sideOf(entryById[w.id]); return G.abroad?.() ? side === G.chart().id : heardOf(side); }, list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null && told(w)); if (!list.length) return null;
     const soon = list.filter((w) => now.has(w.id)), w = pick(G.rng, soon.length ? soon : list); s.heard[w.id] = s.day; return w.rumour;
   };
   /** Distance by water, for sorting. */

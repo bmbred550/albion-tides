@@ -128,7 +128,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   const toast = (text, kind = 'info') => bus.emit('toast', { text, kind });
 
   function seaName(x, z) {
-    const { lon, lat } = toGeo(x, z); if (world.far && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
+    const { lon, lat } = toGeo(x, z); if (world.id === 'indies' && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
     if (Math.hypot(x - home.x, z - home.z) < 60) return 'London River';
     if (Math.hypot(x - hollandAt.x, z - hollandAt.z) < 260 && lat < 52.47) return 'The IJ';
     if (lowAt(lon, lat) === 'zuider') return 'The Zuiderzee'; if (lon > 4.7 && lat > 53.05 && lat < 53.42) return 'The Wadden Sea'; if (lowAt(lon, lat)) return lat < 51.85 ? 'Coast of Zeeland' : 'Coast of Holland';

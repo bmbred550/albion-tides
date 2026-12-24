@@ -3,7 +3,7 @@
  * diversions, and "Where next?". Search areas live in state.areas[sightId] = { lon, lat, radius, src }.
  * state.quests.tracked is the followed goal: a commission id, 'area:<sight>', 'trade:<region>:<good>', or null for the story.
  */
-import { LONDON, SANTIAGO, AMSTERDAM, chartAt, worldAt, toWorld, toGeo, harbourById } from '../core/geo.js';
+import { LONDON, SANTIAGO, AMSTERDAM, chartAt, chartOf, worldAt, toWorld, toGeo, harbourById } from '../core/geo.js';
 import { seaRoad, sameSea } from './roads.js';
 import { LOW_IDS } from './data/holland.js';
 import { shoreDist } from '../world/coast.js';
@@ -35,7 +35,7 @@ const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AM
 const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
 const fromLondon = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
 /** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. */
-export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
+export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.id === 'africa') return Math.min(...c.harbours.filter((p) => !from || p.id === from || chartOf(harbourById[from]?.lon ?? 0, harbourById[from]?.lat ?? 51).id !== 'africa').map((p) => seaRoad(toWorld(p.lon, p.lat), { x, z }))); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -232,7 +232,7 @@ export function installExplore(G) {
   /** Resolves the followed goal when it is not a commission. */
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
-    if (kind === 'west') return G.westGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
+    if (kind === 'west') return G.westGoal(sea); if (kind === 'south') return G.southGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : G.quayDoor() };
     if (id === 'port:amsterdam') return { title: 'The woman who buys coasts', text: sea ? 'Sail to Amsterdam, in past Texel and south over the Zuiderzee' : 'Set sail for Amsterdam. The way in is past Texel, and south over the Zuiderzee', target: { lon: AMSTERDAM.lon, lat: AMSTERDAM.lat }, building: sea ? null : 'harbour' };
     if (kind === 'port') { const o = G.townGoal?.(a, sea); if (o) return o; }

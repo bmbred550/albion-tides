@@ -41,8 +41,17 @@ const corner = (p) => { let id = null, bd = 160; const ids = Object.keys(NODES);
 const cut = (a, b) => { const m = corner(a), n = corner(b); return !!m && !!n && m !== n; };
 /** The nearest corners: those of the same waters, so that a road does not start on the other side of a country. In a harbour it is the harbour itself. */
 const gates = (p) => { const c = chartAt(p.x, p.z), l = net.at.map((q, i) => ({ i, d: straight(p, q) * 1.2, s: Math.hypot(q.x - p.x, q.z - p.z) * (chartAt(q.x, q.z) === c ? 1 : 1.6) })).sort((a, b) => a.s - b.s); return l.slice(0, l[0].s < 160 ? 1 : 2); };
+/** Africa has a simple shape: five capes to go round. Each is a corner in open water, and a line from the cape into the land that no ship crosses. */
+const CAPES = [[-18.2, 14.7, 2, 15], [-8.2, 3.7, 6, 19], [8.1, -0.8, 21, 0], [11.3, -17.3, 21, -17], [17.9, -34.6, 21, -30]];
+function roundAfrica(a, b) {
+  const at = (lon, lat) => toWorld(lon, lat), walls = CAPES.map(([x, y, u, v]) => { const p = at(x, y), q = at(u, v), k = 90 / Math.hypot(q.x - p.x, q.z - p.z); return [{ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }, q]; });
+  const turn = (p, q, r) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)), cross = (p, q, [r, s]) => turn(p, q, r) !== turn(p, q, s) && turn(r, s, p) !== turn(r, s, q);
+  const pts = [a, ...CAPES.map(([x, y]) => at(x, y)), b], n = pts.length, best = new Array(n).fill(Infinity), todo = new Set(pts.keys()); best[0] = 0;
+  while (todo.size) { const i = [...todo].reduce((m, k) => (best[k] < best[m] ? k : m)); todo.delete(i); for (const j of todo) if (!walls.some((w) => cross(pts[i], pts[j], w))) best[j] = Math.min(best[j], best[i] + Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z)); }
+  return Number.isFinite(best[n - 1]) ? best[n - 1] * 1.08 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4;
+}
 export function seaRoad(a, b) {
-  if (worldAt(a.x) !== worldAt(b.x)) return Infinity; if (worldAt(a.x).far) return Math.hypot(a.x - b.x, a.z - b.z) * 1.2;
+  if (worldAt(a.x) !== worldAt(b.x)) return Infinity; if (worldAt(a.x).id === 'africa') return roundAfrica(a, b); if (worldAt(a.x).far) return Math.hypot(a.x - b.x, a.z - b.z) * 1.2;
   net ||= make(); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 && !cut(a, b) ? straight(a, b) * 1.2 : Infinity;
   for (const m of gates(a)) for (const n of gates(b)) best = Math.min(best, m.d + net.D[m.i][n.i] + n.d); return best;
 }
