@@ -95,7 +95,8 @@ Old plain chances `p` became `DC = 22 - 20p`, so a captain with one or two point
 
 ## Adventures
 
-Eleven short stories (`js/game/data/adventures.js`): eight at landing places, three met at sea. Each has two to four ways
+Short stories: eleven in `js/game/data/adventures.js` (eight at landing places of the first chart, three met at sea), and six at the landing places of
+the Norse Seas in `js/game/data/seas/north-adventures.js`. Each has two to four ways
 through, with different skills, and ends that differ. They give clues, Fortune, gold, experience or a shipmate's trust.
 Each is played once. A landing place with a story left in it shows it in gold at the top of its list.
 
@@ -393,6 +394,15 @@ A chart of its own, from the Hebrides to the Skaw and from the Elbe to the Faroe
 **The second long riddle: the House of the Shortest Day (five stars).** Dr Bewick gives the letter to a captain with Brodgar and Mousa in the Rutter, Antiquities 3 and Linguistics 2. A rhyme (Brodgar), a search (a carved stick at Mousa), a harbour (Hamnavoe), then the inside of the howe of Maeshowe: a chest with three rings (twig runes spell S, O, L), a mirror (the treasure is "in the north-west" and "high up", and the passage looks at the midwinter sunset, so the left cell is the north-west one), and the door.
 **Real there:** the room, its three cells and its passage to the midwinter sunset, the Norse break-in through the roof about 1153, the dragon, the boast of the treasure in the north-west, Hakon who carried it off, "carved high up", and twig runes with three families counted from the last. **Invented there:** the chest, the mirror, the faint runes, the stick, and that a mirror could bring the light in out of season. The wall texts are free versions, drawn in the younger futhark; they are not copies of the real ones.
 **Sources:** Historic Environment Scotland and the UNESCO lists (Orkney, St Kilda, Urnes, the Wadden Sea), Orkneyinga saga, Egil's saga, Snorri's Edda, Colin Martin on El Gran Grifón, Andreas Busch and the Nordfriisk Instituut on Rungholt, NatureScot and the Shetland Amenity Trust on orcas, skuas and the simmer dim.
+
+**The six adventures ashore.** Every person in them is invented. What is behind them:
+
+- *Three knots of wind*: women who sold winds to sailors, on a knotted string, are told of all over the north. The best known one lived above Stromness (Hamnavoe), two centuries after the game.
+- *Five hundred ships and a stocking*: the Dutch herring fleet met in Bressay Sound every June, and knitted stockings were what the Shetlanders sold there. That a family could be known by its pattern is a story of the knitting coasts, not a proven custom.
+- *The parliament of one sheep*: the Faroese parliament met on Tinganes, and the oldest law of the islands, the Sheep Letter of 1298, is about sheep.
+- *The arm of Saint Swithun*: Stavanger's cathedral was his, and a list of 1517 names a piece of his arm there. It was long thought to have been melted down with the rest at the Reformation, but archaeologists found what may be parts of its shrine in the cellar of the cathedral (sciencenorway.no), which suggests that somebody hid it. In the game, the old bakehouse is invented. His wish to lie out in the rain is his English legend.
+- *The women in masks*: the women of Fanø did the farming and wore masks against sun and sand.
+- *The last pirate of Neuwerk*: the tower was built by Hamburg about 1310. Störtebeker was beheaded in Hamburg in 1401, and he is still sung about.
 
 ## The Baltic (version 1.1)
 

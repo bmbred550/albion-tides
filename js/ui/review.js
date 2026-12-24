@@ -158,6 +158,10 @@ export const STOPS = [
     ways: [{ label: '1 star: the Cave of the Columns', run: place('staffa', {}) }, { label: '2 stars: the bird-people, no studies', run: place('kilda', {}) }, { label: '2 stars: the same, with the study', run: place('kilda', { nature: 5 }) },
       { label: '3 stars: the Swelkie, with the study', note: 'But without an earlier page', run: place('swelkie', { folk: 6 }) }, { label: '3 stars: the same, with an earlier page', run: place('swelkie', { folk: 6 }, ['race']) },
       { label: '3 stars: the carved church, everything it takes', run: place('urnes', { relics: 7 }, ['lindisfarne']) }, { label: 'A creature: the grampus', run: creature('orca', { nature: 7 }, ['porpoise']) }] },
+  { id: 'ashore', icon: 'lantern', title: 'Short adventures of the Norse Seas', at: 'sea', pos: [-2.55, 59.2],
+    text: 'Six landing places have a story each, played once. Every way through leads to an end, and a captain who has studied the right thing sees one way more.',
+    ways: [['winds', 'Three knots of wind, in Orkney'], ['fair', 'Five hundred ships and a stocking, in Shetland'], ['sheep', 'The parliament of one sheep, in the Faroes'], ['arm', 'The arm of Saint Swithun, at Stavanger'], ['masks', 'The women in masks, on Fanø'], ['watchman', 'The last pirate of Neuwerk']]
+      .map(([id, label]) => ({ label, run: ({ G, s }) => { ranks(s, { nature: 5, folk: 5, globe: 5, tongues: 5, relics: 5 }); s.captain.speech = { latin: 21 }; s.player.gold = 100; delete s.captain.scenes[id]; G.openScene(id); } })) },
   { id: 'fight', icon: 'pirate', title: 'Trade and battle, kept simple', at: 'sea', pos: [1.5, 51.6],
     text: 'A pirate can be paid, talked round, outrun or left to the master gunner, who settles the whole fight with one roll.',
     ways: [{ label: 'A pirate comes alongside', run: ({ game, G }) => game.challenged(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'pirate', cls: 'balinger', name: 'Test Rogue', flag: 'black', hostile: true, mood: 'angry', tier: 1, guns: 4, crew: 9, maxCrew: 9, hull: 60, maxHull: 60, villain: null, greeted: false, fought: false, done: false })) }] },

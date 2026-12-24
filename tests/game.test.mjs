@@ -10,7 +10,7 @@ import { PERKS } from '../js/game/data/careers.js';
 import { REGIONS, VILLAINS, regionAt } from '../js/game/data/seas.js';
 import { SEA_EVENTS } from '../js/game/data/events.js';
 import { PEOPLE } from '../js/game/data/people.js';
-import { SIGHTS, LANDINGS, FISHING } from '../js/game/data/sights.js';
+import { SIGHTS, LANDINGS, WORLD_LANDINGS, FISHING } from '../js/game/data/sights.js';
 import { SURVEYS } from '../js/game/data/commissions.js';
 import { LEADS, SETS, SHORT } from '../js/game/data/lore.js';
 import { DIVERSIONS } from '../js/game/data/diversions.js';
@@ -415,7 +415,7 @@ test('adventures: every node can be reached, every choice leads on, and none is 
     for (const [k, n] of Object.entries(a.nodes)) { assert.ok(n.choices.length >= 3, `${a.id}.${k}`); assert.ok(words(n.text) < 75, `${a.id}.${k} is long`); assert.ok(new Set(n.choices.map((c) => c.skill || c.label)).size >= 3, `${a.id}.${k}: three different ways`); assert.ok(n.choices.some((c) => !c.cost), 'one costs nothing');
       for (const m of Object.keys(n.say || {})) assert.ok(MATES[m]);
       for (const c of n.choices) { assert.ok(c.out || (c.win && c.lose && SKILLS[c.skill] && c.dc >= 8 && c.dc <= 16), `${a.id}: ${c.label}`); if (c.lean) assert.ok(LEANS[c.lean]); if (c.past) assert.ok(PASTS[c.past]); if (c.mate) assert.ok(MATES[c.mate]); } }
-    if (a.place) assert.ok(LANDINGS.some((l) => l.id === a.place));
+    if (a.place) assert.ok(WORLD_LANDINGS.some((l) => l.id === a.place), a.place);
   }
   for (let seed = 0; seed < 90; seed++) { const a = ADVENTURES[seed % ADVENTURES.length], t = rig(seed), { game } = t, s = game.state; s.mode = 'sea'; s.player.gold = 200; s.captain.mate = [null, 'pip', 'ned', 'kit', 'griet'][seed % 5]; let back = 0; game.openScene(a.id, () => back++);
     t.drain((p) => { paths++; assert.ok(!/undefined|NaN|object/.test(JSON.stringify([p.title, p.text, p.rewards])), JSON.stringify(p)); const ok = p.choices.map((c, i) => (c.disabled ? -1 : i)).filter((i) => i >= 0); return ok[Math.floor(t.rng() * ok.length)]; });

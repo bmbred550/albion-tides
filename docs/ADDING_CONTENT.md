@@ -15,7 +15,7 @@ Run `npm test` after every change: it reads all data files and says what is miss
 | A place to solve | `sites.js` | A builder in `js/site/<name>.js`, named in `PLACES` in `js/site/site.js` |
 | A tool or a branch of the tech tree | `workshop.js` | Nothing |
 | A field of study | `fields.js` | Lines in `names.js` that use it |
-| An adventure | `adventures.js` | Nothing. A picture may go in the slot `tale-<id>` |
+| An adventure | `adventures.js`, or `adventures` in the pack of its sea | Nothing. A picture may go in the slot `tale-<id>` |
 | A random event at sea | `events.js` | Nothing. A picture may go in the slot `event-<id>` |
 | A ship | `ships.js` | A shape in `js/world/ship.js` and `js/city/city.js` |
 | A category of the Rutter | `catalog.js` | Nothing |
