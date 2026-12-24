@@ -5,6 +5,7 @@ import { regionAt, REGIONS, MERCHANT_FLAGS, SHIP_NAMES, FISHER_NAMES, NAVY_NAMES
 import { PATROL_NAMES, TURTLER_NAMES } from './data/indies.js';
 import { STORY } from './data/story.js';
 import { GOODS } from './data/goods.js';
+import { GIFTS } from './data/gifts.js';
 import { TUNE } from './data/tuning.js';
 import { clamp, pick, rand, randInt } from './util.js';
 
@@ -18,10 +19,12 @@ export function installBattle(G) {
   G.public.push('spawnNpc', 'hailShip', 'battleStart', 'playerHit', 'npcHit', 'battleEnd', 'boardable', 'board', 'boardOdds', 'wantedNear', 'challenged', 'sizeUp');
   const S = () => G.state;
 
+  /** The pirates of a sea that has its own: `pirate` in its pack. */
+  const locale = (region) => packOf(REGIONS[region]?.chart)?.pirate;
   const makePirate = (rng, tier, region, over = {}) => {
     const t = PIRATE_TIERS[tier], k = rand(rng, 0.92, 1.08);
     const hull = Math.round((over.hull || t.hull) * (over.hull ? 1 : k));
-    return { id: `n${serial++}`, kind: 'pirate', cls: t.cls, name: pick(rng, PIRATE_NAMES), flag: 'black', hull, maxHull: hull, guns: t.guns, gunDamage: t.gunDamage, gunRange: t.gunRange,
+    return { id: `n${serial++}`, kind: 'pirate', cls: t.cls, name: pick(rng, locale(region)?.names || PIRATE_NAMES), flag: locale(region)?.flag || 'black', hull, maxHull: hull, guns: t.guns, gunDamage: t.gunDamage, gunRange: t.gunRange,
       speed: t.speed * k, turn: t.turn, crew: Math.round(t.crew * k), maxCrew: Math.round(t.crew * k), gold: Math.round(t.gold * rand(rng, 0.8, 1.25)), goods: G.stockFor(rng, region, 0.06 + 0.09 * tier), hostile: true, mood: 'angry', tier, region };
   };
   /** Still sailing about? The sea scene takes a ship's 3D object out of the scene when it drops the ship. */
@@ -88,8 +91,9 @@ export function installBattle(G) {
       { label: 'Hoist the plague flag', p: 0.5, skill: 'nerve', past: 'player', win: 'He reads the flag, turns green, and leaves in the direction of soap.', lose: 'He has had the plague, he shouts, and it was overrated. Run out the guns!' },
       { label: 'Ask after his mother', p: 0.45, skill: 'tongue', win: 'He bursts into tears. She has not written since Easter. He sails home to see her.', lose: 'That was the wrong thing to ask. Run out the guns!' },
       { label: 'Salute the fleet behind him', p: 0.48, skill: 'nerve', past: 'privateer', win: 'He looks round, sees several clouds, and does not wait to count them.', lose: 'He does not look round. Nobody has looked round since 1571. Run out the guns!' }]);
-    const fight = () => { npc.mood = 'fight'; G.battleStart(npc); };
-    G.panel({ type: 'event', icon: 'pirate', pic: npc.villain ? `villain-${npc.villain}` : 'pirate', theme: 'battle', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"Fair weather for it! ${toll} crowns, Captain, and we shall say no more."`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
+    const fight = () => { npc.mood = 'fight'; G.battleStart(npc); }, own = !npc.boss && !npc.villain && npc.flag !== 'black' ? locale(npc.region) : null;
+    G.panel({ type: 'event', icon: 'pirate', pic: npc.villain ? `villain-${npc.villain}` : 'pirate', theme: 'battle', title: npc.captain ? `${npc.captain}, in the ${npc.name}` : `The ${npc.name}`, text: `${npc.brag ? `"${npc.brag}"` : `"${(own?.brag || 'Fair weather for it! {n} crowns, Captain, and we shall say no more.').replace('{n}', toll)}"`} She has ${npc.guns} guns. Your lookout calls it ${G.sizeUp(npc)}.`, choices: [
+      ...(own?.pass && G.hasTool(own.pass) ? [{ label: `Show him ${GIFTS[own.pass].name.replace(/^The /, 'the ')}`, icon: GIFTS[own.pass].icon, run() { leave(npc); G.addMorale(4); G.panel({ type: 'event', icon: GIFTS[own.pass].icon, title: npc.name, outcome: true, good: true, text: own.turned, rewards: ['Morale +4'], choices: [{ label: 'Good day to him too', cancel: true, run() {} }] }); } }] : []),
       { label: 'Answer with the guns', run: fight },
       ...(npc.boss ? [] : [{ label: `Pay ${toll} crowns`, disabled: toll > S().player.gold, run() { G.addGold(-toll); leave(npc); G.toast('He counts it twice and sails away whistling.', 'info'); } },
         { label: T.label, check: G.odds(T), run() { G.attempt({ title: T.label, icon: 'pirate', check: T, settle: (r) => { if (!r.ok) return { text: T.lose, label: 'Run out the guns', then: fight }; leave(npc); G.addMorale(6); return { text: `${T.win} Morale +6` }; } }); } }]),

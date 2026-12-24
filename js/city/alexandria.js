@@ -8,10 +8,11 @@ import { lantern, lampPost, door, wall, panel, goods, battlements } from './kit.
 import * as K from './props.js';
 import * as S from './southern.js';
 import { P2, N, pick, MARBLE, DARK } from './southern.js';
-import { HOUSES, PEOPLE } from '../game/data/towns/alexandria.js';
+import { ALEXANDRIA as TOWN } from '../game/data/towns/alexandria.js';
 
 const WALK = [{ x0: -66, x1: 66, z0: -64, z1: 59.1 }, { x0: 44.4, x1: 47.6, z0: 50, z1: 74.4 }], SPAWN = { x: 2, z: 52, yaw: N }, SHIP_BERTH = { x: 20, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -44, 8], [-60, 22, 60, 22, 7], [0, 2, 0, 3, 28], [-38, 46, -38, -30, 6], [38, 46, 38, -30, 6], [-56, -26, 56, -26, 6], [0, -44, 0, -46, 20], [-50, 34, -50, 36, 12]];
+const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
 const SIGNS = { gumruk: ['The Sea Gate', '#1f4f6b', 'harbour'], fondaco: ['Spice Fondaco', '#8a3b26', 'market'], nakhla: ['Date Palm', '#4a6a2f', 'tavern'], hafr: ["Digger's Yard", '#6a5030', 'library'], ghattas: ['The Divers', '#2f6f8f', 'harbour'], nil: ['The Nile Boat', '#2f5a86', 'harbour'], amud: ['The Pillar', '#5b5344', 'library'] };
 const RED = '#d8a090';
 

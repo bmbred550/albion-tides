@@ -8,11 +8,12 @@ import { lantern, lampPost, door, wall, panel, goods, battlements, hipRoof, flag
 import * as K from './props.js';
 import * as S from './southern.js';
 import { P2, N, pick, MARBLE, GOLD, DARK } from './southern.js';
-import { HOUSES, PEOPLE } from '../game/data/towns/venice.js';
+import { VENICE as TOWN } from '../game/data/towns/venice.js';
 
 const WATER = '#3f7672', PINK = '#f6cdb8', CANAL = { z0: -47, z1: -36 }, RIO = { x0: 50.4, x1: 53.6 };
 const WALK = [{ x0: -66, x1: 66, z0: -66, z1: 59.1 }], SPAWN = { x: 0, z: 53, yaw: N }, SHIP_BERTH = { x: 24, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -10, 28], [-50, -2, 14, -2, 20], [2, -12, 2, -36, 5], [-54, 50, -54, -34, 7], [-66, -34, 66, -34, 5], [-66, -49, 66, -49, 5], [14, -20, 48, -20, 8], [56, 50, 56, -34, 6]];
+const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
 const SIGNS = { sanita: ['Health Office', '#1f4f6b', 'harbour'], rialto: ['Rialto', '#8a2f2a', 'market'], marciana: ['The Library', '#23405a', 'library'], granchi: ['Three Crabs', '#7a4a1f', 'tavern'], vetri: ['Blue Glass', '#1f5f7a', 'library'], basilica: ["St Mark's", '#5b5344', 'church'], bocca: ["Lion's Mouth", '#6a2430', 'palace'], arsenal: ['The Arsenal', '#4a5a36', 'shipyard'] };
 
 /** The winged lion of St Mark, seen from the side, with his paw on the book. */

@@ -152,7 +152,7 @@ const RELICS = [
     short: 'A king\'s tomb, one of the Seven, taken down by monks and built into a wall with the gutters. It is all still there, only in the wrong order.', pay: 300,
     lore: 'Mausolus ruled Caria for the King of Persia and died in 353 BC. His widow Artemisia, who was also his sister, built him a tomb at Halicarnassus, now Bodrum, about forty-five metres high, and is said to have drunk his ashes in her wine. An earthquake threw it down in the Middle Ages. The Knights of St John used it as a quarry from 1494. The tale of the chamber found in 1522, and robbed before morning, comes from a French book of 1581. The slabs with the Amazons were taken out of the wall in 1846 and are in the British Museum.' },
 
-  { id: 'ephesus', name: 'The Temple of Artemis', kind: 'Wonder of the World', cat: 'med', model: 'marshcolumn', lon: 27.245, lat: 37.955, radius: 130, months: null, hours: null, sky: ANY, dc: 12, notice: 'wits', fits: 'at any time',
+  { id: 'ephesus', name: 'The Temple of Artemis', kind: 'Wonder of the World', cat: 'med', model: 'marshcolumn', lon: 27.2, lat: 37.94, radius: 130, months: null, hours: null, sky: ANY, dc: 12, notice: 'wits', fits: 'at any time',
     needs: { found: ['delos', 'colossus'], study: { relics: 3, folk: 3 } }, from: ['delos', 'colossus'],
     link: 'On Delos you saw where Artemis was born, and a harbour that has filled up with mud. "It is the same at Ephesus", says the sponge captain. "The largest temple in the world, and they built it in a bog, so that the earthquakes would not feel it. Then the sea went away and left it." How far away does a sea go? You have seen that done, at home, at Sandwich.',
     clues: ['Artemis had a temple at Ephesus with a hundred and twenty-seven columns, each as high as a mast.', 'They built it on a marsh, on purpose. The river has been bringing down mud ever since.', 'Ephesus used to be on the sea. Land south of Smyrna, across from Samos, and walk inland to where the harbour is now.'],
@@ -455,6 +455,17 @@ const PASSAGES = [
         'Biscay asks for its usual fare. A barrel, a hat, and most of a dinner go over the side.\n\nThen one morning everything is grey: the sky, the sea, the gulls and the porridge. A fishing boat goes by, and a man in it says that it is not so bad today. You are nearly home.'] } },
 ];
 /** The compass roses and the names of the lands on the chart. */
+/** What the captain can be given in the towns of this sea, in the form of ../gifts.js. Who gives it, and for what: ../towns. */
+const GIFTS = {
+  twinglass: { name: 'Nane\'s tube', icon: 'spyglass', fx: { sight: 0.08 }, text: 'Two glasses in a rolled-up music book. Things far away come nearer. It will be invented in twenty years.' },
+  philokey: { name: 'The key to Philo', icon: 'book', dice: { wits: 1 }, text: 'It opens the chain of one Greek book in Venice, and more doors than one would think.' },
+  brassarc: { name: 'The arc for the road', icon: 'moonstar', dice: { craft: 1 }, text: 'A quarter circle of brass, from the best house of stars in the world. It stood for three years.' },
+  conduct: { name: 'The left half of a pass', icon: 'letter', text: 'With a wavy edge. The corsairs of Algiers have the right half, and wish you a good day.' },
+  prayers: { name: 'Six names on a paper', icon: 'church', text: 'Joan, Diego, two Pietros, Jan and Anselm. They say yours every evening.',
+    saves: 'It is dark, and it is not at all unpleasant. Then somebody says your name, with a Bristol R in it. Somebody says it in Dutch, and gets it wrong. Two men say it, one after the other, like people pulling on a rope. And an old voice says it last, quite firmly, as one calls a child in from the street. So you turn round.' },
+};
+/** Pirates of this sea sail under another flag, and one of the gifts turns them away. brag: what they call across. */
+const PIRATE = { flag: 'algiers', pass: 'conduct', names: ['Red Crescent', 'Bride of the Wind', 'Sea Swallow', 'Son of the Mole', 'Green Star', 'Lame Falcon'], brag: 'Fair wind to you! {n} crowns, Captain, and you will have met a very pleasant person.', turned: 'He holds his half against yours, and turns it round, and holds it against yours again. It fits. "Ah", he says, quite sadly. He wishes you a good day, and gives you a melon.' };
 const SHEET = { roses: [[18.4, 35.2], [5.4, 39.6], [33.4, 33.4]], lands: [['SPAIN', -3.6, 39.2], ['BARBARY', 5.0, 34.6], ['FRANCE', 4.2, 44.6], ['ITALY', 12.6, 42.8], ['GREECE', 21.9, 39.4], ['ASIA', 31.4, 39.0], ['EGYPT', 30.6, 30.95], ['THE GREAT DESERT', 16.5, 31.0]] };
 
 export const MED = {
@@ -462,5 +473,5 @@ export const MED = {
   lookSays: { win: { med: 'You find the place where the plaster has come off. Behind the story there is another one, and it is older, and it has a date on it.' }, lose: { med: ['A man offers to explain it to you. He explains until the sun goes down.', 'You are sold a small piece of it. It is made of soap.'] } },
   categories: { med: { name: 'The Middle Sea', icon: 'globe', text: 'Through the Pillars, where all the old stories live. Barnaby wrote: "Warm, blue, and full of people who were here first. Take a hat. Take a book. Take the other hat."' } },
   regions: REGIONS, regionAt, flags: FLAGS, sheet: SHEET, shipNames: SHIP_NAMES, sights: SIGHTS, relics: RELICS, wildlife: WILDLIFE, landings: LANDINGS, fishing: FISHING, names: NAMES, stars: STARS, leads: LEADS, sets: SETS, told: TOLD, idle: IDLE,
-  goods: GOODS, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, passages: PASSAGES, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [],
+  goods: GOODS, trade: { from: ALSO, wants: WANTS }, ashore: ASHORE, speech: SPEECH, seeks: SEEKS, passages: PASSAGES, gifts: GIFTS, pirate: PIRATE, pages: PAGES, tales: { sunken: TALE }, sites: { sunken: SITE }, rowen: [],
 };

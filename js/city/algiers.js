@@ -8,10 +8,11 @@ import { lantern, lampPost, door, wall, panel, battlements } from './kit.js';
 import * as K from './props.js';
 import * as S from './southern.js';
 import { P2, N, pick, MARBLE, DARK } from './southern.js';
-import { HOUSES, PEOPLE } from '../game/data/towns/algiers.js';
+import { ALGIERS as TOWN } from '../game/data/towns/algiers.js';
 
 const WALK = [{ x0: -66, x1: 66, z0: -34, z1: 59.1 }, { x0: -50.6, x1: -43.4, z0: 50, z1: 96 }], SPAWN = { x: 0, z: 53, yaw: N }, SHIP_BERTH = { x: 20, z: 66.3 };
 const STREETS = [[-66, 53, 66, 53, 13], [0, 46, 0, -32, 6], [-60, 22, 60, 22, 6], [0, 0, 0, 1, 26], [-34, 46, -34, -30, 5], [34, 46, 34, -30, 5], [-60, -24, 60, -24, 5]];
+const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
 const SIGNS = { mole: ['The Mole', '#1f4f6b', 'harbour'], suq: ['Little Market', '#8a3b26', 'market'], funduq: ['The Fig Tree', '#3f6a3f', 'tavern'], bagno: ['The Friar', '#5b5344', 'church'], rais: ['Hasan Rais', '#6a2430', 'harbour'], jenina: ["Pasha's House", '#23405a', 'palace'] };
 const WHITE = ['#fffdf6', '#fffaf0', '#fdf3e0', '#f7f3ea'], TILE = ['#2f7f8f', '#3f7a5a', '#27608a', '#c98a2c'];
 

@@ -8,10 +8,11 @@ import { lantern, lampPost, door, wall, panel, battlements, hipRoof, flagPole } 
 import * as K from './props.js';
 import * as S from './southern.js';
 import { P2, N, pick, MARBLE, GOLD, DARK } from './southern.js';
-import { HOUSES, PEOPLE } from '../game/data/towns/constantinople.js';
+import { CONSTANTINOPLE as TOWN } from '../game/data/towns/constantinople.js';
 
 const WALK = [{ x0: -66, x1: 66, z0: -62, z1: 59.1 }, { x0: -13.6, x1: -10.4, z0: 50, z1: 74.4 }], SPAWN = { x: 2, z: 52, yaw: N }, SHIP_BERTH = { x: 24, z: 66.3 };
 const STREETS = [[-66, 51, 66, 51, 17], [0, 46, 0, -34, 9], [0, 4, 0, 5, 28], [-62, 24, 62, 24, 7], [-62, -21, 62, -21, 7], [-42, 46, -42, -48, 7], [40, 46, 40, -48, 7], [-40, -44, 40, -44, 9], [0, -46, 0, -47, 22]];
+const HOUSES = TOWN.houses, PEOPLE = TOWN.folk;
 const SIGNS = { iskele: ['The Landing', '#1f4f6b', 'harbour'], bedesten: ['Covered Market', '#8a2f2a', 'market'], kahve: ['Plane Tree', '#4a5a2f', 'tavern'], elci: ['English House', '#7a2430', 'palace'], hamam: ['The Bath', '#2f6f80', 'harbour'], rasat: ['The Star-Shed', '#23305a', 'library'], kayik: ['Boat Across', '#2f5a86', 'harbour'], tersane: ['Galley Yard', '#5a4a30', 'shipyard'] };
 
 /** A rich man's stone house, as the Genoese left them: grey and rose in stripes, small windows, an upper floor on corbels. */
