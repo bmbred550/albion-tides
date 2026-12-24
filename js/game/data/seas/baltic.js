@@ -253,9 +253,9 @@ const LANDINGS = [
   { id: 'ruhnu', name: 'Runö', lon: 23.25, lat: 57.8, radius: 32, flavour: 'An island of seal hunters, all alone in the middle of the Gulf. They speak a Swedish that Sweden has forgotten. Nobody has ever been in charge of them, and nobody has liked to say so.' },
 ];
 const FISHING = [
-  { id: 'soundherring', name: 'The Herring Ground of Scania', lon: 12.72, lat: 55.33, radius: 60, good: 'herring' },
-  { id: 'cods', name: 'The Cod Bank off Bornholm', lon: 15.6, lat: 55.05, radius: 70, good: 'stockfish' },
-  { id: 'stromming', name: 'The Strömming Ground', lon: 19.35, lat: 59.05, radius: 70, good: 'herring' },
+  { id: 'soundherring', name: 'The Herring Ground of Scania', lon: 12.72, lat: 55.33, radius: 60, good: 'herring', rate: 1.9 },
+  { id: 'cods', name: 'The Cod Bank off Bornholm', lon: 15.6, lat: 55.05, radius: 70, good: 'stockfish', rate: 1.7 },
+  { id: 'stromming', name: 'The Strömming Ground', lon: 19.35, lat: 59.05, radius: 70, good: 'herring', rate: 1.6 },
 ];
 const GOODS = {
   rye: { name: 'Danzig rye', cat: 'provisions', base: 20, depth: 90, from: ['prussia', 'wendish', 'livonia'], icon: 'sack' },
