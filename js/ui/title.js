@@ -1,4 +1,4 @@
-/** Title screen over the living city, and the new voyage form. */
+/** Title screen over a painting of London (or the living city, when there is no painting), and the new voyage form. */
 import { h, svg, icon, fmt } from './dom.js';
 import { drawPortrait } from './portrait.js';
 import { avatarForm } from './buildings.js';
@@ -13,6 +13,9 @@ export function createTitle(ui) {
   for (let i = 0; i < 32; i++) rose.append(svg('line', { x1: 0, y1: 0, x2: 0, y2: -98, transform: `rotate(${i * 11.25})`, class: 'rl' }));
   for (const [r, w, off] of [[52, 7, 22.5], [70, 9, 45], [92, 12, 0]]) for (let i = 0; i < (r === 52 ? 8 : 4); i++) { const a = r === 52 ? off + i * 45 : off + i * 90; rose.append(svg('path', { d: `M0 0L${-w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'dark' }), svg('path', { d: `M0 0L${w} ${-w * 1.4}L0 ${-r}Z`, transform: `rotate(${a})`, class: 'light' })); }
   const el = h('div.title', null, h('div.title-card', null, rose, h('h1', null, h('span', null, 'Albion'), h('span', null, 'Tides')), h('p.sub', null, 'London and the seas of England, 1588'), menu));
+  // the painting takes its place only once it has loaded, so a missing file leaves the living city in view
+  const art = ui.art?.url?.('title-bg');
+  if (art) { const img = h('img.title-art', { src: art, alt: '', 'aria-hidden': 'true' }); img.onload = () => { el.prepend(img); el.classList.add('painted'); ui.titlePainted = true; if (globalThis.ResizeObserver) new ResizeObserver(() => el.style.setProperty('--menu', `${menu.offsetHeight}px`)).observe(menu); }; img.onerror = () => console.warn('[art] could not load title-bg'); }
   const start = () => {
     const a = { ...DEFAULT_LOOK }, form = { past: 'fisher', points: [], name: '', ship: 'Patient Griselda', sure: !game.hasSave() || !!game.peekSave()?.ended }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
     ui.open({ kind: 'menu', cls: 'newgame', icon: 'ship', title: 'A new voyage',
