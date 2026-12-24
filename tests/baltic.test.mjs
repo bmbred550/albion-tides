@@ -73,3 +73,15 @@ test('baltic: the numbers of the star are the real ones', () => {
 test('baltic: one can come from London and go home again', () => {
   const a = harbourById.london, b = harbourById.stockholm, A = toWorld(a.lon, a.lat), B = toWorld(b.lon, b.lat); assert.equal(chartOf(b.lon, b.lat).id, 'baltic'); assert.equal(chartAt(B.x).id, 'baltic'); assert.equal(chartAt(A.x).id, 'home');
 });
+
+test('baltic: Reval: three beasts for a case, a parrot in season, and one right word at the lake', () => {
+  const t = start('reval'), { game } = t, { G, state: s } = game, w = () => s.towns.reval; for (let i = 0; i < 3; i++) { t.panels.length = 0; game.openBuilding('own'); press(t, 'Tell him of'); onwards(t); } assert.ok(G.hasTool('physiccase')); assert.equal(new Set(w().beasts).size, 3);
+  t.panels.length = 0; game.openBuilding('inn'); press(t, 'Shoot at the parrot'); press(t, 'Take your bolt'); onwards(t); assert.ok(G.hasTool('silverparrot'));
+  t.panels.length = 0; const fame = s.player.fame; game.openBuilding('inn'); press(t, 'Walk out to the lake'); press(t, 'a great deal still to do'); assert.ok(s.player.fame > fame); onwards(t); t.panels.length = 0; game.openBuilding('inn'); press(t, 'Walk out to the lake'); assert.match(t.panels[0].text, /knows what you are going to say/);
+  const u = start('reval'), z = u.game.state; z.player.gold = 5; u.game.openBuilding('inn'); press(u, 'Walk out to the lake'); press(u, 'quite ready'); assert.equal(z.player.gold, 0); u.panels.length = 0; z.day += 200; u.game.openBuilding('inn'); assert.ok(u.panels[0].choices[0].disabled, 'no parrot in December');
+});
+
+test('baltic: the three works of Bernt Notke belong together', () => {
+  const t = start('reval'), { game } = t, s = game.state, ask = () => { t.panels.length = 0; game.openBuilding('church'); press(t, 'Look at the altar'); press(t, 'Who carved'); return t.panels[0].text; }; delete s.towns.luebeck; delete s.towns.stockholm; assert.match(ask(), /only the door/);
+  s.towns.luebeck = { ashore: 1, seen: 1 }; assert.match(ask(), /seen this hand before/); s.towns.stockholm = { ashore: 1, dragon: 1 }; assert.match(ask(), /First somebody/); assert.equal(s.towns.reval.altar, 1);
+});

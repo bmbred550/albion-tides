@@ -9,6 +9,8 @@
  *   out    = { text, gain?, go?, mark? }  go: the next node; without it the adventure ends. mark: { label, n } on every later roll here.
  * A failure always leads somewhere. gain is read by G.applyGain in ../dice.js.
  */
+import { all } from './packs.js';
+
 export const ADVENTURES = [
   { id: 'mound', place: 'pegwell', icon: 'spade', title: 'The ship under the field', hook: 'Hear the boy with the humming field', tease: 'He says it hums at night', nodes: {
     start: { text: 'A boy of nine leads you to a long low mound in his grandmother\'s barley. "It hums", he says. "Gran says it is bees. It is not bees." He folds his arms. He has been told that it is bees many times.',
@@ -166,5 +168,6 @@ export const ADVENTURES = [
         { label: 'Name it for your ship', lean: 'bold', out: { text: 'He writes it down in his smallest hand. The crew look up at it every night from then on, and touch their hats.', gain: { morale: 14, fame: 6 } } },
         { label: 'Vote for the cow', lean: 'kind', out: { text: '"Buttercup", he writes, and has to blow his nose. He leaves you his second-best charts, with notes in the margin about something odd.', gain: { clue: true, calm: 1, morale: 6 } } },
         { label: 'Show him your page of the strange sky', needs: { any: ['aurora', 'mirage', 'elmo'] }, hint: 'He will not believe it. Then he will', lean: 'curious', out: { text: 'He reads it twice, and sits down on the cow. "You saw this", he says. "You were not told it. You saw it, and you wrote down the hour." He crosses out a chapter of his own book then and there, and writes your name in the margin.', gain: { fame: 16, xp: ['adventure', 50], fortune: 1, clue: true } } }] } } },
+  ...all('adventures'),
 ];
 export const adventureById = Object.fromEntries(ADVENTURES.map((a) => [a.id, a]));

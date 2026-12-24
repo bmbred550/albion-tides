@@ -15,6 +15,7 @@
  *   goal: (T) => ({ text, building }) or null: what the line at the top says while the captain walks about
  */
 import { EDINBURGH } from './edinburgh.js';
+import { ABERDEEN } from './aberdeen.js';
 import { BERGEN } from './bergen.js';
 import { HAMBURG } from './hamburg.js';
 import { COPENHAGEN } from './copenhagen.js';
@@ -26,6 +27,7 @@ import { VENICE } from './venice.js';
 import { CONSTANTINOPLE } from './constantinople.js';
 import { ALEXANDRIA } from './alexandria.js';
 import { ALGIERS } from './algiers.js';
+import { REVAL } from './reval.js';
 
-export const TOWNS = [EDINBURGH, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS];
+export const TOWNS = [EDINBURGH, ABERDEEN, BERGEN, HAMBURG, COPENHAGEN, LUEBECK, DANZIG, VISBY, STOCKHOLM, REVAL, VENICE, CONSTANTINOPLE, ALEXANDRIA, ALGIERS];
 export const townOf = Object.fromEntries(TOWNS.map((t) => [t.id, t]));

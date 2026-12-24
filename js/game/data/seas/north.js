@@ -5,6 +5,7 @@
  */
 import * as finds from './north-finds.js';
 import * as howe from './north-tale.js';
+import { ADVENTURES } from './north-adventures.js';
 const REGIONS = {
   hebrides: { name: 'The Sea of the Hebrides', danger: 2, rough: 3, at: [-7.6, 57.4], haunts: [[-6.6, 56.5], [-7.9, 58.0], [-5.95, 58.4]] },
   orkney: { name: 'The Northern Isles', danger: 2, rough: 3, at: [-2.0, 59.35], haunts: [[-2.3, 59.45], [-3.7, 58.85], [-0.6, 59.9]] },
@@ -17,7 +18,7 @@ const REGIONS = {
 export const NORTH = {
   chart: 'north', regions: REGIONS,
   sights: finds.SIGHTS, relics: [...finds.RELICS, howe.RELIC], secrets: finds.SECRETS, wildlife: finds.WILDLIFE, names: { ...finds.names, maeshowe: howe.NAME }, stars: { ...finds.stars, maeshowe: [5] }, leads: finds.leads, told: finds.told, idle: finds.idle,
-  seeks: [...finds.seeks, howe.SEEK], tales: { shortday: howe.TALE }, pages: howe.PAGES, sites: { maeshowe: howe.SITE }, sets: finds.sets, landings: finds.landings, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
+  seeks: [...finds.seeks, howe.SEEK], tales: { shortday: howe.TALE }, pages: howe.PAGES, sites: { maeshowe: howe.SITE }, sets: finds.sets, landings: finds.landings, adventures: ADVENTURES, fishing: finds.fishing, categories: finds.categories, looks: finds.looks, lookSays: finds.lookSays,
   regionAt(lon, lat) {
     if (lon > 6 && lat < 55.7) return 'bight';
     if (lon > 6 && lat < 58) return 'jutland';
@@ -43,6 +44,8 @@ export const NORTH = {
   rowen: [
     { id: 'edinburgh', title: 'Ashore in Edinburgh', tests: 'The Scottish city, and what it says of the north', at: 'city', pos: [-3.165, 55.995], date: [1589, 5, 20, 9.5], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 14, gold: 1500, pages: [{ stars: 1 }, 'farne', 'bamburgh'], tools: ['lead', 'staff'],
       tries: ['Eat what everybody else is eating in the Drowned Herring: an islander draws you a map in the gravy.', 'Read the stones in the floor of St Giles\', and hear the regent on babies and runes.', 'Cast off from the Shore, open the chart, and tap a place in the Norse Seas.'] },
+    { id: 'aberdeen', title: 'Ashore in Aberdeen', tests: 'The grey city, and the goose that grew on a tree', at: 'city', pos: [-2.045, 57.14], date: [1589, 5, 26, 9.5], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 18, gold: 1500, pages: [{ stars: 1 }, 'brent', 'farne'], tools: ['lead', 'staff'],
+      tries: ['Go into King\'s College, under the stone crown, and show the regent your page of the brent goose.', 'Buy the whole room a drink at the Reluctant Salmon.', 'Read the old skippers\' stones in St Nicholas\'.'] },
     { id: 'bergen', title: 'Ashore in Bergen', tests: 'The Norwegian city, the Hansa, and a letter on a stick', at: 'city', pos: [5.27, 60.4], date: [1589, 6, 10, 9.5], levels: 6, skills: 3, study: 4, speech: { danish: 4 }, ship: 'pinnace', upgrades: 1, days: 20, gold: 1500, pages: [{ stars: 1 }, 'farne', 'bamburgh'], tools: ['lead', 'staff'],
       tries: ['Buy the stick with the cuts from Nils on the quay, and take it to the College in Edinburgh one day.', 'Ask for the smoke test in the Kontor of the Hansa.', 'Read the old ledgers there: they ring water to search on your chart.'] },
     { id: 'hamburg', title: 'Ashore in Hamburg', tests: 'The city on the Elbe, and the pirate\'s cup', at: 'city', pos: [9.96, 53.545], date: [1589, 9, 12, 9.5], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 20, gold: 1500, pages: [{ stars: 1 }, 'farne', 'bamburgh'], tools: ['lead', 'staff'],
