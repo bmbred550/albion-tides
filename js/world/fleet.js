@@ -1,6 +1,6 @@
 /** The other ships: spawning, routes, pirates, gunnery and sinking. */
 import * as THREE from 'three';
-import { WORLDS, toWorld } from '../core/geo.js';
+import { WORLDS, shutAt, toWorld } from '../core/geo.js';
 import { buildShip } from './ship.js';
 import { shoreDist, seaward, clearWater, snapToShore } from './coast.js';
 import { waveHeight } from './water.js';
@@ -26,7 +26,7 @@ export function float(obj, x, z, heading, half, beam, t, heel, dt, st) {
 
 export function createFleet({ scene, game, bus, quality, water, fx, player, world = WORLDS.europe }) {
   const B = world.bounds, HOME = toWorld(world.port.lon, world.port.lat), SAFES = world.harbours.map((p) => ({ ...toWorld(p.lon, p.lat), guns: p.id === 'london' ? 'Tilbury' : p.short })), EDGE = toWorld(B.west, B.north, world), EDGE2 = toWorld(B.east, B.south, world);
-  const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m;
+  const inside = (x, z, m) => x > EDGE.x + m && x < EDGE2.x - m && z > EDGE.z + m && z < EDGE2.z - m && !shutAt(world, x - m, z - m);
   const ships = [], WANT = quality.level === 'low' ? 7 : 10, detail = quality.level === 'low' ? 0 : 1;
   let spawnIn = 0;
   const freeSpot = (x, z) => inside(x, z, 60) && shoreDist(x, z) > 34 && ships.every((n) => Math.hypot(n.rt.x - x, n.rt.z - z) > 60);

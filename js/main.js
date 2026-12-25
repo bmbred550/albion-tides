@@ -130,7 +130,7 @@ async function start() {
   let last = performance.now(), t = 0, cityDrawn = false;
   const step = (dt) => {
     t += dt;
-    input.enabled = mode !== 'title' && !ui.paused && !switching;
+    input.enabled = mode !== 'title' && !ui.covered && !switching;
     input.beginFrame();
     if (mode === 'title') current.titleUpdate?.(dt, t);
     else if (!ui.paused && !switching) current.update(dt, t);

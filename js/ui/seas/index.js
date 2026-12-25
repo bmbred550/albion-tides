@@ -11,5 +11,6 @@ import spice from './spice.js';
 import cathay from './cathay.js';
 import norumbega from './norumbega.js';
 import peru from './peru.js';
+import oceania from './oceania.js';
 
-export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega, peru];
+export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega, peru, oceania];

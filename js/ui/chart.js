@@ -33,7 +33,7 @@ const rosesOf = (id) => ROSES[id] || packOf(id)?.sheet.roses || [], landsOf = (i
 const ROSES = { home: [[2.2, 53.6], [-3.3, 49.75], [-5.4, 52.9]], indies: [[-65, 23.2], [-76.2, 13.4], [-83.2, 18.6]] };
 const COUNTRIES = { home: [['HOLLAND', 4.72, 52.06], ['ENGLAND', -1.3, 52.4], ['SCOTLAND', -4.0, 56.9], ['IRELAND', -7.9, 53.2], ['FRANCE', 2.6, 47.0]], indies: [['CUBA', -78.6, 21.75], ['HISPANIOLA', -71.1, 18.95], ['TERRA FIRMA', -67.5, 9.55], ['YVCATAN', -88.9, 20.1]] };
 /** The great names, for a chart that is seen whole. */
-const GREAT = { europe: [['The German Ocean', 3.2, 56.1], ['The Norse Sea', 0.5, 61.7], ['The Baltic', 19.4, 56.3], ['The Western Ocean', -7.6, 46.3], ['The Middle Sea', 18.2, 34.4], ['The Tyrrhenian Sea', 11.7, 39.8], ['The Levant', 31.5, 33.4]], indies: [['The Ocean Sea', -52, 34], ['The Bay of Mexico', -91.5, 25], ['The Caribbean Sea', -73.5, 14.8], ['The Sea of the Virgins', -57, 13.2], ['The South Sea', -101, 3], ['The Vermilion Sea', -110.2, 25.4], ['The Sea of Peru', -86, -19], ['The Sea of Brazil', -38.4, -27], ['The Sea of Magellan', -80, -49]], africa: [['The Ocean Sea', -14.5, -7], ['The Gulf of Guinea', 0.6, 1.6], ['The Sea of the Zanj', 47, -6], ['The Sea of Madagascar', 58, -22], ['The Red Sea', 38.2, 20], ['The Incense Coast', 55, 14.5]], india: [['The Sea of Malabar', 72.4, 10], ['The Gulf of Cambay', 70, 20.4], ['The Bay of Bengal', 88, 14], ['The Sea of Andaman', 95.4, 9.6], ['The South China Sea', 113.6, 14.6], ['The Sea of Java', 111.4, -5], ['The Queen\'s Sea', 107, -10], ['The Sulu Sea', 119.8, 8], ['The Spice Islands', 126.6, -3.4], ['The Yellow Sea', 123.2, 35.6], ['The Eastern Sea', 124.8, 29.2], ['The Whale Sea', 134, 38.4], ['The Black Stream', 137.6, 31]] };
+const GREAT = { oceania: [['The South Sea', 219, 11], ['Mar Pacífico', 208, -31], ['The Philippine Sea', 134, 17], ['The Coral Sea', 153, -17.5], ['The Sea of Tasman', 160, -36], ['The Carolines', 151, 9.8]], europe: [['The German Ocean', 3.2, 56.1], ['The Norse Sea', 0.5, 61.7], ['The Baltic', 19.4, 56.3], ['The Western Ocean', -7.6, 46.3], ['The Middle Sea', 18.2, 34.4], ['The Tyrrhenian Sea', 11.7, 39.8], ['The Levant', 31.5, 33.4]], indies: [['The Ocean Sea', -52, 34], ['The Bay of Mexico', -91.5, 25], ['The Caribbean Sea', -73.5, 14.8], ['The Sea of the Virgins', -57, 13.2], ['The South Sea', -101, 3], ['The Vermilion Sea', -110.2, 25.4], ['The Sea of Peru', -86, -19], ['The Sea of Brazil', -38.4, -27], ['The Sea of Magellan', -80, -49]], africa: [['The Ocean Sea', -14.5, -7], ['The Gulf of Guinea', 0.6, 1.6], ['The Sea of the Zanj', 47, -6], ['The Sea of Madagascar', 58, -22], ['The Red Sea', 38.2, 20], ['The Incense Coast', 55, 14.5]], india: [['The Sea of Malabar', 72.4, 10], ['The Gulf of Cambay', 70, 20.4], ['The Bay of Bengal', 88, 14], ['The Sea of Andaman', 95.4, 9.6], ['The South China Sea', 113.6, 14.6], ['The Sea of Java', 111.4, -5], ['The Queen\'s Sea', 107, -10], ['The Sulu Sea', 119.8, 8], ['The Spice Islands', 126.6, -3.4], ['The Yellow Sea', 123.2, 35.6], ['The Eastern Sea', 124.8, 29.2], ['The Whale Sea', 134, 38.4], ['The Black Stream', 137.6, 31]] };
 const C = { sea: '#d9d3b4', wash: 'rgba(38,92,110,', land: '#efe1bb', ink: '#27333a', verm: '#b5351c', rhumb: 'rgba(120,96,48,.32)', gold: '#a87a22' };
 const BLUE = '#17465a';
 const HUDC = { sea: '#17465a', land: '#e2d0a0', ink: '#0c2735' };
@@ -97,7 +97,7 @@ function mapView({ box: [x0, z0, x1, z1], max, label, first, paint, tap }) {
   m.zoom = (f, cx, cy) => { if (!m.view) return; const { w, h: hh } = fit(m.cv), v = m.view, k0 = v.k; cx ??= w / 2; cy ??= hh / 2; const wx = v.x + (cx - w / 2) / k0, wz = v.z + (cy - hh / 2) / k0; v.k *= f; clampView(); v.x = wx - (cx - w / 2) / v.k; v.z = wz - (cy - hh / 2) / v.k; clampView(); m.redraw(); };
   m.go = (x, z, k) => { if (!m.view) return; Object.assign(m.view, { x, z, k: k ?? m.view.k }); clampView(); m.redraw(); };
   m.whole = () => { const { w, h: hh } = fit(m.cv); m.go((x0 + x1) / 2, (z0 + z1) / 2, Math.min(w / (x1 - x0), hh / (z1 - z0))); };
-  m.build = (me) => {
+  m.build = (at, me = at) => {   // at: where the last button leads to, read anew each time it is pressed
     const cv = m.cv = h('canvas', { tabindex: '0', 'aria-label': `${label}. Drag to move, pinch or scroll to zoom.` }), ptr = new Map(); let moved = 0;
     cv.addEventListener('pointerdown', (e) => { ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic */ } if (ptr.size === 1) moved = 0; });
     cv.addEventListener('pointermove', (e) => {
@@ -110,7 +110,7 @@ function mapView({ box: [x0, z0, x1, z1], max, label, first, paint, tap }) {
     cv.addEventListener('wheel', (e) => { e.preventDefault(); m.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
     cv.addEventListener('keydown', (e) => { if (!m.view) return; const s = 60 / m.view.k, q = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key]; if (q) { m.go(m.view.x + q[0], m.view.z + q[1]); e.preventDefault(); } if (e.key === '+' || e.key === '=') m.zoom(1.3); if (e.key === '-') m.zoom(0.77); });
     m.redraw();
-    return h('div.chart-wrap', null, cv, h('div.zoom', null, h('button', { 'aria-label': 'Zoom in', onClick: () => m.zoom(1.4) }, icon('plus')), h('button', { 'aria-label': 'Zoom out', onClick: () => m.zoom(1 / 1.4) }, icon('minus')), h('button', { 'aria-label': 'Whole map', onClick: m.whole }, icon('chart')), h('button', { 'aria-label': me.label, onClick: () => m.go(me.x, me.z, Math.max(m.view?.k || 0, me.k)) }, icon('target'))));
+    return h('div.chart-wrap', null, cv, h('div.zoom', null, h('button', { 'aria-label': 'Zoom in', onClick: () => m.zoom(1.4) }, icon('plus')), h('button', { 'aria-label': 'Zoom out', onClick: () => m.zoom(1 / 1.4) }, icon('minus')), h('button', { 'aria-label': 'Whole map', onClick: m.whole }, icon('chart')), h('button', { 'aria-label': me.label, onClick: () => m.go(at.x, at.z, Math.max(m.view?.k || 0, me.k)) }, icon('target'))));
   };
   m.life = { onOpen() { addEventListener('resize', m.redraw); if (document.fonts?.ready) document.fonts.ready.then(m.redraw); }, onClose() { removeEventListener('resize', m.redraw); } };
   return m;
@@ -156,6 +156,13 @@ function drawCross(g, x, y, r, turn) {
   g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = BLUE; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.rotate(turn * Math.PI / 180); g.scale(r / 10, r / 10);
   g.beginPath(); g.moveTo(0, -6.5); g.lineTo(5, 0); g.lineTo(1.7, 0); g.lineTo(1.7, 6); g.lineTo(-1.7, 6); g.lineTo(-1.7, 0); g.lineTo(-5, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.restore();
 }
+/** What is left of a way, when the ship has come as far as `me`: nothing behind her is drawn. */
+export function ahead(line, me) {
+  let best = 0, bd = Infinity; for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az] = line[i], dx = line[i + 1][0] - ax, dz = line[i + 1][1] - az, t = Math.max(0, Math.min(1, ((me.x - ax) * dx + (me.z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * t - me.x, az + dz * t - me.z); if (d < bd - 1e-6) { bd = d; best = i; }
+  }
+  return [[me.x, me.z], ...line.slice(best + 1)];
+}
 /** A dotted line from the ship to a pin. */
 function drawCourse(g, { line, way }, X, Y) {
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); line.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))));
@@ -169,11 +176,11 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
   const lie = away ? port : portNear(game.state.pos.x, game.state.pos.z);   // the harbour that she lies in, or is nearest to
   const me = sea ? { x: ui.info?.x ?? game.state.pos.x, z: ui.info?.z ?? game.state.pos.z, h: ui.info?.heading ?? 0 } : { ...toWorld(lie.lon, lie.lat), h: Math.PI / 2 };
   /** The maps to choose from under the chart: this one, and every other that she has reached. */
-  const maps = Object.values(WORLDS).filter((c) => c === CH || c === here || !c.far || game.state[JOURNAL[c.id]]?.crossings);
+  const maps = Object.values(WORLDS).filter((c) => c === CH || c === here || !c.far || (c.id !== 'oceania' && game.state[JOURNAL[c.id]]?.crossings) || game.state.pacific?.maps.includes(c.id));
   let sel = null, pin = null;   // sel: the mark that was tapped, pin: the point to sail to { x, z, name, home?, way?, line?, length? }
   let tgt; const marks = game.chartMarks().map((m) => ({ ...m, ...toWorld(m.lon, m.lat) })).filter(on), obj = game.objective(); tgt = obj.target && { ...toWorld(obj.target.lon, obj.target.lat), radius: obj.target.radius }; if (tgt && !on(tgt)) tgt = null;
   const areas = game.searchAreas().map((a) => ({ ...a, kind: 'area', ...toWorld(a.lon, a.lat) })).filter(on);
-  const was = game.state.course && { ...game.state.course };   // the course she is on when the chart is opened
+  let was = game.state.course && { ...game.state.course };   // the course she is on when the chart is opened
   const infoBar = h('div.chart-info'), extra = h('div.chart-extra');
   const LON = toWorld(port.lon, port.lat), L = { ...toWorld(port.lon + (CH.far ? 0.05 : -0.12), port.lat), kind: 'london', name: port.short };
   /** The harbours of this world, with the sign of a little house. The first one is home. */
@@ -182,7 +189,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
   /** The crossings, before anything else is written: the mark, its waters, their name and where they lead. */
   function paintGates(g, w, hh, X, Y, k, boxes) {
     const drawn = [];
-    for (const c of gates) {
+    const rim = (c) => (Y(c.z) < 34 || Y(c.z) > hh - 34 ? 0 : 1); for (const c of [...gates].sort((a, b) => rim(a) - rim(b))) {   // a mark at the rim has the least room for its name, so it chooses first
       const r = c === sel ? 12 : 10; let x0 = X(c.x), y0 = Y(c.z); for (const d of drawn) { const a = Math.atan2(c.z - d.z, c.x - d.x); if (Math.hypot(x0 - d.x0, y0 - d.y0) < 24) { x0 = d.x0 + Math.cos(a) * 24; y0 = d.y0 + Math.sin(a) * 24; } } drawn.push({ x: c.x, z: c.z, x0, y0 });   // two ends of one road stand side by side on a small map
       if (x0 < -20 || y0 < -20 || x0 > w + 20 || y0 > hh + 20) continue; const x = Math.max(r + 6, Math.min(w - r - 6, x0)), y = Math.max(r + 6, Math.min(hh - r - 6, y0));   // the whole mark, also at the rim of the sheet
       if (c.r * k > 14) { g.beginPath(); g.arc(x, y, c.r * k, 0, 7); g.fillStyle = 'rgba(23,70,90,.1)'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = BLUE; g.setLineDash([7, 5]); g.stroke(); g.setLineDash([]); }
@@ -209,7 +216,8 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     g.fillStyle = 'rgba(39,51,58,.6)'; g.font = '11px Alegreya, Georgia, serif'; g.textAlign = 'left';
     const B = CH.bounds, deg = (toWorld(B.east, B.south, CH).x - toWorld(B.west, B.south, CH).x) / (B.east - B.west) * k, step = Math.max(far ? 5 : k < 0.16 ? 2 : 1, [1, 2, 5, 10, 20, 30].find((s) => s * deg > 44) || 60), up = (v) => Math.ceil(v / step) * step;
     for (let la = up(B.south); la <= B.north; la += step) { const y = Y(toWorld(B.west, la, CH).z); g.fillText(`${la}°`, 5, y - 3); g.fillRect(0, y, 8, 1); }
-    g.textAlign = 'center'; for (let lo = up(B.west); lo <= B.east; lo += step) { const x = X(toWorld(lo, B.south, CH).x); g.fillRect(x, hh - 8, 1, 8); if (x > 24) g.fillText(lo === 0 ? '0°' : `${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}`, x, hh - 11); }
+    g.textAlign = 'center'; for (let lo = up(B.west); lo <= B.east; lo += step) { const x = X(toWorld(lo, B.south, CH).x); g.fillRect(x, hh - 8, 1, 8); if (x > 24) g.fillText(lo % 180 === 0 ? `${lo}°` : lo > 180 ? `${360 - lo}°W` : `${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}`, x, hh - 11); }
+    if (CH.shut) { const c = toWorld(CH.shut.east, CH.shut.south, CH), x = X(c.x), y = Y(c.z), x0 = X(NW.x), y0 = Y(NW.z); g.save(); g.beginPath(); g.rect(x0, y0, x - x0, y - y0); g.clip(); g.fillStyle = C.land; g.fillRect(x0, y0, x - x0, y - y0); g.strokeStyle = 'rgba(120,96,48,.35)'; g.lineWidth = 1; g.beginPath(); for (let i = -40; i < 80; i++) { g.moveTo(x0 + i * 14, y0); g.lineTo(x0 + i * 14 + (y - y0), y); } g.stroke(); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 1.5; g.strokeRect(x0, y0, x - x0, y - y0); const mx = (Math.max(x0, 0) + Math.min(x, w)) / 2, my = (Math.max(y0, 0) + Math.min(y, hh)) / 2; if (x > 50 && y > 24) { g.fillStyle = C.ink; g.font = 'italic 13px "IM Fell English", Georgia, serif'; g.textAlign = 'center'; CH.shut.says.forEach((t, i) => g.fillText(t, mx, my + (i - (CH.shut.says.length - 1) / 2) * 16)); } }
     for (const a of areas) { const on = tgt?.radius && Math.hypot(a.x - tgt.x, a.z - tgt.z) < 1; g.beginPath(); g.arc(X(a.x), Y(a.z), a.radius * k, 0, 7); g.fillStyle = on ? 'rgba(181,53,28,.13)' : 'rgba(168,122,34,.13)'; g.fill(); g.lineWidth = sel === a ? 3 : 1.7; g.strokeStyle = on || sel === a ? C.verm : C.gold; g.setLineDash([7, 5]); g.stroke(); g.setLineDash([]); }
     const go = pin?.line ? pin : !pin && was?.line ? was : null; if (go) drawCourse(g, go, X, Y);
     const boxes = [];
@@ -235,7 +243,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     g.fillStyle = 'rgba(28,78,96,.85)'; g.textAlign = 'center';
     const said = new Set(), seaName = (t, lon, lat, fs) => { if (said.has(t)) return; const p = toWorld(lon, lat, CH), x = X(p.x), y = Y(p.z); if (x < 0 || x > w || y < 0 || y > hh) return; g.font = `italic ${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b); said.add(t); g.fillText(t, x, y); };
     if (far) for (const [t, lon, lat] of GREAT[CH.id]) seaName(t, lon, lat, 15);
-    for (const [t, lon, lat] of waters.flatMap((c) => landsOf(c.id))) { const p = toWorld(lon, lat, CH), fs = Math.max(9, Math.min(22, 70 * k + 6)), x = X(p.x), y = Y(p.z); g.font = `${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b); g.save(); g.fillStyle = 'rgba(110,80,40,.8)'; g.fillText(t, x, y); g.restore(); }
+    for (const [t, lon, lat, small] of waters.flatMap((c) => landsOf(c.id))) { const p = toWorld(lon, lat, CH), fs = small ? Math.max(10, Math.min(15, 34 * k + 8)) : Math.max(9, Math.min(22, 70 * k + 6)), x = X(p.x), y = Y(p.z); g.font = `${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b); g.save(); g.fillStyle = 'rgba(110,80,40,.8)'; g.fillText(t, x, y); g.restore(); }
     if (!far || CH.far) for (const r of Object.values(REGIONS)) if (waters.some((c) => c.id === (r.chart || 'home'))) seaName(r.name, ...r.at, Math.max(13, Math.min(24, 60 * k + 8)));
     if (tgt && !tgt.radius) { g.beginPath(); g.arc(X(tgt.x), Y(tgt.z), 13, 0, 7); g.lineWidth = 2.5; g.strokeStyle = C.verm; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]); }
     if (sea) arrowhead(g, X(me.x), Y(me.z), me.h);
@@ -284,8 +292,15 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
       sel = best; const x = (ex - X(0)) / k, z = (ey - Y(0)) / k; pin = !sel ? { x, z, name: nameOf(x, z) } : sel === L ? { x: LON.x, z: LON.z, name: port.short, home: true } : sel.kind === 'dock' ? { x: sel.x, z: sel.z, name: sel.name, dock: sel.id } : sel.kind === 'area' ? { x, z, name: sel.name } : { x: sel.x, z: sel.z, name: sel.name };
       setInfo(); plot();
     } }), redraw = M.redraw;
+  /** Behind the open chart the ship sails on: her mark moves, the way behind her goes, and the view goes with her as long as she is in the middle of it. */
+  let drawn = 0;
+  const sails = (info) => {
+    if (!sea) return; const now = performance.now(); if (now - drawn < 250) return; const dx = info.x - me.x, dz = info.z - me.z; me.h = info.heading; if (dx * dx + dz * dz < 0.25) return; drawn = now;
+    const v = M.view, mid = v && Math.hypot(me.x - v.x, me.z - v.z) * v.k < 12; me.x = info.x; me.z = info.z; for (const p of [pin, was]) if (p?.line) p.line = ahead(p.line, me);
+    if (was && !game.state.course) was = null; if (mid) M.go(v.x + dx, v.z + dz); else redraw();
+  };
   return { kind: 'place', cls: 'chart', title: local ? 'These Waters' : CH.name, icon: 'chart', kicker: `${marks.filter((m) => m.kind === 'sight').length} of ${game.placesOn(CH.id).sights.length} sights drawn`,
-    onOpen() { M.life.onOpen(); loadChart(CH.id).then(() => { redraw(); plot(was); }); }, onClose: M.life.onClose,
-    build() { setInfo(); return { body: M.build({ x: me.x, z: me.z, k: 0.3, label: sea ? 'Centre on ship' : `Centre on ${lie.short}` }), foot: [infoBar, extra, away || !gates.length ? null : h('p.note.crosses', null, 'Cross to: ', gates.flatMap((c, i) => [i ? ', ' : null, h('button.linky', { data: { k: 'cross', cross: c.id }, onClick: () => { sel = c; pin = { x: c.x, z: c.z, name: c.name }; M.go(c.x, c.z); setInfo(); redraw(); plot(); } }, gates.some((o) => o !== c && o.to === c.to) ? `${c.toName} by ${c.name.replace(/^The /, 'the ')}` : c.toName)]).filter(Boolean)), maps.length > 1 ? h('p.note.charts', null, 'Look at: ', maps.flatMap((c, i) => [i ? ', ' : null, c === CH ? h('b', { 'aria-current': 'true', data: { chart: c.id } }, c.name) : h('button.linky', { data: { k: 'other', chart: c.id }, onClick: () => ui.choose(() => ui.openMap({ chart: c })) }, c.name.replace(/^The /, 'the '))]).filter(Boolean)) : null].filter(Boolean) }; } };
+    onOpen() { M.life.onOpen(); loadChart(CH.id).then(() => { redraw(); plot(was); }); }, onClose: M.life.onClose, sails,
+    build() { setInfo(); return { body: M.build(me, { k: 0.3, label: sea ? 'Centre on ship' : `Centre on ${lie.short}` }), foot: [infoBar, extra, away || !gates.length ? null : h('p.note.crosses', null, 'Cross to: ', gates.flatMap((c, i) => [i ? ', ' : null, h('button.linky', { data: { k: 'cross', cross: c.id }, onClick: () => { sel = c; pin = { x: c.x, z: c.z, name: c.name }; M.go(c.x, c.z); setInfo(); redraw(); plot(); } }, gates.some((o) => o !== c && o.to === c.to) ? `${c.toName} by ${c.name.replace(/^The /, 'the ')}` : c.toName)]).filter(Boolean)), maps.length > 1 ? h('p.note.charts', null, 'Look at: ', maps.flatMap((c, i) => [i ? ', ' : null, c === CH ? h('b', { 'aria-current': 'true', data: { chart: c.id } }, c.name) : h('button.linky', { data: { k: 'other', chart: c.id }, onClick: () => ui.choose(() => ui.openMap({ chart: c })) }, c.name.replace(/^The /, 'the '))]).filter(Boolean)) : null].filter(Boolean) }; } };
 }
 export { toGeo };

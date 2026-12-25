@@ -69,10 +69,11 @@ export const SHOWN = [
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
   { title: 'The Baltic', points: ['copenhagen'] },
   { title: 'France, Spain and Portugal', points: ['paris', 'lisbon'] },
-  { title: 'The Mediterranean', points: ['venice', 'constantinople'] },
+  { title: 'The Mediterranean', points: ['venice'] },
   { title: 'The Black Sea', points: ['trebizond'] },
   { title: 'America', points: ['havana', 'rio'] },
   { title: 'Africa', points: ['elmina', 'malindi'] },
-  { title: 'Asia', points: ['calicut', 'malacca', 'nagasaki'] },
+  { title: 'Asia', points: ['malacca', 'nagasaki'] },
+  { title: 'Oceania and the Pacific', points: ['matavai', 'anian'] },
   { title: 'Not a place, but a part of the game', points: ['story', 'fight', 'west-horn', 'letter', 'all'] },
 ];

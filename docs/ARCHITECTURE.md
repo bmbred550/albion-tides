@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, America, Africa, Asia). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, America, Africa, Asia, Oceania). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -133,7 +133,8 @@ the clock runs at the same rate for light only; no supplies are used.
 ui.setMode('title'|'city'|'sea') / ui.setPrompt(p|null) / ui.toast(text, kind)
 ui.updateHud(dt, info)   // each frame. sea info: { x, z, heading, speed, sail, windDir, windSpeed, weather,
                          //   targets:[{ kind, name, x, z, hull01? }], coast }  city info: { x, z, heading, markers:[{id,name,own,x,z}] (name: the plain word for the map, own: the name on the sign), bounds }
-ui.paused                // true while a modal panel is open
+ui.paused                // true while a modal panel is open, except the sea chart: behind it the ship sails on (spec.sails)
+ui.covered               // true while any panel is open: no steering, no hints
 ui.openMap() / ui.openJournal() / ui.openMenu()
 ```
 
@@ -390,6 +391,26 @@ The world `india` is now called Asia, and reaches from the Indus to the Spice Is
 - The picture on a sign must be one of `icons` in `js/gfx/textures.js`, or the town does not open. A test checks it.
 - The boats in a town's `boats` list lie at a height counted from the water, not from the quay.
 
+## Oceania and the Pacific (version 1.15)
+
+Oceania is a world of its own (`WORLDS.oceania`), from the Palaus to Pitcairn and from Hawaiʻi to Aotearoa. It lies across the line of 180 degrees, so its longitudes count on past it: Tahiti is at 210.5. `oceanic(lon, lat)` in `js/core/geo.js` draws the line to Asia.
+
+| File | What |
+|---|---|
+| `data/seas/oceania.js` | The pack, with `oceania-finds.js`, `oceania-tale.js` and `oceania-rowen.js` |
+| `data/pacific.js` | The eleven crossings: gates, doors, routes, seasons, scenes, and what season and language are worth |
+| `data/pacific-games.js` | All words and numbers of the five little games |
+| `js/game/pacific.js` | The games themselves: `ice`, `stars`, `winds`, `bread`, `reef`. Each is `{ begin, sane, show, move, end }`, and its whole state is one small object in `state.west.voyage.play`, so it survives a reload; `sane` throws away what has been damaged |
+| `js/game/west.js` | Tells the voyage. A step of the kind `play` hands over to a game |
+| `js/ui/board.js` | Their pictures (`playboard`) |
+| `js/city/moana.js` | Canoes, houses and stones of the six harbours |
+| `js/site/nanmadol.js`, `drawings-oceania.js` | The city on the reef, and the pages of its notebook |
+
+- After a change to a coast: `node tools/build-coast.mjs oceania && node tools/build-ways.mjs oceania`.
+- `state.pacific.maps` holds the worlds that she has come to over the Pacific; the row "Look at" of the chart reads it.
+- A game must not wait for the dice to say something else (`do pick while same`): checks run with fixed dice. Take the old one out of the list and pick once.
+- A lead (`LEADS`) can only point at a sight, never at an animal: only sights can be ringed on the chart.
+
 ## America (version 1.14)
 
 The world of the Caribbean is now called America, and reaches from Labrador to Cape Horn, with the ocean on both sides. Its id stayed `indies`, because saves say so. It has three waters: `norumbega` (the north), `indies` (the Caribbean) and `peru` (the south). `pacific(lon, lat)` in `js/core/geo.js` says on which side of the land a place lies; each of the two new waters has both.
@@ -413,7 +434,7 @@ The world of the Caribbean is now called America, and reaches from Labrador to C
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only America, Africa and Asia are other worlds, because the ocean between them and Europe is told and not drawn.
+Only America, Africa, Asia and Oceania are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.

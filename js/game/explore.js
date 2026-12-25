@@ -92,7 +92,7 @@ export function installExplore(G) {
   };
   const follow = (id) => {
     const [to, hook] = LEADS[id] || [], s = S(); if (!to) return null;
-    if (s.discoveries[to] || s.known[to]) return null;
+    if (!byId[to] || s.discoveries[to] || s.known[to]) return null;
     const fresh = !!G.openArea(to, 'lead');
     return { to, name: byId[to].name, text: hook, fresh };
   };
@@ -232,7 +232,7 @@ export function installExplore(G) {
   /** Resolves the followed goal when it is not a commission. */
   G.goalObjective = (id, sea) => {
     const [kind, a, b] = String(id).split(':');
-    if (kind === 'west') return G.westGoal(sea); if (kind === 'south') return G.southGoal(sea); if (kind === 'monsoon') return G.monsoonGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
+    if (kind === 'west') return G.westGoal(sea); if (kind === 'south') return G.southGoal(sea); if (kind === 'monsoon') return G.monsoonGoal(sea); if (kind === 'pacific') return G.pacificGoal(sea); if (kind === 'secret') return G.secretGoal(a, sea);
     if (kind === 'area' && S().areas[a]) return { title: byId[a].name, ...G.areaGoal(a, sea), building: sea ? null : G.quayDoor() };
     if (id === 'port:amsterdam') return { title: 'The woman who buys coasts', text: sea ? 'Sail to Amsterdam, in past Texel and south over the Zuiderzee' : 'Set sail for Amsterdam. The way in is past Texel, and south over the Zuiderzee', target: { lon: AMSTERDAM.lon, lat: AMSTERDAM.lat }, building: sea ? null : 'harbour' };
     if (kind === 'port') { const o = G.townGoal?.(a, sea); if (o) return o; }

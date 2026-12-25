@@ -8,6 +8,7 @@ export const PLACES = {
   suncradle: async () => (await import('./suncradle.js')).createSuncradle,
   snakeday: async () => (await import('./snakeday.js')).createSnakeday,
   sunknot: async () => (await import('./sunknot.js')).createSunknot,
+  nanmadol: async () => (await import('./nanmadol.js')).createNanmadol,
   sunken: async () => (await import('./cistern.js')).createCistern,
   sataplia: async () => (await import('./sataplia.js')).createSataplia,
   maeshowe: async () => (await import('./maeshowe.js')).createMaeshowe,

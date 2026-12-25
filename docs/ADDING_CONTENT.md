@@ -2,7 +2,7 @@
 
 Most new content is one entry in a data file. No rule, screen or model has to change. Everything a player can find goes into
 one register (`js/game/discoveries.js`), so a new entry shows up in the Rutter, the Library, rewards and prerequisites by itself.
-Run `npm test` after every change: it reads all data files and says what is missing or cannot be reached.
+Run `npm test` after every change (`node tools/check.mjs` runs the same tests side by side and prints only failures): it reads all data files and says what is missing or cannot be reached.
 
 | I want to add | File in `js/game/data/` | Also needed |
 |---|---|---|
@@ -80,6 +80,8 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
   a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
 - **A find in Africa:** the same with `data/seas/africa.js`. Something that happens on the way there goes into `data/south.js`, in the forms that `data/west.js` explains.
 - **A find in East Africa, Arabia or Asia:** the same with `data/seas/zanj.js`, `data/seas/india.js` or, east of the Bay of Bengal, `data/seas/spice.js`, and for China, Korea and Japan `data/seas/cathay.js`.
+- **A find in Oceania:** `data/seas/oceania.js`. West of Greenwich it counts on past 180: Tahiti lies at 210.5, not at -149.5.
+- **A way over the Pacific:** a gate in `js/game/data/crossings.js`, a door and a route in `js/game/data/pacific.js`. A new little game is an entry in `GAMES` (`js/game/pacific.js`), its words in `data/pacific-games.js`, and its picture in `js/ui/board.js`.
 - **A find in North or South America:** `data/seas/norumbega.js` (north of the Caribbean and up the Pacific side from Nicaragua) and `data/seas/peru.js` (all the rest, to Cape Horn).
 - **A pilot, or a word that he shouts:** `PILOTS` and `CALLS` in `data/monsoon.js`. A pilot needs a language that is spoken on his quay; a false one needs a `lie`, which a captain who speaks well will notice.
 - **A crossing to another map:** a line in `CROSSINGS` (`data/crossings.js`) puts the mark on the chart and asks the question there. The gate must lie more than 100 units inside the rim of the map. Its panel is opened by `G.openOcean` (`js/game/west.js`), and what a ship needs on the way out comes from `G.<side>Ready()`.
@@ -125,7 +127,7 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
    Walls, towers, gates, Greek and Armenian churches and wooden houses are in `js/city/euxine.js`; mosques, markets and fountains in `js/city/southern.js`.
    `style.house(W, S, o)` replaces the ordinary houses. A village without a quay has `beach: colour`, `berth: { x, z }` (the ship lies at anchor), `bare: true` and `ground.yards: false`: see `js/city/kalinago.js`.
    `js/city/caribbean.js` holds the Spanish houses of the Caribbean. In a look, `tunic: true` is a plain wrap with bare arms and feet, `robe: true` a long gown with a sash and wide sleeves; the hats `cone` (straw) and `gat` (black horsehair) go with it.
-   `js/city/guinea.js` holds houses of earth, leaves and mats for Africa. `js/city/monsoon.js` holds coral houses, wind towers and temples for East Africa, Arabia and India, `js/city/spice.js` shop houses, teak houses and many-roofed mosques for Southeast Asia, `js/city/cathay.js` town houses with grey tiles, storehouses and courtyards for China, Korea and Japan, `js/city/america.js` lodges, mat houses, stages and adobe for North and South America.
+   `js/city/guinea.js` holds houses of earth, leaves and mats for Africa. `js/city/monsoon.js` holds coral houses, wind towers and temples for East Africa, Arabia and India, `js/city/spice.js` shop houses, teak houses and many-roofed mosques for Southeast Asia, `js/city/cathay.js` town houses with grey tiles, storehouses and courtyards for China, Korea and Japan, `js/city/america.js` lodges, mat houses, stages and adobe for North and South America, `js/city/moana.js` houses on posts and on stones, meeting houses, canoes and gardens for Oceania.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 

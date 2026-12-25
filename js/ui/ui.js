@@ -34,7 +34,9 @@ export function createUI({ bus, game, input, art, ctx }) {
 
   const ui = {
     ctx, game, input, art, bus,
-    get paused() { return stack.length > 0; },
+    /** The world waits while a sheet is open. Only behind the sea chart, open alone, the ship sails on (spec.sails). */
+    get paused() { return stack.length > 1 || (stack.length === 1 && !(mode === 'sea' && stack[0].spec.sails)); },
+    get covered() { return stack.length > 0; },
     get mode() { return mode; },
     get info() { return hud.info; },
   };
@@ -103,6 +105,7 @@ export function createUI({ bus, game, input, art, ctx }) {
     if (!r.ok) { away = false; pump(); return r; }
     bus.emit('sail'); return r;
   };
+  bus.on('dock', () => { if (ui.top()?.spec.sails) ui.closeAll(); });   // she came in while the captain was reading the chart
   bus.on('west', (tab) => ui.openJournal(tab || 'west'));
   bus.on('castoff', () => { const r = ui.castOff(); if (!r.ok) r.reasons?.forEach((t) => ui.toast(t, 'bad')); });
   // Into a place to solve and out of it: what there is to say waits until the ship, or the place, can be seen.
@@ -219,6 +222,7 @@ export function createUI({ bus, game, input, art, ctx }) {
       else if (input.pressed('inventory')) ui.openShip();
     }
     if (info?.site) site.update(dt, info.site); else if (info && mode !== 'title') hud.update(dt, info);
+    if (stack.length === 1 && info && !ui.paused) stack[0].spec.sails(info);
     audio.update(dt, info, mode, stack.length > 0);
   };
   ui.openMap = (o) => ui.open(chartSheet(ui, o));

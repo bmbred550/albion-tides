@@ -11,6 +11,7 @@ import { installAmsterdam, freshLow, repairLow } from './amsterdam.js';
 import { installTowns, repairTowns } from './town.js';
 import { installCastle } from './castle.js';
 import { installMonsoon, freshMonsoon } from './monsoon.js';
+import { freshPacific } from './pacific.js';
 import { installWest, freshWest, freshSouth, freshIsthmus, repairWest } from './west.js';
 import { GOODS } from './data/goods.js';
 import { SIGHTS, LANDINGS, FISHING, WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
@@ -77,7 +78,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }

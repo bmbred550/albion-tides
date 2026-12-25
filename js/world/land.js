@@ -5,6 +5,7 @@ import { SEA_LAND } from './seas/land.js';
 import { AFRICA_LAND } from './seas/land-africa.js';
 import { ZANJ_LAND, INDIA_LAND, SPICE_LAND, CATHAY_LAND } from './seas/land-east.js';
 import { NORTH_LAND, SOUTH_LAND } from './seas/land-america.js';
+import { OCEANIA_LAND } from './seas/land-oceania.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
 // [lon, lat, radius in degrees of latitude, value]
@@ -37,7 +38,7 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
 const join = (a, ...more) => ({ ...a, ...Object.fromEntries(['hills', 'cliffs', 'moors'].map((k) => [k, [a, ...more].flatMap((l) => l[k])])) });
 /** The worlds over the ocean, by their ids in WORLDS. */
-const FAR_LAND = { indies: { ...join(join(INDIES_LAND, NORTH_LAND), SOUTH_LAND), squeeze: 0 }, africa: join(AFRICA_LAND, ZANJ_LAND), india: join(join(INDIA_LAND, SPICE_LAND), CATHAY_LAND) };
+const FAR_LAND = { indies: { ...join(join(INDIES_LAND, NORTH_LAND), SOUTH_LAND), squeeze: 0 }, africa: join(AFRICA_LAND, ZANJ_LAND), india: join(join(INDIA_LAND, SPICE_LAND), CATHAY_LAND), oceania: { ...OCEANIA_LAND, squeeze: 0 } };
 const SEAS = [HOME_LAND, ...Object.values(SEA_LAND)], EUROPE = { hills: SEAS.flatMap((l) => l.hills), cliffs: SEAS.flatMap((l) => l.cliffs), moors: SEAS.flatMap((l) => l.moors) };
 
 const STEP = 48, PATCH = 16;            // the grid of regional character, and the points along one side of a patch of it

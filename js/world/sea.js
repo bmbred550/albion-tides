@@ -9,7 +9,7 @@
  * { bearing, dist, onScreen, side, inArc, inRange }, escape 0..1, gust 0..1, strain 0..1 (canvas in danger), race { you, rival, left } | null.
  */
 import * as THREE from 'three';
-import { knotsOf, toWorld, toGeo, WORLDS, chartAt, worldAt, portNear } from '../core/geo.js';
+import { knotsOf, toWorld, toGeo, WORLDS, chartAt, shutAt, worldAt, portNear } from '../core/geo.js';
 import { loadCoast, getCoastPolygons, shoreDist, seaward, isLand, snapToShore } from './coast.js';
 import { groundHeight, setCoves } from './land.js';
 import { loadWays, haste, hullSpeed } from './ways.js';
@@ -244,10 +244,12 @@ export async function createSea(ctx, world = WORLDS.europe) {
   }
   function edges(dt) {
     if (over) return;
-    const m = TUNING.edge, dx = pl.x < E0.x + m ? 1 : pl.x > E1.x - m ? -1 : 0, dz = pl.z < E0.z + m ? 1 : pl.z > E1.z - m ? -1 : 0;
+    const m = TUNING.edge; let dx = pl.x < E0.x + m ? 1 : pl.x > E1.x - m ? -1 : 0, dz = pl.z < E0.z + m ? 1 : pl.z > E1.z - m ? -1 : 0;
+    if (shutAt(world, pl.x - m, pl.z - m)) { const c = world.corner; if (c.x - pl.x < c.z - pl.z) dx = 1; else dz = 1; }   // the corner that belongs to another map
     if (!dx && !dz) { if (pl.x > E0.x + m * 3 && pl.x < E1.x - m * 3 && pl.z > E0.z + m * 3 && pl.z < E1.z - m * 3) edgeTold = false; return; }
     if (!edgeTold) { edgeTold = true; const [c] = (game.crossings?.() || []).sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z)); toast(`Beyond here the chart is blank.${c ? ` Ships cross to ${c.toName} from ${c.name.replace(/^The /, 'the ')}, the blue mark on the chart.` : ' The helmsman brings her about.'}`, 'info'); }
     const want = Math.atan2(dx, -dz); pl.heading = wrapAngle(pl.heading + clamp(wrapAngle(want - pl.heading), -1, 1) * dt * 1.3);
+    if (shutAt(world, pl.x, pl.z)) { const c = world.corner; if (dx) pl.x = c.x; else pl.z = c.z; }
     pl.x = clamp(pl.x, E0.x + 6, E1.x - 6); pl.z = clamp(pl.z, E0.z + 6, E1.z - 6);
   }
 
@@ -319,7 +321,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     if (best) return { key: `f${best.f.id}`, label: `Cast nets: ${best.f.name}`, run: () => { pl.speed *= 0.3; game.fish(best.f.id); } };
     return null;
   }
-  const FLAGS = { black: 'the black flag', pirate: 'the black flag', england: 'the flag of England', flanders: 'the flag of Flanders', france: 'the French flag', denmark: 'the Danish flag', sweden: 'the Swedish flag', hansa: 'the flag of the Hansa', ireland: 'the Irish flag', scotland: 'the Scottish flag', portugal: 'the Portuguese flag', spain: 'the Spanish flag', dutch: 'Dutch colours', malay: 'a green and yellow flag, from the Malay ports', jawa: 'nine red and white stripes, from Java', siam: 'the flag of Siam', junk: 'a red flag with a golden sign, from China', japan: 'a white flag with a red sun', korea: 'a blue and white flag with a dragon', ryukyu: 'a purple flag with three golden drops, from the Lequios' };
+  const FLAGS = { black: 'the black flag', pirate: 'the black flag', england: 'the flag of England', flanders: 'the flag of Flanders', france: 'the French flag', denmark: 'the Danish flag', sweden: 'the Swedish flag', hansa: 'the flag of the Hansa', ireland: 'the Irish flag', scotland: 'the Scottish flag', portugal: 'the Portuguese flag', spain: 'the Spanish flag', dutch: 'Dutch colours', malay: 'a green and yellow flag, from the Malay ports', jawa: 'nine red and white stripes, from Java', siam: 'the flag of Siam', junk: 'a red flag with a golden sign, from China', japan: 'a white flag with a red sun', korea: 'a blue and white flag with a dragon', ryukyu: 'a purple flag with three golden drops, from the Lequios', proa: 'a long red pennant, from the Marianas', vaka: 'a plume of feathers on the sail, from the islands', lakatoi: 'feathers and shells on a sail like a crab\'s claw' };
   function strengthOf(n) { // guns and timber against ours
     if (!n.guns) return 'no guns'; const mine = Math.max(1, stats.cannons * stats.gunDamage) * Math.max(1, ctx.state.ship?.hull || stats.maxHull), q = n.guns * (n.gunDamage || 6) * n.hull / mine;
     return q < 0.5 ? 'much weaker than you' : q < 0.85 ? 'weaker than you' : q < 1.25 ? 'a fair match' : q < 2.2 ? 'stronger than you' : 'far stronger than you';
@@ -513,7 +515,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     float(me.object, pl.x, pl.z, pl.heading, me.half, me.beam, time, heel, dt, pl);
     me.update(dt, time, { sail: pl.sail, windRel: rel, windSpeed: wind.speed + gustK * 0.15, night });
     wake.update(time, pl.x - Math.sin(pl.heading) * me.half * 0.75, pl.z + Math.cos(pl.heading) * me.half * 0.75, pl.heading, pl.speed, me.beam);
-    fleet.update(dt, time, wind, pace, night, over); fun.update(dt, time, wind, stats.speed * pace, night, !moving || !!ctx.ui?.paused);
+    fleet.update(dt, time, wind, pace, night, over); fun.update(dt, time, wind, stats.speed * pace, night, !moving || !!ctx.ui?.covered);
     const f = battleFoe(); if (f) { const q = wrapAngle(Math.atan2(f.rt.x - pl.x, -(f.rt.z - pl.z)) - pl.heading); foeInfo.side = q >= 0 ? 1 : -1; foeInfo.inArc = Math.abs(Math.abs(q) - 1.571) < ARC; foeInfo.inRange = f.rt.dist <= (stats.gunRange || 34) * 1.1; }
     aim.update(dt, pl, me.half, stats.gunRange || 34, 1 - Math.max(0, pl.reload[0]) / (stats.reload || 4), 1 - Math.max(0, pl.reload[1]) / (stats.reload || 4), f && f.fought && f.rt.dist < 200 && stats.cannons > 0 && !spy.k ? foeInfo : null);
     fx.update(dt, time, ballHits);

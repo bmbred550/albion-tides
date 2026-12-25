@@ -13,6 +13,7 @@
 import * as SOUTHWARD from './south.js';
 import * as EASTWARD from './east.js';
 import * as ISTHMUS from './isthmus.js';
+import * as PACIFIC from './pacific.js';
 
 export const OPENS = { found: ['landsend', 'scilly'] };                 // these two pages open the chapter
 export const READY = { found: ['landsend', 'scilly', 'mount'], count: 12, study: { globe: 4 }, tool: ['staff'], sea: 3, days: 40 };
@@ -62,6 +63,7 @@ export const ROUTES = {
   bankshome: { back: true, name: 'Home, with the west wind', icon: 'home', legs: BANKS, hint: 'Cold, wet and quick. About 21 days', pic: 'cross-home' },
   brazilhome: { back: true, name: 'Home, over the Line', icon: 'home', legs: BRAZIL, hint: 'North over the Line, and round by the Azores. About 48 days', pic: 'cross-home' },
   ...ISTHMUS.ROUTES,                                                    // over the mountains of Panama, from one sea of America to the other: side: 'isthmus'
+  ...PACIFIC.ROUTES,                                                    // between Asia, America and Oceania: side: 'pacific'
   ...EASTWARD.ROUTES,                                                   // to India and back again: side: 'monsoon'
   ...SOUTHWARD.ROUTES,                                                  // to Africa and home again: side: 'south'
 };
@@ -154,7 +156,7 @@ export const SCENES = [
     { label: 'Have seen it coming', hint: 'Ice that is worn smooth is ready to turn', needs: { study: { globe: 5 } }, out: { text: 'You had seen the tide mark halfway up the side, and you are already half a mile off. The crew watch it go over, and then they watch you.', gain: { morale: 14, xp: ['adventure', 50] } } },
     { label: 'Go a long way round', lean: 'careful', out: { text: 'There is another behind it, and another behind that. It is a long way round.', gain: { days: 5, tired: 6 } } }]),
 ];
-SCENES.push(...SOUTHWARD.SCENES, ...EASTWARD.SCENES, ...ISTHMUS.SCENES);
+SCENES.push(...SOUTHWARD.SCENES, ...EASTWARD.SCENES, ...ISTHMUS.SCENES, ...PACIFIC.SCENES);
 export const sceneById = Object.fromEntries(SCENES.map((x) => [x.id, x]));
 
 /** What the captain writes when a crossing is over. */
@@ -174,6 +176,7 @@ export const SIDES = {
   south: { gate: SOUTHWARD.GATE, council: SOUTHWARD.COUNCIL, landfall: SOUTHWARD.LANDFALL, ends: SOUTHWARD.ENDS, words: SOUTHWARD.WORDS, pics: ['south-land', 'south-home', 'south-back'] },
   monsoon: EASTWARD.SIDE,
   isthmus: ISTHMUS.SIDE,
+  pacific: PACIFIC.SIDE,
 };
 /** Where the journal of each crossing is kept in the state, by the chart (core/geo.js) on its far side. */
-export const JOURNAL = { indies: 'west', norumbega: 'west', peru: 'west', africa: 'south', zanj: 'south', india: 'monsoon', spice: 'monsoon', cathay: 'monsoon' };
+export const JOURNAL = { indies: 'west', norumbega: 'west', peru: 'west', africa: 'south', zanj: 'south', india: 'monsoon', spice: 'monsoon', cathay: 'monsoon', oceania: 'pacific' };

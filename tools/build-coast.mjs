@@ -21,6 +21,7 @@ import { BALTIC_WATER, BALTIC_ISLES } from './coast-baltic.mjs';
 import { WESTERN_WATER, WESTERN_ISLES } from './coast-iberia.mjs';
 import { AFRICAN_WATER, AFRICAN_ISLES } from './coast-africa.mjs';
 import { ZANJ_WATER, ZANJ_ISLES, INDIAN_WATER, INDIAN_ISLES } from './coast-east.mjs';
+import { OCEANIC_WATER, OCEANIC_ISLES, oceanicDrop } from './coast-oceania.mjs';
 import { AMERICAN_WATER, AMERICAN_LANDS, AMERICAN_ISLES } from './coast-america.mjs';
 import { SPICE_WATER, SPICE_ISLES, spiceDrop, CATHAY_WATER, CATHAY_ISLES, cathayDrop } from './coast-asia.mjs';
 
@@ -196,13 +197,14 @@ function cut(ring, channels) {
 }
 
 const q = 0.0005;
-function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [], drop = () => false, tol, least, note }) {
+function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [], drop = () => false, tol, least, note, turn = false }) {
   if (only && only !== chart.id) return; sheet = chart; const channels = water.map(channel);
   const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
-  for (const r of [...rings, ...more, ...isles]) {
+  for (const raw of [...rings, ...more, ...isles]) {
+    const r = turn && raw.every(([x]) => x <= 0 || x > 170) ? raw.map(([x, y]) => [x < 0 ? x + 360 : x, y]) : raw;   // turn: longitudes that run on past 180
     if (!r.some(([x, y]) => x > box.w && x < box.e && y > box.s && y < box.n)) continue;
     const whole = clip(r, box); if (whole.length < 3 || drop(whole)) continue;
-    for (const piece of isles.includes(r) ? [whole] : cut(shape(whole), channels)) {
+    for (const piece of isles.includes(raw) ? [whole] : cut(shape(whole), channels)) {
     const c = simplify(piece, tol);
     if (c.length < 3 || area(c) < least) continue;
     const flat = []; let px = 0, py = 0;
@@ -216,6 +218,7 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [
 }
 build(WORLDS.indies, { shape: carveBay, more: AMERICAN_LANDS, water: AMERICAN_WATER, isles: AMERICAN_ISLES, tol: 1.6, least: 14, note: 'bay of Santiago de Cuba, sounds, straits and harbours widened for play, small islands drawn larger' });
 build(WORLDS.africa, { water: [...AFRICAN_WATER, ...ZANJ_WATER], isles: [...AFRICAN_ISLES, ...ZANJ_ISLES], tol: 1.4, least: 10, note: 'rivers and harbours widened for play, small islands drawn larger' });
+build(WORLDS.oceania, { water: OCEANIC_WATER, isles: OCEANIC_ISLES, turn: true, drop: (ring) => oceanicDrop(ring, area(ring)), tol: 1.2, least: 10, note: 'harbours and straits widened for play, small islands and atolls drawn larger' });
 build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER, ...CATHAY_WATER], isles: [...INDIAN_ISLES, ...SPICE_ISLES, ...CATHAY_ISLES], drop: (ring) => spiceDrop(ring) || cathayDrop(ring), tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
 /** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */
 const NORTH_WATER = [

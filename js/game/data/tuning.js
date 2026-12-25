@@ -79,6 +79,8 @@ export const TUNE = {
   monsoon: { gloom: 0.55, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 3, reward: { out: { fame: 120, xp: ['adventure', 700], fortune: 2 }, home: { gold: 600, fame: 90, xp: ['adventure', 600], fortune: 1 } } },
   /** Over the Isthmus of Panama (data/isthmus.js, where the season and the language are). */
   isthmus: { gloom: 0.5, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 2, reward: { out: { fame: 120, xp: ['adventure', 700], fortune: 1 }, home: { fame: 50, xp: ['adventure', 400] } } },
+  /** Over the Pacific (data/pacific.js, where the season and the language are). */
+  pacific: { gloom: 0.45, harder: {}, harsh: 1, mutiny: 7, sinking: 0.1, winter: 0, back: 0.5, lesson: 3, reward: { out: { fame: 80, xp: ['adventure', 600], fortune: 1 } } },
   santiago: {
     most: 12, close: 7, forget: 4,              // how many people can notice an English ship, when it becomes official, and days for one of them to forget
     paper: 40, gift: 60, fine: 40,              // days that the lieutenant's paper holds; crowns

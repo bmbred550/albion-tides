@@ -20,3 +20,8 @@
 @media (max-width: 420px) { .journal .tabs { gap: 1px; } .journal .tabs.many button { padding: 6px 1px 8px; font-size: 15px; } }
 .hornline { align-items: flex-start; gap: 10px; line-height: 1.4; }
 .hornline .ic { flex: none; color: var(--ochre); }
+/* The little games on the way over the Pacific (js/ui/board.js). */
+.playboard { margin: -16px -22px 14px; border-bottom: 2px solid var(--ink); background: #15243c; line-height: 0; overflow: hidden; }
+.playboard svg { width: 100%; max-height: 300px; display: block; }
+.playboard text { font-family: var(--head); }
+@media (max-width: 640px) { .playboard { margin: -14px -16px 12px; } }

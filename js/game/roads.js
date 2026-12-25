@@ -1,5 +1,5 @@
 /**
- * The sea roads of Europe, Asia and America: roughly how far it is by water from one place to another, without asking the helmsman, who needs the coast and a
+ * The sea roads of Europe, Asia, America and Oceania: roughly how far it is by water from one place to another, without asking the helmsman, who needs the coast and a
  * moment to think. For the cards of "Where next?", for the stores, and for whoever asks. Pure logic, no three.js.
  *   seaRoad(a, b)   a, b: { x, z } in world units. The length in units of sailing time, like way.left in js/world/helm.js: where she runs fast it counts for less.
  *                   Infinity when no ship can simply sail there (another world).
@@ -54,13 +54,25 @@ canaveral keys, bahama keys havana tortugas tampa mississippi texas bravo panuco
 bahama tongue maisi, sansalvador tongue, sansalvador navidad samana sanjuan anegada antigua dominica barbados galera trinidad orinoco guiana cayenne amazon maranhao roque recife salvador abrolhos frio rio santos catarina riogrande plata buenosaires, maisi navidad, maisi santiago jamaica jamaicawest, maisi tiburon jamaica, tiburon beata domingo mona vieques saba lee, mona samana, saba anegada, saba antigua, dominica lee grenada galera, grenada margarita curacao guajira magdalena cartagena, grenada paria, barbados trinidad, lee margarita, curacao mona, beata guajira, jamaica cartagena, jamaica magdalena, tiburon santiago, jamaica nombre, cayman santiago, barbados cayenne, antigua barbados,
 amazon amazonin, salvador recife, plata corrientes valdes deseado virgenes penguins froward pilar madre penas chiloe valdivia concepcion valparaiso coquimbo atacama arica nazca paracas callao chimbote chanchan aguja parinas guayaquil, virgenes lemaire horn ildefonso pilar, recife frio, frio catarina corrientes, catarina plata,
 guayaquil elena esmeraldas buenaventura darien panama azuero osa nicoya fonseca guatemala tehuantepec acapulco colima corrientesw sanlucas magdalenabay whales quintin conception monterey goldengate drakes mendocino redwood columbia flattery, parinas elena, elena panama, esmeraldas azuero, goldengate sanfrancisco, monterey drakes, elena galapagos osa, galapagos azuero, galapagos galapagossouth galapagoswest, galapagos callao, galapagos acapulco, galapagos rapanui callao, rapanui juanfernandez valparaiso, rapanui sanlucas, callao juanfernandez, arica valparaiso, azuero acapulco`;
+/** The same for Oceania. Longitudes go on past 180. */
+const OCEANIA = {
+  guam: [144.3, 13.0], humatak: [144.62, 13.3], tinian: [144.6, 14.9], maug: [144.4, 19.6], philippine: [134.0, 17.0], palau: [133.6, 7.6], yap: [137.4, 9.0], woleai: [143.6, 9.0], chuuk: [151.0, 9.4], pohnpei: [159.4, 6.4], kosrae: [163.8, 4.8], marshallwest: [166.6, 5.6], marshalls: [174.0, 7.4], tarawa: [175.0, 1.0], nauru: [166.4, -1.8],
+  aru: [131.6, -10.2], arafura: [136.6, -10.2], torreswest: [140.6, -10.4], torreseast: [144.2, -9.6], hanuabada: [147.1, -9.6], papuatail: [150.8, -12.0], woodlark: [155.4, -8.8], solomonsouth: [160.6, -12.4], santacruz: [167.0, -11.9], bismarck: [156.0, -1.6],
+  capeyork: [145.4, -13.4], reefgate: [147.2, -16.4], coral: [154.0, -18.6], vanuatusouth: [168.6, -20.6], caledonia: [167.4, -23.4], sandy: [154.4, -25.0], sydney: [152.4, -34.0], lordhowe: [159.9, -32.2], gabo: [150.8, -38.0], tasmaneast: [149.2, -42.6], tasmansouth: [146.4, -44.6], bass: [142.0, -40.2], bight: [130.0, -35.4], leeuwin: [114.0, -35.0], shark: [112.6, -26.0], nwcape: [113.2, -21.4], kimberley: [121.6, -15.4], darwin: [130.6, -11.0],
+  fiordland: [166.0, -45.6], stewart: [167.4, -47.8], otago: [171.6, -45.6], cook: [176.4, -42.0], uawa: [178.4, -38.38], eastcape: [179.2, -37.6], northcape: [173.6, -34.0], cookwest: [172.0, -38.6],
+  fijisouth: [178.0, -20.2], fijinorth: [178.6, -14.8], tongatapu: [184.86, -21.0], vavau: [185.2, -18.9], niue: [190.6, -19.5], samoa: [188.4, -14.8], tokelau: [188.0, -10.0], rarotonga: [200.0, -20.6], tahiti: [210.4, -17.3], raiatea: [208.3, -17.2], tuamotunorth: [212.0, -13.6], marquesas: [220.6, -9.4], fatuiva: [222.2, -10.6], austral: [211.0, -25.0], mangareva: [226.0, -24.4],
+  line: [203.0, -3.0], kiritimati: [204.0, 2.6], hawaiisouth: [204.2, 18.4], kealakekua: [203.9, 19.45], hilo: [205.8, 19.4], oahu: [201.0, 20.8], wake: [168.0, 18.0], north: [186.0, 24.0], galleon: [222.0, 13.5], cooler: [186.0, -34.0], swell: [208.0, -34.0],
+};
+const OCEANIAN_WAYS = `humatak guam yap palau philippine guam, humatak tinian maug, tinian wake, philippine tinian, guam woleai chuuk pohnpei kosrae marshallwest marshalls tarawa, yap woleai, guam chuuk, marshalls wake north oahu kealakekua hawaiisouth hilo galleon, wake oahu, wake hawaiisouth, marshalls hawaiisouth, kosrae nauru tarawa, pohnpei bismarck nauru santacruz, palau bismarck, chuuk bismarck, tarawa line kiritimati hawaiisouth, tarawa tokelau samoa, tarawa fijinorth,
+aru arafura torreswest torreseast hanuabada papuatail woodlark solomonsouth santacruz fijinorth samoa vavau tongatapu niue rarotonga raiatea tahiti, papuatail solomonsouth, aru darwin kimberley nwcape shark leeuwin bight bass tasmansouth tasmaneast gabo sydney sandy coral reefgate capeyork torreseast, arafura darwin, woodlark bismarck, coral solomonsouth, coral vanuatusouth caledonia sandy, coral papuatail, reefgate papuatail, capeyork papuatail, bight tasmansouth fiordland stewart otago cook uawa eastcape northcape cookwest fiordland, sydney lordhowe northcape, lordhowe caledonia, gabo fiordland, caledonia northcape fijisouth vanuatusouth, santacruz vanuatusouth fijisouth tongatapu cooler uawa, vavau niue samoa, vavau fijisouth, eastcape cooler rarotonga, northcape tongatapu,
+tokelau line tuamotunorth marquesas fatuiva mangareva austral tahiti tuamotunorth, austral rarotonga, austral swell cooler, swell mangareva, marquesas line, kiritimati marquesas hilo, marquesas galleon, samoa tuamotunorth, vavau rarotonga`;
 const winds = (a, b) => (a === 'paris' || b === 'paris' ? 5 : RIVER.has(a) || RIVER.has(b) ? 1.9 : 1.1);   // no river goes round so many corners as the Seine
 const RIVER = new Set(['london', 'urnes', 'folgefonna', 'delphi', 'rouen', 'paris', 'ij', 'hamburg', 'seville', 'stockholm', 'hellespont', 'bosphorus', 'ayutthaya', 'angkor', 'yuegang', 'bore', 'kanmon', 'kurushima', 'tadoussac', 'roanoke', 'amazonin', 'sanfrancisco', 'penguins', 'froward', 'pilar']);   // narrow water, where the helmsman takes his time
 const swift = (a, b) => 1 / ((1 / quick(a) + 1 / quick(b)) / 2), quick = (p) => 1 + ((chartAt(p.x, p.z).swift || 1) - 1) * 0.8;   // a fifth of a long way lies near a shore, where nobody runs fast
 const straight = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) / swift(a, b);
-const SHEETS = { europe: [NODES, WAYS], india: [ASIA, ASIAN_WAYS], indies: [AMERICA, AMERICAN_WAYS] }, nets = {};
-function make([nodes, roads]) {
-  const ids = Object.keys(nodes), at = ids.map((i) => toWorld(...nodes[i])), n = ids.length, D = Array.from({ length: n }, (_, i) => Float64Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
+const SHEETS = { europe: [NODES, WAYS], india: [ASIA, ASIAN_WAYS], indies: [AMERICA, AMERICAN_WAYS], oceania: [OCEANIA, OCEANIAN_WAYS] }, nets = {};
+function make([nodes, roads], world) {
+  const ids = Object.keys(nodes), at = ids.map((i) => toWorld(...nodes[i], WORLDS[world])), n = ids.length, D = Array.from({ length: n }, (_, i) => Float64Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
   for (const road of roads.split(',')) { const l = road.trim().split(/\s+/).map((s) => { const i = ids.indexOf(s); if (i < 0) throw new Error(`No such corner: ${s}`); return i; }); for (let k = 1; k < l.length; k++) { const [a, b] = [l[k - 1], l[k]]; D[a][b] = D[b][a] = straight(at[a], at[b]) * winds(ids[a], ids[b]); } }
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
   return { ids, at, D };
@@ -87,10 +99,10 @@ function aroundCapes(a, b) {
 }
 export function seaRoad(a, b) {
   if (worldAt(a.x) !== worldAt(b.x)) return Infinity; const W = worldAt(a.x).id; if (W === 'africa') return roundAfrica(a, b); if (!SHEETS[W]) return Math.hypot(a.x - b.x, a.z - b.z) * 1.2;
-  const net = nets[W] ||= make(SHEETS[W]); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 && !cut(net, a, b) ? straight(a, b) * 1.2 : Infinity;
+  const net = nets[W] ||= make(SHEETS[W], W); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 && !cut(net, a, b) ? straight(a, b) * 1.2 : Infinity;
   for (const m of gates(net, a)) for (const n of gates(net, b)) best = Math.min(best, m.d + net.D[m.i][n.i] + n.d); return best;
 }
 /** Can a ship simply sail from one to the other? */
 export const sameSea = (a, b) => worldAt(a.x) === worldAt(b.x);
 /** For the tests: the corners and the roads between them, as [a, b] pairs of { x, z }. */
-export const roadsOf = (world) => { const [nodes, roads] = SHEETS[world]; return roads.split(',').flatMap((r) => { const l = r.trim().split(/\s+/); return l.slice(1).map((b, i) => [l[i], b].map((id) => ({ id, ...toWorld(...nodes[id]) }))); }); };
+export const roadsOf = (world) => { const [nodes, roads] = SHEETS[world]; return roads.split(',').flatMap((r) => { const l = r.trim().split(/\s+/); return l.slice(1).map((b, i) => [l[i], b].map((id) => ({ id, ...toWorld(...nodes[id], WORLDS[world]) }))); }); };

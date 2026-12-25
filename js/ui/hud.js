@@ -146,7 +146,7 @@ export function createHud(ui) {
         spy.classList.toggle('ready', !!info.targets?.some((t) => t.kind === 'sight' && (t.inRange ?? Math.hypot(t.x - info.x, t.z - info.z) < (t.radius || 60))));
       } else chip(place, 'pin', info.town || 'London');
       drawMini(mini, { mode, info, target, building: info.way || o.building, game });
-      if (ui.paused) return;
+      if (ui.covered) return;
       sea ? seaHints(info) : cityHints(info);
     },
   };

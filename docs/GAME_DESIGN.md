@@ -19,7 +19,7 @@ old ship, an uncle who is probably not drowned, and a debt of 500 crowns.
 1. **Come home.** The quay sheet sells cargo, hands in drawings, claims commissions, hires, restocks and mends with one
    button ("Do it all") or line by line. Goods promised to a commission are kept.
 2. **Where next?** Up to three ways to explore, and a line each for trade and battle. Each shows a hook, pay, days, minutes and risk. The chosen card is
-   the followed goal: HUD, chart, minimap and beacon point to it. The journal and the chart can change it.
+   the followed goal: HUD, chart, minimap and beacon point to it. The journal and the chart can change it. The ship sails on while the chart lies open; every other sheet stops the clock.
 3. **Cast off** from the same sheet, provisioned for the trip, or **walk in London** for story, rumours, favours and upgrades.
 4. **At sea**: search, hail, fight, land, fish, and a diversion after a quiet half minute.
 
@@ -447,6 +447,25 @@ China, Korea, Japan and the islands between them lie on the same map of Asia. **
 
 **Real:** the grotto of Seokguram (finished about 774), its plan, its figures and its cracked capstone, and that it looks towards the winter sunrise and the sea; the underwater tomb of King Munmu, who wished to become a dragon, and the temple of Gameunsa with its hollow under the floor; the legend of the flute Manpasikjeok; that drum, wooden fish, cloud gong and bell call beasts, water creatures, birds and those below; the fleet of 1281 and its bombs, found off Takashima; Na Dae-yong's drawings of a turtle ship; Hideyoshi's order against the missionaries (1587) and his sword hunt (1588); Yuegang's licences for sea trade from 1567; the guns of Tanegashima in 1543; Sen no Rikyu's tea at Sakai.
 **Invented:** everybody ashore, Beopjin and his chestnuts, the half flute, the verses, the mirror and the stone with twelve beasts, and that a captain could see any of it in passing. In truth the grotto had no court of instruments before its door. Whether people had a hand in the steps of Yonaguni is disputed, and most geologists say no. The firefly squid and the cat of Iriomote were known to those who lived there, long before they had a name in books. Distances are drawn smaller than they are.
+
+## Oceania and the Pacific (version 1.15)
+
+Oceania is a map of its own: nearly fifty islands and lands with their names, six harbours, 27 finds. Eleven ways lead to it, from it, and past it. Five little games are played on them, one for each way in which people really crossed that ocean. None of them is ever closed. The season and the language of the one who helps make them easier or harder, and the game never says so.
+
+| Way | Game | What one has to see |
+|---|---|---|
+| Bering Strait, Asia and America, both ways | The ice | Clouds are bright above ice and dark above open water, so the sky is a chart |
+| Philippine Sea, Asia and Guam, both ways | The path of the stars | The pilot sings a star. Steer for the one that he means, while it stands low |
+| North Pacific and South Pacific, from Oceania to America | The staircase of the winds | Sail away from the warm until the west wind blows, stay there, and do not go on into the gales |
+| Galleon Road, Humboldt Current, Pacific Ocean, from America to Oceania | The birds | Birds that sleep on land fly home in the evening and out in the morning. The others prove nothing |
+| Arafura Sea and Torres Strait, Asia and New Guinea, both ways | The reef | Colours of the water, the tide, and the sun: in front of you it blinds you, so wait |
+
+**What each harbour is for.** Humåtak: bowls on pillars, and a proa that is nearly as fast as its own rumour. Kealakekua: a wave for chiefs, and feathers. Matavai: a house full of stars. Muʻa: who drinks first. Ūawa: carving, and being asked who your mountain is. Hanuabada: pots, that sail away and come back as sago.
+**Finds.** 1 star: Bora Bora, the Great Barrier Reef, Kīlauea, the Moeraki boulders, the kangaroo. 2: Milford Sound, Yasur, Ball's Pyramid, the House of Taga, the Haʻamonga, the Place of Refuge, the tiki of the Marquesas, the humpback whale, the coconut crab. 3: the stone money of Yap, Taputapuātea, the Wandjina, the stick chart, the eel farms of Budj Bim, the kiwi, the cassowary. 4: the kula ring, the kūmara, the living stones of Shark Bay, the Challenger Deep, the platypus. 5: Nan Madol.
+**The five-star quest.** "The City That Came Through the Air": a verse about bowls leads to the House of Taga, an old woman at Lelu explains five signs, and at Nan Madol one asks before one goes in. Press the stones in the order in which the cup goes round, ending where it began; fetch the cup; let the beam float at the fifth knot while the sea is rising, with one step left; and ask.
+
+**Real:** the star path and its songs; the birds, and that noddies, fairy terns and boobies sleep on land; ice blink and water sky; Urdaneta's way back of 1565, and the galleons from Acapulco, which called at Humåtak; Magellan's ninety-nine days; Cavendish's Desire; Torres in 1606; the hiri from Hanuabada; the haʻa of the kava circle; latte, stone money, the kula; the American name of the kūmara; Nan Madol, its basalt and its eel, and that people still ask first.
+**Early or invented:** nearly everybody ashore, and what they say. In 1590 no European knew most of these islands, Torres had not sailed yet, and nobody had gone through the Bering Strait in a large ship, which happened only in 1648. The names of countries that came later stand on the chart where a player needs them. The hiri, the wooden houses of refuge and parts of the tapa and carving are told as they were seen later. Of Nan Madol we have invented the signs, the cord and the beam. Distances are drawn smaller than they are.
 
 ## North and South America (version 1.14)
 

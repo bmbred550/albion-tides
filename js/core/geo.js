@@ -61,6 +61,12 @@ export const HARBOURS = [
   { id: 'nagasaki', name: 'Nagasaki (長崎)', town: 'Nagasaki', short: 'Nagasaki', lon: 129.855, lat: 32.735, dockRadius: 28, heading: -1.571 },
   { id: 'sakai', name: 'Sakai', short: 'Sakai', lon: 135.4, lat: 34.56, dockRadius: 28, heading: -1.571 },
   { id: 'busan', name: 'Busan', short: 'Busan', lon: 129.03, lat: 35.07, dockRadius: 28, heading: 3.14 },
+  { id: 'humatak', name: 'Humåtak on Guåhan, the watering place of the Manila ship', town: 'Humåtak', short: 'Humåtak', lon: 144.62, lat: 13.3, dockRadius: 28, heading: -1.571 },
+  { id: 'kealakekua', name: 'Kealakekua, the Pathway of the God', town: 'Kealakekua', short: 'Kealakekua', lon: 204.02, lat: 19.47, dockRadius: 28, heading: -1.571 },
+  { id: 'matavai', name: 'Matavai on Tahiti', town: 'Matavai', short: 'Matavai', lon: 210.5, lat: -17.44, dockRadius: 28, heading: 0 },
+  { id: 'mua', name: 'Muʻa, the town of the kings of Tonga', town: 'Muʻa', short: 'Muʻa', lon: 184.86, lat: -21.05, dockRadius: 28, heading: 0 },
+  { id: 'uawa', name: 'Ūawa in Aotearoa', town: 'Ūawa', short: 'Ūawa', lon: 178.4, lat: -38.38, dockRadius: 28, heading: 1.571 },
+  { id: 'hanuabada', name: 'Hanuabada, the Big Village', town: 'Hanuabada', short: 'Hanuabada', lon: 147.1, lat: -9.52, dockRadius: 28, heading: 3.14 },
   { id: 'reval', name: 'Reval', short: 'Reval', lon: 24.764, lat: 59.482, dockRadius: 26, heading: 0.5 },
   { id: 'varna', name: 'Varna', short: 'Varna', lon: 27.96, lat: 43.19, dockRadius: 26, heading: 1.8 },
   { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
@@ -79,7 +85,7 @@ export const HARBOURS = [
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
- * Four worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, America, from Labrador round
+ * Five worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, America, from Labrador round
  * Cape Horn to the redwoods of the other ocean (its id is still indies, because it was the Caribbean once, and saved games say so), Africa,
  * all the way round from the white cape of the Sahara to Hormuz, and Asia, from the mouths of the Indus to the Spice Islands and Japan (its id is still
  * india, because saved games say so). No ship simply sails from one to another. The ocean between them is not drawn: it is told, page by page (js/game/west.js).
@@ -92,6 +98,8 @@ export const WORLDS = {
   indies: { id: 'indies', name: 'America', far: true, bounds: { west: -127, east: -33.5, south: -56.9, north: 52.9 }, lon0: -72.5, lat0: 17, unit: 420, even: [8, 27], x0: -94000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
   africa: { id: 'africa', name: 'Africa', far: true, bounds: { west: -26.2, east: 61.5, south: -36.6, north: 27.9 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -63000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
   india: { id: 'india', name: 'Asia', far: true, bounds: { west: 66.5, east: 146, south: -11.2, north: 43.2 }, lon0: 80, lat0: 12, unit: 420, even: [-12, 24.6], x0: 46000, coast: 'coast-india.json', ways: 'ways-india.bin', step: 5 },
+  /** Half the globe, and nearly all of it water. Longitudes run on past 180, up to 232, so that the line where the day changes is a line like any other. North-west of the corner `shut` everything belongs to Asia. */
+  oceania: { id: 'oceania', name: 'Oceania', far: true, bounds: { west: 112, east: 232, south: -48, north: 27.6 }, shut: { east: 129.4, south: -10.9, says: ['Here begins', 'the map', 'of Asia'] }, lon0: 170, lat0: 0, unit: 300, even: [-22, 22], x0: 100000, coast: 'coast-oceania.json', ways: 'ways-oceania.bin', step: 5 },
 };
 const RAD = Math.PI / 180, merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD;
 for (const w of Object.values(WORLDS)) { w.kx = w.unit * Math.cos(w.lat0 * RAD); w.charts = []; w.harbours = []; }
@@ -112,6 +120,8 @@ const watersOf = (lon, lat) => (pacific(lon, lat) ? (lat < 9.3 ? 'peru' : 'norum
 const AFRICA = 27;
 /** East of the needle of the Cape the waters of the other ocean begin, and east of Hormuz it is India's. The line runs a little further north there, to hold the mouth of the Gulf and the Red Sea. */
 const EAST = 22, INDUS = 63, eastern = (lon, lat) => lon >= EAST && lat < 28.6, asian = (lon, lat) => lon >= INDUS && lat < 52;
+/** The great ocean: from Guåhan and the Palaus to beyond the Marquesas, with New Guinea's far side, all of Australia and Aotearoa. Whatever is west of it is Asia's. */
+const oceanic = (lon, lat) => lon >= 146 || (lon >= 141 && lat < 22) || (lon >= 131.5 && lat > 2 && lat < 20) || (lon >= 112 && lat < -10.9);
 /**
  * The waters of a world: which pack of finds, people and ships (js/game/data/packs.js) a place belongs to. A ship sails from one to the next without noticing.
  *   claims(lon, lat): the first chart that claims a place has it, and England has the rest.
@@ -129,6 +139,8 @@ export const CHARTS = {
   africa: { id: 'africa', world: WORLDS.africa, name: 'West Africa', far: true, tropic: true, dry: (lon, lat) => lat < -14.5 || lat > 13.4, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, swift: 1, claims: (lon, lat) => lon >= -30 && lon < EAST && lat < AFRICA },
   /** From the Cape of Needles to Hormuz, with Madagascar and the Red Sea: what the Arabs called the land of the Zanj, and their own. Green from Sofala to Lamu, and dry on both sides of it. */
   zanj: { id: 'zanj', world: WORLDS.africa, name: 'East Africa and Arabia', far: true, tropic: true, dry: (lon, lat) => lat > 1 || lat < -28 || (lon > 43 && lon < 46 && lat < -20), bounds: { west: 22, east: 61.5, south: -36.6, north: 27.9 }, swift: 1, claims: (lon, lat) => eastern(lon, lat) && lon < INDUS },
+  /** From the Palaus to Pitcairn, and from Hawaiʻi to Aotearoa. It stands before Asia, which would otherwise have it. */
+  oceania: { id: 'oceania', world: WORLDS.oceania, name: 'Oceania', far: true, tropic: (lon, lat) => lat > -27, dry: (lon, lat) => lon < 142.5 && lat < -18, bounds: WORLDS.oceania.bounds, swift: 0.85, claims: oceanic },
   /** From Macau round Korea to the pine islands of Japan. It stands before the other two, which would otherwise have it. */
   cathay: { id: 'cathay', world: WORLDS.india, name: 'Northeast Asia', far: true, bounds: { west: 108.5, east: 143, south: 21.4, north: 41 }, swift: 1, claims: (lon, lat) => asian(lon, lat) && ((lat > 21.4 && lon > 108.5) || (lat > 24.6 && lon > 98)) },
   /** From the mouths of the Irrawaddy through the Straits to the Moluccas: Below the Winds, as the Malays say. It stands before India, which has the rest of Asia. */
@@ -155,9 +167,11 @@ const LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims);
 /** The waters that a place on the globe belongs to. */
 export const chartOf = (lon, lat) => CLAIMING.find((c) => c.claims(lon, lat)) || CHARTS.home;
 /** The world that a position lies in. */
-export const worldAt = (x) => (x > 34000 ? WORLDS.india : x < -76000 ? WORLDS.indies : x < -30000 ? WORLDS.africa : WORLDS.europe);
+export const worldAt = (x) => (x > 78000 ? WORLDS.oceania : x > 34000 ? WORLDS.india : x < -76000 ? WORLDS.indies : x < -30000 ? WORLDS.africa : WORLDS.europe);
+/** Is that corner of the map another map's? A ship is turned round before it. */
+export const shutAt = (w, x, z) => { if (!w.shut) return false; const c = w.corner ||= toWorld(w.shut.east, w.shut.south, w); return x < c.x && z < c.z; };
 /** The world that a place on the globe lies in. */
-export const worldOf = (lon, lat) => (lon < -30 ? WORLDS.indies : asian(lon, lat) ? WORLDS.india : lat < AFRICA || eastern(lon, lat) ? WORLDS.africa : WORLDS.europe);
+export const worldOf = (lon, lat) => (lon < -30 ? WORLDS.indies : oceanic(lon, lat) ? WORLDS.oceania : asian(lon, lat) ? WORLDS.india : lat < AFRICA || eastern(lon, lat) ? WORLDS.africa : WORLDS.europe);
 for (const c of LIST) { c.world.charts.push(c); c.harbours = [LONDON, AMSTERDAM, SANTIAGO, ...HARBOURS].filter((p) => chartOf(p.lon, p.lat) === c); c.port ||= c.harbours[0] || LONDON; c.coast = c.world.coast; c.world.harbours.push(...c.harbours); }
 for (const w of Object.values(WORLDS)) w.port = w.charts[0].port;
 /** Every harbour by its id. */
@@ -173,7 +187,7 @@ export function toGeo(x, z) {
   return { lon: (x - w.x0) / w.kx + w.lon0, lat: latitude(w, -z) };
 }
 /** The waters that a world position lies in. */
-export const chartAt = (x, z) => { const w = worldAt(x); if (w.charts.length < 2) return w.charts[0]; const g = toGeo(x, z); return chartOf(g.lon, g.lat); };
+export const chartAt = (x, z) => { const w = worldAt(x); if (w.charts.length < 2) return w.charts[0]; const g = toGeo(x, z), c = chartOf(g.lon, g.lat); return c.world === w ? c : w.charts.find((k) => k.claims?.(g.lon, g.lat)) || w.charts[0]; };   // at the seam between two maps each keeps its own water
 /** Is the land here one of olives and stubble? And the tropics, where palms grow? */
 const is = (v, lon, lat) => (typeof v === 'function' ? v(lon, lat) : !!v);
 export const climateOf = (lon, lat) => { const c = chartOf(lon, lat); return is(c.dry, lon, lat) ? 'dry' : is(c.tropic, lon, lat) ? 'tropic' : 'mild'; };
@@ -197,7 +211,7 @@ export function portNear(x, z) {
   return best || c.port;
 }
 export function formatGeo(x, z) {
-  const { lon, lat } = toGeo(x, z);
+  const { lon: l, lat } = toGeo(x, z), lon = l > 180 ? l - 360 : l;
   const f = (v, p, n) => {
     const m = Math.round(Math.abs(v) * 60);
     return `${Math.floor(m / 60)}°${String(m % 60).padStart(2, '0')}′${v >= 0 ? p : n}`;

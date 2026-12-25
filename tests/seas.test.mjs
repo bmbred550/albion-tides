@@ -41,7 +41,7 @@ for (const P of PACKS.filter((p) => p.sights?.length)) {
   test(`${P.chart}: the helmsman reaches every find, landing, shoal and creature from the first harbour`, () => {
     const helm = createHelm([], chart), h = chart.port, two = P.chart === 'norumbega' || P.chart === 'peru'; // an ocean on either side: from the harbour on the same one
     for (const o of [...(P.sights || []), ...(P.landings || []), ...(P.fishing || []), ...(P.relics || []).filter((r) => !r.quest), ...haunts]) {
-      const q = two ? harbourById[(P.chart === 'peru' ? ['callao', 'rio'] : ['acapulco', h.id])[pacific(o.lon, o.lat) ? 0 : 1]] : h, H = toWorld(q.lon, q.lat), w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
+      const q = two ? harbourById[(P.chart === 'peru' ? ['callao', 'rio'] : ['acapulco', h.id])[pacific(o.lon, o.lat) ? 0 : 1]] : h, H = toWorld(q.lon, q.lat), w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' || P.chart === 'oceania' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
     }
   });
   test(`${P.chart}: whoever knows enough understands every page, and its sets are paid`, () => {
@@ -108,3 +108,5 @@ test('no sea of Europe is quicker than another, and no ship is faster than a shi
   for (const c of Object.values(C)) { const kn = (speed, wind) => hullSpeed(speed * TUNE.sea.cruise * c.swift * wind * knotsOf(c.world, TUNE.day.sea), TUNE.sea.hull);
     const top = kn(best, 1.1 * 1.26), first = kn(slow, 0.95); assert.ok(top > 9 && top < 12.6, `${c.id}: the best ship in the strongest gust makes ${top.toFixed(1)} knots`); assert.ok(first > 5 && first < 9, `${c.id}: the first ship in a fair wind makes ${first.toFixed(1)}`); }
 });
+
+test('every lead of every sea points at something that a chart can ring', () => { for (const P of PACKS) for (const [id, [to]] of Object.entries(P.leads || {})) assert.ok(entryById[to]?.kind === 'sight', `${id} -> ${to}`); });

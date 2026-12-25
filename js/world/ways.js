@@ -5,7 +5,7 @@
  *   deep[k]: 0 where she cannot go. Else 1 + room * 4 + corner: how much water there is, and which corner of the square has the most.
  *   link[k]: from which squares one can sail straight on: 1 east, 2 south, 4 south-east, 8 south-west.
  */
-import { CHARTS, WORLDS, chartAt } from '../core/geo.js';
+import { CHARTS, WORLDS, chartAt, shutAt, worldAt } from '../core/geo.js';
 import { shoreDist } from './coast.js';
 
 export const STEP = 24, NEED = 5;      // size of a square, and the least water for a ship, in world units
@@ -32,9 +32,9 @@ export const getWays = (id) => ways[idOf(id)] || null;
 
 /** Works the grid out. The coast of that world must be loaded. port: { x, z }: water that cannot be reached from there is left out. */
 export function makeWays(box, port, stamp = 0) {
-  const w = Math.floor((box.x1 - box.x0) / STEP), h = Math.floor((box.z1 - box.z0) / STEP), x0 = box.x0 + STEP / 2, z0 = box.z0 + STEP / 2, deep = new Uint8Array(w * h), link = new Uint8Array(w * h);
+  const w = Math.floor((box.x1 - box.x0) / STEP), h = Math.floor((box.z1 - box.z0) / STEP), x0 = box.x0 + STEP / 2, z0 = box.z0 + STEP / 2, W = worldAt(port.x), deep = new Uint8Array(w * h), link = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = x0 + i * STEP, z = z0 + j * STEP, mid = shoreDist(x, z), k = j * w + i; if (mid < -14 || barred(x, z)) continue;
+    const x = x0 + i * STEP, z = z0 + j * STEP, mid = shoreDist(x, z), k = j * w + i; if (mid < -14 || barred(x, z) || shutAt(W, x, z)) continue;
     let best = 0, bd = -1e9; for (let c = 0; c < 4; c++) { const d = mid > 60 ? mid : shoreDist(x + (c & 1) * 12 - 6, z + (c >> 1) * 12 - 6); if (d > bd) { bd = d; best = c; } }
     if (bd >= NEED) deep[k] = 1 + pack(bd) * 4 + best;
   }

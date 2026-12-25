@@ -1,0 +1,34 @@
+/** Ūawa in Aotearoa, 1589: the coldest place on this map, and the most carved. A palisade with faces on it, stores on legs, a canoe for a hundred, and a garden that is wrapped up warm. */
+import { makeTown, peopleOf } from './plan.js';
+import { P2, POLE, RED, VILLAGE, fire, hull, palisade, people, shade, tikiFace, whare } from './moana.js';
+import { NORTHERN } from './america.js';
+import { TREES } from './caribbean.js';
+import { UAWA as T } from '../game/data/towns/uawa.js';
+
+/** A war canoe: a carved head before, a tall carved board behind. */
+function waka(W, l, { solid = true } = {}) { const { b } = W; hull(W, l, '#7a2f20', { high: 0.4, w: 1.6, h: 1 }); b.at(0, 1, l / 2, 0, () => tikiFace(b, 0, 0.6, 0.2, 0.42)); b.pole('timber', [0, 0.9, l / 2 - 0.4], [0, 1.4, l / 2 + 1.4], 0.16, 0.1, 6, RED); b.quad('planks', [0.05, 0.9, -l / 2 + 0.4], [0.05, 0.9, -l / 2 - 0.3], [0.05, 4, -l / 2 - 1], [0.05, 4, -l / 2 - 0.4], RED, '#c05a40'); b.quad('planks', [-0.05, 0.9, -l / 2 - 0.3], [-0.05, 0.9, -l / 2 + 0.4], [-0.05, 4, -l / 2 - 0.4], [-0.05, 4, -l / 2 - 1], RED, '#c05a40'); for (let i = 0; i < Math.round(l / 1.2); i++) for (const e of [-1, 1]) b.blob('flat', e * 0.74, 1.04, -l / 2 + 1.6 + i * 1.1, 0.07, 0.14, 0.07, '#f4ead0', '#ffffff', () => 0.5, 0, 5, 4); if (solid) W.solid(0, 0, 1.8, l, 1.3); }
+export const PLAN = makeTown({
+  ...VILLAGE, id: 'uawa', name: 'Ūawa', seed: 1350, houses: T.houses, people: T.folk,
+  signs: { wakashore: ['The Beach of the Canoes', '#1f4f6b', 'harbour'], stores: ['The Houses on Legs', '#9a3b26', 'market'], wharemoe: ['The Sleeping House', '#7a4a2c', 'tavern'], carver: ['The School of the Carvers', '#5a2a20', 'craft', 'school'], garden: ['The Garden Kept Warm', '#4a5a36', 'leaf', 'garden'] },
+  style: { mat: 'planks', walls: ['#b8a066'], roofs: ['#c9ae76'], roofMat: 'thatch', house: whare, trim: '#8a8478' },
+  sites: {
+    wakashore: { at: 'quayWest', w: 18, d: 8, draw(W, S, o) { W.b.at(0, 0, -1, 0, () => shade(W, o.w, 5.4, 3.2)); W.b.at(0, 0.2, -1, P2, () => waka(W, 15)); } },
+    carver: { at: 'quayEast', w: 13, d: 7, draw(W, S, o) { const { b, r, high } = W; b.at(0, 0, -1, 0, () => shade(W, o.w, 5, 2.9)); for (let i = 0; i < 4; i++) b.at(-4.4 + i * 2.8, 0, 1.4, 0, () => { b.box('timber', 0, 0, 0, 0.9, 2.4, 0.2, i < 3 ? '#8a3a28' : '#d0a878', { skip: 'd' }); tikiFace(b, 0, 1.8, 0.2, 0.36, i < 3 ? RED : '#c49a68'); if (i < 3) tikiFace(b, 0, 0.9, 0.2, 0.3, RED); W.round(0, 0, 0.5, 2); }); for (let i = 0; i < (high ? 60 : 20); i++) b.box('planks', (r() - 0.5) * 11, 0.02, 2 + r() * 2, 0.3, 0.03, 0.12, '#e8c89a', { skip: '' }); } },
+    stores: { at: 'squareWest', w: 14, d: 7.4, draw(W, S, o) { for (const x of [-4.4, 0, 4.4]) W.b.at(x, 0, -0.6, 0, () => whare(W, S, { w: 3.6, d: 5, wide: 3.4, kind2: 'store', red: true })); } },
+    garden: { at: 'squareEast', w: 14, d: 8, draw(W, S, o) { const { b, r } = W; for (let i = 0; i < 24; i++) { const x = -5.6 + (i % 8) * 1.6, z = -3.4 + ((i / 8) | 0) * 1.7; b.blob('flat', x, 0, z, 0.6, 0.34, 0.6, '#3a2a1e', '#6a4e36', r, 0.1, 7, 4); for (let k = 0; k < 3; k++) b.blob('flat', x + (k - 1) * 0.3, 0.4, z + 0.2, 0.26, 0.08, 0.22, '#3f6a34', '#8fb85a', r, 0.2, 6, 4); } for (let i = 0; i < 30; i++) b.pole('timber', [-7.4 + i * 0.5, 0, -4.4], [-7.4 + i * 0.5, 1.7 + r() * 0.2, -4.4], 0.05, 0.04, 4, '#a8935c'); for (const e of [-1, 1]) W.solid(e * 4.2, -1.8, 6, 5, 0.8); }, s: { board: false } },
+    wharemoe: { at: [0, -36, 0], w: 11, d: 15, draw(W, S, o) { whare(W, S, { ...o, wide: 9.6, red: true }); }, more(W) { fire(W, 7.4, 10, 0.9); } },
+  },
+  beach: '#d8c8a4', ground: { tint: [0.92, 0.98, 0.82], paved: 0, grass: true, yards: false }, plain: '#5f8a48',
+  trees: { list: [NORTHERN[0], TREES[0], TREES[2], NORTHERN[2]], town: [[1, -30, -28, 1], [1, 30, -28, 1], [2, 18, 15, 0.9], [2, -18, 15, 0.9], [1, 56, -6, 1], [1, -58, -8, 1], [0, 62, 24, 1], [0, -62, 24, 1], [2, 34, 54, 0.9], [2, -56, 54, 0.9]], wild: [1, 2, 0, 1, 2], n: 210, bushes: 130, bushColours: ['#2c4a2a', ['#5f7f3c', '#8a9a4c', '#a8a85c']] },
+  ridges: [[-0.6, 0.7, 200, 60, 90, 4], [0.6, 1.5, 180, 44, 50, 9], [-1.7, -0.5, 190, 50, 80, 13]], hills: ['#4f7a40', '#6f8f54', '#94a890'], water: { deep: [0.02, 0.14, 0.2], shallow: [0.12, 0.34, 0.34] },
+  labels: [['T H E   B A Y', 12, 84, 5.4], ['The beach', -30, 57, 2.8, '#6d4c2c'], ['Square', 0, 6, 3, '#6d4c2c'], ['Bush', 0, -64, 3.4, '#42592c']],
+  look: peopleOf(people([0x9a6442, 0xa06a48, 0x8a5a3c], [0x5a4a38, 0x6a4a30, 0xc9ae76, 0x2b2622, 0x8a5a36, 0xb8a066], { cloaks: 0.55 })), at: {},
+  barks: { any: ['Haere mai! Not so fast. First you are called, then you come.', 'He offers his hand. What am I to do with it? Come here, nose.', 'The cloak took her two winters. He sat on it.', 'Are you cold? Then dance.'], quay: ['A hundred and four paddles, and one who shouts.', 'It has eyes, so that it can see you.', 'My people came in that direction. That was twenty grandfathers ago.'], square: ['Fern root. Chew it, and spit out the string.', 'The rats do not come up. We come up.'], church: ['Low door. Everybody bows in front of our house.', 'That one there on the ridge is my ancestor. The whole house is he.'], night: ['The small one that shouts "kiwi" is a bird. He is very sure of it.', 'The seven are up again before the sun. Then it is New Year.'] },
+  extras(W, K, h) {
+    const { b, r } = W; for (const [x, l, a] of [[-46, 10, 1.4], [38, 15, 1.55], [54, 9, 1.7]]) b.at(x, 0.1, 57, a, () => waka(W, l)); b.at(8, 0.12, 60.6, 0, () => K.rowBoat(b, 0, 0, 0.3, '#8a5a3a', 0));
+    for (const [x, z, ry] of [[-35, 36, 0], [-46, 34, 0], [-57, 37, 0], [-38, 12, P2], [-52, 10, P2], [-37, -17, P2], [-52, -20, P2], [36, 36, 0], [47, 34, 0], [58, 36, 0], [38, 10, -P2], [52, 9, -P2], [37, -18, -P2], [52, -20, -P2], [-24, -36, 0], [24, -36, 0], [-36, -40, 0], [36, -40, 0]]) h.home(x, z, ry, { w: 5.6, d: 6.6, force: true, kind2: r() < 0.25 ? 'store' : '' });
+    for (const e of [-1, 1]) { palisade(W, e * 4, 45, e * 26, 45); palisade(W, e * 28, -56, e * 2, -56); palisade(W, e * 61, 44, e * 61, -54); } b.at(-3.4, 0, 45, 0, () => { b.box('timber', 0, 0, 0, 0.7, 4.4, 0.5, RED); tikiFace(b, 0, 4.4, 0.2, 0.6); }); b.at(3.4, 0, 45, 0, () => { b.box('timber', 0, 0, 0, 0.7, 4.4, 0.5, RED); tikiFace(b, 0, 4.4, 0.2, 0.6); });
+    for (const [x, z, s] of [[0, 4, 1.4], [-30, 20, 0.9], [31, 21, 0.9]]) fire(W, x, z, s); b.at(-10, 0, 18, 0.2, () => { for (const x of [-2.4, 2.4]) b.pole('timber', [x, 0, 0], [x, 2.6, 0], 0.09, 0.07, 5, POLE); for (const y of [1.4, 2.5]) b.pole('timber', [-2.6, y, 0], [2.6, y, 0], 0.05, 0.05, 5, POLE); for (let i = 0; i < 9; i++) b.blob('flat', -2 + i * 0.5, i % 2 ? 1.1 : 2.2, 0, 0.1, 0.3, 0.05, '#a8a088', '#e0d8c0', r, 0, 6, 4); });
+  },
+  boats: [(b) => b.at(40, -0.12, 82, 1.2, () => waka({ b }, 18, { solid: false })), (b) => b.at(-46, -0.12, 90, -0.8, () => waka({ b }, 12, { solid: false }))],
+});
