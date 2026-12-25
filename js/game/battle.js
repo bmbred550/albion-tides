@@ -105,7 +105,7 @@ export function installBattle(G) {
   G.hailShip = (npc) => {
     if (!npc || npc.done) return;
     if (npc.kind === 'pirate') { if (npc.mood === 'paid') return G.toast('He is counting your money, and waves.', 'info'); return parley(npc); }
-    if (npc.kind === 'navy' && npc.flag === 'spain' && G.chart().id === 'indies') return G.meetPatrol(npc);
+    if (npc.kind === 'navy' && npc.flag === 'spain' && G.chart().world.id === 'indies') return G.meetPatrol(npc);
     if (npc.kind === 'navy') {
       const s = S(), ours = !npc.flag || npc.flag === 'england', need = Math.max(0, Math.ceil(G.dailyUse() * 5)), given = npc.helped, low = G.supplyDays().water < 4 || G.supplyDays().food < 4;
       return G.panel({ type: 'event', icon: 'flag', title: `${ours ? 'The Queen\'s' : 'The guard'} ship ${npc.name}`, text: given ? '"Still here, Captain? So are we. That is the job."' : '"All well, Captain? Keep your eyes open and your guns dry."', choices: [

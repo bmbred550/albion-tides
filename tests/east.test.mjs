@@ -51,9 +51,9 @@ test('Africa is one sea from the desert to Arabia, and India is another map', ()
   assert.equal(worldAt(at('muscat').x).id, 'africa'); assert.equal(worldAt(at('goa').x).id, 'india'); for (const r of Object.values(ROUTES)) assert.ok(r.legs.length);
 });
 test('a game saved on the old map of West Africa wakes up in the same water', () => {
-  const box = memStore(), t = rig(3, { storage: box }); setUp(t.game, POINTS.find((p) => p.id === 'elmina')); const s = t.game.state; assert.equal(s.geo, 3); s.mode = 'sea'; Object.assign(s.pos, toWorld(-1.4, 4.6)); t.game.save(); const now = { ...s.pos };
-  const key = [...box.m.keys()].find((k) => /"geo":3/.test(box.m.get(k))), old = JSON.parse(box.m.get(key)); old.geo = 2; old.pos.x += 18000; delete old.monsoon; box.setItem(key, JSON.stringify(old));   // until 1.10 the map lay 18000 further east
-  const other = createGame({ bus: createBus(), storage: box }); assert.ok(other.load()); assert.ok(Math.hypot(other.state.pos.x - now.x, other.state.pos.z - now.z) < 1); assert.equal(other.state.geo, 3); assert.equal(other.state.monsoon.pilot, null);
+  const box = memStore(), t = rig(3, { storage: box }); setUp(t.game, POINTS.find((p) => p.id === 'elmina')); const s = t.game.state; assert.equal(s.geo, 4); s.mode = 'sea'; Object.assign(s.pos, toWorld(-1.4, 4.6)); t.game.save(); const now = { ...s.pos };
+  const key = [...box.m.keys()].find((k) => /"geo":4/.test(box.m.get(k))), old = JSON.parse(box.m.get(key)); old.geo = 2; old.pos.x += 18000; delete old.monsoon; box.setItem(key, JSON.stringify(old));   // until 1.10 the map lay 18000 further east
+  const other = createGame({ bus: createBus(), storage: box }); assert.ok(other.load()); assert.ok(Math.hypot(other.state.pos.x - now.x, other.state.pos.z - now.z) < 1); assert.equal(other.state.geo, 4); assert.equal(other.state.monsoon.pilot, null);
 });
 
 test('every flag at sea has ships with names, and a language that somebody speaks', async () => {

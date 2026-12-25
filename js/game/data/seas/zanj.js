@@ -16,7 +16,7 @@ const REGIONS = {
   zanjsea: { name: 'The Coast of the Zanj', danger: 2, rough: 2, at: [41.4, -5.4], haunts: [[41.4, -5.4], [41.4, -8.6], [43.0, -1.6]] },
   incense: { name: 'The Incense Coast', danger: 2, rough: 3, at: [51.6, 6.4], haunts: [[51.6, 6.4], [53.6, 10.6], [47.6, 12.6]] },
   redsea: { name: 'The Red Sea', danger: 3, rough: 2, at: [40.2, 16.6], haunts: [[40.2, 16.6], [38.2, 20.6], [41.6, 14.6]] },
-  oman: { name: 'The Sea of Oman', danger: 2, rough: 2, at: [59.6, 24.4], haunts: [[59.6, 24.4], [60.8, 21.6], [57.4, 25.8]] },
+  oman: { name: 'The Sea of Oman', danger: 2, rough: 2, at: [59.6, 24.4], haunts: [[59.6, 24.4], [60.8, 21.6], [57.9, 24.9]] },
 };
 const regionAt = (lon, lat) => {
   if (lon < 43.2 && lat > 12.6) return 'redsea';

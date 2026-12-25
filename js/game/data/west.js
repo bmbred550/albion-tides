@@ -12,12 +12,13 @@
  */
 import * as SOUTHWARD from './south.js';
 import * as EASTWARD from './east.js';
+import * as ISTHMUS from './isthmus.js';
 
 export const OPENS = { found: ['landsend', 'scilly'] };                 // these two pages open the chapter
 export const READY = { found: ['landsend', 'scilly', 'mount'], count: 12, study: { globe: 4 }, tool: ['staff'], sea: 3, days: 40 };
 export const HORN = { id: 'horn', plus: 1, more: 1, ease: 0.85 };
 /** Where the ocean begins and ends on the two charts, how near one has to be, and where the ship appears. */
-export const GATE = { out: { lon: -10.7, lat: 49.7, r: 320 }, home: { lon: -59.8, lat: 20.2, r: 420 }, land: { lon: -61.05, lat: 15.95, heading: -1.2 }, back: { lon: -6.6, lat: 49.72, heading: 1.4 } };
+export const GATE = { out: { lon: -10.7, lat: 49.7, r: 320 }, home: { lon: -54.5, lat: 22.5, r: 420 }, banks: { lon: -46.6, lat: 46.4, r: 380 }, brazil: { lon: -35.6, lat: -15.4, r: 330 }, vinland: { lon: -55.25, lat: 51.85, heading: 1.9 }, land: { lon: -61.05, lat: 15.95, heading: -1.2 }, back: { lon: -6.6, lat: 49.72, heading: 1.4 } };
 
 export const CHAPTER = {
   title: 'The last blank page',
@@ -36,9 +37,7 @@ const NORTH = [
   { id: 'faroe', title: 'The islands of sheep', days: 6, at: [-7, 62], scenes: 1, pool: ['cold', 'ship'], back: true, text: 'You go north, not south. There are marks cut round the horn, one for each day, and a star for each mark. On the fifth evening you blow it into the fog, and wait, and a cliff answers. The Danes who live here come down to look at you. Then they look at the horn, and take their hats off.' },
   { id: 'iceland', title: 'Smoke on the snow', days: 6, at: [-22, 63.6], scenes: 0, pool: [], back: true, stop: 'iceland', text: 'A white mountain with a smoking top. Bristol men come here every summer for cod, and have told nobody, except all the other Bristol men.' },
   { id: 'greenland', title: 'The Cape of Farewells', days: 8, at: [-43, 59.4], scenes: 2, pool: ['ice', 'cold'], text: 'Greenland is the least green place you have ever seen. Somebody lied to get neighbours. There are walls in one of the fiords, and a church with no roof, and nobody. The horn has a mark here that is deeper than the rest.' },
-  { id: 'vinland', title: 'Vinland', days: 7, at: [-55.5, 51.6], scenes: 0, pool: [], find: 'vinland', text: 'The last mark. A low green shore, a shallow bay, a brook. You sound the horn, because it would be rude not to. The echo comes back off the hill in the right place, as if it had been waiting for five hundred years. In the grass there are lines too straight to be natural.' },
-  { id: 'coast', title: 'Down the long coast', days: 15, at: [-72, 34], scenes: 2, pool: ['ship', 'weather', 'mood'], text: 'You follow the land south, with forest on the right hand for a thousand miles. There is cod, then there are lobsters, then there are grapes. People watch from the beaches and light fires. You wave. They discuss it.' },
-  { id: 'landfall', title: 'Across the great stream', days: 7, at: [-72.5, 24], scenes: 0, pool: [], land: true, text: 'The sea turns from green to blue, along a line that you could draw with a pen, and it begins to push you home. You cross it on a slant. On the other side there should be islands, low ones, that show themselves late.' },
+  { id: 'vinland', title: 'Vinland', days: 7, at: [-55.5, 51.6], scenes: 0, pool: [], find: 'vinland', land: true, text: 'The last mark. A low green shore, a shallow bay, a brook. You sound the horn, because it would be rude not to. The echo comes back off the hill in the right place, as if it had been waiting for five hundred years. In the grass there are lines too straight to be natural.' },
 ];
 const HOME = [
   { id: 'florida', title: 'The river in the sea', days: 9, at: [-72, 31], scenes: 1, pool: ['weather', 'ship', 'sky'], text: 'You stand north until the great stream takes hold of the ship. It is a river without banks, warm as a bath, and it is going to England. It has never been asked why.' },
@@ -46,10 +45,23 @@ const HOME = [
   { id: 'azores', title: 'The hawks\' islands', days: 3, at: [-30, 39.2], scenes: 0, pool: [], stop: 'flores', text: 'Nine green mountains stand in the middle of the ocean with small walls all over them. The King of Spain holds them now. English captains wait behind them for his treasure ships, and his captains wait there for the English.' },
   { id: 'approach', title: 'Sixty fathoms, grey sand', days: 11, at: [-10, 49], scenes: 1, pool: ['cold', 'weather', 'mood'], land: true, text: 'The lead finds the bottom at last. It comes up with grey sand and a piece of shell in the wax, and the bosun smells it. "Scilly", he says. "Or France." The coast is somewhere in front of you, in the rain, with its lights not lit.' },
 ];
+/** From the cod banks: short, cold and wet, with the wind behind. From Brazil: long, and over the Line. */
+const BANKS = [
+  { ...HOME[1], id: 'grey', days: 10, scenes: 1, at: [-34, 48], text: 'Behind you two hundred ships from five countries sit in the fog, and pull up fish. The wind goes into the west and stays there. It gets no warmer. But every wave is going to England, and does not mind company.' },
+  { ...HOME[3], days: 11 },
+];
+const BRAZIL = [
+  { id: 'line', title: 'Over the Line', days: 15, at: [-31, 12.5], scenes: 2, pool: ['calm', 'sky', 'ship'], text: 'The wind blows from the side, and that is a pleasant thing in a wind. Then it stops. The sea lies there like oil, and every afternoon it rains for exactly one hour. You cross the Line. The Pole Star comes up out of the haze in front of you, and the oldest man on board says good evening to it.' },
+  { id: 'trades', title: 'The trades, from the wrong side', days: 13, at: [-37, 27], scenes: 1, pool: ['sky', 'mood'], text: 'Close to the wind for two weeks, with the ship leaning over like somebody who is hard of hearing. Everything that rolls has rolled into one corner. The cook has moved the kitchen there as well.' },
+  { ...HOME[2], days: 9 }, { ...HOME[3] },
+];
 export const ROUTES = {
   south: { name: 'South, with the trade wind', icon: 'sun', legs: SOUTH, hint: 'The way that the Spanish go. About 40 days', pic: 'cross-trades' },
-  north: { name: 'North, by the marks on the horn', icon: 'moonstar', legs: NORTH, needs: 'horn', months: [3, 4, 5, 6, 7], hint: 'From island to island, as the Norse went. About 50 days, but never long without land', pic: 'cross-north' },
+  north: { name: 'North, by the marks on the horn', icon: 'moonstar', legs: NORTH, needs: 'horn', months: [3, 4, 5, 6, 7], land: GATE.vinland, end: 'north', hint: 'From island to island, as the Norse went, to the north of the new land. About 27 days, and never long without a shore', pic: 'cross-north' },
   home: { back: true, name: 'Home, with the great stream', icon: 'home', legs: HOME, hint: 'North to the west wind, and then with it. About 36 days', pic: 'cross-home' },
+  bankshome: { back: true, name: 'Home, with the west wind', icon: 'home', legs: BANKS, hint: 'Cold, wet and quick. About 21 days', pic: 'cross-home' },
+  brazilhome: { back: true, name: 'Home, over the Line', icon: 'home', legs: BRAZIL, hint: 'North over the Line, and round by the Azores. About 48 days', pic: 'cross-home' },
+  ...ISTHMUS.ROUTES,                                                    // over the mountains of Panama, from one sea of America to the other: side: 'isthmus'
   ...EASTWARD.ROUTES,                                                   // to India and back again: side: 'monsoon'
   ...SOUTHWARD.ROUTES,                                                  // to Africa and home again: side: 'south'
 };
@@ -142,12 +154,13 @@ export const SCENES = [
     { label: 'Have seen it coming', hint: 'Ice that is worn smooth is ready to turn', needs: { study: { globe: 5 } }, out: { text: 'You had seen the tide mark halfway up the side, and you are already half a mile off. The crew watch it go over, and then they watch you.', gain: { morale: 14, xp: ['adventure', 50] } } },
     { label: 'Go a long way round', lean: 'careful', out: { text: 'There is another behind it, and another behind that. It is a long way round.', gain: { days: 5, tired: 6 } } }]),
 ];
-SCENES.push(...SOUTHWARD.SCENES, ...EASTWARD.SCENES);
+SCENES.push(...SOUTHWARD.SCENES, ...EASTWARD.SCENES, ...ISTHMUS.SCENES);
 export const sceneById = Object.fromEntries(SCENES.map((x) => [x.id, x]));
 
 /** What the captain writes when a crossing is over. */
 export const ENDS = {
   out: { title: 'The New World', text: 'It comes up green out of a blue sea, with a cloud on its head, and it smells of flowers and rain. Nobody says anything. The parrots do. Then the cook, who has complained every day since Scilly, takes off his hat.\n\nYou are in the Caribbees. Everything west of here belongs to the King of Spain, if you ask him. If you ask the people who live here, you will hear something else.', first: 'First of all the captains in the Rutter, you have crossed the ocean.' },
+  north: { title: 'The New World, from the top', text: 'So this is it: moss, rock, a cold green sea, and white islands going by in the distance, very slowly, like cows on their way home. It does not look like the pictures. There are no parrots. There is a fox, and it is standing on the beach, and is not in the least impressed.\n\nYou are at the northern end of the new land. From here the coast runs south for longer than anybody has sailed it in one go. Saint John\'s, where the fishing ships lie, is round the corner to the south-east.', first: 'First of all the captains in the Rutter, you have crossed the ocean, and by a way that had been forgotten for five hundred years.' },
   home: { title: 'Home water', text: 'A smell of wet sheep and coal smoke comes over the bow, and it is the most beautiful thing that has ever happened to a nose. There is Scilly, with every one of its teeth. Somebody asks what day it is. Nobody knows, and nobody minds.', first: 'You have been to the New World and come home. Most of the people who can say that are Spanish.' },
 };
 const WORDS = {
@@ -155,11 +168,12 @@ const WORDS = {
   rescue: 'The pumps have stopped keeping up. A Bristol ship with a hold full of cod finds you low in the water, and passes a rope without being asked.',
   log: { turned: 'Stood out into the west, and turned back.', out: (d) => `Crossed the ocean to the New World in ${d} days.`, home: (d) => `Came home from the New World in ${d} days.`, storyOut: (d) => `Crossed the ocean in ${d} days, and saw the New World.`, storyHome: 'Came home from the New World.' },
 };
-/** Everything that differs between the three crossings. */
+/** Everything that differs between the crossings. */
 export const SIDES = {
   west: { gate: GATE, council: COUNCIL, landfall: LANDFALL, ends: ENDS, words: WORDS, pics: ['west-land', 'west-home', 'west-back'] },
   south: { gate: SOUTHWARD.GATE, council: SOUTHWARD.COUNCIL, landfall: SOUTHWARD.LANDFALL, ends: SOUTHWARD.ENDS, words: SOUTHWARD.WORDS, pics: ['south-land', 'south-home', 'south-back'] },
   monsoon: EASTWARD.SIDE,
+  isthmus: ISTHMUS.SIDE,
 };
 /** Where the journal of each crossing is kept in the state, by the chart (core/geo.js) on its far side. */
-export const JOURNAL = { indies: 'west', africa: 'south', zanj: 'south', india: 'monsoon', spice: 'monsoon', cathay: 'monsoon' };
+export const JOURNAL = { indies: 'west', norumbega: 'west', peru: 'west', africa: 'south', zanj: 'south', india: 'monsoon', spice: 'monsoon', cathay: 'monsoon' };

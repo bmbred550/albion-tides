@@ -19,7 +19,7 @@ test('crossings: each lies in open water on its own map, and the helmsman finds 
     const list = CROSSINGS.filter((c) => c.from === world.id); assert.ok(list.length, `no way off ${world.name}`);
     await loadCoast(JSON.parse(file(world.coast)), world.id); await loadWays(file(world.ways), world.id); const helm = createHelm([], world);
     for (const c of list) {
-      const { lon, lat } = c.gate, p = toWorld(lon, lat), b = world.bounds; assert.equal(worldOf(lon, lat), world, c.id); assert.ok(WORLDS[c.to] && c.to !== c.from, c.id);
+      const { lon, lat } = c.gate, p = toWorld(lon, lat), b = world.bounds; assert.equal(worldOf(lon, lat), world, c.id); assert.ok(WORLDS[c.to] && (c.to !== c.from || c.sea), c.id);
       assert.ok(lon > b.west && lon < b.east && lat > b.south && lat < b.north, `${c.id} is off the map`); const e = toWorld(b.west, b.north, world), f = toWorld(b.east, b.south, world); assert.ok(Math.min(p.x - e.x, f.x - p.x, p.z - e.z, f.z - p.z) > 100, `${c.id}: the ship is turned round before she is there`);
       for (const d of world.harbours) { const q = toWorld(d.lon, d.lat), way = helm.to(p.x, p.z, q); assert.ok(way && Number.isFinite(way.left(q.x, q.z)), `${d.id} to ${c.id}`); assert.ok(Math.hypot(way.x - p.x, way.z - p.z) < 30, `${c.id} is on land`); assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > c.gate.r, `${d.id} lies inside ${c.id}`); }
     }
@@ -27,11 +27,11 @@ test('crossings: each lies in open water on its own map, and the helmsman finds 
 });
 test('crossings: a captain who has never heard of the ocean finds it by sailing there', () => {
   const t = rig(3), G = t.game; assert.equal(G.westInfo(), null); assert.equal(G.crossings().length, 2); assert.ok(G.crossings().every((c) => !c.ok && /Still needed/.test(c.lack)));
-  put(t, CROSSINGS[0]); assert.equal(G.crossingAt(G.state.pos).id, 'atlantic'); assert.equal(G.oceanGate(G.state.pos), 'Cross to the Caribbean'); t.panels.length = 0; G.openOcean(); assert.equal(t.panels.length, 1); assert.match(t.panels[0].text, /not ready/); assert.match(t.panels[0].choices[0].label, /what it takes/); assert.ok(G.westInfo(), 'nothing in the journal'); assert.equal(G.state.west.voyage, null);
+  put(t, CROSSINGS[0]); assert.equal(G.crossingAt(G.state.pos).id, 'atlantic'); assert.equal(G.oceanGate(G.state.pos), 'Cross to America'); t.panels.length = 0; G.openOcean(); assert.equal(t.panels.length, 1); assert.match(t.panels[0].text, /not ready/); assert.match(t.panels[0].choices[0].label, /what it takes/); assert.ok(G.westInfo(), 'nothing in the journal'); assert.equal(G.state.west.voyage, null);
   put(t, CROSSINGS[1]); assert.equal(G.oceanGate(G.state.pos), 'Cross to Africa'); t.panels.length = 0; G.openOcean(); assert.match(t.panels[0].choices.at(-1).label, /Turn back|Not today/); assert.ok(G.southInfo());
 });
 test('crossings: every one of them offers its voyage to a ship that is ready', () => {
-  for (const [c, point] of [['atlantic', 'west'], ['canary', 'south'], ['sargasso', 'cuba'], ['tropic', 'southhome'], ['southatlantic', 'southhome']]) {
+  for (const [c, point] of [['atlantic', 'west'], ['canary', 'south'], ['sargasso', 'cuba'], ['banks', 'cuba'], ['brazil', 'cuba'], ['nombre', 'cuba'], ['pearls', 'cuba'], ['tropic', 'southhome'], ['southatlantic', 'southhome']]) {
     const t = start(point), X = CROSSINGS.find((q) => q.id === c); put(t, X); assert.equal(worldAt(t.game.state.pos.x).id, X.from); const own = t.game.crossings().find((q) => q.id === c); assert.ok(own.ok || !X.out, `${c}: ${own.lack}`);
     t.game.openOcean(); assert.equal(t.panels.length, 1, c); assert.ok(!/undefined|NaN/.test(JSON.stringify(t.panels[0].text))); t.panels[0].choices.find((q) => !q.disabled && !q.cancel).run(); assert.ok(t.game.state.west.voyage, `${c}: she does not leave`);
   }

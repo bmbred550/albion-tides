@@ -57,7 +57,7 @@ export function installDiscoveries(G) {
   const named = (e) => G.isFound(e.id) || (e.kind === 'sight' && (S().known[e.id] || S().areas[e.id]));
   const NEED = {
     /** ids, or [id, tier]: a page counts only when it is understood well enough, half known (1) unless it says otherwise. */
-    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].far && sideOf(e) === 'indies' ? 'the New World' : CATEGORIES[e.cat].name.toLowerCase()}` }; }),
+    found: (ids) => ids.map((x) => { const [id, tier] = [].concat(x, 1), e = entryById[id], has = G.isFound(id), ok = has && G.tierOf(id) >= tier; return { ok, icon: 'book', id, shallow: has && !ok, text: named(e) ? `${G.nameOf(id)}${has && !ok ? ': you have seen it, but you do not understand it yet' : ''}` : `A blank page: ${CATEGORIES[e.cat].far && JOURNAL[sideOf(e)] === 'west' ? 'the New World' : CATEGORIES[e.cat].name.toLowerCase()}` }; }),
     any: (ids) => [{ ok: ids.some(G.isFound), icon: 'book', text: 'One of several pages' }],
     count: (n) => [{ ok: G.countFound() >= n, icon: 'journal', text: `${n} discoveries` }],
     study: (o) => Object.entries(o).map(([f, n]) => ({ ok: G.study(f).rank >= n, icon: FIELDS[f].icon, text: `${FIELDS[f].name} ${n}` })),
