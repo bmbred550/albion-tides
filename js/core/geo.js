@@ -66,6 +66,11 @@ export const HARBOURS = [
   { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
   { id: 'trebizond', name: 'Trebizond', short: 'Trebizond', lon: 39.73, lat: 41.03, dockRadius: 26, heading: 0 },
   { id: 'caffa', name: 'Caffa', short: 'Caffa', lon: 35.45, lat: 45.0, dockRadius: 26, heading: 2.2 },
+  { id: 'stjohns', name: 'Saint John\'s in Newfoundland', town: 'Saint John\'s', short: 'Saint John\'s', lon: -52.7, lat: 47.56, dockRadius: 28, heading: 1.571 },
+  { id: 'tadoussac', name: 'Tadoussac', short: 'Tadoussac', lon: -69.7, lat: 48.12, dockRadius: 28, heading: 2.2 },
+  { id: 'croatoan', name: 'Croatoan', short: 'Croatoan', lon: -75.59, lat: 35.29, dockRadius: 28, heading: 2.4 },
+  { id: 'veracruz', name: 'Veracruz', short: 'Veracruz', lon: -96.08, lat: 19.2, dockRadius: 28, heading: 1.2 },
+  { id: 'acapulco', name: 'Acapulco', short: 'Acapulco', lon: -99.9, lat: 16.83, dockRadius: 28, heading: 3.1 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
