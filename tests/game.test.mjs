@@ -346,7 +346,7 @@ test('calendar: months, seasons and one clock', () => {
 });
 
 test('wildlife keeps its seasons, lives in water a ship can reach, and there is always something about', async () => {
-  await coast(); for (const c of Object.values(CHARTS)) { const n = WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat) === c)).length; assert.ok(n <= ({ home: 12, med: 5, indies: 8, africa: 7, zanj: 5, india: 5, spice: 5, cathay: 5 }[c.id] ?? 4), `${c.id}: a small set`); }
+  await coast(); for (const c of Object.values(CHARTS)) { const n = WILDLIFE.filter((w) => w.haunts.some((h) => chartOf(h.lon, h.lat) === c)).length; assert.ok(n <= ({ home: 12, med: 5, indies: 8, africa: 7, zanj: 5, india: 5, spice: 5, cathay: 5, norumbega: 5, peru: 5 }[c.id] ?? 4), `${c.id}: a small set`); }
   for (const w of WILDLIFE) { const n = w.short.split(' ').length; assert.ok(n >= 15 && n <= 32, `${w.id} ${n} words`); assert.ok(w.peak.every((m) => monthsOf(w).includes(m)), w.id); }
   const t = rig(4), { game } = t, s = game.state;
   for (let i = 0; i < 366; i++) { s.day = i + 0.9; const now = game.wildNow(); assert.ok(new Set(now.map((o) => o.id)).size >= 3, `day ${i}`); for (const o of now) { assert.ok(monthsOf(WILDLIFE.find((w) => w.id === o.id)).includes(monthOf(s.day))); let wet = false; for (let a = 0; a < 16 && !wet; a++) wet = shoreDist(o.x + Math.cos(a / 2.55) * 45, o.z + Math.sin(a / 2.55) * 45) > 8; assert.ok(wet || shoreDist(o.x, o.z) > 8, `${o.id} on day ${i}`); } }

@@ -54,7 +54,7 @@ export const FAR_SIGHTS = [
   { ...W, id: 'suncave', name: 'The Cave of the Circles', kind: 'Painted cave', lon: -82.56, lat: 21.55, radius: 70, model: 'seacave', rank: 4, hint: 'at the eastern point of the Isle of Pines, south of Cuba',
     short: 'Rings inside rings inside rings, red and black, across the whole roof of a cave by the sea. Whoever painted them was counting something that goes round.',
     lore: 'Cave Number One at Punta del Este holds more than two hundred paintings, most of them circles within circles, in red and black. They were made by people who lived in Cuba long before 1492. The greatest has fifty-six rings, by one count. Some scholars think that they are a calendar. The cave was reported in 1903 and studied by Fernando Ortiz in 1922, who called it the Sistine Chapel of its age.' },
-  { ...W, id: 'vinland', name: 'The Houses in Vinland', kind: 'Ruin', lon: -55.53, lat: 51.6, radius: 60, model: 'ruin', rank: 4, crossing: true, hint: 'on the far side of the northern ocean',
+  { ...W, id: 'vinland', name: 'The Houses in Vinland', kind: 'Ruin', lon: -55.53, lat: 51.6, radius: 60, model: 'ruin', rank: 4, hint: 'on the far side of the northern ocean',
     short: 'Low green lines in the grass where eight houses stood, with a hearth in each. Somebody dropped a cloak pin here, and went home to Greenland without it.',
     lore: 'L\'Anse aux Meadows, at the northern tip of Newfoundland, is the only Norse settlement in North America that has been proved. Tree rings show that wood was cut there with iron in the year 1021. The sagas tell of Leif Eriksson and of Gudrid, whose son Snorri was born in Vinland. It was found in 1960 by Helge and Anne Stine Ingstad. George Decker, who lived there, showed them the way.' },
 ];

@@ -7,6 +7,8 @@ import { MED_DRAW } from './drawings-med.js';
 import { AFRICA_DRAW } from './drawings-africa.js'; // the cave over the still water
 import { ASIA_DRAW } from './drawings-asia.js'; // the hill on Java
 import { CATHAY_DRAW } from './drawings-cathay.js'; // the stone room in Korea
+import { NORUMBEGA_DRAW } from './drawings-norumbega.js'; // the year of stone in Yucatan
+import { PERU_DRAW } from './drawings-peru.js'; // knots and what they say
 import { INDIES_DRAW } from './drawings-indies.js'; // the cave of Patana
 import { BALTIC_DRAW } from './drawings-baltic.js'; // the pages of another sea: one file, one line here, one line in DRAW
 import { BLACK_DRAW } from './drawings-black.js';
@@ -62,7 +64,7 @@ const DRAW = {
     g.fillStyle = '#d9caa4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#33302c'; g.lineWidth = w * 0.045; g.beginPath(); g.arc(w * 0.22, h * 0.5, w * 0.1, 0, TAU); g.stroke(); line(g, [w * 0.32, h * 0.5], [w * 0.84, h * 0.5]); g.fillStyle = '#33302c'; g.fillRect(w * 0.76, h * 0.5, w * 0.09, h * 0.2); g.fillRect(w * 0.64, h * 0.5, w * 0.05, h * 0.13);
   },
   ...BALTIC_DRAW,
-  ...MED_DRAW, ...BLACK_DRAW, ...INDIES_DRAW, ...AFRICA_DRAW, ...ASIA_DRAW, ...CATHAY_DRAW,
+  ...MED_DRAW, ...BLACK_DRAW, ...INDIES_DRAW, ...AFRICA_DRAW, ...ASIA_DRAW, ...CATHAY_DRAW, ...NORUMBEGA_DRAW, ...PERU_DRAW,
 };
 /** A moon as many days old as said, lit on the right while it grows. */
 export function moon(g, x, y, r, age, dark = '#20282a', light = '#eef0ea') {

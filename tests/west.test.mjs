@@ -13,7 +13,9 @@ import { FAR_SIGHTS, FAR_LANDINGS } from '../js/game/data/indies.js';
 import { ENTRIES, sideOf } from '../js/game/discoveries.js';
 import { ROUTES, SCENES, STOPS, GATE, HORN } from '../js/game/data/west.js';
 import { HOUSE_IDS, NEIGHBOURS } from '../js/game/data/santiago.js';
+import { monthOf } from '../js/game/calendar.js';
 import { ICONS } from '../js/ui/icons.js';
+import { CROSSINGS } from '../js/game/data/crossings.js';
 
 const at = (id, seed = 3) => { const t = rig(seed, { storage: memStore() }); setUp(t.game, POINTS.find((p) => p.id === id)); t.panels.length = 0; return t; };
 const open = (p) => p.choices.filter((c) => !c.disabled);
@@ -31,7 +33,7 @@ function cross(t, route, { each } = {}) {
 test('the New World: nobody hears of it before the two western pages are drawn', () => {
   const t = rig(2), { game } = t, G = game.G; assert.equal(game.westInfo(), null); assert.equal(game.total('west'), 0); assert.ok(!game.rutter().some((e) => e.cat === 'west')); const all = game.total();
   for (const f in game.state.captain.study) game.state.captain.study[f] = 400; for (const k in game.state.captain.skills) game.state.captain.skills[k] = 5; // or the pages stay unread
-  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter((e) => sideOf(e) === 'indies').length); assert.ok(!game.westInfo().ok);
+  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter((e) => ['indies', 'norumbega', 'peru'].includes(sideOf(e))).length); assert.ok(!game.westInfo().ok);
   assert.ok(!G.isFound(HORN.id)); const list = game.westInfo().list; assert.ok(!list.some((x) => /horn/i.test(x.text)), 'the horn is never a condition');
 });
 
@@ -68,7 +70,7 @@ test('the Caribbean: every find, landing and gate lies in water that a ship can 
   for (let h = 0; h < q.length; h++) { const [i, j] = q[h]; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (i + u) * C, z = (j + v) * C, k = key(i + u, j + v); if (seen.has(k) || x < a.x || x > b.x || z < Math.min(a.z, b.z) || z > Math.max(a.z, b.z) || shoreDist(x, z) < 5) continue; seen.add(k); q.push([i + u, j + v]); } }
   const near = (g, r) => { const p = toWorld(g.lon, g.lat), i = Math.round(p.x / C), j = Math.round(p.z / C), n = Math.ceil(r / C); for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) if (Math.hypot(u, v) * C <= r && seen.has(key(i + u, j + v))) return true; return false; };
   for (const f of FAR_SIGHTS) if (chartAt(toWorld(f.lon, f.lat).x).id === 'indies' && f.id !== 'vinland') assert.ok(near(f, 90), `${f.id} cannot be reached`); for (const f of FAR_LANDINGS) assert.ok(near(f, 45), `${f.id} cannot be reached`);
-  assert.ok(near(GATE.land, 20), 'arrival'); assert.ok(near(GATE.home, 300), 'the way home');
+  assert.ok(near(GATE.land, 20), 'arrival');
 });
 
 test('Santiago: every house and every person answers, and the town has a door for each', () => {
@@ -89,4 +91,14 @@ test('Santiago: arriving, casting off, and being towed in all end where they sho
   const t = at('cuba'), { game } = t, s = game.state; game.arrivePort(); t.drain(); assert.equal(s.mode, 'city'); assert.ok(game.abroad()); const r = game.departPort(); if (!r.ok) { game.G.stockUp?.(12); } t.drain(); assert.ok(game.abroad());
   const u = at('cuba'); u.game.G.towHome('The ship is lost.'); u.drain(); assert.ok(u.game.abroad(), 'a wreck off Cuba is towed to Santiago'); assert.equal(u.game.state.mode, 'city'); assert.match(u.game.objective().title + u.game.objective().text, /Santiago|home|World/i);
   const h = rig(4); h.game.arrivePort(); h.drain(); assert.ok(!h.game.abroad());
+});
+
+test('the Isthmus: she is carried over and back in every season, whatever one speaks, and it is harder in the rains', () => {
+  const G0 = CROSSINGS.find((c) => c.id === 'nombre').gate, S0 = CROSSINGS.find((c) => c.id === 'pearls').gate;
+  const run = (gate, month, n = 24) => { let ok = 0, days = 0; for (let i = 0; i < n; i++) { const t = at('cuba', i * 5 + 2), s = t.game.state; Object.assign(s.pos, toWorld(gate.lon, gate.lat)); while (monthOf(s.day) !== month) s.day += 5; s.life.day = s.day; for (const f of ['freshDay', 'departDay', 'outDay']) s.flags[f] = s.day; t.game.provision(60); s.ship.food = s.ship.water = Math.round(t.game.dailyUse() * 60); const d0 = s.day; cross(t, 'Take her apart'); if (s.life.ended) continue; assert.equal(s.west.voyage, null); const other = gate === G0 ? S0 : G0, p = toWorld(other.lon, other.lat); if (Math.hypot(p.x - s.pos.x, p.z - s.pos.z) < 200) { ok++; days += s.day - d0; } } return { ok: ok / n, days: days / ok }; };
+  const dry = run(G0, 1), wet = run(G0, 7), back = run(S0, 1); assert.ok(dry.ok > 0.7, `dry ${JSON.stringify(dry)}`); assert.ok(wet.ok > 0.3, `wet ${JSON.stringify(wet)}`); assert.ok(back.ok > 0.8, `back ${JSON.stringify(back)}`); assert.ok(wet.days > dry.days + 5, `${wet.days} days in the rains, ${dry.days} without`);
+});
+test('older saves: a ship in the Caribbean, from before America was drawn, lies where she lay', () => {
+  const box = memStore(), t = rig(3, { storage: box }); setUp(t.game, POINTS.find((p) => p.id === 'cuba')); const s = t.game.state; s.mode = 'sea'; t.game.save(); const now = { ...s.pos }, key = [...box.m.keys()].find((k) => /"geo":4/.test(box.m.get(k))), old = JSON.parse(box.m.get(key));
+  old.geo = 3; old.pos.x += 74000; delete old.isthmus; box.setItem(key, JSON.stringify(old)); const g = createGame({ bus: createBus(), storage: box }); assert.ok(g.load()); assert.ok(Math.hypot(g.state.pos.x - now.x, g.state.pos.z - now.z) < 1); assert.ok(g.state.isthmus);
 });

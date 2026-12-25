@@ -25,7 +25,8 @@ function sail(gate, route, o) {
   const { t, s, from } = ready(gate, o), day = s.day; t.game.openOcean(); let n = 0;
   while (t.panels.length) { assert.ok(++n < 400, 'it never ends'); const p = t.panels.shift(); assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify([p.title, p.text, p.choices?.map((c) => [c.label, c.hint])])), p.title); if (p.type === 'life') break; if (!p.choices) { p.done?.(); continue; }
     const list = p.choices.filter((c) => !c.disabled); assert.ok(list.length, `dead end: ${p.title}`); if (n === 1) { const go = list.find((c) => c.label.startsWith(route)); assert.ok(go, `${route} is not offered`); go.run(); continue; }
-    [...list].filter((c) => !/Turn back/i.test(c.label)).sort((a, b) => (b.check?.p ?? 0.6) - (a.check?.p ?? 0.6))[0].run(); }
+    const on = list.filter((c) => !/Turn back/i.test(c.label)); // when the crew have turned the ship round there is nothing else to press
+    [...(on.length ? on : list)].sort((a, b) => (b.check?.p ?? 0.6) - (a.check?.p ?? 0.6))[0].run(); }
   return { ok: !s.life.ended && worldAt(s.pos.x).id !== from, days: s.day - day, dead: !!s.life.ended };
 }
 const many = (gate, route, o, n = 40) => { let ok = 0, days = 0; for (let i = 0; i < n; i++) { const r = sail(gate, route, { ...o, seed: i * 7 + 1 }); if (r.ok) { ok++; days += r.days; } } return { share: ok / n, days: days / Math.max(1, ok) }; };
@@ -51,9 +52,9 @@ test('Africa is one sea from the desert to Arabia, and India is another map', ()
   assert.equal(worldAt(at('muscat').x).id, 'africa'); assert.equal(worldAt(at('goa').x).id, 'india'); for (const r of Object.values(ROUTES)) assert.ok(r.legs.length);
 });
 test('a game saved on the old map of West Africa wakes up in the same water', () => {
-  const box = memStore(), t = rig(3, { storage: box }); setUp(t.game, POINTS.find((p) => p.id === 'elmina')); const s = t.game.state; assert.equal(s.geo, 3); s.mode = 'sea'; Object.assign(s.pos, toWorld(-1.4, 4.6)); t.game.save(); const now = { ...s.pos };
-  const key = [...box.m.keys()].find((k) => /"geo":3/.test(box.m.get(k))), old = JSON.parse(box.m.get(key)); old.geo = 2; old.pos.x += 18000; delete old.monsoon; box.setItem(key, JSON.stringify(old));   // until 1.10 the map lay 18000 further east
-  const other = createGame({ bus: createBus(), storage: box }); assert.ok(other.load()); assert.ok(Math.hypot(other.state.pos.x - now.x, other.state.pos.z - now.z) < 1); assert.equal(other.state.geo, 3); assert.equal(other.state.monsoon.pilot, null);
+  const box = memStore(), t = rig(3, { storage: box }); setUp(t.game, POINTS.find((p) => p.id === 'elmina')); const s = t.game.state; assert.equal(s.geo, 4); s.mode = 'sea'; Object.assign(s.pos, toWorld(-1.4, 4.6)); t.game.save(); const now = { ...s.pos };
+  const key = [...box.m.keys()].find((k) => /"geo":4/.test(box.m.get(k))), old = JSON.parse(box.m.get(key)); old.geo = 2; old.pos.x += 18000; delete old.monsoon; box.setItem(key, JSON.stringify(old));   // until 1.10 the map lay 18000 further east
+  const other = createGame({ bus: createBus(), storage: box }); assert.ok(other.load()); assert.ok(Math.hypot(other.state.pos.x - now.x, other.state.pos.z - now.z) < 1); assert.equal(other.state.geo, 4); assert.equal(other.state.monsoon.pilot, null);
 });
 
 test('every flag at sea has ships with names, and a language that somebody speaks', async () => {

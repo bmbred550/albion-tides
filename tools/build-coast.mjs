@@ -21,6 +21,7 @@ import { BALTIC_WATER, BALTIC_ISLES } from './coast-baltic.mjs';
 import { WESTERN_WATER, WESTERN_ISLES } from './coast-iberia.mjs';
 import { AFRICAN_WATER, AFRICAN_ISLES } from './coast-africa.mjs';
 import { ZANJ_WATER, ZANJ_ISLES, INDIAN_WATER, INDIAN_ISLES } from './coast-east.mjs';
+import { AMERICAN_WATER, AMERICAN_LANDS, AMERICAN_ISLES } from './coast-america.mjs';
 import { SPICE_WATER, SPICE_ISLES, spiceDrop, CATHAY_WATER, CATHAY_ISLES, cathayDrop } from './coast-asia.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
@@ -188,7 +189,10 @@ function channel(line) {
 /** Cuts the channels out of a ring. What is left may be several pieces. */
 function cut(ring, channels) {
   if (!channels.length) return [ring];
-  return clipping.difference([[...ring, ring[0]]], ...channels).map((poly) => poly[0].slice(0, -1)); // outer rings only: water with land all round it is not navigable
+  const outer = (polys) => polys.map((poly) => poly[0].slice(0, -1));                                  // outer rings only: water with land all round it is not navigable
+  try { return outer(clipping.difference([[...ring, ring[0]]], ...channels)); } catch { /* a coast as long as America's is too much for it with every digit: round, and take one channel at a time */ }
+  const r5 = (v) => Math.round(v * 1e5) / 1e5, even = (polys) => polys.map((poly) => poly.map((r) => r.map(([x, y]) => [r5(x), r5(y)])));
+  return outer(channels.reduce((land, c) => clipping.difference(even(land), even(c)), [[[...ring, ring[0]]]]));
 }
 
 const q = 0.0005;
@@ -210,7 +214,7 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [
   fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
   console.log(`${chart.coast}: ${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
 }
-build(WORLDS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });
+build(WORLDS.indies, { shape: carveBay, more: AMERICAN_LANDS, water: AMERICAN_WATER, isles: AMERICAN_ISLES, tol: 1.6, least: 14, note: 'bay of Santiago de Cuba, sounds, straits and harbours widened for play, small islands drawn larger' });
 build(WORLDS.africa, { water: [...AFRICAN_WATER, ...ZANJ_WATER], isles: [...AFRICAN_ISLES, ...ZANJ_ISLES], tol: 1.4, least: 10, note: 'rivers and harbours widened for play, small islands drawn larger' });
 build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER, ...CATHAY_WATER], isles: [...INDIAN_ISLES, ...SPICE_ISLES, ...CATHAY_ISLES], drop: (ring) => spiceDrop(ring) || cathayDrop(ring), tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
 /** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */

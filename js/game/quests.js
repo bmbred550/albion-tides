@@ -248,7 +248,7 @@ export function installQuests(G) {
   /** Everything the player knows about, for the chart. */
   G.chartMarks = () => {
     const s = S(), out = [];
-    for (const x of WORLD_SIGHTS.filter((o) => !o.crossing)) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
+    for (const x of WORLD_SIGHTS) if (s.discoveries[x.id] || s.known[x.id]) out.push({ kind: s.discoveries[x.id] ? 'sight' : 'rumour', id: x.id, name: x.name, hint: x.hint, lon: x.lon, lat: x.lat });
     for (const q of s.quests.active) {
       if (q.ready || q.type === 'seek') continue;
       if (q.type === 'survey') { for (const p of q.points) if (!p.done) out.push({ kind: 'quest', id: q.id, name: p.name, lon: p.lon, lat: p.lat }); } else if (q.target && !q.sight && q.type !== 'deliver') out.push({ kind: q.type === 'hunt' ? 'pirate' : 'quest', id: q.id, name: q.title, lon: q.target.lon, lat: q.target.lat });

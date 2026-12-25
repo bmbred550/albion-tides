@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa, Asia). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, America, Africa, Asia). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -390,10 +390,30 @@ The world `india` is now called Asia, and reaches from the Indus to the Spice Is
 - The picture on a sign must be one of `icons` in `js/gfx/textures.js`, or the town does not open. A test checks it.
 - The boats in a town's `boats` list lie at a height counted from the water, not from the quay.
 
+## America (version 1.14)
+
+The world of the Caribbean is now called America, and reaches from Labrador to Cape Horn, with the ocean on both sides. Its id stayed `indies`, because saves say so. It has three waters: `norumbega` (the north), `indies` (the Caribbean) and `peru` (the south). `pacific(lon, lat)` in `js/core/geo.js` says on which side of the land a place lies; each of the two new waters has both.
+
+| File | What |
+|---|---|
+| `data/seas/norumbega.js` | The pack of the north, with Algonquian and Nahuatl; `norumbega-finds.js`, `norumbega-tale.js` and `norumbega-rowen.js` belong to it |
+| `data/seas/peru.js` | The same for the south, with Quechua and Tupi; `peru-finds.js`, `peru-tale.js`, `peru-rowen.js` |
+| `data/isthmus.js` | The ship carried over the Isthmus of Panama. It is told like a crossing, but both of its ends lie on this map (`js/game/west.js`) |
+| `js/city/america.js` | Houses of the ten towns: bark lodges, mat houses, fishing stages, adobe, balconies |
+| `js/site/snakeday.js`, `drawings-norumbega.js` | The square of Chichén Itzá, and the pages of its notebook |
+| `js/site/sunknot.js`, `drawings-peru.js` | Machu Picchu before sunrise, and its pages |
+| `js/world/seas/norumbega.js`, `peru.js`, `js/ui/seas/norumbega.js`, `peru.js` | Shapes at sea, plates in the Rutter |
+| `tools/coast-america.mjs` | The coasts, by hand on top of the map data: the Strait, river mouths, small islands |
+
+- `worldAt(x)` tells the worlds apart by x; America is everything below -76000.
+- After a change to a coast: `node tools/build-coast.mjs indies && node tools/build-ways.mjs indies`.
+- A helmsman from one ocean needs a very long way to the other. Tests that measure a way start from a harbour on the same side.
+- Vinland lies on this map, so it can be sailed to, as well as reached by the northern crossing.
+
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only the Caribbean, Africa and Asia are other worlds, because the ocean between them and Europe is told and not drawn.
+Only America, Africa and Asia are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.

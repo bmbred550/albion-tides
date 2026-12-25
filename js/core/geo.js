@@ -66,10 +66,21 @@ export const HARBOURS = [
   { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
   { id: 'trebizond', name: 'Trebizond', short: 'Trebizond', lon: 39.73, lat: 41.03, dockRadius: 26, heading: 0 },
   { id: 'caffa', name: 'Caffa', short: 'Caffa', lon: 35.45, lat: 45.0, dockRadius: 26, heading: 2.2 },
+  { id: 'stjohns', name: 'Saint John\'s in Newfoundland', town: 'Saint John\'s', short: 'Saint John\'s', lon: -52.7, lat: 47.56, dockRadius: 28, heading: 1.571 },
+  { id: 'tadoussac', name: 'Tadoussac', short: 'Tadoussac', lon: -69.7, lat: 48.12, dockRadius: 28, heading: 2.2 },
+  { id: 'croatoan', name: 'Croatoan', short: 'Croatoan', lon: -75.59, lat: 35.29, dockRadius: 28, heading: 2.4 },
+  { id: 'veracruz', name: 'Veracruz', short: 'Veracruz', lon: -96.08, lat: 19.2, dockRadius: 28, heading: 1.2 },
+  { id: 'acapulco', name: 'Acapulco', short: 'Acapulco', lon: -99.9, lat: 16.83, dockRadius: 28, heading: 3.1 },
+  { id: 'panama', name: 'Panama', short: 'Panama', lon: -79.5, lat: 8.9, dockRadius: 28, heading: 3.1 },
+  { id: 'callao', name: 'Lima, the City of the Kings', town: 'Lima', short: 'Lima', lon: -77.16, lat: -12.05, dockRadius: 28, heading: -1.571 },
+  { id: 'buenosaires', name: 'Buenos Aires', short: 'Buenos Aires', lon: -58.32, lat: -34.6, dockRadius: 28, heading: 1.2 },
+  { id: 'rio', name: 'Rio de Janeiro', short: 'Rio', lon: -43.15, lat: -22.9, dockRadius: 28, heading: 3.1 },
+  { id: 'salvador', name: 'Salvador da Bahia', town: 'Salvador', short: 'Salvador', lon: -38.52, lat: -12.97, dockRadius: 28, heading: -1.571 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
- * Four worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, the Caribbean, Africa,
+ * Four worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, America, from Labrador round
+ * Cape Horn to the redwoods of the other ocean (its id is still indies, because it was the Caribbean once, and saved games say so), Africa,
  * all the way round from the white cape of the Sahara to Hormuz, and Asia, from the mouths of the Indus to the Spice Islands and Japan (its id is still
  * india, because saved games say so). No ship simply sails from one to another. The ocean between them is not drawn: it is told, page by page (js/game/west.js).
  *   kx: world units to a degree of longitude, the same everywhere in one world. On the seas round England a degree of latitude is 1112
@@ -78,7 +89,7 @@ AMSTERDAM.refuge = ['holland', 'zuider'];
  */
 export const WORLDS = {
   europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 30.3, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
-  indies: { id: 'indies', name: 'The Caribbean', far: true, bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, lon0: -72.5, lat0: 17, unit: 420, even: [-90, 90], x0: -20000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
+  indies: { id: 'indies', name: 'America', far: true, bounds: { west: -127, east: -33.5, south: -56.9, north: 52.9 }, lon0: -72.5, lat0: 17, unit: 420, even: [8, 27], x0: -94000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
   africa: { id: 'africa', name: 'Africa', far: true, bounds: { west: -26.2, east: 61.5, south: -36.6, north: 27.9 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -63000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
   india: { id: 'india', name: 'Asia', far: true, bounds: { west: 66.5, east: 146, south: -11.2, north: 43.2 }, lon0: 80, lat0: 12, unit: 420, even: [-12, 24.6], x0: 46000, coast: 'coast-india.json', ways: 'ways-india.bin', step: 5 },
 };
@@ -91,6 +102,12 @@ const latitude = (w, y) => { const [s, n] = w.even, N = (n - w.lat0) * w.unit, Z
 const SWIFT = 2.2;
 /** Knots in one world unit a second: a degree of latitude is 60 sea miles, and a second at sea is 86,400 / 50 seconds of the calendar (TUNE.day.sea). */
 export const knotsOf = (w, day = 50) => (60 / w.unit) * (3600 / (86400 / day));
+/** The backbone of Middle America, from Darien to Mexico: [lon, lat]. South and west of it lies the other ocean. */
+const SPINE = [[-77.2, 8.2], [-78.6, 9.2], [-79.7, 9.18], [-80.6, 8.65], [-82.4, 8.75], [-83.6, 9.55], [-84.9, 10.75], [-86, 12.6], [-88, 14.4], [-91.5, 15.4], [-94.6, 16.9], [-97, 18.2], [-100, 20.5], [-104, 27], [-112, 45], [-118, 60]];
+/** Does a place in America lie on the side of the Pacific? */
+export const pacific = (lon, lat) => { if (lat < 8.2) return lon < (lat > -40 ? -70 : -71) && !(lat > 5 && lon > -76); if (lon >= SPINE[0][0]) return false; const i = SPINE.findIndex(([x]) => x < lon); if (i < 1) return true; const [a, b] = [SPINE[i - 1], SPINE[i]]; return lat < a[1] + (b[1] - a[1]) * (lon - a[0]) / (b[0] - a[0]); };
+/** The waters of America: the Caribbean between its islands and the Main, the north with the Gulf of Mexico and California, and the south from Panama to the Horn and back. */
+const watersOf = (lon, lat) => (pacific(lon, lat) ? (lat < 9.3 ? 'peru' : 'norumbega') : lat < 8.9 ? 'peru' : (lat < 25.3 && lon > -85.4) || (lat < 19.4 && lon > -89.6) ? 'indies' : 'norumbega');
 /** South of this line, and east of the ocean, everything is Africa. */
 const AFRICA = 27;
 /** East of the needle of the Cape the waters of the other ocean begin, and east of Hormuz it is India's. The line runs a little further north there, to hold the mouth of the Gulf and the Red Sea. */
@@ -98,12 +115,16 @@ const EAST = 22, INDUS = 63, eastern = (lon, lat) => lon >= EAST && lat < 28.6, 
 /**
  * The waters of a world: which pack of finds, people and ships (js/game/data/packs.js) a place belongs to. A ship sails from one to the next without noticing.
  *   claims(lon, lat): the first chart that claims a place has it, and England has the rest.
- *   far: the other side of the ocean (G.abroad()). tropic: palms, white sand, warm water. dry: a land of olives, cypresses and stubble; it can be a function of (lon, lat).
+ *   far: the other side of the ocean (G.abroad()). tropic: palms, white sand, warm water. dry: a land of olives, cypresses and stubble. Both can be a function of (lon, lat).
  *   swift: how much faster a ship runs there with open water all round her, so that long ways do not take long evenings (SWIFT, unless there is a good reason). port: the first harbour, or home.
  */
 export const CHARTS = {
   home: { id: 'home', world: WORLDS.europe, name: 'The Seas of England', bounds: BOUNDS, port: LONDON, swift: SWIFT },
-  indies: { id: 'indies', world: WORLDS.indies, name: 'The Caribbean', far: true, tropic: true, bounds: WORLDS.indies.bounds, port: SANTIAGO, swift: 1, claims: (lon) => lon < -30 },
+  indies: { id: 'indies', world: WORLDS.indies, name: 'The Caribbean', far: true, tropic: true, bounds: { west: -89.6, east: -59.1, south: 8.9, north: 25.3 }, port: SANTIAGO, swift: 1, claims: (lon, lat) => lon < -30 && watersOf(lon, lat) === 'indies' },
+  /** From Newfoundland to Veracruz, and on the other side from Nicaragua to Cape Flattery. Norumbega was a golden city that nobody found, somewhere in the middle. */
+  norumbega: { id: 'norumbega', world: WORLDS.indies, name: 'North America', far: true, tropic: (lon, lat) => lat < 29, dry: (lon, lat) => lon < -109 && lat < 36, bounds: { west: -127, east: -46, south: 9.3, north: 52.9 }, swift: 1.22, claims: (lon, lat) => lon < -30 && watersOf(lon, lat) === 'norumbega' },
+  /** From Panama down the desert to the Strait, and up again past Rio to the Amazon. The English called all of it Peru. */
+  peru: { id: 'peru', world: WORLDS.indies, name: 'South America', far: true, tropic: (lon, lat) => lat > -28, dry: (lon, lat) => (pacific(lon, lat) && lat < -3.6 && lat > -33) || (lon > -70 && lat < -39 && lat > -52), bounds: { west: -110, east: -33.5, south: -56.9, north: 9.3 }, swift: 1.22, claims: (lon) => lon < -30 },
   /** From the white cape of the Sahara to the end of Africa. It stands before the seas of Europe, which claim whatever lies south of them. */
   africa: { id: 'africa', world: WORLDS.africa, name: 'West Africa', far: true, tropic: true, dry: (lon, lat) => lat < -14.5 || lat > 13.4, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, swift: 1, claims: (lon, lat) => lon >= -30 && lon < EAST && lat < AFRICA },
   /** From the Cape of Needles to Hormuz, with Madagascar and the Red Sea: what the Arabs called the land of the Zanj, and their own. Green from Sofala to Lamu, and dry on both sides of it. */
@@ -134,7 +155,7 @@ const LIST = Object.values(CHARTS), CLAIMING = LIST.filter((c) => c.claims);
 /** The waters that a place on the globe belongs to. */
 export const chartOf = (lon, lat) => CLAIMING.find((c) => c.claims(lon, lat)) || CHARTS.home;
 /** The world that a position lies in. */
-export const worldAt = (x) => (x > 34000 ? WORLDS.india : x < -30000 ? WORLDS.africa : x < -12000 ? WORLDS.indies : WORLDS.europe);
+export const worldAt = (x) => (x > 34000 ? WORLDS.india : x < -76000 ? WORLDS.indies : x < -30000 ? WORLDS.africa : WORLDS.europe);
 /** The world that a place on the globe lies in. */
 export const worldOf = (lon, lat) => (lon < -30 ? WORLDS.indies : asian(lon, lat) ? WORLDS.india : lat < AFRICA || eastern(lon, lat) ? WORLDS.africa : WORLDS.europe);
 for (const c of LIST) { c.world.charts.push(c); c.harbours = [LONDON, AMSTERDAM, SANTIAGO, ...HARBOURS].filter((p) => chartOf(p.lon, p.lat) === c); c.port ||= c.harbours[0] || LONDON; c.coast = c.world.coast; c.world.harbours.push(...c.harbours); }
@@ -154,7 +175,8 @@ export function toGeo(x, z) {
 /** The waters that a world position lies in. */
 export const chartAt = (x, z) => { const w = worldAt(x); if (w.charts.length < 2) return w.charts[0]; const g = toGeo(x, z); return chartOf(g.lon, g.lat); };
 /** Is the land here one of olives and stubble? And the tropics, where palms grow? */
-export const climateOf = (lon, lat) => { const c = chartOf(lon, lat); return (typeof c.dry === 'function' ? c.dry(lon, lat) : c.dry) ? 'dry' : c.tropic ? 'tropic' : 'mild'; };
+const is = (v, lon, lat) => (typeof v === 'function' ? v(lon, lat) : !!v);
+export const climateOf = (lon, lat) => { const c = chartOf(lon, lat); return is(c.dry, lon, lat) ? 'dry' : is(c.tropic, lon, lat) ? 'tropic' : 'mild'; };
 /**
  * Up to version 1.6 every chart had a scale and a band of x of its own. Positions in older saves are read with these numbers: [middle of the band, lon0, lat0, unit].
  * The seas of England and the Caribbean have not moved.
@@ -166,6 +188,8 @@ export function fromOld(p) {
 }
 /** Until 1.10 the band of Africa held only the west of it, further to the east. */
 export const fromNarrow = (p) => (p.x < -34000 && p.x > -56000 ? Object.assign(p, { x: p.x - 18000 }) : p);
+/** Until 1.13 the Caribbean was a map of its own, between Africa and Europe. */
+export const fromIndies = (p) => (p.x < -12000 && p.x > -30000 ? Object.assign(p, { x: p.x - 74000 }) : p);
 /** The harbour that a world position belongs to: the one that the ship lies in, or else the nearest one of these waters. A ship in harbour lies at one of them, so this says which town it is. */
 export function portNear(x, z) {
   let best = null, bd = Infinity; const c = chartAt(x, z);

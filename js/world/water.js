@@ -1,6 +1,6 @@
 /** The sea: Gerstner waves shared by GPU and CPU, shading, wakes. */
 import * as THREE from 'three';
-import { toGeo, chartOf, climateOf } from '../core/geo.js';
+import { toGeo, climateOf } from '../core/geo.js';
 import { U, SKY_GLSL, rippleTexture } from './shade.js';
 import { shoreDist } from './coast.js';
 import { smooth } from './noise.js';
@@ -237,7 +237,7 @@ export function createWater(scene, { quality }) {
   return {
     mesh, uniforms: wu, createWake,
     update(x, z, ship) {
-      roll(x, z); const g = toGeo(x, z), want = chartOf(g.lon, g.lat).tropic || climateOf(g.lon, g.lat) !== 'mild' ? 1 : 0; wu.uTropic.value += Math.max(-0.01, Math.min(0.01, want - wu.uTropic.value)) * (started ? 1 : 100); started = true;
+      roll(x, z); const g = toGeo(x, z), want = climateOf(g.lon, g.lat) !== 'mild' ? 1 : 0; wu.uTropic.value += Math.max(-0.01, Math.min(0.01, want - wu.uTropic.value)) * (started ? 1 : 100); started = true;
       mesh.position.set(Math.round(x / cell) * cell, 0, Math.round(z / cell) * cell);
       wu.uAmp.value = wave.amp;
       if (ship) { wu.uShip.value.set(ship.x, ship.z, ship.heading, ship.speed01); wu.uShipDim.value.set(ship.half, ship.beam, 0); }
