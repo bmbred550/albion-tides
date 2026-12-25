@@ -1,6 +1,6 @@
 /** Streams the land around the camera in chunks with three levels of detail, plus woods, rocks and villages. */
 import * as THREE from 'three';
-import { toGeo, toWorld, climateOf } from '../core/geo.js';
+import { toGeo, toWorld, climateOf, pacific, worldAt } from '../core/geo.js';
 import { seaMaterial, sceneryMaterial } from './shade.js';
 import { shoreDist, seaward } from './coast.js';
 import { region, cliffAt, groundHeight } from './land.js';
@@ -214,7 +214,7 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
     for (let t = 0; t < 14 && vill.length < 2; t++) {
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 13 || d > 95 || !clear(x, z, 60)) continue;
       const h = groundHeight(x, z, d); if (h > 26 || Math.abs(groundHeight(x + 12, z) - h) > 3.2 || Math.abs(groundHeight(x, z + 12) - h) > 3.2) continue;
-      if (tropic && r() < 0.45) continue; vill.push({ x, z, r: 24 }); (tropic ? hamlet : dry ? casale : village)(kit, x, z, r);
+      if (tropic && r() < 0.45) continue; vill.push({ x, z, r: 24 }); const here = worldAt(x).id === 'indies' && !tropic ? camp : tropic ? hamlet : dry ? casale : village; here(kit, x, z, r);
     }
     const bushAt = (x, z, d, rg) => { if (cliffAt(x, z, rg) > 4 && d < 10) return; const y = groundHeight(x, z, d); if (y < 1.8 || y > 150 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) return; lists.bush.push([x, y - 0.12, z, 0.9 + r() * r() * 1.3, r()]); };
     for (let t = 0; t < tries && lists.oak.length + lists.pine.length + lists.birch.length + lists.palm.length < cap; t++) {
@@ -245,6 +245,17 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
     for (let i = 0; i < n; i++) {
       const a = a0 + i / n * 6.28 + r() * 0.4, q = 7 + r() * 7, hx = x + Math.cos(a) * q, hz = z + Math.sin(a) * q; if (-shoreDist(hx, hz) < 7) continue;
       kit.at(hx, groundHeight(hx, hz), hz, a + 1.57); bohio(kit, r() < 0.35, 1);
+    }
+  }
+  /** What stands on the cool and the dry shores of America: domes of bark and tents of hide in the woods and on the plains, and flat houses of mud where it never rains. */
+  function camp(kit, x, z, r) {
+    const g = toGeo(x, z), mud = pacific(g.lon, g.lat) && g.lat < 0 && g.lat > -33, tents = !mud && r() < 0.4, n = 5 + (r() * 5 | 0), a0 = r() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i / n * 6.28 + r() * 0.4, q = (mud ? 4 : 7) + r() * 7, hx = x + Math.cos(a) * q, hz = z + Math.sin(a) * q; if (-shoreDist(hx, hz) < 8) continue;
+      kit.at(hx, groundHeight(hx, hz), hz, a + 1.57 + (r() - 0.5) * 0.4);
+      if (mud) { hut(kit, 'flat', 3 + r() * 1.6, 1.8 + r() * 0.7, 2.8 + r(), ['#cfa878', '#c29a6a', '#dbb88a'][r() * 3 | 0], '#b08a5c'); continue; }
+      if (tents) { kit.spire(0, -0.6, 0, 1.7, 4.2, r() < 0.5 ? '#d9cba8' : '#c4a988', 9); for (let j = 0; j < 3; j++) kit.box(Math.cos(j * 2.1) * 0.16, 3.2, Math.sin(j * 2.1) * 0.16, 0.07, 0.9, 0.07, '#5a4432'); kit.box(0, 0, 1.36, 0.7, 1.2, 0.3, '#3d2c1c'); continue; }
+      const c = ['#a48a62', '#94784f', '#b09468'][r() * 3 | 0]; kit.cyl(0, -0.8, 0, 2, 1.8, 1.9, c, 10, false); kit.cyl(0, 1.1, 0, 1.8, 0.5, 1.0, c, 10); kit.box(0, 0, 1.75, 0.8, 1.3, 0.3, '#3d2c1c');
     }
   }
   /** White or yellow houses close together, as there is not much shade: tiled in the north, flat in the south. */

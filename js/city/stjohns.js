@@ -6,7 +6,7 @@ import { STJOHNS as T } from '../game/data/towns/stjohns.js';
 
 export const PLAN = makeTown({
   id: 'stjohns', name: 'Saint John\'s', seed: 1583, houses: T.houses, people: T.folk,
-  signs: { stage: ['The Stage Head', '#1f4f6b', 'harbour'], flakes: ['The Flakes', '#8a3b26', 'market'], barrel: ['The Upturned Boat', '#7a4a2c', 'tavern'], admiral: ['The Admiral\'s Hut', '#6a2430', 'palace', 'court'], table: ['The Splitting Table', '#4a5a36', 'craft'] },
+  signs: { stage: ['The Stage Head', '#1f4f6b', 'harbour'], flakes: ['The Flakes', '#8a3b26', 'market'], barrel: ['The Upturned Boat', '#7a4a2c', 'tavern'], admiral: ['The Admiral\'s Hut', '#6a2430', 'palace', 'court'], table: ['The Splitting Table', '#4a5a36', 'craft', 'craft'] },
   style: { mat: 'planks', walls: ['#9a8468'], roofs: ['#8f9a5a'], roofMat: 'thatch', width: 6.4, deep: 5.4, house: sodHut, trim: '#a49c8c' },
   streets: [[-62, 51, 62, 51, 13], [0, 48, 0, -24, 6], [-44, 22, 44, 22, 5], [0, 16, 0, -16, 26], [-44, 46, -46, -30, 4], [44, 46, 46, -30, 4], [-46, -30, 46, -30, 4]],
   sites: {
