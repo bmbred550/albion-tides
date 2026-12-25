@@ -104,10 +104,24 @@ export function buildLondon(material) {
   place.push([px, pz, 15]);
   // parish churches
   for (const [x, o, s] of [[983, -18, 0.85], [1008, -22, 0.8], [1046, -24, 0.8], [942, -14, 0.8], [1062, -13, 0.7], [990, -44, 0.8], [984, 17, 1], [1030, 24, 0.75]]) { const z = bank(x, Math.sign(o)) + o; k.at(x, groundHeight(x, z), z, 1.2 + r() * 0.8, s); k.church('#bdb29b', '#69747d', r() < 0.72); place.push([x, z, 5.5]); }
-  // houses in rough streets along the river
-  for (let side = -1; side <= 1; side += 2) for (let row = 0; row < (side < 0 ? 9 : 4); row++) for (let x = 935; x < 1092 - row * 4; x += 4.4 + r() * 1.6) {
-    const z = bank(x, side) + side * (6.5 + row * 6.6 + r() * 1.6 + Math.sin(x * 0.12) * 1.2); if (shoreDist(x, z) > -5 || !free(x, z, 2.6) || r() < (row > 6 ? 0.45 : 0.1) || Math.abs(x - bx) < 4 && row < 2) continue;
-    seaward(x, z, g, 14); k.at(x, groundHeight(x, z), z, Math.atan2(g.x, g.z) + (r() < 0.25 ? 1.571 : 0) + (r() - 0.5) * 0.2, 0.92 + r() * 0.2); londonHouse(3 + r() * 1.4, 2.8 + r() * 1.6, 2.7, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], r() < 0.7);
+  // A much denser urban mass: continuous rows of tall, tightly packed houses.
+  for (let side = -1; side <= 1; side += 2) for (let row = 0; row < (side < 0 ? 12 : 7); row++) for (let x = 920; x < 1105 - row * 3; x += 3.7 + r() * 0.9) {
+    const z = bank(x, side) + side * (6 + row * 5.2 + r() * 1.2 + Math.sin(x * 0.12) * 1.2); if (shoreDist(x, z) > -5 || !free(x, z, 2.15) || r() < (row > 8 ? 0.3 : 0.045) || Math.abs(x - bx) < 4 && row < 2) continue;
+    seaward(x, z, g, 14); k.at(x, groundHeight(x, z), z, Math.atan2(g.x, g.z) + (r() < 0.25 ? 1.571 : 0) + (r() - 0.5) * 0.2, 0.95 + r() * 0.2); londonHouse(3.2 + r() * 1.6, 3.5 + r() * 2.2, 2.9, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], r() < 0.8);
+  }
+  // Landmark skyline: tall parish towers and steeples deliberately rise above the roof sea.
+  for (const [x, offset, towerH, spireH, width] of [
+    [928, -32, 18, 31, 3.8], [948, 22, 16, 27, 3.4], [974, -48, 21, 34, 4.2],
+    [1000, 34, 17, 29, 3.6], [1042, -42, 20, 32, 4.0], [1072, 24, 15, 26, 3.3],
+    [1085, -30, 18, 30, 3.6]
+  ]) {
+    const z = bank(x, Math.sign(offset)) + offset, y = groundHeight(x, z);
+    k.at(x, y, z, (r() - 0.5) * 0.18);
+    k.box(0, -2, 0, width, towerH, width, '#bdb29b');
+    k.box(0, towerH - 2, 0, width * 1.28, 1.0, width * 1.28, '#a99f8a');
+    k.battlement(0, towerH - 1, 0, width * 1.25, width * 1.25, '#bdb29b', 4);
+    k.box(0, towerH, 0, width * 0.78, 2.4, width * 0.78, '#8d887c');
+    k.spire(0, towerH + 2, 0, width * 0.72, spireH, '#69747d', 6);
   }
   // quays, cranes, moored boats
   for (let x = 1006; x < 1088; x += 6) { const z = bank(x, -1); k.at(x + 3, 0, z - 2.4); k.box(0, -3, 0, 6.4, 3.8, 5.4, '#857a68'); for (let q = 0; q < 6; q++) k.box(-2.6 + q * 1.05, 0.8, 0, 0.95, 0.3, 5.5, q % 2 ? '#a08a68' : '#937d5c'); for (const q of [-2.9, 2.9]) k.box(q, 0.9, 2.5, 0.35, 1, 0.35, '#5a4632'); if ((x | 0) % 3 === 0) { k.box(1, 1.1, 0, 0.9, 0.8, 0.9, '#7a5a3a'); k.cyl(-1, 1.1, 0.8, 0.45, 0.4, 0.9, '#8a6238', 7); } }
