@@ -87,11 +87,12 @@ const WHITE = '#f6efe0';
 /** Tolerant reading of a look object. */
 export function readLook(l = {}) {
   l = l || {};
-  const dress = l.tunic ? null : l.dress === true ? l.coat : l.dress; // tunic: a plain wrap to the knee, with bare arms and feet
+  const dress = l.robe ? l.dress || l.coat : l.tunic ? null : l.dress === true ? l.coat : l.dress; // robe: straight to the ground, crossed over the chest, with a sash and wide sleeves
+  // tunic: a plain wrap to the knee, with bare arms and feet
   return {
     build: l.build || 'slim', skin: hex(l.skin, '#e0b48c'), hair: hex(l.hair ?? l.hairColor, '#4a3222'), hairStyle: l.hairStyle || 'short', beard: l.beard === true ? 'full' : l.beard || 'none',
     coat: hex(l.coat ?? l.color, '#6b4a2f'), trim: hex(l.trim, '#d9c08a'), hose: hex(l.hose, '#3a3230'), dress: hex(dress, null), apron: hex(l.apron, null), cloak: hex(l.cloak, null),
-    hat: hex(l.hat, '#2b2622'), hatStyle: typeof l.hatStyle === 'string' ? l.hatStyle : l.hat ? 'flat' : 'none', ruff: !!l.ruff, boots: !!l.boots, item: l.item || null, tabard: hex(l.tabard, null), captain: !!l.captain, tunic: !!l.tunic,
+    hat: hex(l.hat, '#2b2622'), hatStyle: typeof l.hatStyle === 'string' ? l.hatStyle : l.hat ? 'flat' : 'none', ruff: !!l.ruff, boots: !!l.boots, item: l.item || null, tabard: hex(l.tabard, null), captain: !!l.captain, tunic: !!l.tunic && !l.robe, robe: !!l.robe,
   };
 }
 
@@ -121,26 +122,28 @@ function buildGeometry(look, hi) {
   if (gown) {
     const wt = (k) => (sn) => (Math.abs(sn) < 0.25 ? [B.hips, 1 - k * 0.7, B.thighL, k * 0.35, B.thighR, k * 0.35] : [B.hips, 1 - k * 0.7, sn > 0 ? B.thighL : B.thighR, k * 0.7]);
     const f = (k) => front(mul(gown, k), apron && mul(apron, 0.75 + k * 0.25), 0.62), G = hi ? 20 : 11;
-    S.loft([{ y: 0.05, rx: 0.37 * W, rz: 0.35 * W, c: mul(gown, 0.55), w: wt(0.6) }, { y: 0.075, rx: 0.385 * W, rz: 0.365 * W, c: trim, w: wt(0.6) }, { y: 0.12, rx: 0.375 * W, rz: 0.355 * W, c: f(0.75), w: wt(0.55) }, { y: 0.4, rx: 0.32 * W, rz: 0.3 * W, c: f(0.9), w: wt(0.5) }, { y: 0.7, rx: 0.265 * W, rz: 0.25 * W, c: f(1.05), w: wt(0.25) }, { y: 0.88, rx: 0.22 * W, rz: 0.2 * W, c: f(1.1), w: B.hips }, { y: 0.99, rx: 0.15 * W, rz: 0.125 * W, c: f(0.9), w: B.hips }], G);
+    if (L.robe) S.loft([{ y: 0.05, rx: 0.235 * W, rz: 0.21 * W, c: mul(gown, 0.5), w: wt(0.75) }, { y: 0.07, rx: 0.245 * W, rz: 0.22 * W, c: trim, w: wt(0.75) }, { y: 0.1, rx: 0.243 * W, rz: 0.218 * W, c: f(0.8), w: wt(0.72) }, { y: 0.4, rx: 0.225 * W, rz: 0.195 * W, c: f(0.92), w: wt(0.6) }, { y: 0.7, rx: 0.207 * W, rz: 0.18 * W, c: f(1.04), w: wt(0.3) }, { y: 0.88, rx: 0.188 * W, rz: 0.158 * W, c: f(1.08), w: B.hips }, { y: 0.99, rx: 0.156 * W, rz: 0.127 * W, c: f(0.95), w: B.hips }], G);
+    else S.loft([{ y: 0.05, rx: 0.37 * W, rz: 0.35 * W, c: mul(gown, 0.55), w: wt(0.6) }, { y: 0.075, rx: 0.385 * W, rz: 0.365 * W, c: trim, w: wt(0.6) }, { y: 0.12, rx: 0.375 * W, rz: 0.355 * W, c: f(0.75), w: wt(0.55) }, { y: 0.4, rx: 0.32 * W, rz: 0.3 * W, c: f(0.9), w: wt(0.5) }, { y: 0.7, rx: 0.265 * W, rz: 0.25 * W, c: f(1.05), w: wt(0.25) }, { y: 0.88, rx: 0.22 * W, rz: 0.2 * W, c: f(1.1), w: B.hips }, { y: 0.99, rx: 0.15 * W, rz: 0.125 * W, c: f(0.9), w: B.hips }], G);
   }
   if (L.tunic) { // open at the bottom, moved a little by each thigh
     const wt = (k) => (sn) => (Math.abs(sn) < 0.25 ? [B.hips, 1 - k, B.thighL, k / 2, B.thighR, k / 2] : [B.hips, 1 - k, sn > 0 ? B.thighL : B.thighR, k]), G = hi ? 18 : 9;
     S.loft([{ y: 0.6, rx: 0.2 * W, rz: 0.17 * W, c: mul(coat, 0.45), w: wt(0.55) }, { y: 0.52, rx: 0.235 * W, rz: 0.2 * W, c: mul(coat, 0.7), w: wt(0.6) }, { y: 0.545, rx: 0.236 * W, rz: 0.2 * W, c: trim, w: wt(0.58) }, { y: 0.57, rx: 0.232 * W, rz: 0.198 * W, c: mul(coat, 0.9), w: wt(0.55) }, { y: 0.8, rx: 0.205 * W, rz: 0.175 * W, c: coat, w: wt(0.25) }, { y: 0.99, rx: 0.156 * W, rz: 0.13 * W, front: 0.15 * W, c: mul(coat, 1.05), w: B.hips }], G);
   }
   /* body */
-  const cy = gown || coat, belt = '#3b281a';
+  const cy = gown || coat, belt = L.robe ? mul(trim, 0.9) : '#3b281a';
   const btn = (c) => c;
   if (!gown && !L.tunic) S.loft([{ y: 0.86, rx: 0.2 * W, rz: 0.17 * W, front: 0.18 * W, c: trim, w: B.hips }, { y: 0.89, rx: 0.195 * W, rz: 0.16 * W, front: 0.175 * W, c: dk, w: B.hips }, { y: 0.985, rx: 0.155 * W, rz: 0.12 * W, front: 0.15 * W, c: coat, w: B.hips }], seg);
   const belly = broad ? 1.18 : 1;
   S.loft([{ y: 0.965, rx: 0.158 * W, rz: 0.125 * W, front: 0.148 * W * belly, c: belt, w: B.hips }, { y: 1.005, rx: 0.158 * W, rz: 0.125 * W, front: 0.15 * W * belly, c: belt, w: B.hips }, { y: 1.01, rx: 0.15 * W, rz: 0.12 * W, front: 0.145 * W * belly, c: btn(mul(cy, 0.8)), w: [B.hips, 0.6, B.chest, 0.4] }, { y: 1.1, rx: 0.162 * W, rz: 0.125 * W, front: 0.158 * W * belly, c: btn(cy), w: B.chest }, { y: 1.22, rx: 0.188 * W, rz: 0.13 * W, front: 0.158 * W, c: btn(mul(cy, 1.08)), w: B.chest }, { y: 1.33, rx: 0.2 * W, rz: 0.125, front: 0.135, c: btn(mul(cy, 1.1)), w: B.chest }, { y: 1.4, rx: 0.15 * W, rz: 0.1, front: 0.1, c: cy, w: B.chest }, { y: 1.44, rx: 0.075, rz: 0.075, c: trim, w: B.chest }], seg);
-  S.ball(0, 0.985, 0.152 * W * belly, 0.026, 0.024, 0.012, '#d9a93f', B.hips, 6, 4);
+  if (!L.robe) S.ball(0, 0.985, 0.152 * W * belly, 0.026, 0.024, 0.012, '#d9a93f', B.hips, 6, 4);
   // the front of the doublet at (x, y): what lies on the cloth is laid along it
   const FR = [[0.965, 0.148 * belly, 0.158], [1.1, 0.158 * belly, 0.162], [1.22, 0.158, 0.188], [1.33, 0.135 / W, 0.2], [1.4, 0.1 / W, 0.15], [1.45, 0.075 / W, 0.1]], BK = [0.125, 0.125, 0.13, 0.125 / W, 0.1 / W, 0.075 / W];
   const on = (x, y, lift = 0.004, back = false) => { let i = 0; while (i < FR.length - 2 && y > FR[i + 1][0]) i++; const k = (y - FR[i][0]) / (FR[i + 1][0] - FR[i][0]), z = (back ? BK[i] + (BK[i + 1] - BK[i]) * k : FR[i][1] + (FR[i + 1][1] - FR[i][1]) * k) * W + lift, rx = (FR[i][2] + (FR[i + 1][2] - FR[i][2]) * k) * W + lift, q = Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)); return [x, y, z * q * (back ? -1 : 1)]; };
   if (hi && !apron && !L.tabard && !L.tunic) {
     const ys = [1.015, 1.08, 1.15, 1.22, 1.29, 1.35, 1.41], strip = (x0, x1, c, lift = 0.004) => S.sheet(ys.map((y) => [on(x0(y), y, lift), on((x0(y) + x1(y)) / 2, y, lift), on(x1(y), y, lift)]), c, (v) => (v < 0.1 ? [B.hips, 0.6, B.chest, 0.4] : B.chest));
-    strip(() => -0.02, () => 0.02, mul(cy, 0.78)); for (let i = 0; i < 7; i++) { const p = on(0, 1.04 + i * 0.057, 0.008); S.ball(p[0], p[1], p[2], 0.0095, 0.0095, 0.007, '#d9a93f', i ? B.chest : B.hips, 6, 4); }
-    for (const s of [-1, 1]) strip((y) => s * (0.045 + (y - 1.0) * 0.2), (y) => s * (0.058 + (y - 1.0) * 0.2), trim, 0.005);
+    if (L.robe) for (const [a, e, l] of [[-0.075, 0.07, 0.005], [0.075, -0.07, 0.009]]) { const m = (y) => e + (a - e) * ((y - 1.015) / 0.395); strip((y) => m(y) - 0.019, (y) => m(y) + 0.019, trim, l); }
+    else { strip(() => -0.02, () => 0.02, mul(cy, 0.78)); for (let i = 0; i < 7; i++) { const p = on(0, 1.04 + i * 0.057, 0.008); S.ball(p[0], p[1], p[2], 0.0095, 0.0095, 0.007, '#d9a93f', i ? B.chest : B.hips, 6, 4); }
+    for (const s of [-1, 1]) strip((y) => s * (0.045 + (y - 1.0) * 0.2), (y) => s * (0.058 + (y - 1.0) * 0.2), trim, 0.005); }
   }
   if (cap) { // sword belt over the shoulder, and the sword on the left hip
     for (const back of [false, true]) { const rows = [0, 1].map((e) => Array.from({ length: 12 }, (_, i) => { const u = i / 11; return on((-0.115 + u * 0.265 + (e ? 0.022 : -0.022)) * W, 1.405 - u * 0.4 + (e ? 0.018 : -0.018), 0.011, back); })); S.sheet(rows, '#5a3820', B.chest); }
@@ -155,12 +158,14 @@ function buildGeometry(look, hi) {
   for (const [s, A, F] of [[1, B.armL, B.foreL], [-1, B.armR, B.foreR]]) {
     const ax = (y) => s * (0.205 * W + (1.37 - y) * 0.13), sl = L.tunic ? skin : gown ? mul(gown, 0.92) : mul(coat, 0.95), cuff = L.tunic ? skin : WHITE, slash = crisp((a, k) => (k % 3 ? sl : mix(trim, sl, 0.15))), el = [A, 0.5, F, 0.5];
     S.loft([{ y: 0.9, rx: 0.036, rz: 0.04, c: cuff, w: F }, { y: 0.945, rx: L.tunic ? 0.04 : 0.05, rz: L.tunic ? 0.044 : 0.054, c: cuff, w: F }, { y: 0.95, rx: 0.044, rz: 0.048, c: trim, w: F }, { y: 0.958, rx: 0.046, rz: 0.05, c: sl, w: F }, { y: 1.03, rx: 0.052, rz: 0.056, c: sl, w: F }, { y: 1.1, rx: 0.055, rz: 0.06, c: mul(sl, 0.92), w: el }, { y: 1.19, rx: 0.06, rz: 0.066, c: sl, w: A }, { y: 1.27, rx: 0.068, rz: 0.074, c: sl, w: A }, { y: 1.345, rx: 0.085, rz: 0.09, c: mul(sl, 0.7), w: A }, { y: 1.395, rx: 0.075, rz: 0.08, x: ax(1.395) - s * 0.02, c: mul(sl, 1.05), w: [A, 0.6, B.chest, 0.4] }, { y: 1.415, rx: 0.02, rz: 0.03, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), lim, { cap1: true });
-    if (!L.tunic) S.loft([{ y: 1.262, rx: 0.066, rz: 0.07, c: mul(sl, 0.6), w: A }, { y: 1.285, rx: 0.092, rz: 0.096, c: slash, w: A }, { y: 1.34, rx: 0.103, rz: 0.106, c: slash, w: A }, { y: 1.385, rx: 0.086, rz: 0.092, x: ax(1.385) - s * 0.012, c: slash, w: [A, 0.7, B.chest, 0.3] }, { y: 1.415, rx: 0.03, rz: 0.04, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), hi ? 15 : 9);
+    if (L.robe) S.loft([{ y: 1.02, rx: 0.04, rz: 0.05, c: mul(sl, 0.4), w: F }, { y: 0.93, rx: 0.07, rz: 0.115, c: mul(sl, 0.55), w: F }, { y: 0.93, rx: 0.075, rz: 0.12, c: trim, w: F }, { y: 0.95, rx: 0.075, rz: 0.118, c: sl, w: F }, { y: 1.09, rx: 0.07, rz: 0.1, c: mul(sl, 0.95), w: el }, { y: 1.25, rx: 0.075, rz: 0.086, c: sl, w: A }, { y: 1.35, rx: 0.08, rz: 0.088, c: mul(sl, 1.05), w: A }, { y: 1.39, rx: 0.07, rz: 0.078, x: ax(1.39) - s * 0.022, c: mul(sl, 1.05), w: [A, 0.6, B.chest, 0.4] }, { y: 1.415, rx: 0.02, rz: 0.03, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), hi ? 13 : 8);
+    else if (!L.tunic) S.loft([{ y: 1.262, rx: 0.066, rz: 0.07, c: mul(sl, 0.6), w: A }, { y: 1.285, rx: 0.092, rz: 0.096, c: slash, w: A }, { y: 1.34, rx: 0.103, rz: 0.106, c: slash, w: A }, { y: 1.385, rx: 0.086, rz: 0.092, x: ax(1.385) - s * 0.012, c: slash, w: [A, 0.7, B.chest, 0.3] }, { y: 1.415, rx: 0.03, rz: 0.04, x: ax(1.4) - s * 0.05, c: sl, w: [A, 0.4, B.chest, 0.6] }].map((q) => ({ x: ax(q.y), ...q })), hi ? 15 : 9);
     S.ball(ax(0.86), 0.86, 0.008, 0.036, 0.062, 0.046, mul(skin, 0.92), F, 7, 5, skin); S.ball(ax(0.88) - s * 0.008, 0.88, 0.05, 0.016, 0.034, 0.018, skin, F, 5, 4);
   }
   /* neck, ruff, collar */
   S.loft([{ y: 1.4, rx: 0.056, rz: 0.058, c: mul(skin, 0.7), w: B.chest }, { y: 1.52, rx: 0.052, rz: 0.055, c: mul(skin, 0.82), w: B.head }], 8);
   if (L.ruff) { const n = hi ? 30 : 14; S.loft([{ y: 1.435, rx: 0.07, rz: 0.07, c: mul(WHITE, 0.7), w: B.chest }, { y: 1.44, rx: 0.165, rz: 0.165, c: mul(WHITE, 0.85), w: B.chest, lift: 0.014 }, { y: 1.465, rx: 0.178, rz: 0.178, c: WHITE, w: B.chest, lift: 0.016 }, { y: 1.49, rx: 0.165, rz: 0.165, c: WHITE, w: B.chest, lift: 0.014 }, { y: 1.485, rx: 0.065, rz: 0.065, c: mul(WHITE, 0.8), w: B.chest }], n, { wave: 0.035 }); } else if (L.tunic) S.loft([{ y: 1.425, rx: 0.1, rz: 0.098, c: trim, w: B.chest }, { y: 1.45, rx: 0.082, rz: 0.084, c: trim, w: B.chest }], hi ? 16 : 8, { wave: 0.05 }); // a string of shells
+  else if (L.robe) S.loft([{ y: 1.41, rx: 0.1, rz: 0.094, c: trim, w: B.chest }, { y: 1.45, rx: 0.075, rz: 0.074, c: trim, w: B.chest }], 10);
   else S.loft([{ y: 1.42, rx: 0.105, rz: 0.1, c: WHITE, w: B.chest }, { y: 1.445, rx: 0.11, rz: 0.112, c: WHITE, w: B.chest }, { y: 1.475, rx: 0.07, rz: 0.072, c: mul(WHITE, 0.85), w: B.chest }], 10);
   /* head */
   const hy = 1.62, H = B.head, blush = mix(skin, '#d8654c', 0.35), hs = hi ? 16 : 9;
@@ -198,6 +203,8 @@ function buildGeometry(look, hi) {
   if (L.hatStyle === 'brim') { const n0 = S.n; S.loft([ring(0.075, 0.13, hk), ring(0.062, 0.19, hk, 0.006), ring(0.06, 0.245, hk, 0.012), ring(0.07, 0.25, hl, 0.012), ring(0.078, 0.19, hat, 0.006), ring(0.092, 0.137, hat), ring(0.096, 0.14, trim), ring(0.125, 0.136, trim), ring(0.128, 0.133, hat), ring(0.2, 0.122, hl), ring(0.226, 0.1, hl), ring(0.23, 0.02, mul(hat, 0.9))], Hs, { cap1: true });
     for (let i = n0; i < S.n; i++) { const x = S.p[i * 3], z = S.p[i * 3 + 2], q = Math.hypot(x, z); if (q > 0.16) S.p[i * 3 + 1] += (q - 0.16) * (x > 0 ? 0.95 * (x / q) ** 2 : 0.1) + (q - 0.16) * (z < 0 ? 0.2 : -0.12) * Math.abs(z / q); } feather(); }
   if (L.hatStyle === 'tall') { S.loft([ring(0.075, 0.13, hk), ring(0.07, 0.2, hk), ring(0.08, 0.203, hl), ring(0.092, 0.136, hat), ring(0.096, 0.139, trim), ring(0.13, 0.134, trim), ring(0.133, 0.131, hat), ring(0.3, 0.1, hl), ring(0.33, 0.075, hl), ring(0.334, 0.02, hat)], Hs, { cap1: true }); if (L.ruff) feather(); }
+  if (L.hatStyle === 'cone') S.loft([ring(0.075, 0.13, mul('#b89a5c', 0.5)), ring(0.055, 0.27, mul('#b89a5c', 0.6)), ring(0.062, 0.275, '#d8c084'), ring(0.13, 0.15, '#e6d29a'), ring(0.215, 0.012, '#d8c084')], Hs, { cap1: true }); // a straw hat like a roof
+  if (L.hatStyle === 'gat') S.loft([ring(0.085, 0.12, hk), ring(0.092, 0.27, hk), ring(0.1, 0.272, hl), ring(0.108, 0.105, hat), ring(0.235, 0.088, hl), ring(0.24, 0.02, hat)], Hs, { cap1: true }); // black horsehair on a wide brim, from Korea
   if (L.hatStyle === 'helmet') S.loft([ring(0.06, 0.13, '#8d949b'), ring(0.045, 0.15, '#7b828a', 0, 1.45), ring(0.06, 0.155, '#c4ccd2', 0, 1.5), ring(0.085, 0.14, '#aab3ba', 0, 1.05), ring(0.17, 0.12, '#cdd5da', 0, 1.1), ring(0.22, 0.05, '#dfe6ea', 0, 1.8), ring(0.255, 0.008, '#aab3ba', 0, 8)], Hs, { cap1: true });
   if (L.hatStyle === 'coif' || L.hatStyle === 'hood') { const hood = L.hatStyle === 'hood', n = 12, rows = []; for (let i = 0; i <= 5; i++) { const v = i / 5, row = []; for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * (hood ? 5 : 4.5) + Math.PI, u = Math.abs(a - Math.PI) / 2.3, low = hood ? -0.15 : -0.1 + u * 0.05, y = 0.185 + (low - 0.185) * v, h = Math.min(1, (0.185 - y) / 0.14), R = 0.15 * Math.sqrt(1 - (1 - h) ** 2) + (hood ? 0.012 + (v > 0.8 ? 0.03 : 0) : 0); row.push([Math.sin(a) * R, hy + y, Math.cos(a) * R * 1.03 + (k === 0 || k === n ? 0.012 : 0) - 0.004]); } rows.push(row); } S.sheet(rows, (v, u) => (u < 0.06 || u > 0.94 ? mul(hat, 1.18) : mul(hat, 1.05 - v * 0.25)), H); S.loft([ring(0.155, 0.085, hat, -0.02), ring(0.186, 0.05, hl, -0.02), ring(0.19, 0.01, hl, -0.02)], 10, { cap1: true }); }
   if (L.hatStyle === 'turban') { S.loft([ring(0.055, 0.137, hk), ring(0.062, 0.168, hk), ring(0.095, 0.19, hat), ring(0.118, 0.186, hk), ring(0.132, 0.193, hl), ring(0.162, 0.186, hat), ring(0.172, 0.176, hk), ring(0.19, 0.172, hl), ring(0.222, 0.135, hat), ring(0.228, 0.1, trim), ring(0.262, 0.07, trim), ring(0.27, 0.01, trim)], Hs, { cap1: true }); }

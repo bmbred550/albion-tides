@@ -370,9 +370,9 @@ The world `africa` now reaches from the White Cape round the Cape of Good Hope t
 - A new flag for merchants needs three things: names (`shipNames` of a pack), a drawing (`FLAGS` in `js/world/ship.js`) and a language with that flag (`flags` in `speech`). Without names no ship can be made, and the sea does not open. A test checks it.
 - In a Rowen point the month of `date` counts from 1.
 
-## Asia (version 1.12)
+## Asia (versions 1.12 and 1.13)
 
-The world `india` is now called Asia, and reaches from the Indus to the Spice Islands in one piece. Its id stayed `india`, because saves say so. It has two waters, `india` and `spice`; nobody notices the line between them, in the Bay of Bengal.
+The world `india` is now called Asia, and reaches from the Indus to the Spice Islands and to the north of Japan in one piece. Its id stayed `india`, because saves say so. It has three waters, `india`, `spice` and `cathay`; nobody notices the lines between them.
 
 | File | What |
 |---|---|
@@ -380,10 +380,15 @@ The world `india` is now called Asia, and reaches from the Indus to the Spice Is
 | `js/city/spice.js` | Shop houses with bent roofs, teak houses, mosques of many roofs, prangs and chedis for the five towns |
 | `js/site/stonelotus.js`, `drawings-asia.js` | The hill on Java, and the pages of its notebook |
 | `js/world/seas/spice.js`, `js/ui/seas/spice.js` | Shapes at sea, plates in the Rutter |
+| `data/seas/cathay.js` | The same for China, Korea and Japan, with Chinese, Japanese and Korean; `cathay-finds.js`, `cathay-tale.js` and `cathay-rowen.js` belong to it |
+| `js/city/cathay.js` | Town houses with grey tiles, storehouses, courtyards, coral walls, pagodas, gates and boats for the six towns of Northeast Asia |
+| `js/site/calmflute.js`, `drawings-cathay.js` | The room on Mount Toham, and the pages of its notebook |
+| `js/world/seas/cathay.js`, `js/ui/seas/cathay.js` | Shapes at sea, plates in the Rutter |
 | `tools/coast-asia.mjs` | The coasts, by hand on top of the map data: straits, river mouths and small islands that the data leaves out |
 
 - The sea roads have a sheet for each world (`SHEETS` in `js/game/roads.js`). After a change to a coast: `node tools/build-coast.mjs india && node tools/build-ways.mjs india`.
 - The picture on a sign must be one of `icons` in `js/gfx/textures.js`, or the town does not open. A test checks it.
+- The boats in a town's `boats` list lie at a height counted from the water, not from the quay.
 
 ## One Europe (version 1.7)
 

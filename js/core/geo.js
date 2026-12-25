@@ -55,6 +55,12 @@ export const HARBOURS = [
   { id: 'banten', name: 'Banten', short: 'Banten', lon: 106.16, lat: -5.98, dockRadius: 28, heading: 0 },
   { id: 'ternate', name: 'Ternate', short: 'Ternate', lon: 127.375, lat: 0.8, dockRadius: 28, heading: 0.4 },
   { id: 'manila', name: 'Manila', short: 'Manila', lon: 120.94, lat: 14.58, dockRadius: 28, heading: -1.571 },
+  { id: 'macau', name: 'Macau (澳門)', town: 'Macau', short: 'Macau', lon: 113.57, lat: 22.19, dockRadius: 28, heading: 1.9 },
+  { id: 'yuegang', name: 'Moon Harbour (Yuegang, 月港)', town: 'Moon Harbour', short: 'Moon Harbour', lon: 117.96, lat: 24.41, dockRadius: 28, heading: 1.2, water: 'The Nine Dragon River' },
+  { id: 'naha', name: 'Naha, the harbour of the Lequios', town: 'Naha', short: 'Naha', lon: 127.588, lat: 26.21, dockRadius: 28, heading: -1.571 },
+  { id: 'nagasaki', name: 'Nagasaki (長崎)', town: 'Nagasaki', short: 'Nagasaki', lon: 129.855, lat: 32.735, dockRadius: 28, heading: -1.571 },
+  { id: 'sakai', name: 'Sakai', short: 'Sakai', lon: 135.4, lat: 34.56, dockRadius: 28, heading: -1.571 },
+  { id: 'busan', name: 'Busan', short: 'Busan', lon: 129.03, lat: 35.07, dockRadius: 28, heading: 3.14 },
   { id: 'reval', name: 'Reval', short: 'Reval', lon: 24.764, lat: 59.482, dockRadius: 26, heading: 0.5 },
   { id: 'varna', name: 'Varna', short: 'Varna', lon: 27.96, lat: 43.19, dockRadius: 26, heading: 1.8 },
   { id: 'sinope', name: 'Sinope', short: 'Sinope', lon: 35.17, lat: 42.0, dockRadius: 26, heading: 1.8 },
@@ -64,7 +70,7 @@ export const HARBOURS = [
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**
  * Four worlds, each with a coast, a scene and a band of x of its own: Europe, which is one sea from the Faroes to Jaffa, the Caribbean, Africa,
- * all the way round from the white cape of the Sahara to Hormuz, and Asia, from the mouths of the Indus to the Spice Islands (its id is still
+ * all the way round from the white cape of the Sahara to Hormuz, and Asia, from the mouths of the Indus to the Spice Islands and Japan (its id is still
  * india, because saved games say so). No ship simply sails from one to another. The ocean between them is not drawn: it is told, page by page (js/game/west.js).
  *   kx: world units to a degree of longitude, the same everywhere in one world. On the seas round England a degree of latitude is 1112
  *   units, so one unit is about 100 metres. North and south of them the scale follows the latitude, as on a Mercator chart, so that every
@@ -74,7 +80,7 @@ export const WORLDS = {
   europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 30.3, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
   indies: { id: 'indies', name: 'The Caribbean', far: true, bounds: { west: -85.4, east: -59.1, south: 8.9, north: 25.3 }, lon0: -72.5, lat0: 17, unit: 420, even: [-90, 90], x0: -20000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
   africa: { id: 'africa', name: 'Africa', far: true, bounds: { west: -26.2, east: 61.5, south: -36.6, north: 27.9 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -63000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
-  india: { id: 'india', name: 'Asia', far: true, bounds: { west: 66.5, east: 136, south: -11.2, north: 24.6 }, lon0: 80, lat0: 12, unit: 420, even: [-12, 24.6], x0: 46000, coast: 'coast-india.json', ways: 'ways-india.bin', step: 5 },
+  india: { id: 'india', name: 'Asia', far: true, bounds: { west: 66.5, east: 146, south: -11.2, north: 43.2 }, lon0: 80, lat0: 12, unit: 420, even: [-12, 24.6], x0: 46000, coast: 'coast-india.json', ways: 'ways-india.bin', step: 5 },
 };
 const RAD = Math.PI / 180, merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD;
 for (const w of Object.values(WORLDS)) { w.kx = w.unit * Math.cos(w.lat0 * RAD); w.charts = []; w.harbours = []; }
@@ -102,6 +108,8 @@ export const CHARTS = {
   africa: { id: 'africa', world: WORLDS.africa, name: 'West Africa', far: true, tropic: true, dry: (lon, lat) => lat < -14.5 || lat > 13.4, bounds: { west: -26.2, east: 21.9, south: -36.6, north: 23.6 }, swift: 1, claims: (lon, lat) => lon >= -30 && lon < EAST && lat < AFRICA },
   /** From the Cape of Needles to Hormuz, with Madagascar and the Red Sea: what the Arabs called the land of the Zanj, and their own. Green from Sofala to Lamu, and dry on both sides of it. */
   zanj: { id: 'zanj', world: WORLDS.africa, name: 'East Africa and Arabia', far: true, tropic: true, dry: (lon, lat) => lat > 1 || lat < -28 || (lon > 43 && lon < 46 && lat < -20), bounds: { west: 22, east: 61.5, south: -36.6, north: 27.9 }, swift: 1, claims: (lon, lat) => eastern(lon, lat) && lon < INDUS },
+  /** From Macau round Korea to the pine islands of Japan. It stands before the other two, which would otherwise have it. */
+  cathay: { id: 'cathay', world: WORLDS.india, name: 'Northeast Asia', far: true, bounds: { west: 108.5, east: 143, south: 21.4, north: 41 }, swift: 1, claims: (lon, lat) => asian(lon, lat) && ((lat > 21.4 && lon > 108.5) || (lat > 24.6 && lon > 98)) },
   /** From the mouths of the Irrawaddy through the Straits to the Moluccas: Below the Winds, as the Malays say. It stands before India, which has the rest of Asia. */
   spice: { id: 'spice', world: WORLDS.india, name: 'Southeast Asia', far: true, tropic: true, dry: (lon, lat) => lat < -8 && lon > 117.5 && lon < 125, bounds: { west: 91.5, east: 136, south: -11.2, north: 23 }, swift: 1, claims: (lon, lat) => asian(lon, lat) && lon >= 91.5 },
   /** From the mouths of the Indus round Ceylon to the mouths of the Ganges. */
