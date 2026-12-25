@@ -1,5 +1,5 @@
 /**
- * The way over the Pacific: the season, the language, and the five little games in the middle of the voyages (words: data/pacific.js, data/pacific-games.js; drawings: ../ui/board.js).
+ * The ways over the Pacific, and over the Drake Passage: the season, the language, and the six little games in the middle of the voyages (words: data/antarctic.js for the last one, and else data/pacific.js, data/pacific-games.js; drawings: ../ui/board.js).
  * state.pacific = { ..., ways: [routes that have been sailed], maps: [worlds that she has come to this way] }
  * The voyage itself is told by west.js. When it comes to a leg with `play`, its game is kept in state.west.voyage.play, one plain object that a save can hold:
  *   { id, bad: mistakes so far, said: what the last move brought, ... }
@@ -7,13 +7,15 @@
  * move changes the object and gives { text, gain, done, good }. gain is what a choice brings in data/west.js.
  * Nothing here can stop a ship: a mistake costs days, bread, or planks. How well the guide is understood (G.speakLevel) decides how much of what he says is translated.
  */
-import { DOORS, N, SEASON, WORDS } from './data/pacific.js';
+import * as OCEAN from './data/pacific.js';
+import * as POLAR from './data/antarctic.js';
 import { BIRDS, BREAD, END, ICE, PATH, PITY, REEF, STARS, WINDS } from './data/pacific-games.js';
 import { monthOf } from './calendar.js';
 import { clamp, pick, randInt } from './util.js';
 
+const { N } = OCEAN, { WAVES } = POLAR, DOORS = { ...OCEAN.DOORS, ...POLAR.DOORS }, SEASON = { ...OCEAN.SEASON, ...POLAR.SEASON };
 export const freshPacific = () => ({ open: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [], ways: [], maps: [] });
-export function repairPacific(s, routes) { const o = s.pacific = { ...freshPacific(), ...s.pacific }; o.ways = Array.isArray(o.ways) ? [...new Set(o.ways.filter((r) => routes[r]?.side === 'pacific'))] : []; o.maps = Array.isArray(o.maps) ? o.maps.filter((m) => typeof m === 'string') : []; }
+export function repairPacific(s, routes) { for (const side of ['pacific', 'antarctic']) { const o = s[side] = { ...freshPacific(), ...s[side] }; o.ways = Array.isArray(o.ways) ? [...new Set(o.ways.filter((r) => routes[r]?.side === side))] : []; o.maps = Array.isArray(o.maps) ? o.maps.filter((m) => typeof m === 'string') : []; } }
 
 /** Is this a hard time of year for that way? */
 export const badTime = (R, day) => SEASON[R.season].bad.includes(monthOf(day));
@@ -139,11 +141,35 @@ const reef = {
   },
   end: REEF,
 };
-export const GAMES = { ice, stars, winds, bread, reef };
+// ---- the great swell: read the wave ------------------------------------------------------------------
+/** What becomes of each kind of wave (long, steep, breaking), by what the captain does. bad: a mistake; east: how far she is carried off her road. */
+const SWELL = {
+  run: [{ days: 0, morale: 3 }, { days: 1, hull: -9, morale: -2, bad: true }, { days: 1, hull: -15, morale: -5, bad: true }],
+  shoulder: [{ days: 1 }, { days: 0, morale: 3 }, { days: 1, hull: -8, morale: -3, bad: true }],
+  lie: [{ days: 1, east: 2 }, { days: 1, east: 1 }, { days: 1, east: 1, morale: 2 }],
+};
+function roller(G, v, R) {
+  const x = G.rng(), b = bad(G, R); v.wave = x < (b ? 0.28 : 0.4) ? 0 : x < (b ? 0.6 : 0.72) ? 1 : 2; v.hid = chance(G, b ? 0.62 : 0.34); v.look = randInt(G.rng, 0, 2); v.call = randInt(G.rng, 0, WAVES.calls.length - 1);
+}
+const waves = {
+  begin(G, R) { const v = { id: 'waves', row: 0, bad: 0, east: 0, said: '', trail: [] }; roller(G, v, R); return v; },
+  sane: (v) => Array.isArray(v.trail) && WAVES.types[v.wave] && WAVES.hid[v.look] && WAVES.calls[v.call] && Number.isFinite(v.row) && Number.isFinite(v.east),
+  show(G, v, R) {
+    const says = `${WAVES.calls[v.call].replace('%', WAVES.words[v.wave])}${level(G, R) >= KNOWS ? WAVES.that.replace('%', WAVES.means[v.wave]) : ''}`;
+    return { title: WAVES.title, text: [v.said || WAVES.intro, `${v.hid ? WAVES.hid[v.look] : WAVES.sees[v.wave]} ${says}`].join('\n\n'), board: { kind: 'waves', wave: v.hid ? 'hidden' : WAVES.types[v.wave], row: v.row, rows: WAVES.count, east: v.east, dark: v.look === 1, trail: v.trail },
+      choices: Object.entries(WAVES.ways).map(([id, [label, hint]], i) => ({ id, label, hint, icon: ['wind', 'ship', 'anchor'][i] })) };
+  },
+  move(G, v, id, R) {
+    const way = SWELL[id] ? id : 'lie', { bad: wrong, east = 0, ...gain } = SWELL[way][v.wave]; v.said = pick(G.rng, WAVES.went[way][v.wave]); v.trail.push([way, v.wave]); v.row++; v.east += east; if (wrong) v.bad++; else if (v.row % 2) G.practise(R.lang, 1);
+    const done = v.row >= WAVES.count; if (v.east >= 5) { v.east -= 5; v.said += ` ${WAVES.east}`; gain.days = (gain.days || 0) + 3; } if (!done) roller(G, v, R); return { text: v.said, good: !wrong, done, gain };
+  },
+  end: WAVES,
+};
+export const GAMES = { ice, stars, winds, bread, reef, waves };
 export const sanePlay = (v, leg) => !!v && v.id === leg?.play && Array.isArray(v.trail || v.track || v.seen || v.sky) && Number.isFinite(v.bad) && !!GAMES[v.id].sane(v);
 /** The last page of a game. */
 export const endOf = (G, v) => { const E = GAMES[v.id].end; return { title: E.title, text: `${pick(G.rng, E.done)}${v.bad ? '' : ` ${E.clean}`}`, label: END.done, gain: v.bad ? {} : { morale: 10, fortune: 1, xp: END.good } }; };
 /** Once on each voyage, when the casks are nearly dry, the sky takes pity. */
 export const pity = (G, v) => (v.pity || Math.min(...Object.values(G.supplyDays())) >= 3 ? null : (v.pity = true, { text: PITY.text, gain: { stores: PITY.stores, morale: 6 } }));
-export const didIt = (R) => WORDS.did[R.game];
+export const didIt = (R) => (R.side === 'antarctic' ? POLAR : OCEAN).WORDS.did[R.game];
 export { DOORS };

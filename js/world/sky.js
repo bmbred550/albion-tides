@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, SKY_GLSL, noiseTexture, slopeTexture } from './shade.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
 import { smooth, lerp, clamp } from './noise.js';
-import { heavens } from './heavens.js';
+import { heavens, turned } from './heavens.js';
 import { createStars, H, HEAVENS_GLSL, MOON } from './stars.js';
 
 const C = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -113,8 +113,8 @@ export function createSky(scene, { quality, bus }) {
     weather: w, sun, hemi, dome,
     windDir: 0.9, windSpeed: 0.5,                       // direction the wind blows TOWARD, compass radians
     setWeather(name, instant) { if (!WEATHER[name]) return; w.name = name; w.left = 45 + Math.random() * 50; if (instant) for (const k in WEATHER[name]) w[k] = WEATHER[name][k]; },
-    /** at: { lat, lon } of the ship. */
-    update(dt, t, day, focus, camera, freeze, at) {
+    /** at: { lat, lon } of the ship. north: where true north is on the map, as a heading. */
+    update(dt, t, day, focus, camera, freeze, at, north = 0) {
       U.uTime.value = t;
       // --- weather
       if (!freeze && (w.left -= dt) <= 0) { const o = NEXT[w.name]; api.setWeather(o[(Math.random() * o.length) | 0]); }
@@ -123,7 +123,7 @@ export function createSky(scene, { quality, bus }) {
       api.windDir += (Math.sin(t * 0.021) * 0.010 + Math.sin(t * 0.0083 + 2) * 0.008) * dt;
       api.windSpeed = clamp(w.wind + Math.sin(t * 0.23) * 0.07 + Math.sin(t * 0.61) * 0.04, 0.4, 1);
       // --- sun and moon
-      const above = heavens(day, at.lat, at.lon), moonlit = stars.update(above, day, w.cover, w.dark ** 0.6); api.above = above; api.moonlit = moonlit;
+      const above = turned(heavens(day, at.lat, at.lon), north), moonlit = stars.update(above, day, w.cover, w.dark ** 0.6); api.above = above; api.moonlit = moonlit;
       U.uSun.value.fromArray(above.sun);
       const h = U.uSun.value.y;
       U.uNight.value = smooth(0.04, -0.2, h);

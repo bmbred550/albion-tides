@@ -217,7 +217,7 @@ export function installQuests(G) {
     const s = S(); if (!s) return { text: '', target: null, building: null };
     // On the other side of the ocean, work in England waits.
     if (G.abroad()) {
-      const [k, id] = String(s.quests.tracked).split(':'), sea = s.mode === 'sea', letter = s.quests.active.find((x) => x.id === s.quests.tracked && x.type === 'seek'), here = G.chart(), far = (x) => !!entryById[x] && sideOf(entryById[x]) === here.id, sheet = packOf(here.id).goal, port = G.refuge();
+      const [k, id] = String(s.quests.tracked).split(':'), sea = s.mode === 'sea', letter = s.quests.active.find((x) => x.id === s.quests.tracked && x.type === 'seek'), here = G.chart(), far = (x) => !!entryById[x] && sideOf(entryById[x]) === here.id, sheet = packOf(here.id).goal, port = here.port.open ? here.port : G.refuge();
       // Her own goal, when it lies on this side: the way home, a find, a harbour, or a letter that points here.
       const goal = letter && !letter.ready && far(G.seekFind(letter)) ? G.seekGoal(letter, sea) : (k === JOURNAL[here.id] || k === 'pacific' || (k === 'monsoon' && here.world.id === 'africa') || (['area', 'secret'].includes(k) && far(id)) || (k === 'port' && chartOf(harbourById[id].lon, harbourById[id].lat) === here)) && G.goalObjective(s.quests.tracked, sea);
       if (goal) return { ...goal, building: sea || (goal.building && goal.building !== 'harbour') ? goal.building : G.quayDoor() };

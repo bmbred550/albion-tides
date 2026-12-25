@@ -2,6 +2,7 @@
 import { h, icon } from './dom.js';
 import { MONTHS, dateOf, dayOf, monthOf, monthLength, seasonOf, feastOf, watchOf, clockText, hourOf } from '../game/calendar.js';
 import { pagePlate } from './plates.js';
+import { toGeo } from '../core/geo.js';
 
 export function calendarSheet(ui) {
   const { game } = ui, today = dateOf(game.state.day), st = { y: today.year, m: today.month }, all = game.chronicle().map((x) => ({ ...x, on: dateOf(x.day) })), first = dateOf(Math.min(0, all[0]?.day ?? 0));
@@ -10,7 +11,7 @@ export function calendarSheet(ui) {
     build({ refresh }) {
       const lead = dateOf(dayOf(st.y, st.m)).weekday, n = monthLength(st.y, st.m), here = st.y === today.year && st.m === today.month, mine = game.rutter('living').filter((e) => e.status === 'found' && monthOf(e.found) === st.m), feasts = [], hour = hourOf(game.state.day), diary = all.filter((x) => x.on.year === st.y && x.on.month === st.m), wrote = new Set(diary.map((x) => x.on.d)), apart = (st.y - today.year) * 12 + st.m - today.month;
       const cells = [...Array.from({ length: lead }, () => h('span')), ...Array.from({ length: n }, (_, i) => { const f = feastOf(st.m, i + 1); if (f) feasts.push([i + 1, f]); return h('span', { class: `${here && i + 1 === today.d ? 'today' : ''} ${f ? 'feast' : ''} ${wrote.has(i + 1) ? 'wrote' : ''}`, 'aria-current': here && i + 1 === today.d ? 'date' : null }, i + 1); })];
-      const side = [h('div.clockface', { 'aria-hidden': 'true' }, dial(hour, game.sunHeight() > -0.03)), h('p.season', null, seasonOf(st.m))];
+      const side = [h('div.clockface', { 'aria-hidden': 'true' }, dial(hour, game.sunHeight() > -0.03)), h('p.season', null, seasonOf(st.m, toGeo(game.state.pos.x, game.state.pos.z).lat < 0))];
       return { side, body: [
         h('div.cal-head', null, h('button.step', { 'aria-label': 'Month before', data: { k: 'prev' }, disabled: (st.y - first.year) * 12 + st.m - first.month <= 0, onClick: turn(-1, refresh) }, icon('back')), h('h3', null, `${MONTHS[st.m]} ${st.y}`), h('button.step.next', { 'aria-label': 'Month after', data: { k: 'next' }, disabled: apart >= 12, onClick: turn(1, refresh) }, icon('back'))),
         h('div.cal', null, ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => h('b', null, d)), cells),

@@ -23,6 +23,7 @@ import { AFRICAN_WATER, AFRICAN_ISLES } from './coast-africa.mjs';
 import { ZANJ_WATER, ZANJ_ISLES, INDIAN_WATER, INDIAN_ISLES } from './coast-east.mjs';
 import { OCEANIC_WATER, OCEANIC_ISLES, oceanicDrop } from './coast-oceania.mjs';
 import { AMERICAN_WATER, AMERICAN_LANDS, AMERICAN_ISLES } from './coast-america.mjs';
+import { SHELVES, smallThings } from './coast-antarctica.mjs';
 import { SPICE_WATER, SPICE_ISLES, spiceDrop, CATHAY_WATER, CATHAY_ISLES, cathayDrop } from './coast-asia.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
@@ -197,6 +198,20 @@ function cut(ring, channels) {
 }
 
 const q = 0.0005;
+const pack = (ring) => { const flat = []; let px = 0, py = 0; for (const [lon, lat] of ring) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; } return flat; };
+/** Antarctica is worked out on the plane of its map, because a ring round the pole has no left and right in degrees. */
+function buildPolar(W, { shelves, small, tol, least, note }) {
+  if (only && only !== W.id) return; sheet = W;
+  const flat = (r) => { const p = r.map(([lon, lat]) => { const c = toWorld(lon, lat); return [Math.round(c.x * 100) / 100, Math.round(c.z * 100) / 100]; }); return [[...p, p[0]]]; }, geo = (r) => r.slice(0, -1).map(([x, z]) => { const g = toGeo(x, z); return [g.lon, g.lat]; });
+  const land = rings.map((r) => r.filter(([, lat]) => lat > -89.9)).filter((r) => r.length > 2 && r.every(([, lat]) => lat < W.bounds.north - 0.5));   // the source runs down to the pole and back along the line where the day changes
+  const whole = clipping.union(land.map(flat), ...shelves.map(flat)).map((p) => geo(p[0])), more = small((lon, lat) => toWorld(lon, lat), W.unit).map((r) => geo([...r, r[0]]));
+  const main = whole.reduce((a, b) => (area(b) > area(a) ? b : a)), P = main.map(([lon, lat]) => toWorld(lon, lat));
+  const ashore = ([lon, lat]) => { const { x, z } = toWorld(lon, lat); let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].z > z) !== (P[j].z > z) && x < (P[j].x - P[i].x) * (z - P[i].z) / (P[j].z - P[i].z) + P[i].x) on = !on; return on; };   // on the mainland: rock in a lake of the source, or ice that ran too far
+  const polys = [...whole.map((r) => simplify(r, tol)).filter((r) => r.length > 2 && area(r) >= least), ...more].sort((a, b) => area(b) - area(a)).filter((r, i) => !i || !r.some(ashore));
+  fs.writeFileSync(fileURLToPath(new URL(`../data/${W.coast}`, import.meta.url)), JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map(pack) }));
+  console.log(`${W.coast}: ${polys.length} polygons, ${polys.reduce((n, r) => n + r.length, 0)} points`);
+}
+buildPolar(WORLDS.antarctica, { shelves: SHELVES, small: smallThings, tol: 1.6, least: 90, note: 'fronts of the ice shelves, small islands and stranded tables of ice drawn by eye' });
 function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [], drop = () => false, tol, least, note, turn = false }) {
   if (only && only !== chart.id) return; sheet = chart; const channels = water.map(channel);
   const box = boxOf(chart.bounds), out = fileURLToPath(new URL(`../data/${chart.coast}`, import.meta.url)), polys = []; let pts = 0;
@@ -207,9 +222,7 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [
     for (const piece of isles.includes(raw) ? [whole] : cut(shape(whole), channels)) {
     const c = simplify(piece, tol);
     if (c.length < 3 || area(c) < least) continue;
-    const flat = []; let px = 0, py = 0;
-    for (const [lon, lat] of c) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; }
-    polys.push({ flat, a: area(c) }); pts += c.length;
+    polys.push({ flat: pack(c), a: area(c) }); pts += c.length;
     }
   }
   polys.sort((a, b) => b.a - a.a);

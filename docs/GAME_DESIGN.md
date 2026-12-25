@@ -467,6 +467,13 @@ Oceania is a map of its own: nearly fifty islands and lands with their names, si
 **Real:** the star path and its songs; the birds, and that noddies, fairy terns and boobies sleep on land; ice blink and water sky; Urdaneta's way back of 1565, and the galleons from Acapulco, which called at Humåtak; Magellan's ninety-nine days; Cavendish's Desire; Torres in 1606; the hiri from Hanuabada; the haʻa of the kava circle; latte, stone money, the kula; the American name of the kūmara; Nan Madol, its basalt and its eel, and that people still ask first.
 **Early or invented:** nearly everybody ashore, and what they say. In 1590 no European knew most of these islands, Torres had not sailed yet, and nobody had gone through the Bering Strait in a large ship, which happened only in 1648. The names of countries that came later stand on the chart where a player needs them. The hiri, the wooden houses of refuge and parts of the tapa and carving are told as they were seen later. Of Nan Madol we have invented the signs, the cord and the beam. Distances are drawn smaller than they are.
 
+## Antarctica (version 1.16)
+
+An empty page: the coast, the shelves of ice, the islands, and nothing else. There is no town, no find and no other ship. The way there is the Drake Passage, from Cape Horn, both ways.
+
+- **The little game:** six waves. A long one is for running, a steep one for the shoulder, a breaking one for lying to. A wrong answer costs hull and days. A sound ship always arrives; one that was in a bad state before may have to turn round, and can try again. Season and language make the waves easier or harder to read, and the game never says so.
+- **Real:** the coast, the ice shelves, the drift to the east, Sarmiento's settlers in the Strait of Magellan. **Invented:** Inés, that one of them guides ships south, and that anybody of 1588 got there. The names of the seas are mostly later ones.
+
 ## North and South America (version 1.14)
 
 America is one map, with the Caribbean in the middle of it. A ship can sail from Labrador round Cape Horn to California. The short way to the other ocean leads over the Isthmus of Panama, where the ship is carried across the hills in pieces, in a small game of its own. **Algonquian, Nahuatl, Quechua and Tupi** are new; Spanish is understood in most harbours.

@@ -5,6 +5,7 @@ import { SEA_LAND } from './seas/land.js';
 import { AFRICA_LAND } from './seas/land-africa.js';
 import { ZANJ_LAND, INDIA_LAND, SPICE_LAND, CATHAY_LAND } from './seas/land-east.js';
 import { NORTH_LAND, SOUTH_LAND } from './seas/land-america.js';
+import { ANTARCTICA_LAND } from './seas/land-antarctica.js';
 import { OCEANIA_LAND } from './seas/land-oceania.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
@@ -38,16 +39,16 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
 const join = (a, ...more) => ({ ...a, ...Object.fromEntries(['hills', 'cliffs', 'moors'].map((k) => [k, [a, ...more].flatMap((l) => l[k])])) });
 /** The worlds over the ocean, by their ids in WORLDS. */
-const FAR_LAND = { indies: { ...join(join(INDIES_LAND, NORTH_LAND), SOUTH_LAND), squeeze: 0 }, africa: join(AFRICA_LAND, ZANJ_LAND), india: join(join(INDIA_LAND, SPICE_LAND), CATHAY_LAND), oceania: { ...OCEANIA_LAND, squeeze: 0 } };
+const FAR_LAND = { indies: { ...join(join(INDIES_LAND, NORTH_LAND), SOUTH_LAND), squeeze: 0 }, africa: join(AFRICA_LAND, ZANJ_LAND), india: join(join(INDIA_LAND, SPICE_LAND), CATHAY_LAND), oceania: { ...OCEANIA_LAND, squeeze: 0 }, antarctica: ANTARCTICA_LAND };
 const SEAS = [HOME_LAND, ...Object.values(SEA_LAND)], EUROPE = { hills: SEAS.flatMap((l) => l.hills), cliffs: SEAS.flatMap((l) => l.cliffs), moors: SEAS.flatMap((l) => l.moors) };
 
 const STEP = 48, PATCH = 16;            // the grid of regional character, and the points along one side of a patch of it
-const patches = new Map(), blob = (g, lon, lat, squeeze) => { const dx = (lon - g[0]) * squeeze, dy = lat - g[1], r = g[2], q = (dx * dx + dy * dy) / (r * r); return q > 14 ? 0 : Math.exp(-q); };
+const patches = new Map(), blob = (g, lon, lat, squeeze) => { const d = lon - g[0], dx = (d > 180 ? d - 360 : d < -180 ? d + 360 : d) * squeeze, dy = lat - g[1], r = g[2], q = (dx * dx + dy * dy) / (r * r); return q > 14 ? 0 : Math.exp(-q); };
 /** Character at one point of the globe: hill, cliff, chalk, red, moor. */
 function character(lon, lat, f, k) {
   const far = FAR_LAND[worldOf(lon, lat).id], { hills: HILLS, cliffs: CLIFFS, moors: MOORS } = far || EUROPE, squeeze = far?.squeeze || Math.cos(lat * Math.PI / 180);   // in a world that goes from the ice to the ice it follows the latitude
   const flat = far ? far.hill : 16 + 8 * smooth(47, 43, lat) - (lat > 52 ? 4 * smooth(9, 12, lon) : 0);   // the common height: higher in the south, lower on the Baltic
-  let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0;
+  let hill = flat, cl = 0, ch = 0, red = 0, moor = 0, ws = 0; if (far?.wall) { cl = far.wall[0]; ws = 0.12; ch = far.wall[1] * ws; red = far.wall[2] * ws; }
   for (const g of HILLS) { const v = blob(g, lon, lat, squeeze); hill = Math.max(hill, g[3] * v); if (g[3] < flat * 0.75 && v > 0.4) hill = Math.min(hill, lerp(flat, g[3], v)); }
   for (const g of CLIFFS) { const v = blob(g, lon, lat, squeeze); if (!v) continue; cl = Math.max(cl, g[3] * Math.min(1, v * 1.35)); const q = v * v + 1e-9; ch += g[4] * q; red += g[5] * q; ws += q; }
   for (const g of MOORS) moor = Math.max(moor, g[3] * Math.min(1, blob(g, lon, lat, squeeze) * 1.3));

@@ -3,7 +3,7 @@ import { h, svg, icon, fmt, dateText, press } from './dom.js';
 import { drawMini, loadChart } from './chart.js';
 import { dial } from './almanac.js';
 import { thePlace } from '../game/data/places.js';
-import { worldAt, formatGeo, toWorld } from '../core/geo.js';
+import { worldAt, formatGeo, toWorld, toGeo } from '../core/geo.js';
 
 const SAILS = ['Sails furled', 'Quarter sail', 'Half sail', 'Three-quarter sail', 'Full sail'];
 /** The sea scene reports sail as 0-4. */
@@ -21,15 +21,15 @@ export function createHud(ui) {
     return b;
   };
   // rose + minimap
-  const mini = h('canvas.mini'), needle = svg('g'), windArrow = svg('g');
+  const mini = h('canvas.mini'), needle = svg('g'), windArrow = svg('g'), card = svg('g');   // card: the marks of the rim, which turn where north is not up (Antarctica)
   const ring = svg('svg', { viewBox: '0 0 120 120', class: 'rose', 'aria-hidden': 'true' });
   const fav = svg('circle', { cx: 60, cy: 60, r: 57.5, class: 'fav' });
   ring.append(svg('circle', { cx: 60, cy: 60, r: 57, class: 'r1' }), fav, svg('circle', { cx: 60, cy: 60, r: 47, class: 'r2' }));
-  for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 8 === 0 ? 49 : i % 4 === 0 ? 51 : 53.5; ring.append(svg('line', { x1: 60 + Math.sin(a) * r, y1: 60 - Math.cos(a) * r, x2: 60 + Math.sin(a) * 56, y2: 60 - Math.cos(a) * 56, class: 'tick' })); }
-  ring.append(svg('path', { d: 'M60 1.500l4.500 9.500-4.500-2.500-4.500 2.500z', class: 'north' }));
+  for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 8 === 0 ? 49 : i % 4 === 0 ? 51 : 53.5; card.append(svg('line', { x1: 60 + Math.sin(a) * r, y1: 60 - Math.cos(a) * r, x2: 60 + Math.sin(a) * 56, y2: 60 - Math.cos(a) * 56, class: 'tick' })); }
+  card.append(svg('path', { d: 'M60 1.500l4.500 9.500-4.500-2.500-4.500 2.500z', class: 'north' })); let cardAt = 0;
   windArrow.append(svg('path', { d: 'M60 13.500 53.500 2.500 60 5l6.500-2.500z', class: 'wind' }));
   needle.append(svg('path', { d: 'M60 50l5.500 16-5.500-4-5.500 4z', class: 'me' }));
-  ring.append(windArrow, needle);
+  ring.append(card, windArrow, needle);
   const roseBtn = press(h('button.rosebox', { 'aria-label': 'Open the map of this place' }, mini, ring), () => ui.openHere());
 
   const objT = h('strong'), objX = h('span'), obj = press(h('button.objective', { 'aria-label': 'Open the goal' }, objT, objX), () => { const id = ui.game.objective().sheet; if (id) ui.openQuest(id); else ui.openJournal(); });
@@ -110,6 +110,7 @@ export function createHud(ui) {
       this.info = info; acc += dt; tick += dt;
       const s = game.state, sea = mode === 'sea';
       needle.setAttribute('transform', `rotate(${((info.heading || 0) * 180) / Math.PI} 60 60)`);
+      const turn = sea ? Math.round((info.north || 0) * 573) / 10 : 0; if (turn !== cardAt) { cardAt = turn; card.setAttribute('transform', `rotate(${turn} 60 60)`); }
       if (sea) {
         // windDir is where the wind blows TO; the arrow sits on the rim where it comes from and points inwards.
         const best = Math.max(0, Math.min(1, info.windFavour ?? 0)); fav.style.opacity = best > 0.9 ? 1 : best * best * 0.55; fav.classList.toggle('full', best > 0.9);
@@ -119,7 +120,7 @@ export function createHud(ui) {
         const q = info.reload, r = q && typeof q === 'object' ? Math.max(q.port, q.starboard) : q; fire.style.setProperty('--r', Number.isFinite(r) ? Math.max(0, Math.min(1, r)) * 100 : 100); fire.classList.toggle('loading', Number.isFinite(r) && r < 1);
       }
       if (acc < 0.12) return; acc = 0;
-      const o = game.objective(), d = dateText(s.day);
+      const o = game.objective(), d = dateText(s.day, toGeo(s.pos.x, s.pos.z).lat < 0);
       set(objT, o.title || ''); set(objX, o.text || '');
       chip(gold, 'coin', fmt(s.player.gold)); const me = s.life, top = game.G.maxHealth(), hp = me.hp ?? top, ail = !sea && (hp < top || !!me.ill);
       well.hidden = !ail; if (ail) { chip(well, 'health', `${hp} of ${top}`); well.classList.toggle('bad', !!me.ill || hp <= top / 3); } set(when, d.time); set(day, `${d.date.replace(/^(\d+ \w{3})\w*/, '$1')}, ${d.season.toLowerCase()}`);

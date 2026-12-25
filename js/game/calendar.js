@@ -11,7 +11,7 @@ export function dateOf(day) {
 }
 export const monthOf = (day) => dateOf(day).month;
 export const hourOf = (day) => (((day % 1) + 1) % 1) * 24;
-export const seasonOf = (month) => SEASONS[Math.floor(((month + 1) % 12) / 3)];
+export const seasonOf = (month, south = false) => SEASONS[Math.floor(((month + (south ? 7 : 1)) % 12) / 3)];
 /** Day number of the first of a month. */
 export const dayOf = (year, month, d = 1) => Math.round((Date.UTC(year, month, d) - START) / MS);
 export const monthLength = (year, month) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();

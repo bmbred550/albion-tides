@@ -11,6 +11,7 @@ import { GATE as SOUTH } from './south.js';
 import { DOORS } from './east.js';
 import { SHORES } from './isthmus.js';
 import { SHORES as PACIFIC } from './pacific.js';
+import { SHORES as POLAR } from './antarctic.js';
 
 const door = (id) => DOORS.find((d) => d.id === id);
 
@@ -38,4 +39,6 @@ export const CROSSINGS = [
   { id: 'torres', side: 'pacific', from: 'oceania', to: 'india', gate: PACIFIC.torres, name: 'The Torres Strait', where: 'West of the harbour of the pots, on the coast of New Guinea', turn: 265, days: 18 },
   { id: 'northpacific', side: 'pacific', from: 'oceania', to: 'indies', gate: PACIFIC.northpacific, name: 'The North Pacific Ocean', where: 'North-east of the Marianas', turn: 45, days: 66 },
   { id: 'southpacific', side: 'pacific', from: 'oceania', to: 'indies', gate: PACIFIC.southpacific, name: 'The South Pacific Ocean', where: 'South-east of Tahiti, beyond the last islands', turn: 120, days: 50 },
+  { id: 'drake', side: 'antarctic', from: 'indies', to: 'antarctica', gate: POLAR.horn, name: 'The Drake Passage', where: 'South of Cape Horn, where the land ends', turn: 180, days: 20 },
+  { id: 'drakeback', side: 'antarctic', from: 'antarctica', to: 'indies', gate: POLAR.ice, name: 'The Drake Passage', where: 'Outside the South Shetlands. Beyond it lies Cape Horn', turn: 297, days: 20 },
 ];

@@ -11,8 +11,25 @@ import { hut } from './harbour.js';
 const SIZE = 400;
 const g2 = { x: 0, z: 0 };
 
-const terrainMaterial = (tropic, dry, low) => seaMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
-  key: (tropic ? 'terrain-indies' : dry ? 'terrain-dry' : 'terrain') + (low ? '-low' : ''),
+/** Snow, walls of ice with blue in their cracks, and black rock where a coast is too steep for snow. reg: ice, rock. The names at the top are those of the other lands' shader below. */
+const ICE_COLOR = (low) => /* glsl */`
+    vec3 gn = normalize((vec4(cross(dFdx(vNear), dFdy(vNear)), 0.0) * viewMatrix).xyz); if (gn.y < 0.0) gn = -gn; gN = gn; float dist = length(vToPoint), far = smoothstep(260.0, 900.0, dist);
+    vec4 a = nz(vWp.xz * 0.0031), b = nz(vWp.xz * 0.021), c = nz(vWp.xz * 0.13), drift = nz(vWp.xz * vec2(0.012, 0.055) + (a.rg - 0.5) * 0.3);
+    vec3 un = normalize(vUpN), slope = normalize(mix(un, gn, 0.45)); gDx = dFdx(vWp); gDy = dFdy(vWp); gSide = smoothstep(0.32, 0.68, un.x * un.x / (un.x * un.x + un.z * un.z + 0.0001));${low ? ' gSide = step(0.5, gSide);' : ''}
+    vec3 snow = mix(vec3(0.56, 0.68, 0.80), vec3(0.86, 0.89, 0.92), clamp(a.r * 0.45 + drift.r * 0.55 + 0.12, 0.0, 1.0)); snow *= mix(vec3(0.84, 0.92, 1.04), vec3(1.05, 1.03, 0.98), clamp(0.5 + dot(un.xz, normalize(vec2(-0.5, 0.86))) * 1.2, 0.0, 1.0));
+    float bare = vReg.y, face = smoothstep(0.80, 0.60, slope.y + (c.r - 0.5) * 0.12), crag = smoothstep(0.88, 0.74, slope.y + (b.g - 0.5) * 0.22) * smoothstep(12.0, 40.0, vWp.y) * smoothstep(0.25, 0.6, bare), steep = max(face, crag); vec3 cliff = snow;
+    if (steep > 0.0) {
+      vec4 w1 = wall(0.0072, 0.0095, 0.0), w2 = wall(0.031, 0.022, 0.4), wv = wall(0.034, 0.0036, 0.2); float lay = vWp.y + (w1.r - 0.5) * 5.0; vec4 bd = textureGrad(uNoise, vec2(0.31, lay * 0.045), vec2(0.0, gDx.y * 0.045), vec2(0.0, gDy.y * 0.045));
+      float tone = clamp(w1.r * 0.5 + w2.r * 0.5, 0.0, 1.0), crack = smoothstep(0.46, 0.26, wv.r + (w2.r - 0.5) * 0.25);
+      vec3 ice = mix(vec3(0.42, 0.63, 0.76), vec3(0.84, 0.91, 0.95), smoothstep(0.2, 0.75, tone + (bd.g - 0.5) * 0.35)); ice = mix(ice, vec3(0.07, 0.34, 0.55), crack * 0.62); ice = mix(ice, vec3(0.16, 0.48, 0.58), smoothstep(3.2, 0.3, vWp.y + (w2.g - 0.5) * 1.6) * 0.75);   // where the sea has eaten into it
+      vec3 stone = mix(vec3(0.055, 0.055, 0.065), vec3(0.34, 0.30, 0.28), smoothstep(0.15, 0.9, tone)); stone = mix(stone, snow, smoothstep(0.56, 0.68, bd.g * 0.6 + w2.r * 0.4) * 0.9); stone = mix(stone, vec3(0.05, 0.05, 0.055), smoothstep(3.0, 0.4, vWp.y) * 0.8);
+      cliff = mix(ice, stone, max(smoothstep(0.36, 0.62, bare + (w1.g - 0.5) * 0.7), crag)); vRelief = dent(0.0072, 0.0095, 0.0) * 0.9 + dent(0.031, 0.022, 0.4) * 0.7${low ? '' : ' + dent(0.034, 0.0036, 0.2) * 0.8 * (1.0 - far)'}; }
+    vec3 shore = mix(snow * 0.94, vec3(0.16, 0.155, 0.16) * (0.7 + c.r * 0.6), smoothstep(0.45, 0.75, bare) * smoothstep(2.6, 1.2, vWp.y + (b.r - 0.5) * 1.6));   // black sand where there is rock
+    vec3 col = mix(shore, cliff, steep); col *= mix(vec3(0.42, 0.62, 0.70), vec3(1.0), smoothstep(0.0, 0.55, vWp.y + (b.r - 0.5) * 0.3)); diffuseColor.rgb = col; vInRock = steep;
+    vec4 l1 = texture2D(uSlope, vWp.xz * vec2(0.012, 0.055)); vRelief = mix(vec3((l1.x - 0.5) * 0.35, 0.0, (l1.y - 0.5) * 0.35) * (1.0 - far), vRelief, vInRock);`;
+
+const terrainMaterial = (tropic, dry, low, ice) => seaMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
+  key: (ice ? 'terrain-ice' : tropic ? 'terrain-indies' : dry ? 'terrain-dry' : 'terrain') + (low ? '-low' : ''),
   vHead: 'attribute vec4 reg; attribute vec2 inl; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp; varying vec3 vNear; varying vec3 vUpN;',
   vBegin: 'vUpN = normal; vReg = reg; vInl = inl; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vNear = (modelViewMatrix * vec4(position, 1.0)).xyz;',
   fHead: /* glsl */`const float TROPIC = ${tropic ? '1.0' : '0.0'}; const float DRY = ${dry ? '1.0' : '0.0'}; varying vec4 vReg; varying vec2 vInl; varying vec3 vWp; varying vec3 vNear; varying vec3 vUpN;
@@ -23,7 +40,7 @@ const terrainMaterial = (tropic, dry, low) => seaMaterial(new THREE.MeshLambertM
     vec4 wall(float a, float b, float o) { if (gSide < 0.01) return side(uNoise, a, b, o, false); if (gSide > 0.99) return side(uNoise, a, b, o, true); return mix(side(uNoise, a, b, o, false), side(uNoise, a, b, o, true), gSide); }
     vec3 dent(float a, float b, float o) { vec3 p = vec3(0.0); if (gSide < 0.99) p.xy += (side(uSlope, a, b, o, false).xy - 0.5) * (1.0 - gSide); if (gSide > 0.01) p.zy += (side(uSlope, a, b, o, true).xy - 0.5) * gSide; return p; }`,
   // reg: chalk, red, moor, wood. inl: distance inland, cliff height
-  fColor: /* glsl */`
+  fColor: ice ? ICE_COLOR(low) : /* glsl */`
     // the slope, from places as the eye sees them: 40000 units out, on another chart, places in the world are too coarse for this
     vec3 gn = normalize((vec4(cross(dFdx(vNear), dFdy(vNear)), 0.0) * viewMatrix).xyz); if (gn.y < 0.0) gn = -gn; gN = gn;
     float dist = length(vToPoint);
@@ -190,15 +207,15 @@ function treeGeometries(tropic, dry, level) {
  */
 export function createTerrain(scene, { quality, keepClear = [] }) {
   const south = toWorld(0, 33.6).z, low = quality.level === 'low', scenery = sceneryMaterial();   // south of it grow palms, and roofs are flat
-  /** Three lands: mild, dry and tropic. Each has its ground and its trees, made when a ship first comes there. */
+  /** Four lands: mild, dry, tropic and ice. Each has its ground and its trees, made when a ship first comes there. */
   const lands = {};
   const landOf = (cx, cz) => { const g = toGeo((cx + 0.5) * SIZE, (cz + 0.5) * SIZE), kind = climateOf(g.lon, g.lat); return (lands[kind] ||= makeLand(kind)); };
   function makeLand(kind) {
-    const tropic = kind === 'tropic', dry = kind === 'dry', mat = terrainMaterial(tropic, dry, low), trees = [low ? 1 : 2, low ? 0 : 1].map((level) => treeGeometries(tropic, dry, level)), base = mat.onBeforeCompile;
+    const tropic = kind === 'tropic', dry = kind === 'dry', ice = kind === 'ice', mat = terrainMaterial(tropic, dry, low, ice), trees = [low ? 1 : 2, low ? 0 : 1].map((level) => treeGeometries(tropic, dry, level)), base = mat.onBeforeCompile;
     // `vInRock` lets the lighting use some of the flat facets on rock; `vRelief` is the relief of beds, gullies and treetops
     mat.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 gN;', 'vec3 gN; float vInRock = 0.0;').replace('#include <normal_fragment_maps>', `normal = normalize(mix(normal, (viewMatrix * vec4(gN, 0.0)).xyz, vInRock * 0.28));
 normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
-    return { tropic, dry, mat, trees };
+    return { tropic, dry, ice, mat, trees };
   }
   const chunks = new Map(), LODS = low ? [[430, 10], [1000, 20], [2300, 40]] : [[470, 5], [950, 10], [2500, 20]];
   const queue = []; let lastKey = '';
@@ -206,12 +223,12 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
   const clear = (x, z, pad = 0) => { for (const k of keepClear) if ((x - k.x) ** 2 + (z - k.z) ** 2 < (k.r + pad) ** 2) return false; return true; };
 
   function plant(ch) {
-    const { tropic, dry, trees } = ch.land;
+    const { tropic, dry, ice, trees } = ch.land;
     const r = rng(Math.imul(ch.cx, 73856093) ^ Math.imul(ch.cz, 19349663)), X0 = ch.cx * SIZE, Z0 = ch.cz * SIZE, lists = { oak: [], pine: [], birch: [], palm: [], bush: [], rock: [] };
-    const group = new THREE.Group(), tries = low ? (tropic ? 1500 : 800) : 2200, cap = low ? 130 : 400;
+    const group = new THREE.Group(), tries = ice ? 0 : low ? (tropic ? 1500 : 800) : 2200, cap = low ? 130 : 400;
     // villages first so that trees keep out of them
     const vill = [], kit = new Kit();
-    for (let t = 0; t < 14 && vill.length < 2; t++) {
+    for (let t = 0; t < 14 && !ice && vill.length < 2; t++) {
       const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 13 || d > 95 || !clear(x, z, 60)) continue;
       const h = groundHeight(x, z, d); if (h > 26 || Math.abs(groundHeight(x + 12, z) - h) > 3.2 || Math.abs(groundHeight(x, z + 12) - h) > 3.2) continue;
       if (tropic && r() < 0.45) continue; vill.push({ x, z, r: 24 }); const here = worldAt(x).id === 'indies' && !tropic ? camp : tropic ? hamlet : dry ? casale : village; here(kit, x, z, r);
@@ -226,8 +243,8 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
       (r() < (dry ? 0.3 : tropic ? (d < 34 ? 0.85 : 0.22) : north ? 0.6 : 0.12) ? lists.pine : r() < (north || tropic ? 0.3 : 0.2) ? lists.birch : lists.oak).push([x, y - 0.3, z, 2 + r() * 1.7, r()]);
     }
     for (let t = 0; t < 700 && lists.rock.length < (low ? 24 : 70); t++) {                  // fallen rocks under cliffs
-      const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = shoreDist(x, z); if (d < -4 || d > 4.5) continue;
-      const rg = region(x, z), c = cliffAt(x, z, rg); if (c < 9) continue; const chalk = rg.chalk, red = rg.red;
+      const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = shoreDist(x, z); if (d < (ice ? 0 : -4) || d > (ice ? 10 : 4.5)) continue;
+      const rg = region(x, z), c = cliffAt(x, z, rg); if (c < 9) continue; const chalk = rg.chalk, red = rg.red; if (ice) { lists.rock.push([x, -0.3, z, 0.4 + r() * r() * 2.6, r(), r() < 0.5 ? '#cfe3ec' : '#a9cfdf']); continue; }   // ice that broke off
       lists.rock.push([x, -0.35, z, 0.5 + r() * r() * 2.3, r(), chalk > 0.5 ? '#cfcbbd' : red > 0.5 ? '#7a4630' : '#5e574c']);
     }
     for (const [name, list] of Object.entries(lists)) {

@@ -79,6 +79,11 @@ export function heavens(day, lat, lon) {
   return { sun: apply(A, S), moon, eq, pole: [0, sin(lat), -cos(lat)], lit: (1 - dot(S, Q)) / 2, waxing: turn(ml - sl) < 180, eclipse: Math.max(0, Math.min(1, (0.97 - from) / 0.52)),
     planets: planets(T, now).map((p) => ({ ...p, dir: apply(eq, p.eq) })), nova: novaMag(now) };
 }
+/** The same sky over a map on which north is not up, but at the heading `north`. */
+export function turned(sky, north) {
+  if (!north) return sky; const c = cos(north / RAD), s = sin(north / RAD), way = (v) => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c];
+  return { ...sky, sun: way(sky.sun), moon: way(sky.moon), pole: way(sky.pole), eq: mul([[c, 0, -s], [0, 1, 0], [s, 0, c]], sky.eq), planets: sky.planets.map((p) => ({ ...p, dir: way(p.dir) })) };
+}
 /** Height of the sun: the sine of its angle over the horizon. */
 export const sunHeight = (day, lat, lon) => heavens(day, lat, lon).sun[1];
 /** Darker than this, and a lookout sees little: the sun is eight degrees down. */

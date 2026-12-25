@@ -18,7 +18,22 @@ const mark = (x, y, turn = 0) => svg('g', { transform: `translate(${x} ${y}) rot
 const seed = (n) => () => { n = (Math.imul(n ^ (n >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0; return n / 4294967296; };
 const steps = (n, of, y = H - 9) => Array.from({ length: of }, (_, i) => dot(W / 2 + (i - (of - 1) / 2) * 13, y, 3.6, i < n ? RED : '#f8f0da', { stroke: INK, 'stroke-width': 1 }));
 
+/** The outline of a wave, from the left edge of the picture to the right one. */
+const SWELLS = { long: 'M0 120C60 116 110 60 180 58S300 116 360 122V190H0z', steep: 'M0 140C40 138 78 128 104 92 118 66 132 40 158 34 196 36 236 108 360 132V190H0z', breaking: 'M0 146C40 146 70 134 92 104 104 74 112 44 140 28 122 30 98 34 84 52 92 30 120 12 156 16 206 24 250 116 360 136V190H0z' };
+
 const DRAW = {
+  /** One wave from the side, with the ship at the foot of it, or a wall of hail with something behind it. */
+  waves(o) {
+    const r = seed(47 + o.row * 13), hid = o.wave === 'hidden', night = hid && o.dark, parts = [rect(0, 0, W, H, night ? '#46596a' : hid ? '#a9b6ba' : '#ccd6d3')];
+    for (let i = 0; i < 5; i++) parts.push(p(`M${r() * 300} ${10 + r() * 30}q${24 + r() * 30}-9 ${70 + r() * 40} 0`, 'none', { stroke: night ? '#6c8092' : '#94a5a9', opacity: 0.8 }));
+    parts.push(p('M0 104q30-16 60 0t60 0 60 0 60 0 60 0 60 0V190H0z', night ? '#3c5062' : '#8fa9ad', { stroke: 'none' }));
+    if (!hid) { parts.push(p(SWELLS[o.wave], '#2f6475')); const c = o.wave === 'long' ? [[120, 92], [176, 84], [230, 100]] : [[126, 92], [160, 76], [200, 104]]; for (const [x, y] of c) parts.push(p(`M${x} ${y}q14-10 30 0`, 'none', { stroke: '#7fa9b2' })); }
+    if (o.wave === 'breaking') parts.push(p('M140 28C122 30 98 34 84 52 80 60 78 70 84 78 88 66 94 60 102 58 98 68 98 76 104 82 106 66 116 54 130 48 142 42 156 40 172 44 168 30 160 18 146 15 120 13 94 28 84 52', '#f4f7f3', { 'stroke-width': 1 }), ...[0, 1, 2, 3, 4, 5].map(() => dot(66 + r() * 34, 40 + r() * 50, 1.6 + r() * 1.6, '#f4f7f3', { stroke: 'none' })));
+    parts.push(p('M0 164q22-9 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0V190H0z', '#24505f'), at(48, 160, 0.62, ...stern()));
+    if (hid) { for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * 150; parts.push(p(`M${x} ${y}l-5 ${9 + r() * 9}`, 'none', { stroke: night ? '#8ea3b3' : '#f2f5f2', 'stroke-width': 1.6 })); } parts.push(text('?', 208, 96, 40, { fill: night ? '#cdd8de' : '#5e7278' })); }
+    parts.push(text('off to the east', 300, 16, 10, { fill: night ? '#e6ebea' : INK }), rect(262, 21, 76, 6, '#f8f0da', { stroke: INK, 'stroke-width': 1 }), rect(262, 21, 76 * Math.min(1, o.east / 5), 6, RED), ...steps(o.row, o.rows, 184));
+    return [parts, `${hid ? 'A wave that cannot be made out, behind hail and dark' : `A ${o.wave} wave`}, the ${['first', 'second', 'third', 'fourth', 'fifth', 'last'][o.row]} of six. The ship has been carried ${o.east ? 'some way' : 'nowhere'} to the east.`];
+  },
   /** Three ways through the ice, and the sky above each of them. */
   ice(o) {
     const r = seed(91 + o.row * 7), SKY = { dark: '#5f7488', grey: '#aab6ba', bright: '#fff6da', mist: '#d8dcd6' }, parts = [rect(0, 0, W, 78, '#c3ccca')];

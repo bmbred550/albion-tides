@@ -40,9 +40,9 @@ export function icon(name, cls = '') {
 export const fmt = (n) => Math.round(n).toLocaleString('en-GB');
 export const hex = (n) => `#${(Number(n) >>> 0 & 0xffffff).toString(16).padStart(6, '0')}`;
 export const pct = (p) => `${Math.round(p * 100)}%`;
-/** Calendar: day 0 is 1 April 1588 (old style, near enough for a game). */
-export function dateText(day) {
-  const d = dateOf(day); return { date: `${d.d} ${MONTHS[d.month]}`, year: d.year, time: clockText(day), season: seasonOf(d.month) };
+/** Calendar: day 0 is 1 April 1588 (old style, near enough for a game). South of the line the seasons are the other way round. */
+export function dateText(day, south = false) {
+  const d = dateOf(day); return { date: `${d.d} ${MONTHS[d.month]}`, year: d.year, time: clockText(day), season: seasonOf(d.month, south) };
 }
 /**
  * A HUD button that works at once and with a second finger, while the first holds the joystick.

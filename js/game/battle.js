@@ -50,6 +50,7 @@ export function installBattle(G) {
     return out;
   };
   G.spawnNpc = (rng = G.rng, { x, z } = {}) => {
+    if (G.chart().ice) return null;   // nobody else has ever been there
     const region = regionAt(x, z), R = REGIONS[region];
     const lvl = S().player.lvl;
     const early = Object.keys(S().discoveries).length < 2 && S().story.step < 5;

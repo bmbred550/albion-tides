@@ -7,7 +7,7 @@
  * A world is far too large for one fine grid. A coarse one (FAR) covers it all, and tells what is out at sea or deep inland. Near a shore
  * the distance comes from fine tiles, each made when somebody first asks for a point on it.
  */
-import { CHARTS, WORLDS, worldAt, toWorld } from '../core/geo.js';
+import { CHARTS, WORLDS, worldAt, toWorld, worldBox } from '../core/geo.js';
 import { bite } from './land.js';
 
 const CELL = 6, SPAN = 128, REST = 40;   // a fine cell, the cells of a tile, and the cells round it in which shores are looked for
@@ -35,7 +35,7 @@ export const getCoastPolygons = (id) => worlds[idOf(id)]?.polygons || [];
 export const coastBox = (id) => worlds[idOf(id)]?.box || null;
 
 function build(polygons, W) {
-  const B = W.bounds, a = toWorld(B.west - 0.6, B.north + 0.4, W), b = toWorld(B.east + 0.6, B.south - 0.4, W), box = { x0: a.x, z0: a.z, x1: b.x, z1: b.z };
+  const box = worldBox(W, 0.6, 0.4), a = { x: box.x0, z: box.z0 }, b = { x: box.x1, z: box.z1 };
   const nw = Math.ceil((b.x - a.x) / TILE), nh = Math.ceil((b.z - a.z) / TILE), near = Array.from({ length: nw * nh }, () => []), rows = Array.from({ length: nh }, () => []);
   const reach = REST * CELL + 2, clampI = (v) => Math.max(0, Math.min(nw - 1, v)), clampJ = (v) => Math.max(0, Math.min(nh - 1, v));
   /** Which stretches of shore each tile has to look at, and which it has to count to know land from water. */

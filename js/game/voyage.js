@@ -1,6 +1,6 @@
 /** Life at sea: supplies, events, discoveries, landings, fishing, leaving and arriving. */
 import { adventureById } from './data/adventures.js';
-import { LONDON, chartAt, chartOf, portNear, toWorld } from '../core/geo.js';
+import { LONDON, chartAt, chartOf, harbourById, portNear, toWorld } from '../core/geo.js';
 import { WORLD_SIGHTS, WORLD_LANDINGS, WORLD_FISHING } from './data/sights.js';
 import { FAR_LANDINGS, FAR_ASHORE } from './data/indies.js';
 import { SEA_EVENTS, LANDING_ACTIONS } from './data/events.js';
@@ -21,7 +21,7 @@ export function installVoyage(G) {
   G.public.push('seaTick', 'discoverAt', 'openLanding', 'fish', 'arriveLondon', 'departLondon', 'dailyUse', 'supplyDays', 'pilotQuote', 'pilotHome', 'strainSails', 'groundHull', 'resume', 'settlePlan', 'settle', 'openNext', 'provision', 'whyNot', 'loadAdvice', 'goalDays', 'reserved', 'sellAdvice');
   const S = () => G.state;
   /** The harbour that a tow or a pilot makes for. On the seas of England it is London, or the town that looks after that sea (refuge, in core/geo.js); a town of data/towns only once she has been there. Elsewhere it is the nearest. */
-  G.refuge = () => { const { x, z } = S().pos, c = chartAt(x, z); if (c.id !== 'home') return portNear(x, z); const r = regionAt(x, z); return c.harbours.find((h) => h.refuge?.includes(r) && (h.id === 'amsterdam' || S().towns[h.id]?.ashore)) || LONDON; };
+  G.refuge = () => { const { x, z } = S().pos, c = chartAt(x, z); if (c.port.open) return harbourById.buenosaires; if (c.id !== 'home') return portNear(x, z); const r = regionAt(x, z); return c.harbours.find((h) => h.refuge?.includes(r) && (h.id === 'amsterdam' || S().towns[h.id]?.ashore)) || LONDON; };
   G.goodName = (id) => GOODS[id].name;
   G.supplyDays = () => { const u = G.dailyUse(); return { food: S().ship.food / u, water: S().ship.water / u }; };
   G.tired = (n) => { S().ship.fatigue = clamp(S().ship.fatigue + n, 0, 100); };
@@ -61,6 +61,7 @@ export function installVoyage(G) {
       if (sail > 0.6) sh.sails = Math.max(0.25, sh.sails - 0.12 * k * dt);
     }
     const d = G.supplyDays(), max = G.shipStats().maxHull;
+    if (G.chart().ice && info.nearLand && d.water < 8) { sh.water += Math.min(Math.max(0, G.cargoFree()), Math.ceil(G.dailyUse() * 14 - sh.water)); G.toast('The boats bring back ice. It melts on deck, and it is sweet: the casks are full.', 'good'); G.sfx('splash'); }   // as Cook did it in January 1773
     warnOnce('storm', storm && num(info.sail, 0) > 0.6, 'Storm! Shorten sail before the canvas goes.');
     warnOnce('water', d.water < 3, 'Water for less than 3 days. Land at a cove or turn for home.');
     warnOnce('food', d.food < 3, 'Food for less than 3 days. Fish, forage or turn for home.');
@@ -74,7 +75,7 @@ export function installVoyage(G) {
       G.rt.region = region; if (G.hailCastle(region)) return; }
     const lack = G.roughFor(region);
     if (lack > 0) { const floor = max * 0.25; if (sh.hull > floor) sh.hull = Math.max(floor, sh.hull - max * 0.022 * lack * dt); G.tired(3 * lack * dt); }
-    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.abroad() && G.chart().id !== 'indies' ? 'Fishermen in long canoes find you drifting, and take you' : G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);
+    if (sh.crew < 2 || (sh.water <= 0 && sh.food <= 0 && sh.morale <= 0)) return G.towHome(`The crew can do no more. ${G.chart().ice ? 'The wind drives you north for weeks, out of the ice, until a Spanish ship sees your lantern, and takes you' : G.abroad() && G.chart().id !== 'indies' ? 'Fishermen in long canoes find you drifting, and take you' : G.abroad() ? 'Turtlers find you drifting, and take you' : 'A passing hoy finds you drifting and takes you'} in tow.`);
     // Random events: none on the first leg, then about one in 60-80 seconds, never two within 45 s.
     if (s.day - G.rt.lastEvent > EVENT_GAP && Object.keys(s.discoveries).length && !info.nearLand && G.rng() < dt * TUNE.sea.eventRate) {
       G.rt.lastEvent = s.day;
@@ -117,7 +118,7 @@ export function installVoyage(G) {
   G.groundHull = (damage) => {
     const sh = S().ship; if (S().flags.towed || !(damage > 0)) return;
     sh.hull -= damage; G.emit('shake', Math.min(1, damage / 12));
-    if (sh.hull <= 0) { sh.hull = 0; G.towHome(`She strikes once more, opens a seam and settles gently on the sand. At low tide ${G.abroad() ? 'nine canoes float her off and tow you in' : 'a fishing fleet floats her off and tows you home'}.`); }
+    if (sh.hull <= 0) { sh.hull = 0; G.towHome(G.chart().ice ? 'She strikes once more, and opens a seam. The pumps just hold it. The wind drives you north for weeks, out of the ice, until a Spanish ship finds you and tows you in.' : `She strikes once more, opens a seam and settles gently on the sand. At low tide ${G.abroad() ? 'nine canoes float her off and tow you in' : 'a fishing fleet floats her off and tows you home'}.`); }
   };
   /** Turns event data into a panel with run() choices. */
   G.eventPanel = (p, onDone, answered) => {

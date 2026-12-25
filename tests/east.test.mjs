@@ -58,8 +58,8 @@ test('a game saved on the old map of West Africa wakes up in the same water', ()
 });
 
 test('every flag at sea has ships with names, and a language that somebody speaks', async () => {
-  const { MERCHANT_FLAGS, SHIP_NAMES, REGIONS } = await import('../js/game/data/seas.js'), { SPEECH } = await import('../js/game/data/speech.js');
-  for (const r of Object.keys(REGIONS)) for (const f of MERCHANT_FLAGS[r] || assert.fail(`${r} has no flags`)) assert.ok(SHIP_NAMES[f]?.length, `${r}: no ships under ${f}`);
+  const { MERCHANT_FLAGS, SHIP_NAMES, REGIONS } = await import('../js/game/data/seas.js'), { SPEECH } = await import('../js/game/data/speech.js'), { ANTARCTICA } = await import('../js/game/data/seas/antarctica.js');
+  for (const r of Object.keys(REGIONS)) if (!ANTARCTICA.regions[r]) for (const f of MERCHANT_FLAGS[r] || assert.fail(`${r} has no flags`)) assert.ok(SHIP_NAMES[f]?.length, `${r}: no ships under ${f}`);
   for (const f of ['zanj', 'arab', 'gujarat', 'malabar', 'chola']) assert.ok(Object.values(SPEECH).some((s) => s.flags?.includes(f)), `nobody speaks under ${f}`);
 });
 

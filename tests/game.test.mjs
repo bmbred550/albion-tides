@@ -341,7 +341,8 @@ test('a pilot never leaves a poor or hungry captain at sea', () => {
 
 test('calendar: months, seasons and one clock', () => {
   assert.deepEqual([dateOf(0).d, dateOf(0).month, dateOf(0).year], [1, 3, 1588]); assert.equal(dayOf(1588, 4), 30); assert.equal(dateOf(dayOf(1589, 1, 28)).d, 28);
-  assert.deepEqual([0, 3, 6, 9, 11].map(seasonOf), ['Winter', 'Spring', 'Summer', 'Autumn', 'Winter']);
+  assert.deepEqual([0, 3, 6, 9, 11].map((m) => seasonOf(m)), ['Winter', 'Spring', 'Summer', 'Autumn', 'Winter']);
+  assert.deepEqual([0, 3, 6, 9, 11].map((m) => seasonOf(m, true)), ['Summer', 'Autumn', 'Winter', 'Spring', 'Summer'], 'south of the line');
   const { game } = rig(2), d = game.state.day; for (let i = 0; i < 360; i++) game.cityTick(1); assert.ok(Math.abs(game.state.day - d - 1) < 1e-6);
 });
 

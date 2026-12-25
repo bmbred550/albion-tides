@@ -6,7 +6,7 @@ import { rig, memStore } from './helpers.mjs';
 import { CROSSINGS } from '../js/game/data/crossings.js';
 import { POINTS } from '../js/game/data/rowen.js';
 import { setUp } from '../js/game/rowen.js';
-import { WORLDS, toWorld, worldAt, worldOf } from '../js/core/geo.js';
+import { WORLDS, shutAt, toWorld, worldAt, worldBox, worldOf } from '../js/core/geo.js';
 import { loadCoast } from '../js/world/coast.js';
 import { createHelm } from '../js/world/helm.js';
 import { loadWays } from '../js/world/ways.js';
@@ -20,7 +20,7 @@ test('crossings: each lies in open water on its own map, and the helmsman finds 
     await loadCoast(JSON.parse(file(world.coast)), world.id); await loadWays(file(world.ways), world.id); const helm = createHelm([], world);
     for (const c of list) {
       const { lon, lat } = c.gate, p = toWorld(lon, lat), b = world.bounds; assert.equal(worldOf(lon, lat), world, c.id); assert.ok(WORLDS[c.to] && (c.to !== c.from || c.sea), c.id);
-      assert.ok(lon > b.west && lon < b.east && lat > b.south && lat < b.north, `${c.id} is off the map`); const e = toWorld(b.west, b.north, world), f = toWorld(b.east, b.south, world); assert.ok(Math.min(p.x - e.x, f.x - p.x, p.z - e.z, f.z - p.z) > 100, `${c.id}: the ship is turned round before she is there`);
+      assert.ok(lon > b.west && lon < b.east && lat > b.south && lat < b.north, `${c.id} is off the map`); const e = worldBox(world); assert.ok(Math.min(p.x - e.x0, e.x1 - p.x, p.z - e.z0, e.z1 - p.z) > 100 && !(world.polar && shutAt(world, world.x0 + (p.x - world.x0) * 1.02, p.z * 1.02)), `${c.id}: the ship is turned round before she is there`);
       for (const d of world.harbours) { const q = toWorld(d.lon, d.lat), way = helm.to(p.x, p.z, q); assert.ok(way && Number.isFinite(way.left(q.x, q.z)), `${d.id} to ${c.id}`); assert.ok(Math.hypot(way.x - p.x, way.z - p.z) < 30, `${c.id} is on land`); assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > c.gate.r, `${d.id} lies inside ${c.id}`); }
     }
   }

@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, America, Africa, Asia, Oceania). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, America, Africa, Asia, Oceania, Antarctica). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -411,6 +411,18 @@ Oceania is a world of its own (`WORLDS.oceania`), from the Palaus to Pitcairn an
 - A game must not wait for the dice to say something else (`do pick while same`): checks run with fixed dice. Take the old one out of the list and pick once.
 - A lead (`LEADS`) can only point at a sight, never at an animal: only sights can be ringed on the chart.
 
+## Antarctica (version 1.16)
+
+The sixth world, and the only one seen from above the pole (`polar: true` in `WORLDS`): the map is round, north is outwards, and it ends at 57 degrees south.
+
+- `northAt(x, z)` in `js/core/geo.js` is the direction of north at a place. The compass, the sky and the stars turn with it. On the other maps it is 0.
+- `worldBox(world, side, ends)` gives the rectangle of any world. Do not read `bounds` as a rectangle: here it is a circle.
+- `DRAKE` is a harbour that is only a point at sea (`open: true`, radius 0). It stands where other code expects a harbour of the map. Nobody can put in there, and a lost ship is taken to Buenos Aires.
+- `js/world/seas/land-antarctica.js` shapes the land, `ICE_COLOR` in `js/world/terrain.js` colours it. The pack `js/game/data/seas/antarctica.js` has seas with names, and no finds, people or ships.
+- The crossing: `js/game/data/antarctic.js` holds its words, routes and seasons, `waves` in `js/game/pacific.js` its little game. A side of the ocean that has its own guide and little game is listed in `GUIDED` (`js/game/data/west.js`).
+- After a change to the coast: `node tools/build-coast.mjs antarctica && node tools/build-ways.mjs antarctica`. Shelves, small islands and stranded tables of ice are in `tools/coast-antarctica.mjs`.
+- `seasonOf(month, south)`: south of the line January is summer, on every map.
+
 ## America (version 1.14)
 
 The world of the Caribbean is now called America, and reaches from Labrador to Cape Horn, with the ocean on both sides. Its id stayed `indies`, because saves say so. It has three waters: `norumbega` (the north), `indies` (the Caribbean) and `peru` (the south). `pacific(lon, lat)` in `js/core/geo.js` says on which side of the land a place lies; each of the two new waters has both.
@@ -434,7 +446,7 @@ The world of the Caribbean is now called America, and reaches from Labrador to C
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only America, Africa, Asia and Oceania are other worlds, because the ocean between them and Europe is told and not drawn.
+Only America, Africa, Asia, Oceania and Antarctica are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.
