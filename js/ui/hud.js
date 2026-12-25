@@ -80,21 +80,17 @@ export function createHud(ui) {
     const s = game.state; if (ui.hintOpen()) return;
     if (!s.flags.letterRead) return;
     ui.hint('walk', input.isTouch ? 'Drag anywhere in the lower left to walk. Drag elsewhere to look around.' : 'Walk with W A S D or the arrow keys, hold Shift to run, and drag the mouse to look around.')
-      || (s.story.step < 2 && ui.hint('goal', 'Follow the golden trail on the ground, or the red marker on your map. Both lead to your next goal.'))
-      || (prompt && ui.hint('enter', input.isTouch ? 'Tap the button at the bottom to talk or go in.' : 'Press E to talk or go in.'))
-      || (s.story.step >= 4 && ui.hint('town', 'The city is worth a walk. People with something to say will tell you rumours, ask favours and remember both.'))
-      || (s.story.step >= 4 && ui.hint('streets', 'The round map opens the streets of London. Tap a house there to be shown the way.'))
-      || (s.story.step >= 5 && ui.hint('upgrades', 'The shipyard betters your ship from about 340 crowns. Canvas first if you like speed, guns if you do not.'));
+      || (s.story.step < 2 && ui.hint('goal', 'Follow the golden trail on the ground, or the red marker on your map.'))
+      || (prompt && ui.hint('enter', input.isTouch ? 'Tap the button at the bottom to talk or go in.' : 'Press E to talk or go in.'));
   };
   const seaHints = (info) => {
     const s = game.state; if (ui.hintOpen()) return;
     ui.hint('steer', input.isTouch ? 'Drag in the lower left to steer. The sail buttons on the right set your speed.' : 'Steer with A and D. Press R for more sail and Q for less.')
-      || (sail01(info.sail) > 0.4 && ui.hint('windy', 'The pale blue arrow on the ring is the wind. Sail across it and the rim shines gold: that is her best speed. The red arrow is your goal.'))
-      || (game.objective().target?.radius && ui.hint('ring', input.isTouch ? 'Your goal is a ring on the chart. Sail into it and tap the spyglass: the lookout says warmer or colder.' : 'Your goal is a ring on the chart. Sail into it and press F: the lookout says warmer or colder.'))
-      || ((info.battle || info.strain > 0.05 || (sail01(info.sail) > 0.8 && info.windSpeed > 0.9)) && ui.hint('halfsail', 'Half sail turns faster and steadies the guns. Full sail in a strong wind is quick, but it wears the canvas.'))
+      || (sail01(info.sail) > 0.4 && ui.hint('windy', 'The pale blue arrow on the ring is the wind. The red arrow is your goal.'))
+      || (game.objective().target?.radius && ui.hint('ring', input.isTouch ? 'Your goal is a ring on the chart. Sail into it and tap the spyglass.' : 'Your goal is a ring on the chart. Sail into it and press F.'))
       || (info.targets?.some((t) => t.kind === 'sight') && ui.hint('spyglass', input.isTouch ? 'Something is in sight. Sail near and tap the spyglass.' : 'Something is in sight. Sail near and press F for the spyglass.'))
       || (info.targets?.some((t) => t.kind === 'merchant') && s.story.step >= 4 && ui.hint('hail', 'That is a merchant ship. Come close and hail her to trade.'))
-      || (info.targets?.some((t) => t.kind === 'pirate' || t.kind === 'villain') && ui.hint('pirate', 'A pirate! Your guns are on your sides, so turn side-on, then fire. Or show him your stern and run.'))
+      || (info.targets?.some((t) => t.kind === 'pirate' || t.kind === 'villain') && ui.hint('pirate', 'A pirate! Your guns are on your sides.'))
       || (Object.keys(s.discoveries).length > 0 && ui.hint('homeward', 'Open the chart and tap any place, London too. Choose Sail here, and the helmsman takes you there.'));
   };
 

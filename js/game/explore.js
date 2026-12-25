@@ -246,6 +246,6 @@ export function installExplore(G) {
   /** Target and text for a sight that is only known as a ring on the chart. */
   G.areaGoal = (id, sea) => {
     const a = S().areas[id], x = byId[id], c = toWorld(a.lon, a.lat), here = sea && Math.hypot(S().pos.x - c.x, S().pos.z - c.z) < a.radius;
-    return { text: here ? `Search here, ${x.hint}. The spyglass says warmer or colder` : `Search the ringed water, ${x.hint}`, target: { lon: a.lon, lat: a.lat, radius: a.radius } };
+    return { text: here ? `Search here, ${x.hint}` : `Search the ringed water, ${x.hint}`, target: { lon: a.lon, lat: a.lat, radius: a.radius } };
   };
 }

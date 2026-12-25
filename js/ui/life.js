@@ -16,7 +16,7 @@ export function lifeCard(ui) {
   return h('section.lifecard', null, h('div.life-top', null, icon('health'), h('b', null, `Health ${L.hp} of ${L.max}`), h('small', null, `${L.age} years old, born ${L.born}`)), hearts(L.hp, L.max, L.hp <= L.max / 3 ? 'low' : ''),
     L.ill ? h('p.callout.uneasy', null, h('b', null, `${L.ill.name}: ${L.ill.good} of ${L.ill.need > 20 ? 'many' : L.ill.need} good days`), h('span', null, `${L.ill.care}. ${L.ill.tip}`)) : null,
     L.scars.length ? h('ul.scars', null, L.scars.map((x) => h('li', null, h('b', null, x.name), h('small', null, `${x.text} ${[...Object.entries(x.skill).map(([k, n]) => `${SKILLS[k].name} ${sign(n)}`), 'Most health -1'].join(', ')}.`)))) : null,
-    h('p.note', null, L.tender ? 'While you are learning the ropes, nothing can kill you. That will change.' : 'Health comes back slowly: a point in ten days at sea, one in a week ashore, one a day with the sisters of St Bartholomew\'s, who are asked for at St Paul\'s. At nothing, the dice decide whether you live.'));
+    h('p.note', null, L.tender ? 'Nothing can kill you yet. That will change.' : 'The sisters of St Bartholomew\'s nurse captains. Ask at St Paul\'s.'));
 }
 
 /** Between life and death: one die at a time, three good ones before three bad ones. */

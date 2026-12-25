@@ -57,7 +57,7 @@ export function installExpeditions(G) {
   // ---- for the HUD and the journal -------------------------------------------------------------
   G.seekLine = (q) => {
     const x = seekById[q.seek], T = TALES[x.tale]; if (q.ready) return 'Answered. Claim your reward'; if (T) return T.steps[q.step].goal;
-    return G.isFound(x.find) ? `You have seen it, but you cannot say what it is. Learn more ${entryById[x.find] ? G.nameNeed(x.find)?.name || '' : ''}, or ask Dr Bewick` : 'Read the letter again, and go where it points';
+    return G.isFound(x.find) ? 'You have seen it, but you cannot say what it is' : 'Read the letter again, and go where it points';
   };
   G.seekGoal = (q, sea) => {
     const x = seekById[q.seek], T = TALES[x.tale], base = { title: q.title, text: G.seekLine(q), target: null, building: sea ? null : 'harbour', sheet: q.id }, home = { lon: 0.05, lat: 51.5 };

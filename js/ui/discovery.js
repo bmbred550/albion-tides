@@ -2,16 +2,14 @@
 import { h, icon } from './dom.js';
 import { pagePlate, sightPlate } from './plates.js';
 import { choices, pips, rewardRow } from './panels.js';
-import { FIELDS } from '../game/data/fields.js';
-import { LADDER } from '../game/data/stars.js';
 
-/** What it takes to understand a page better: the field, how far the captain is, and the other way in. need: from describe(). */
+/** Where to look for more about a page. Only the field is named: how much it takes, and which earlier pages, is for the player to find out. need: from describe(). */
 export function needLine(need, { quiet = false } = {}) {
   if (!need) return null; const left = Math.max(0, need.rank - need.now);
-  return h('div.needline', null, icon(need.icon), h('p', null, h('b', null, `${need.name} ${need.rank}`), left ? ` would tell you more. You have ${need.now}.` : need.also.length ? ' is enough, but something is missing.' : ' is enough. Look at the page again.', need.also.length ? h('small', null, 'It also takes: ', need.also.map((n, i) => [i ? ', ' : '', h('b', null, n.text)]), '.') : null, !quiet && need.folk ? h('small', null, `People tell stories about this one. ${FIELDS.folk.name} would help too.`) : null));
+  return h('div.needline', null, icon(need.icon), h('p', null, left ? [h('b', null, need.name), ' would tell you more.'] : need.also.length ? 'It reminds you of something, but you cannot say of what.' : 'Look at the page again.', !quiet && need.folk ? h('small', null, 'People tell stories about this one.') : null));
 }
 /** How hard a find is. Shown for what has been found, and in letters. */
-export const starRow = (n, { words = false } = {}) => (n ? h('span.stars', { role: 'img', 'aria-label': `${n} of 5 stars. ${LADDER[n]}` }, [1, 2, 3, 4, 5].map((i) => icon('star', i <= n ? 'on' : '')), words ? h('small', null, LADDER[n]) : null) : null);
+export const starRow = (n, ) => (n ? h('span.stars', { role: 'img', 'aria-label': `${n} of 5 stars` }, [1, 2, 3, 4, 5].map((i) => icon('star', i <= n ? 'on' : ''))) : null);
 export const tierDots = (tier) => h('span.tier', { role: 'img', 'aria-label': ['Seen, but not understood', 'Half understood', 'Understood'][tier] }, [0, 1, 2].map((i) => h('i', { class: i <= tier ? 'on' : '' })));
 
 /** Half a sheet, so that the place itself stays in view. The long story waits behind a button. */
@@ -24,7 +22,7 @@ export function discoverySheet(ui, p) {
       d.lore && !more ? h('button.linky', { data: { k: 'more' }, onClick: () => { more = true; ui.audio.play('page'); refresh(); } }, icon('book'), 'Read more') : null,
       p.note ? h('p.note', null, p.note) : null, needLine(d.need),
       p.looks.length ? h('div.looks', null, h('h3', null, p.ask || 'What do you make of it?', h('span.h-note', null, 'One try')), choices(ui, p.looks.map((c) => ({ ...c, quiet: true })))) : null,
-      again ? null : rewardRow([p.reward.fame ? ['fame', `+${p.reward.fame} fame`] : null, p.reward.xp ? ['adventurers', `+${p.reward.xp} exp`] : null, ['library', p.reward.report < p.reward.full ? `${p.reward.report} crowns due, ${p.reward.full} if you understood it` : `${p.reward.report} crowns due`], ...p.extra.map((t) => ['coin', t])]),
+      again ? null : rewardRow([p.reward.fame ? ['fame', `+${p.reward.fame} fame`] : null, p.reward.xp ? ['adventurers', `+${p.reward.xp} exp`] : null, ['library', p.reward.report < p.reward.full ? `${p.reward.report} crowns due` : `${p.reward.report} crowns due`], ...p.extra.map((t) => ['coin', t])]),
       p.lead ? h('div.lead', null, icon('spyglass'), h('p', null, p.lead.text, h('small', null, p.lead.fresh ? `${p.lead.name}: ringed on your chart` : `${p.lead.name}: already on your chart`)), h('button.btn.small', { 'aria-pressed': String(on), data: { k: 'lead' }, onClick: () => { on = !on; game.track(on ? `area:${p.lead.to}` : null); refresh(); } }, on ? 'Following' : 'Follow')) : null,
       p.set ? h('div.setline', { class: p.set.done ? 'done' : '' }, h('span', null, h('b', null, p.set.name), p.set.done ? ` is complete! ${p.set.done.gold} crowns, fame +${p.set.done.fame}. ${p.set.done.perk}` : `: ${p.set.got} of ${p.set.of}`), pips(p.set.got, p.set.of)) : null],
       foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, again ? 'Write the name under it' : d.tier < 2 ? 'Draw what you saw' : p.kind === 'secret' ? 'Break the seal' : 'Draw it in the Rutter') }) };

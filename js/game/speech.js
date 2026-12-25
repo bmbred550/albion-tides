@@ -31,7 +31,7 @@ export function installSpeech(G) {
   G.practise = (id, n = T.use) => {
     if (!SPEECH[id]) return; const c = C(), was = G.language(id); c.speech[id] = Math.round((was.points + n * G.quickEar()) * 10) / 10; const now = G.language(id);
     if (!was.met) { G.log(`Heard ${now.name} for the first time.`); G.toast(now.level ? `${now.name}: ${now.word.toLowerCase()}.` : now.first, 'info'); }
-    else if (now.level > was.level) { G.log(`${now.name}: ${now.word.toLowerCase()}.`); G.toast(`${now.name}: ${now.word.toLowerCase()}. +${now.level} on every roll that uses it.`, 'good'); }
+    else if (now.level > was.level) { G.log(`${now.name}: ${now.word.toLowerCase()}.`); G.toast(`${now.name}: ${now.word.toLowerCase()}.`, 'good'); }
   };
   /** For choices that only a speaker can take: using it is practice too. */
   G.spoke = (needs) => { for (const id of Object.keys(needs?.speech || {})) G.practise(id, T.win); };

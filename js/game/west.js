@@ -64,7 +64,7 @@ export function installWest(G) {
     { label: 'See what it will take', icon: 'globe', run() { done(); G.track('west'); G.emit('west'); } }, { label: 'Not yet', hint: 'It is in your journal, under Crossings', cancel: true, quiet: true, run: done }] });
   const horn = () => (side() === 'west' && G.isFound(HORN.id) ? { plus: HORN.plus + (G.tierOf(HORN.id) >= 2 ? HORN.more : 0), full: G.tierOf(HORN.id) >= 2 } : null);
   const stores = () => Math.floor(Math.min(...Object.values(G.supplyDays())));
-  const shipLines = (sea, days, what) => { const d = stores(); return [{ ok: G.seaRank() >= sea, icon: 'ship', text: what }, { ok: d >= days, icon: 'barrel', text: `Food and water for ${days} days${d < days ? `. You have ${Math.max(0, d)}. Fewer hands eat less` : ''}` }]; };
+  const shipLines = (sea, days, what) => { const d = stores(); return [{ ok: G.seaRank() >= sea, icon: 'ship', text: what }, { ok: d >= days, icon: 'barrel', text: `Food and water for ${days} days${d < days ? `. You have ${Math.max(0, d)}.` : ''}` }]; };
   const ready = (list) => ({ ok: list.every((x) => x.ok), list });
   G.southReady = () => ready(shipLines(SOUTH.READY.sea, SOUTH.READY.days, 'Any ship but the very smallest: a Thames hoy, or better'));
   G.monsoonReady = () => ready(shipLines(2, 24, 'Any ship but the very smallest: a Thames hoy, or better'));   // what is wise; nobody is stopped
@@ -149,7 +149,7 @@ export function installWest(G) {
     const month = monthOf(s.day), open = ROUTES.north.months.includes(month), hard = month >= 9 || month <= 1;
     G.panel({ type: 'event', icon: 'globe', pic: 'west-edge', theme: 'sea', place: true, title: 'The edge of the chart', stats: true, text: `Scilly is behind you, and there is nothing in front. You have food and water for ${left} days. Half of the crew are looking forward, and half of them are looking back.${h ? ' You take the old horn out of its cloth. It is warm, which it has no reason to be.' : ''}${hard ? ' It is late in the year for this, and the sea says so.' : ''}`, choices: [
       { label: 'South, with the trade wind', icon: 'sun', hint: ROUTES.south.hint, run: go('south') },
-      ...(h ? [{ label: 'North, by the marks on the horn', icon: 'moonstar', star: true, hint: open ? ROUTES.north.hint : `Shut by ice until ${MONTHS[ROUTES.north.months[0]]}`, disabled: !open, run: go('north') }] : []),
+      ...(h ? [{ label: 'North, by the marks on the horn', icon: 'moonstar', star: true, hint: open ? ROUTES.north.hint : 'Shut by ice', disabled: !open, run: go('north') }] : []),
       { label: 'Not today', cancel: true, quiet: true, run() {} }] });
   };
 
@@ -272,7 +272,7 @@ export function installWest(G) {
     const v = west().voyage, C = X().council, wreck = S().ship.hull / G.shipStats().maxHull < T().sinking || S().ship.crew < 2, ck = check({ ...C.stay }), loud = { ...ck, adv: 'The Vinland horn' };
     const stay = (text) => { v.calm = 2; page(text, C.title); G.addMorale(12); return text; };
     put({ icon: 'crew', title: C.title, text: wreck ? C.wreck : C.text, choices: [
-      ...(wreck ? [] : [...(horn() ? [{ label: C.horn, icon: 'moonstar', star: true, hint: 'You roll two dice, and keep the better one', check: G.odds(loud), run: () => G.attempt({ title: C.title, icon: 'moonstar', check: loud, settle: (r) => (r.ok ? (v.at = 'next', { text: stay(C.hornWin), rewards: ['Morale +12'], label: on(), then: onward }) : { text: C.hornLose, label: 'Turn back', then: goBack }) }) }] : [
+      ...(wreck ? [] : [...(horn() ? [{ label: C.horn, icon: 'moonstar', star: true, check: G.odds(loud), run: () => G.attempt({ title: C.title, icon: 'moonstar', check: loud, settle: (r) => (r.ok ? (v.at = 'next', { text: stay(C.hornWin), rewards: ['Morale +12'], label: on(), then: onward }) : { text: C.hornLose, label: 'Turn back', then: goBack }) }) }] : [
         { label: C.stay.label, hint: C.stay.hint, check: G.odds(ck), run: () => G.attempt({ title: C.title, icon: 'crew', check: ck, settle: (r) => (r.ok ? (v.at = 'next', { text: stay(C.stay.win), rewards: ['Morale +12'], label: on(), then: onward }) : { text: C.stay.lose, label: 'Turn back', then: goBack }) }) }])]),
       { ...C.turn, quiet: !wreck, run: goBack }] });
   }

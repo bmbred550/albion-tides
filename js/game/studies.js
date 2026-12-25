@@ -26,7 +26,7 @@ export function installStudies(G) {
   G.learn = (f, n = 1, quiet = false) => {
     if (!FIELDS[f] || !(n > 0)) return; const s = S(), was = G.study(f).rank; s.captain.study[f] = (s.captain.study[f] || 0) + n; const now = G.study(f);
     if (now.rank === was) return;
-    G.log(`${now.name} ${now.rank}.`); G.toast(`${now.name} is now ${now.rank}.${now.bonus > Math.ceil(was / 2) ? ` +${now.bonus} on every roll that uses it.` : ''}`, 'good');
+    G.log(`${now.name} ${now.rank}.`); G.toast(`${now.name} is now ${now.rank}.`, 'good');
     if (!quiet) { G.checkNames(); G.checkLinks(); } return now.rank;
   };
   /** What a past has already taught. */

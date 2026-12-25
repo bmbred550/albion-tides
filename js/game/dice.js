@@ -101,7 +101,7 @@ export function installDice(G) {
   G.lean = (word) => {
     const L = LEANS[word], c = C(), s = S(); if (!L) return; const had = c.traits[L.axis];
     if (had === word) { if (!(s.day - (s.flags.inChar ?? -9) < 2)) { s.flags.inChar = s.day; if (G.addFortune(1)) G.toast(`${L.name}, as ever. Fortune +1`, 'good'); } G.calm(1); }
-    else if (had === L.other) { c.uneasy = Math.min(MAX_UNEASY, c.uneasy + 1); G.toast(`That sat badly with a ${LEANS[had].name.toLowerCase()} captain. You are uneasy: -${c.uneasy} on every roll until you find something new, or rest at the tavern.`, 'bad'); }
+    else if (had === L.other) { c.uneasy = Math.min(MAX_UNEASY, c.uneasy + 1); G.toast(`That sat badly with a ${LEANS[had].name.toLowerCase()} captain. You are uneasy.`, 'bad'); }
     c.lean[L.axis] = clamp(c.lean[L.axis] + L.sign, -6, 6); const at = c.lean[L.axis] * L.sign;
     if (had && had !== word && c.lean[L.axis] === 0) { delete c.traits[L.axis]; G.log(`No longer known as ${LEANS[had].name.toLowerCase()}.`); G.toast(`Nobody calls you ${LEANS[had].name.toLowerCase()} now.`, 'info'); }
     if (!c.traits[L.axis] && at >= TRAIT_AT) { c.traits[L.axis] = word; G.log(`Became known as ${L.name.toLowerCase()}.`, SKILLS[L.skill].icon); G.panel({ type: 'trait', word, name: L.name, text: L.text, bonus: `${SKILLS[L.skill].name} +${L.n}`, icon: SKILLS[L.skill].icon }); }

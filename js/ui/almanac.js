@@ -18,8 +18,7 @@ export function calendarSheet(ui) {
         feasts.length ? h('p.note', null, feasts.map(([d, f]) => `${d} ${MONTHS[st.m]}: ${f}`).join('. ')) : null,
         diary.length ? [h('h3', null, 'Your diary'), h('ul.diary', null, diary.map((x) => h('li', null, h('b', null, x.on.d), icon(x.icon), h('span', null, x.text))))] : apart <= 0 ? [h('h3', null, 'Your diary'), h('p.note', null, 'Nothing is written down for this month.')] : null,
         h('h3', null, `Living things that you know in ${MONTHS[st.m]}`),
-        mine.length ? h('ul.pages.small', null, mine.map((e) => h('li', null, pagePlate(e.def, e.tier), h('span', null, e.name)))) : h('p.note', null, 'None yet. The coast changes with the seasons, and nobody has ever kept a list.'),
-        h('p.note', null, 'A day at sea takes under a minute, and a day on foot in London takes six. After a voyage the ship lies in dock for some weeks. To wait for another month, take lodgings at the tavern.')],
+        mine.length ? h('ul.pages.small', null, mine.map((e) => h('li', null, pagePlate(e.def, e.tier), h('span', null, e.name)))) : h('p.note', null, 'None yet.')],
         foot: [h('button.btn.wide', { data: { k: 'sky' }, onClick: () => ui.choose(() => ui.openSky()) }, icon('moonstar'), 'The sky tonight'), h('button.btn.wide', { data: { k: 'notes' }, onClick: () => ui.choose(() => ui.openRutter('living')) }, icon('book'), 'Living things in your Rutter')] };
     } };
 }

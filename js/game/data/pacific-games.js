@@ -8,7 +8,7 @@
 export const ICE = {
   title: 'Between yesterday and tomorrow',
   rows: 6,
-  intro: 'Ice, as far as one can see, and black cracks in it, which open and shut. From the deck you cannot see where they lead. But Aġluq is pointing up. The ice lights up the cloud above it from below, he shows you, as snow lights up a room. Water does not. So the sky is a chart. It only hangs the wrong way up.',
+  intro: 'Ice, as far as one can see, and black cracks in it, which open and shut. From the deck you cannot see where they lead. Aġluq is not looking at the ice at all. He is looking at the sky above it.',
   ways: [['left', 'To the left'], ['ahead', 'Straight ahead'], ['right', 'To the right']],
   wait: ['Wait until the mist lifts', 'It takes as long as it takes'],
   words: ['imaq', 'sikuliaq', 'siku'], means: ['open water', 'young ice, thin', 'old ice, thick'],
@@ -42,7 +42,7 @@ export const STARS = [
 export const PATH = {
   title: 'The path of the stars',
   watches: 5,
-  intro: 'It is dark. Repung is humming. "Behind the island that we are going to there is a door", he says, "and out of this door come the stars, one after another. The one that has just come up shows us the way. When it has climbed too high it is no good any more. Then one takes the next." He begins to sing, and it is only names.',
+  intro: 'It is dark. Repung is humming. "Behind the island that we are going to there is a door", he says, "and out of this door come the stars, one after another." He begins to sing, and it is only names.',
   sung: (n) => `He sings the ${['first', 'second', 'third', 'fourth', 'fifth'][n]} name: "${'%'}".`,
   told: (s) => `That is ${s}.`,
   again: ['Ask him to sing it once more, slowly', 'It is a long night, but not as long as that'],
@@ -57,7 +57,7 @@ export const PATH = {
 export const WINDS = {
   title: 'Looking for the staircase',
   need: 12, lats: [14, 18, 22, 26, 30, 34, 38, 42, 46], start: 2,
-  intro: (north) => `${north ? 'Down here the wind blows to the west, day and night. Up there, somewhere, it blows to the east. In between it is not blowing at all, and still higher up it blows so that the masts fly away.' : 'Up here the wind blows to the west, day and night. Down there, somewhere, it blows to the east. In between it is not blowing at all, and still further down it blows so that the masts fly away.'} One sees only the wind that one is standing in. The stores do not become more by thinking it over.`,
+  intro: (north) => `The wind blows to the west here, day and night, and you want to go to the east. ${north ? 'Further north' : 'Further south'}, they say, there are other winds. One sees only the one that one is standing in.`,
   moves: { up: ['Go further north', 'Go further south'], stay: ['Stay on this latitude', 'Stay on this latitude'], down: ['Go back to the south', 'Go back to the north'] },
   words: { spanish: { up: 'más arriba', stay: 'aquí', down: 'más abajo' }, moana: { up: 'i raro', stay: 'iō nei', down: 'i niʻa' } },
   means: { up: ['higher up', 'further down'], stay: ['here', 'here'], down: ['further down', 'higher up'] },
@@ -84,7 +84,7 @@ export const BIRDS = [
 export const BREAD = {
   title: 'Somebody up there knows',
   weeks: 5,
-  intro: 'The sea is empty, but the sky is not. Some of those birds live out here, sleep on the wind, and have never thought about land. Others go fishing in the morning, and in the evening they want to go home, like anybody else. If one knew which was which, one would only have to run after them. Or against them. It depends on the time of day.',
+  intro: 'The sea is empty, but the sky is not. Some of those birds live out here. Others only work here.',
   dirs: ['north', 'east', 'south', 'west'],
   sees: (b, when, dir) => `${when === 'dusk' ? 'The sun is going down' : 'The sun has just come up'}. ${b}, flying ${dir}.`,
   ways: { follow: ['Follow them', 'To where they are going'], against: ['Sail to where they come from', 'Against the birds'], hold: ['Hold the course', 'They are only birds'] },
@@ -104,9 +104,9 @@ export const BREAD = {
 export const REEF = {
   title: 'A carpet of stones',
   rows: 7, cols: 5,
-  intro: 'Dark blue is deep. Green is sand, with a man\'s height of water on it, or a boy\'s, depending on the tide. Brown and yellow is coral. So one only needs to look. But one can only look when the sun is standing high, or behind one. If it is in front, the sea is a plate of silver, and that is all it is.',
+  intro: 'The water is dark blue, and green, and brown and yellow, in stripes and spots, like something that a tailor has given up. Daeng Rola climbs the mast, looks first at the sun, and then down.',
   ways: ['One channel to the left', 'Straight ahead', 'One channel to the right'],
-  wait: ['Drop the anchor until the sun is better', 'Coral does not run away'],
+  wait: ['Drop the anchor, and wait', 'Coral does not run away'],
   words: ['dalam', 'dangkal', 'karang'], means: ['deep', 'shallow', 'coral'], sides: ['to the left', 'ahead', 'to the right'],
   calls: (list) => `Daeng Rola calls down from the mast: ${list}.`,
   glare: 'The sun stands in front of you. The sea is glittering, and shows you nothing.', bright: 'The sun stands well. One can see right down.', muddy: 'It has rained, and the rivers of New Guinea have been here.',

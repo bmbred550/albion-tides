@@ -2,7 +2,7 @@
 import { h, icon } from './dom.js';
 import { MONTHS, dateOf, clockText } from '../game/calendar.js';
 import { CONSTELLATIONS, NAMED } from '../game/data/constellations.js';
-import { heavens, apply, vec, sunHeight, sunTimes, moonName, NEW_STAR, DARK } from '../world/heavens.js';
+import { heavens, apply, vec, sunHeight, moonName, NEW_STAR, DARK } from '../world/heavens.js';
 import { STARS64 } from '../world/stars-data.js';
 import { toGeo } from '../core/geo.js';
 
@@ -50,7 +50,8 @@ function draw(cv, sky) {
 }
 const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const where = ([x, y, z]) => (y > 0.94 ? 'overhead' : `${y < 0.3 ? 'low' : y > 0.7 ? 'high' : 'half-way up'} in the ${WAYS[Math.round(Math.atan2(x, -z) / (Math.PI / 4) + 8) % 8]}`);
-const oclock = (x) => { const q = Math.round(x * 4) / 4, m = (q % 1) * 60, k = Math.floor(q); return `${k % 12 || 12}${m ? `:${m}` : ''} ${k % 24 < 12 ? 'am' : 'pm'}`; };
+/** The chart in words, for those who cannot see it. The sheet itself says nothing: the names stand on the chart. */
+const said = (sky) => [sky.moon[1] > 0 ? `The Moon is ${where(sky.moon)}, ${moonName(sky)}` : 'The Moon is not up', ...sky.planets.filter((p) => p.dir[1] > 0.03 && p.mag < 3).map((p) => `${p.name} is ${where(p.dir)}`)].join('. ');
 /** The first dark hour from now on; midnight where the summer night never gets dark. */
 function nightfall(day, lat, lon) { if (sunHeight(day, lat, lon) < DARK) return day; for (let d = day; d < day + 1; d += 1 / 96) if (sunHeight(d, lat, lon) < DARK - 0.12) return d; return Math.ceil(day); }
 
@@ -58,15 +59,11 @@ export function skySheet(ui) {
   const s = ui.game.state, at = toGeo(s.pos.x, s.pos.z), start = nightfall(s.day, at.lat, at.lon), now = start === s.day; let t = start;
   return { kind: 'place', cls: 'skychart', icon: 'moonstar', kicker: now ? 'Over your head' : 'As soon as it is dark', title: 'The sky tonight',
     build({ refresh }) {
-      const sky = heavens(t, at.lat, at.lon), d = dateOf(t), cv = h('canvas.sky', { role: 'img', 'aria-label': 'Chart of the stars above the horizon' }), sun = sunTimes(t, at.lat, at.lon), high = sky.sun[1]; draw(cv, sky);
-      const move = (n) => () => { t += n / 24; refresh(); }, seen = sky.planets.filter((p) => p.dir[1] > 0.03 && p.mag < 3), list = seen.map((p) => `${p.name} is ${where(p.dir)}`);
+      const sky = heavens(t, at.lat, at.lon), d = dateOf(t), cv = h('canvas.sky', { role: 'img', 'aria-label': `Chart of the stars above the horizon. ${said(sky)}` }), high = sky.sun[1]; draw(cv, sky);
+      const move = (n) => () => { t += n / 24; refresh(); };
       return { body: [
         h('div.cal-head', null, h('button.step', { 'aria-label': 'An hour earlier', data: { k: 'earlier' }, disabled: t - start < -0.5, onClick: move(-1) }, icon('back')), h('h3', null, `${d.d} ${MONTHS[d.month]}, ${clockText(t)}`), h('button.step.next', { 'aria-label': 'An hour later', data: { k: 'later' }, disabled: t - start > 0.5, onClick: move(1) }, icon('back'))),
-        cv,
-        high > 0 ? h('p.callout', null, 'The sun is up: the stars are there, but nobody can see them.') : high > DARK ? h('p.callout', null, 'It is still twilight. Only the brightest of these can be seen.') : null,
-        h('p', null, `${sky.moon[1] > 0 ? `The Moon is ${where(sky.moon)} (${moonName(sky)}).` : 'The Moon is not up.'} ${list.length ? `${list.join('. ')}.` : 'No planet is up.'}`),
-        h('p.note', null, sun ? `Here the sun rises at about ${oclock(sun.rise)} and sets at about ${oclock(sun.set)} at this time of year.` : 'At this time of year the sun does not keep hours here.'),
-        h('p.note', null, 'This is the real sky of this night, over this place. North is at the top and east on the left, as when you lie on your back. To see it, drag up on the screen at night. At sea, shorten sail first: the night then passes more slowly.')],
+        cv, high > 0 ? h('p.note', null, 'The sun is up.') : high > DARK ? h('p.note', null, 'Twilight.') : null],
         foot: h('button.btn.wide', { data: { k: 'calendar' }, onClick: () => ui.choose(() => ui.openCalendar()) }, icon('sun'), 'Calendar') };
     } };
 }

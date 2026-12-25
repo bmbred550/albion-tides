@@ -14,7 +14,7 @@ function notesSheet(ui) {
   return { kind: 'place', cls: 'notebook', icon: 'journal', kicker: () => game.siteView()?.name, title: 'Your notebook', build({ refresh }) {
     const v = game.siteView(), q = game.state.quests.active.find((x) => x.id === v?.quest), s = v?.stage;
     return { foot: h('button.btn.wide', { data: { k: 'back' }, onClick: () => ui.choose() }, 'Close'), body: [
-      s ? [h('h3.plain.stepname', null, s.title), s.hints.length ? h('ol.hintlist', null, s.hints.map((t) => h('li', null, t))) : h('p.note', null, 'You have worked out nothing yet. Look at everything first. It is all here.'), thinkButton(game.siteThinkOdds(), s.more, () => ui.choose(() => game.siteThink()))] : h('p.story', null, 'There is nothing left to solve here.'),
+      s ? [h('h3.plain.stepname', null, s.title), s.hints.length ? h('ol.hintlist', null, s.hints.map((t) => h('li', null, t))) : h('p.note', null, 'You have worked out nothing yet.'), thinkButton(game.siteThinkOdds(), s.more, () => ui.choose(() => game.siteThink()))] : h('p.story', null, 'There is nothing left to solve here.'),
       h('h3', null, 'Pages', h('span.h-note', null, 'Tap a page to read it')), pageStrip(ui, q ? game.seekView(q.id).pages : [], st, refresh)] };
   } };
 }

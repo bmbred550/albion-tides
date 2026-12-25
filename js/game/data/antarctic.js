@@ -67,7 +67,7 @@ export const DOORS = {
 /** The words of the game. Each wave is long, steep or breaking. */
 export const WAVES = {
   title: 'Three kinds of waves', count: 6, types: ['long', 'steep', 'breaking'],
-  intro: 'There are three kinds, says Inés, and she shows them with her hand. One is long, and its back is round: that is a hill, and hills are for running down. One is steep: that is a wall, and one goes up a wall sideways, with one shoulder. And one is white on top, and it is falling over. "And that one?" asks the mate. She lays her hand flat on the deck, and keeps it there.',
+  intro: 'There are three kinds, says Inés, and she shows them with her hand. One is long, and its back is round. One is steep. And one is white on top, and it is falling over. "And what does one do?" asks the mate. "Not the same thing three times", says Inés.',
   words: ['mar de fondo', 'ola empinada', 'rompiente'], means: ['a long swell', 'a steep one', 'a breaker'],
   calls: ['Inés has her eyes shut. She says "%."', 'Inés sniffs. "%."', 'Inés puts her ear to the mast. She says to it "%."', 'Inés does not even turn round. "%."'], that: ' That is %.',
   sees: ['It is coming: a long round back, as wide as a county.', 'It is coming: a grey wall, and the face of it is nearly upright.', 'It is coming, and it is white on top, and the white is running down the front.'],

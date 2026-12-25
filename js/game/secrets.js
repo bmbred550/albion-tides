@@ -8,7 +8,7 @@ import { toWorld, toGeo } from '../core/geo.js';
 import { SECRETS } from './data/secrets.js';
 import { RELICS, relicById } from './data/relics.js';
 import { TUNE } from './data/tuning.js';
-import { MONTHS, monthOf, hourOf, between } from './calendar.js';
+import { monthOf, hourOf, between } from './calendar.js';
 
 const H = TUNE.hidden, FULL = H.clues, RETRY = H.retry; // days before a failed attempt can be made again
 const hold = (x) => (x.hours && x.hours[0] > x.hours[1] ? H.night : H.hold); // a noticed thing stays, so that nobody loses it by turning the ship; lights in the night do not outlast the dawn
@@ -34,7 +34,7 @@ export function installSecrets(G) {
       const fit = season(x) && hour(x) && sky(x), held = now - (memo[x.id] ?? -9) < hold(x); if (!fit && !held) continue;
       if (fit && !held && sharp(x)) { memo[x.id] = now; if (!(now - (rec(x.id).tried ?? -9) < RETRY)) { G.toast(x.sign, 'place'); G.sfx('bell'); } }
       const noticed = now - (memo[x.id] ?? -9) < hold(x);
-      if (!noticed && !(now - (G.rt.hunch ?? -9) < 1.2)) { G.rt.hunch = now; G.toast('The lookout rubs his eyes. Something was there, he says, and then it was not. Search with the spyglass.', 'info'); }
+      if (!noticed && !(now - (G.rt.hunch ?? -9) < 1.2)) { G.rt.hunch = now; G.toast('The lookout rubs his eyes. Something was there, he says, and then it was not.', 'info'); }
       const w = x.anywhere ? p : toWorld(x.lon, x.lat);
       out.push({ id: x.id, key: `s-${x.id}`, name: G.nameOf(x.id), model: x.model, x: w.x, z: w.z, noticed, look: x.look, ready: noticed && !(now - (rec(x.id).tried ?? -9) < RETRY), anywhere: !!(x.anywhere || x.north) });
     }
@@ -94,9 +94,8 @@ export function installSecrets(G) {
   G.cluesLeft = () => HIDDEN.some((x) => !seen(x.id) && open(x) && (S().secrets[x.id]?.clues || 0) < FULL);
   G.secretGoal = (id, sea) => {
     const x = byId[id], q = S().secrets[id]; if (!x || !q || q.found != null || !open(x)) return null; const here = sea && !x.anywhere && inside(x, S().pos);
-    const known = q.clues >= FULL || (!!x.needs && !x.months), when = !known ? 'You do not know when to look' : !season(x) ? `Wait for ${MONTHS[nextMonth(x)]}` : !hour(x) ? `Look ${x.fits}. This is not the hour` : !sky(x) ? `Look ${x.fits}. The weather is wrong` : 'The season, the hour and the sky are right';
+    const known = q.clues >= FULL || (!!x.needs && !x.months), when = known ? `Look ${x.fits}` : 'You do not know when to look';
     const out = { title: x.needs ? 'Where the pages point' : 'A sealed page', text: here || x.anywhere ? when : `${known ? when : 'Search the ringed water'}`, building: sea ? null : season(x) ? 'harbour' : 'tavern' };
     if (!x.anywhere && (sea || season(x))) out.target = { lon: x.lon, lat: x.lat, radius: x.radius }; return out;
   };
-  const nextMonth = (x) => { let m = monthOf(S().day); for (let i = 0; i < 12 && !x.months.includes(m); i++) m = (m + 1) % 12; return m; };
 }

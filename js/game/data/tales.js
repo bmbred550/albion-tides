@@ -30,7 +30,7 @@ export const TALES = {
         answer: ['reculver'], ask: 'Which page of your Rutter is it?',
         right: 'Two towers, side by side, on the edge of the sea, in the middle of a Roman fort. The sailors call them the Two Sisters. You turn to your own drawing of Reculver, and there they are, looking back at you.',
         wrong: ['You hold the riddle beside the drawing. One sister, perhaps. Not two.', 'The Romans were never there. The Saxons may have been, but nobody prayed.', 'It is a very good drawing. It is not the answer.'],
-        hints: ['"Look to see" is a joke. They look to sea.', 'You have drawn them already. They stand together, and sailors steer by them.', 'They are two church towers on the north shore of Kent. A Roman fort lies all round them.'] },
+        hints: ['"Look to see" is a joke. They look to sea.', 'You have drawn them already. They stand together, and sailors steer by them.', 'Think of the north shore of Kent, and of a fort that the sea is eating.'] },
       { kind: 'search', title: 'What hangs with the sisters', goal: 'Sail to the Reculver Towers and look for what the monks hid there', at: 'reculver', radius: 130, page: 'table',
         text: '"One hangs with the systers." Something was hung up at Reculver, and the leaf says that the clock will not go without it.',
         look: 'Search the two towers', scene: 'One tower has a bell. The other has a rope, a beam, and no bell at all. Something flat and grey hangs in its place, turning slowly in the wind. The jackdaws have opinions about it, and so has the verger.',

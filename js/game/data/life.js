@@ -43,9 +43,9 @@ export const ILL_IDS = Object.keys(ILLS);
 
 /** What a captain can do about a sickness. care: bonus on every save. odds: what it does to every other roll meanwhile. */
 export const CARE = {
-  bunk: { label: 'Keep to your bunk', lean: 'careful', care: 3, odds: -3, hint: 'Saves +3. Everything that you do from there is at -3', text: 'You give your orders through the door. Some of them are carried out.' },
-  deck: { label: 'Stay on deck and say nothing', lean: 'bold', care: 0, odds: -1, morale: 4, hint: 'Morale +4. Everything that you do is at -1', text: 'You hold the rail and look at the horizon. The crew think that you are thinking.' },
-  herbs: { label: 'Brew willow bark and yarrow', needs: { study: { nature: 3 } }, care: 5, odds: -2, hint: 'Saves +5. You have drawn both of them', text: 'It tastes like a hedge. You have drawn that hedge. It works, and nobody will know why for two hundred years.' },
+  bunk: { label: 'Keep to your bunk', lean: 'careful', care: 3, odds: -3, hint: 'You mend faster. The ship will miss you', text: 'You give your orders through the door. Some of them are carried out.' },
+  deck: { label: 'Stay on deck and say nothing', lean: 'bold', care: 0, odds: -1, morale: 4, hint: 'The crew will like it. You may not', text: 'You hold the rail and look at the horizon. The crew think that you are thinking.' },
+  herbs: { label: 'Brew willow bark and yarrow', needs: { study: { nature: 3 } }, care: 5, odds: -2, hint: 'You have drawn both of them', text: 'It tastes like a hedge. You have drawn that hedge. It works, and nobody will know why for two hundred years.' },
 };
 
 /** What a captain keeps from having nearly died. One of each. skill: a small change that goes with it. */

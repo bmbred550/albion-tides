@@ -14,6 +14,16 @@ old ship, an uncle who is probably not drowned, and a debt of 500 crowns.
    Tapping London on the chart offers two ways home: the helmsman sails there for nothing (touch the stick to take the wheel), or a
    pilot does it at once for a fee. The pilot takes less from a poor captain and brings food, so nobody is ever stuck at sea.
 
+## What the game says, and what it leaves out
+
+Screens name things; they do not explain them. This holds for new text, too.
+
+- No sheet tells how a rule works, what a choice is worth in numbers that the dice do not show, or when, where and with whom a thing would go better. The player finds that out by trying, and from what people say.
+- A page that is not understood names one field of study, never the rank or the earlier pages that are missing.
+- The little games say what is seen and heard. What it means shows in what happens next.
+- The hints for a riddle narrow it down. The last one gives the way to the answer, never the answer itself. The answers stand in `?review` only.
+- Controls are the exception: how to walk, steer and use the chart is said plainly, once.
+
 ## The loop
 
 1. **Come home.** The quay sheet sells cargo, hands in drawings, claims commissions, hires, restocks and mends with one

@@ -36,7 +36,7 @@ export function rollSheet(ui, p, { choices, rewardList }) {
     } };
 }
 export const traitSheet = (ui, p) => ({ kind: 'event', cls: 'event good narrow', icon: p.icon, kicker: 'What people say of you', title: p.name, closable: false, cancel: () => ui.choose(p.done), onOpen: () => ui.audio.play('fanfare'),
-  build: () => ({ body: [h('p.story', null, `You have chosen this way so often that it has a name. ${p.text}`), h('p.note', null, `${p.bonus}. Choices in this spirit now and then earn Fortune. Choices against it will sit badly with you.`)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose(p.done) }, 'So they do') }) });
+  build: () => ({ body: [h('p.story', null, `You have chosen this way so often that it has a name. ${p.text}`), h('p.note', null, `${p.bonus}.`)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose(p.done) }, 'So they do') }) });
 
 const dots = (n, of, cls = '') => h('span.pips', { class: cls, 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 /** rows: from game.captainInfo().skills, or a plain draft. add(id) places a point. */
@@ -52,7 +52,7 @@ export const draftSkills = (form) => SKILL_IDS.map((id) => { const n = (PASTS[fo
 export function pastSheet(ui) {
   const { game } = ui, st = { past: 'fisher' };
   return { kind: 'event', cls: 'newgame narrow', icon: 'book', kicker: 'New aboard: dice, skills and secrets', title: 'Who were you, before the sea?', closable: false, cancel: () => {},
-    build: ({ refresh }) => ({ body: [h('p.note', null, 'Your voyage goes on just as it was. Now what you try is decided by a die and your skill, and what you were still helps you. Your levels have earned you points to place in the journal, under Captain.'), pastPicker(st.past, (id) => { st.past = id; refresh(); })],
+    build: ({ refresh }) => ({ body: [h('p.note', null, 'Your voyage goes on just as it was. You have points to place in the journal, under Captain.'), pastPicker(st.past, (id) => { st.past = id; refresh(); })],
       foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => { game.setPast(st.past); game.save(); ui.choose(() => ui.openJournal('captain')); } }, 'That was me') }) };
 }
 /** The captain's page of the journal, above the careers. */
@@ -61,11 +61,11 @@ export function captainPage(ui, refresh) {
   const slider = (t) => h('li', null, h('span', { class: t.trait === t.ends[0].id ? 'on' : '' }, t.ends[0].name), h('span.track', { 'aria-hidden': 'true' }, h('i', { style: { left: `${50 - (t.at / 6) * 50}%` } })), h('span', { class: t.trait === t.ends[1].id ? 'on' : '' }, t.ends[1].name));
   const held = c.tempers.filter((t) => t.trait).map((t) => LEANS[t.trait]);
   return [lifeCard(ui), h('div.fortune', null, icon('coin'), h('div', null, h('b', null, 'Fortune'), h('small', null, 'Each one rolls a failed die again')), dots(c.fortune, c.maxFortune, 'big')),
-    c.uneasy ? h('p.callout.uneasy', null, h('b', null, `Uneasy: ${sign(-c.uneasy)} on every roll`), h('span', null, 'You acted against your own nature. A discovery eases it, and so does a night at the tavern.')) : null,
+    c.uneasy ? h('p.callout.uneasy', null, h('b', null, `Uneasy: ${sign(-c.uneasy)} on every roll`), h('span', null, 'You acted against your own nature.')) : null,
     h('h3', null, 'Skills', h('span.h-note', { class: c.points ? 'hot' : '' }, c.points ? `${c.points} ${c.points === 1 ? 'point' : 'points'} to place` : 'A point for every two levels')), skillBoard(c.skills, c.points, (id) => { game.spendPoint(id); ui.audio.play('page'); refresh(); }),
-    h('h3', null, 'Temper'), h('ul.tempers', null, c.tempers.map(slider)), h('p.note', null, held.length ? held.map((t) => `${t.name}: ${SKILLS[t.skill].name} +${t.n}.`).join(' ') : 'Your choices move these. Go far enough one way, and people will have a word for you.'),
-    h('h3', null, 'Shipmate', h('span.h-note', null, 'One sails with you')), aboard.length ? h('ul.mates', null, aboard.map((m) => h('li', { class: m.aboard ? 'on' : '' }, portrait(m.person, ui.art), h('div', null, h('b', null, m.name), h('small', null, `${m.skillName} +${m.bonus}. Likes ${LEANS[m.likes].name.toLowerCase()} choices, not ${LEANS[m.dislikes].name.toLowerCase()} ones.${m.speaks ? ` Interprets ${Object.keys(m.speaks).map((k) => SPEECH[k].name).join(', ')}.` : ''}`), dots(Math.max(0, m.feels), 5)),
-      ui.mode === 'city' ? h('button.btn.small', { 'aria-pressed': String(m.aboard), data: { k: `ma-${m.id}` }, onClick: () => { game.takeMate(m.aboard ? null : m.id); refresh(); } }, m.aboard ? 'Aboard' : 'Take aboard') : m.aboard ? h('span.status', null, icon('check'), 'Aboard') : null))) : h('p.note', null, 'Nobody yet. Four people in London would sail with a captain who has found two sights: Pip, Old Cuttle, Kit Merriweather and Griet van der Zee.'),
+    h('h3', null, 'Temper'), h('ul.tempers', null, c.tempers.map(slider)), h('p.note', null, held.length ? held.map((t) => `${t.name}: ${SKILLS[t.skill].name} +${t.n}.`).join(' ') : 'Nobody has a word for you yet.'),
+    h('h3', null, 'Shipmate', h('span.h-note', null, 'One sails with you')), aboard.length ? h('ul.mates', null, aboard.map((m) => h('li', { class: m.aboard ? 'on' : '' }, portrait(m.person, ui.art), h('div', null, h('b', null, m.name), h('small', null, `${m.skillName} +${m.bonus}.${m.speaks ? ` Interprets ${Object.keys(m.speaks).map((k) => SPEECH[k].name).join(', ')}.` : ''}`), dots(Math.max(0, m.feels), 5)),
+      ui.mode === 'city' ? h('button.btn.small', { 'aria-pressed': String(m.aboard), data: { k: `ma-${m.id}` }, onClick: () => { game.takeMate(m.aboard ? null : m.id); refresh(); } }, m.aboard ? 'Aboard' : 'Take aboard') : m.aboard ? h('span.status', null, icon('check'), 'Aboard') : null))) : h('p.note', null, 'Nobody yet.'),
     h('h3', null, 'Careers')];
 }
 export const pastLine = (game) => { const c = game.captainInfo(); return c.pastName; };

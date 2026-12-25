@@ -64,7 +64,7 @@ const stars = {
   show(G, v, R) {
     const s = star(v.path[v.watch]), l = level(G, R), hint = v.told || l >= KNOWS ? PATH.told(s.says) : s.sign;
     return { title: PATH.title, text: [v.said || PATH.intro, `${PATH.sung(v.watch).replace('%', s.name)} ${hint}${v.sky.some((q) => q.veil) ? ` ${PATH.cloud}` : ''}`].join('\n\n'), board: { kind: 'stars', sky: v.sky, watch: v.watch, watches: PATH.watches, path: v.path.slice(0, v.watch) },
-      choices: [...v.sky.map((q, i) => ({ id: `s${i}`, label: `Steer for star ${'ABCD'[i]}`, hint: q.up ? 'It stands high in the sky' : 'It stands low over the sea', icon: 'star' })), ...(v.told || l >= KNOWS ? [] : [{ id: 'again', label: PATH.again[0], hint: PATH.again[1], icon: 'speech' }])] };
+      choices: [...v.sky.map((q, i) => ({ id: `s${i}`, label: `Steer for star ${'ABCD'[i]}`, icon: 'star' })), ...(v.told || l >= KNOWS ? [] : [{ id: 'again', label: PATH.again[0], hint: PATH.again[1], icon: 'speech' }])] };
   },
   move(G, v, id, R) {
     if (id === 'again') { v.told = true; G.practise(R.lang, 1); v.said = '"Aaa", says Repung, and begins again, and this time he paints it in the air with his finger, until even the mate has understood.'; return { text: v.said, gain: { days: 1 } }; }
