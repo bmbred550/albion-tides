@@ -1,0 +1,56 @@
+/**
+ * Moon Harbour (Yuegang, 月港) in 1589, the only harbour from which a Chinese ship may legally sail abroad. The streets are in js/city/yuegang.js.
+ * Real: trade by sea forbidden to the Chinese for most of the Ming time, and allowed again from here in 1567; the licences, a fixed number of them each year; the silver from Manila; the blue and white ware
+ * of Zhangzhou and Jingdezhen, painted with cobalt and glazed before it is fired; lantern riddles; moon cakes and the hare in the moon who pounds the medicine; Mazu. The people are invented.
+ */
+import { hokkien, craft, sayings } from './east.js';
+const HOUSES = {
+  ferry: { name: 'The Steps of the Crescent', prompt: 'Speak to the licence officer', icon: 'harbour', who: 'officer', kind: 'quay', stock: [[14, 'Enough as far as Naha'], [30, 'Enough as far as Manila, and back']], food: 'Dried noodles, dried mushrooms, dried oysters, and tea. "Water is already in the sea", says the cook\'s boy.', mend: 'She is dragged into a wet dock with a gate, and pumped dry by four boys on a treadmill. London does not have that yet. You draw it.', hire: 'Everybody here has a cousin in Manila, and would like to look in on him.', hands: 'They bring their own chopsticks, and a small goddess for the galley' },
+  bowls: { name: 'The Street of Bowls', prompt: 'Go in, with your elbows close', icon: 'merchants', who: 'widow', kind: 'market' },
+  teahouse: { name: 'The Moon in the Cup', prompt: 'Sit down by the lanterns', icon: 'tavern', who: 'storyteller', kind: 'inn', sleep: 'Three nights under the paper moon', nights: ['The moon stands over the harbour, and the harbour is bent like the moon. Somebody must have thought of it.', 'Below, a storyteller is telling of a monkey who was born from a stone. Just when it gets exciting he passes the hat round.', 'It rains on the bamboo behind the house. It sounds like people clapping politely.'], listen: 'What the storyteller leaves out' },
+  kiln: { theme: 'yard', name: 'The Blue Workshop', prompt: 'Look over the painters\' shoulders', icon: 'jar', who: 'painter' },
+  mazu: { name: 'The Temple of the Silent Girl', prompt: 'Go in past the lions', icon: 'church', who: 'nun', kind: 'church', listen: { label: 'Look at the two on her left and right', hint: 'One is green, and one is red', title: 'A Thousand Miles', text: 'They were demons, says the nun, and both of them wanted to marry her. She said: whoever beats me may. Since then they have been working for her. The green one can see for a thousand miles, and the red one can hear as far as the wind goes. "That is how she knows of every ship", says the nun. The green one is shading his eyes with his hand. He is looking rather exactly at your mizzen, which has a crack.' }, box: { label: 'Throw the two wooden moons for the voyage', text: 'One falls on its belly, and one on its back. "Yes", says the nun. "If both had fallen on their back she would have laughed at you."' } },
+};
+const PEOPLE = [
+  { id: 'officer', name: 'Licence Officer Xu', role: 'May let out a hundred and ten ships a year', building: 'ferry', look: hokkien({ coat: 0x9a2f2a, hatStyle: 'cap', hat: 0x15100d, beard: 'short' }), lines: [
+    { t: 'For two hundred years not a plank was allowed to go to sea. Everybody went all the same, and was a pirate. Then we printed a form. Now they are merchants. The people are the same.' },
+    { t: 'To Japan? That is forbidden. To Naha one may go. What a ship does after Naha is not on the form.' },
+    { t: 'You are the first one who has come in through this door from the outside. I have no stamp for that. Please stand there until I have thought of something.' } ] },
+  { id: 'widow', name: 'Widow Tan', role: 'Forty thousand bowls, all different, all alike', building: 'bowls', look: hokkien({ coat: 0x3a5a8a, dress: 0x3a5a8a, hair: 0x5a5550 }), lines: [
+    { t: 'Hit it with your fingernail. Hear that? It sings. If it says "tock" it has a crack, and knows it. One can hear it in people, too.' },
+    { t: 'The Franks want dragons with four claws, and angels, and their own name. Last year one of them sent his coat of arms, drawn on a letter. He had made a blot on it. Now he has got two hundred plates with a blot.' } ] },
+  { id: 'storyteller', name: 'Master Liu', role: 'Has been telling the same story for nine years', building: 'teahouse', look: hokkien({ coat: 0x5a6a4a, beard: 'long', hair: 0x8a8378 }), lines: [
+    { t: 'The monkey can leap a hundred and eight thousand li in one bound. He leapt to the end of the world, and wrote his name on a pillar there. It was the finger of the Buddha. More tomorrow. The hat, please.' },
+    { t: 'In the moon there lives a hare. He is pounding the medicine for not dying. She who has drunk it lives there, too, and she is bored. That is the whole story of medicine.' } ] },
+  { id: 'painter', name: 'Ah Lan', role: 'Paints nothing but waves', building: 'kiln', look: hokkien({ coat: 0x7a8a9a, dress: 0x7a8a9a }), lines: [
+    { t: 'One paints the mountain, one the fisherman, one the bird, and I the waves. A bowl goes through seventy hands. If somebody is ill the fisherman has to do without a hat.' },
+    { t: 'The blue comes from Persia, on a camel. We call it the blue of the Muslims. Then it goes back to Persia, on the outside of a bowl. It is a blue that likes to travel.' } ] },
+  { id: 'nun', name: 'Sister Miao', role: 'Keeps the lamp in the window', building: 'mazu', look: hokkien({ coat: 0x8a7a5e, dress: 0x8a7a5e, hairStyle: 'short' }), lines: [
+    { t: 'She fell asleep over her weaving, and dreamed that her father and her brothers were drowning. She took one in each hand and one between her teeth. Then her mother called her, and she answered. So she lost one of them. Since then she has not said much.' } ] },
+];
+const blue = craft('kiln', 'wave', { label: 'Take the brush for one wave', title: 'Black that turns into blue', icon: 'jar', hint: 'Ah Lan has got a sore wrist', check: { skill: 'hand', study: 'relics', dc: 13, past: 'warrener', lean: 'curious' }, gift: null, learn: ['relics', 4],
+  win: 'The paint is black, and not blue at all. The bowl drinks it as soon as you touch it, so that there is no second time. You think of the bay of Biscay, and let go. Afterwards it is dipped into something like thin milk, and your wave has gone. "Now one has to believe in it", says Ah Lan. Three days later they break open the kiln. There it stands, under a skin of glass, and is as blue as if it had never been anything else. So that is how it gets under there: it has been there first.', lose: 'The bowl drinks. You hesitate, and it goes on drinking. It has become a very thick wave. "A carp", says Ah Lan, and gives it eyes. The painter of fishermen gives his fisherman a net, so that there is a reason for it.',
+  after: { label: 'Paint another wave', hint: 'Her wrist is better, but she likes the company', title: 'Two waves', text: 'Yours goes to the left, and hers goes to the right. Someone in Amsterdam is going to eat soup out of that one day, and wonder about the weather.' } });
+const lanterns = sayings({ house: 'teahouse', key: 'lanterns', speech: 'chinese', icon: 'lantern', title: 'A riddle on a lantern', gift: 'mooncake', learn: ['folk', 2], label: () => 'Pull a riddle from the lantern', hint: 'A slip of paper hangs on each of them', ask: 'What is it?', wrong: '"Almost", says Master Liu, and hangs the slip up again. It was not almost. But he says that to everybody, and everybody is glad of it.',
+  done: { label: 'Hang up a riddle of your own', hint: 'They have run out', text: 'You write: "It has been round half the world, and has never left its house." They think of the snail, the tortoise and the emperor. It is you, on board. Master Liu bows.' },
+  list: [['"When it goes in it is black. When it comes out it is black. In between it turns white paper into my uncle."', '"The brush of a letter writer"', ['"A crow"', '"The uncle"'], '"Dear nephew", says Master Liu, with the voice of an uncle, and everybody at the table feels guilty.'],
+    ['"A thousand threads, ten thousand threads. They fall into the water, and one sees them no more."', '"Rain"', ['"A net"', '"The hair of my wife"'], 'Just at this moment it begins. Master Liu looks at the ceiling, as if he had arranged it.'],
+    ['"Two brothers, equally tall. They always go to dinner together, and never get anything."', '"Chopsticks"', ['"The two lions before the temple"', '"My brothers-in-law"'], 'He takes the mould down from the wall, pear wood, with a hare in it. "Whoever gets the third one gets the hare", he says. "In the cake there used to be secret letters. Now it is only beans. Times are better."']] });
+export const YUEGANG = {
+  id: 'yuegang', name: 'Moon Harbour', theme: 'shore', speech: 'chinese', houses: HOUSES, folk: PEOPLE,
+  say: {
+    first: 'The river makes a bend like a new moon, and in the bend two hundred junks lie side by side, with eyes on their bows, and all of them are looking at you. An officer with a red gown stands on the steps. In his hand he has a list on which there are a hundred and ten ships. Yours is not among them. He counts once more. Then he sends for a chair, for himself, and for a cup of tea, for you.',
+    again: ['Officer Xu has had a stamp made for you. It shows a goose.', 'A hundred and ten ships are allowed out. You count a hundred and sixty. Officer Xu is counting clouds.'],
+    towed: 'Eight sampans pull you round the bend. A woman steers the first one with her foot, and is peeling a turnip.',
+    ferry: 'Tea chests, bales, crates with straw sticking out. Out of one of them looks a porcelain lion, and has a straw in its mouth.',
+    bowls: 'They stand in towers up to the ceiling, left and right, and between them there is a path that was not made for anybody with a sword. You breathe in.',
+    teahouse: 'Red lanterns, and a slip of paper on each. A man with a fan is telling something, and sixty people have forgotten their tea.',
+    kiln: 'Twenty people sit in a row and do not look up. A bowl goes from hand to hand. At one end it is white, and at the other it has a mountain, a boat, and a man with a hat.',
+    mazu: 'Two lions, a red door, and smoke. She sits right at the back, with a face of black wood, black from all the candles of those who have come home.',
+  },
+  market: { flag: 'junk', sells: { porcelain: 1, tea: 1, silk: 0.8, noodles: 0.9, lacquer: 0.3 }, guests: ['iwamisilver', 'sulphur', 'pepper'], wants: ['pepper', 'sandalwood', 'birdnests', 'sappan', 'iwamisilver', 'nutmeg'], greet: 'Please breathe in. So. Now choose, and point with your eyes.' },
+  tells: ['taroko', 'stayingkuanyin', 'silverdragon', 'whirlpools'],
+  idle: ['A child is reading what is written on your barrel. "It is upside down", she says to her father. It is not, but she reads it like that, too.', '"My cousin went to Luzon to sell umbrellas", says somebody. "Now he owns a street."', 'Two men are drinking tea. It takes them half an hour to pour it. You notice that you have become quite calm.'],
+  choices: { kiln: blue, teahouse: lanterns },
+  goal: (T) => (!T.w.wave ? { text: 'Ah Lan has a sore wrist, and there are still waves to paint', building: 'kiln' } : (T.w.lanterns || 0) < 3 ? { text: 'There are riddles on the lanterns in the teahouse', building: 'teahouse' } : null),
+};

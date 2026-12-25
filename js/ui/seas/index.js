@@ -8,5 +8,6 @@ import africa from './africa.js';
 import zanj from './zanj.js';
 import india from './india.js';
 import spice from './spice.js';
+import cathay from './cathay.js';
 
-export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice];
+export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay];

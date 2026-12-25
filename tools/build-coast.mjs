@@ -21,7 +21,7 @@ import { BALTIC_WATER, BALTIC_ISLES } from './coast-baltic.mjs';
 import { WESTERN_WATER, WESTERN_ISLES } from './coast-iberia.mjs';
 import { AFRICAN_WATER, AFRICAN_ISLES } from './coast-africa.mjs';
 import { ZANJ_WATER, ZANJ_ISLES, INDIAN_WATER, INDIAN_ISLES } from './coast-east.mjs';
-import { SPICE_WATER, SPICE_ISLES, spiceDrop } from './coast-asia.mjs';
+import { SPICE_WATER, SPICE_ISLES, spiceDrop, CATHAY_WATER, CATHAY_ISLES, cathayDrop } from './coast-asia.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
 let sheet = WORLDS.europe; // the world that is being built
@@ -212,7 +212,7 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [
 }
 build(WORLDS.indies, { shape: carveBay, tol: 1.4, least: 12, note: 'bay of Santiago de Cuba widened for play' });
 build(WORLDS.africa, { water: [...AFRICAN_WATER, ...ZANJ_WATER], isles: [...AFRICAN_ISLES, ...ZANJ_ISLES], tol: 1.4, least: 10, note: 'rivers and harbours widened for play, small islands drawn larger' });
-build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER], isles: [...INDIAN_ISLES, ...SPICE_ISLES], drop: spiceDrop, tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
+build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER, ...CATHAY_WATER], isles: [...INDIAN_ISLES, ...SPICE_ISLES, ...CATHAY_ISLES], drop: (ring) => spiceDrop(ring) || cathayDrop(ring), tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
 /** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */
 const NORTH_WATER = [
   [[8.6, 53.95, 26], [8.95, 53.87, 24], [9.2, 53.86, 21], [9.42, 53.74, 19], [9.58, 53.61, 18], [9.8, 53.56, 18], [9.96, 53.545, 22], [10.02, 53.54, 15]],

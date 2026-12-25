@@ -73,6 +73,6 @@ export const SHOWN = [
   { title: 'The Black Sea', points: ['trebizond'] },
   { title: 'The Caribbean', points: ['santiago', 'havana'] },
   { title: 'Africa', points: ['elmina', 'malindi'] },
-  { title: 'Asia', points: ['calicut', 'malacca'] },
+  { title: 'Asia', points: ['calicut', 'malacca', 'nagasaki'] },
   { title: 'Not a place, but a part of the game', points: ['story', 'fight', 'west-horn', 'letter', 'all'] },
 ];
