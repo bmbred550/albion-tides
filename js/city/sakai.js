@@ -7,7 +7,7 @@ import { SAKAI as T } from '../game/data/towns/sakai.js';
 export const PLAN = makeTown({
   id: 'sakai', name: 'Sakai', seed: 1586, houses: T.houses, people: T.folk,
   signs: { hama: ['The Beach', '#1f4f6b', 'harbour'], naya: ['The Warehouse Masters', '#3a3a40', 'market'], sakaya: ['The Cedar Ball', '#4d6a2f', 'tavern'], bowls: ['Mended Bowls', '#8a6a1f', 'jar', 'craft'], tea: ['The Two Mats', '#3f5a44', 'leaf', 'office'] },
-  style: { mat: 'planks', walls: ['#6a4c34'], roofs: ['#767e82'], width: 6.6, deep: 8.6, gap: 0.12, trim: '#d0c8b4', tall: 0.75, boards: 0.08, house: (W, S, o) => (W.r() < 0.3 ? kura(W, S, o) : machiya(W, S, o)) },
+  style: { mat: 'planks', walls: ['#6a4c34'], roofs: ['#b4a696'], width: 6.6, deep: 8.6, gap: 0.12, trim: '#d0c8b4', tall: 0.75, boards: 0.08, house: (W, S, o) => (W.r() < 0.3 ? kura(W, S, o) : machiya(W, S, o)) },
   sites: {
     hama: { at: 'quayWest', w: 13, d: 7.4, h: 4, draw: kura, more(W) { const { b, r } = W; for (let i = 0; i < 9; i++) b.blob('cloth', -5.6 + (i % 5) * 1.05, 0.36 + (i > 4 ? 0.6 : 0), 5.2, 0.52, 0.4, 0.44, '#b8985c', '#e6cf92', r, 0.06, 7, 5); W.solid(-3.4, 5.2, 5.4, 0.9, 1.2); lampion(b, 2, 2.4, 3.6, 1.2, ['#e8d8b0', '#fff4d4']); } },
     naya: { at: 'squareWest', w: 18, d: 9, draw(W, S, o) { W.b.at(-6, 0, 0, 0, () => kura(W, S, { w: 5.8, d: o.d, h: 5 })); W.b.at(6, 0, 0, 0, () => kura(W, S, { w: 5.8, d: o.d, h: 5 })); machiya(W, S, { w: 6, d: o.d, floors: 2, tiled: true, doorX: 0.01, noren: '#2b2a30' }); }, more(W) { for (const x of [-3, 3]) toro(W, x, 6.4); } },

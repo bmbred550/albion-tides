@@ -86,7 +86,7 @@ export const SITE = {
     gongs: { name: 'The fish and the cloud', at: P(13.6, -1.4), look: 30, tilt: 4, to: ['court', 'drums'] },
     ledge: { name: 'The edge of the mountain', at: P(18.6, 0), look: 120, tilt: -14, to: ['court'] },
     hall: { name: 'The hall of the guardians', at: P(9.3, 0), look: 300, tilt: 4, to: ['court', 'round'] },
-    round: { name: 'Before him', at: P(3.7, 0), look: 300, tilt: 20, to: ['hall', 'side'] },
+    round: { name: 'Before him', at: P(4.6, 0), look: 300, tilt: 32, to: ['hall', 'side'] },
     side: { name: 'Beside him', at: P(-0.2, 3.1), look: 345, tilt: 8, to: ['round', 'behind'] },
     behind: { name: 'Behind his back', at: P(-2.3, 0.3), look: 300, tilt: 6, to: ['side'] },
   },

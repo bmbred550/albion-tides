@@ -8,11 +8,11 @@ export const arab = (o) => L({ ...plain, skin: 0xa8764e, coat: 0xf0ead8, trim: 0
 export const malabar = (o) => L({ ...plain, skin: 0x7a4c30, coat: 0xf4efe0, trim: 0xe0a83a, hose: 0xf4efe0, ...o });
 /** People of the lands below the winds, and people from the coast of Fujian. */
 export const malay = (o) => L({ ...plain, skin: 0xa8744a, coat: 0x2f6f5a, trim: 0xe0a83a, hose: 0x8a3a2c, ...o });
-export const hokkien = (o) => L({ ...plain, skin: 0xd9aa7c, coat: 0x2f4a7a, trim: 0xf4efe0, hose: 0x3a342c, hairStyle: 'bun', ...o });
+export const hokkien = (o) => L({ ...plain, robe: true, skin: 0xd9aa7c, coat: 0x2f4a7a, trim: 0xf4efe0, hose: 0x3a342c, hairStyle: 'bun', ...o });
 /** People of Japan, of Korea in their white, and of the Lequios (Ryukyu). */
-export const nihon = (o) => L({ ...plain, skin: 0xdcb088, coat: 0x2b3a5a, trim: 0xf4efe0, hose: 0x3a3a44, hairStyle: 'bun', ...o });
-export const joseon = (o) => L({ ...plain, skin: 0xdfb48c, coat: 0xf6f2e6, trim: 0x3a5a7a, hose: 0xf0ead8, hairStyle: 'bun', ...o });
-export const lequio = (o) => L({ ...plain, skin: 0xc4926a, coat: 0xc98a2c, trim: 0x6a3f86, hose: 0xe8dcc0, hairStyle: 'bun', ...o });
+export const nihon = (o) => L({ ...plain, robe: true, skin: 0xdcb088, coat: 0x2b3a5a, trim: 0xf4efe0, hose: 0x3a3a44, hairStyle: 'bun', ...o });
+export const joseon = (o) => L({ ...plain, robe: true, skin: 0xdfb48c, coat: 0xf6f2e6, trim: 0x3a5a7a, hose: 0xf0ead8, hairStyle: 'bun', ...o });
+export const lequio = (o) => L({ ...plain, robe: true, skin: 0xc4926a, coat: 0xc98a2c, trim: 0x6a3f86, hose: 0xe8dcc0, hairStyle: 'bun', ...o });
 export const firangi = (o) => L({ skin: 0xc9966e, hair: 0x2b2018, beard: 'full', coat: 0x2b2622, trim: 0xf4efe0, hose: 0x4a3a30, hatStyle: 'brim', hat: 0x3a2f28, ruff: true, ...o });
 
 /** The house of the pilots (game/monsoon.js). to: 'india' or 'africa'. */

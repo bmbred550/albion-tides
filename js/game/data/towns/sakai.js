@@ -49,7 +49,7 @@ export const SAKAI = {
     bowls: 'On the shelves there is nothing that is whole, and all of it is beautiful. A young man is looking through a crack in a cup, at the sky.',
     tea: 'The path goes over nine stones, each of them wet, though it has not rained. At the end stands a hut with a roof of straw, as large as your cabin.',
   },
-  market: { flag: 'japan', sells: { katana: 1, lacquer: 1, iwamisilver: 0.7, tea: 0.3, mulberrypaper: 0.8 }, guests: ['ginseng', 'seacabbage'], wants: ['saltpetre', 'silk', 'cloves', 'incense', 'porcelain', 'sappan', 'ginseng'], greet: 'We are not in a hurry. The sardines are not in a hurry either.' },
+  market: { flag: 'japan', sells: { katana: 1, lacquer: 1, iwamisilver: 0.7, tea: 0.3, mulberrypaper: 0.8, fans: 1, seacabbage: 0.4 }, guests: ['ginseng', 'tea'], wants: ['saltpetre', 'silk', 'calico', 'cloves', 'incense', 'porcelain', 'sappan', 'ginseng'], greet: 'We are not in a hurry. The sardines are not in a hurry either.' },
   tells: ['whirlpools', 'openbuddha', 'fuji', 'teppo', 'matsushima'],
   idle: ['"The great lord was the son of a peasant, and carried another man\'s sandals", says somebody, quite softly. "He warmed them under his shirt. One should not underestimate anybody with warm sandals."', 'A man has been standing in front of a stone for half an hour. Another one joins him.', '"They have built a Buddha in Kyoto, larger than the one in Nara", says a carpenter. "Out of peasants\' swords, they say. I think out of vanity. But the nails are good."'],
   choices: { bowls: mend, tea },

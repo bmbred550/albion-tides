@@ -53,7 +53,7 @@ export const NAGASAKI = {
     press: 'Paper hangs from the ceiling on lines, like washing for ghosts. On the floor sits a young man with a cat, and round about him there is a small zoo.',
     hill: 'A church, one would say, if one shuts one\'s eyes. If one opens them it is a temple: a bent roof, mats, a gate. Only the cross on top has come from somewhere else.',
   },
-  market: { flag: 'japan', sells: { iwamisilver: 1, lacquer: 0.8, katana: 0.7, seacabbage: 0.6, mulberrypaper: 0.7 }, guests: ['silk', 'porcelain'], wants: ['silk', 'saltpetre', 'wine', 'sappan', 'porcelain', 'cloves', 'tin'], greet: 'Please sit down. It has become a little cooler, has it not?' },
+  market: { flag: 'japan', sells: { iwamisilver: 1, lacquer: 0.8, katana: 0.7, seacabbage: 0.6, mulberrypaper: 0.7, fans: 0.6 }, guests: ['silk', 'porcelain'], wants: ['silk', 'saltpetre', 'wine', 'sappan', 'porcelain', 'cloves', 'tin'], greet: 'Please sit down. It has become a little cooler, has it not?' },
   tells: ['floatingtorii', 'whirlpools', 'fuji', 'stayingkuanyin', 'khansfleet'],
   idle: ['Two samurai meet in a narrow lane, and both step aside, and go on doing so for some time.', '"The great lord wants to conquer China", says somebody in the bath. Nobody laughs. The water drips.', 'A child wants to know if your nose comes off at night.'],
   choices: { press: crane, ito: manners },
