@@ -190,8 +190,8 @@ function gridGeo(nu, nv, fn) {                                  // fn(u, v) -> [
 
 const hullCache = new Map();
 /** Lofted hull, decks, castles, masts, rigging and crew for a class. Shared by every ship of that class. */
-function hullGeometry(id, s, detail) {
-  const key = `${id}|${detail}`; if (hullCache.has(key)) return hullCache.get(key);
+function hullGeometry(id, s, detail, heroDetail = false) {
+  const key = `${id}|${detail}|${heroDetail ? 1 : 0}`; if (hullCache.has(key)) return hullCache.get(key);
   const { L, B, D } = s, H = L / 2, parts = [], lines = [], r = rng(hashStr(id) + 5);
   const zAt = (t) => H - t * L;                                  // t = 0 stern (+z), 1 bow (-z)
   // plan shape: full amidships, tapered stern, rounded then pinched bow
@@ -226,6 +226,43 @@ function hullGeometry(id, s, detail) {
   /** A moulding along the side at height y(t), standing out by `out`, h high. */
   const band = (t0, t1, y, h, out, sw, n = detail ? 26 : 10) => { for (const sg of [-1, 1]) parts.push(turn(gridGeo(n, 3, (a, b) => { const t = lerp(t0, t1, a), j = Math.round(b * 3), yy = y(t) + (j < 2 ? h / 2 : -h / 2), p = at(t, yy, sg, j === 1 || j === 2 ? out : -0.1); return [p.x, p.y, p.z, ...swUV(sw)]; }), (g) => g.attributes.normal.getX((n + 1) + (n >> 1)) * sg > 0)); };
   function deckY(t) { const c = t < Q1 ? Q1 / 2 : t < Q2 ? (Q1 + Q2) / 2 : t < F1 ? 0.53 : 0.84; return sheer(c) + castle(t) - (t > Q2 && t < F1 ? Math.min(0.52, D * 0.42) : 0.36) + (sheer(t) - sheer(c)) * 0.35; }
+  if (heroDetail) {
+    // Individual oak strakes: fine raised seams follow the actual lofted hull rather than a flat texture.
+    for (let row = 1; row <= 8; row++) {
+      const f = row / 9;
+      band(0.025, 0.975, (t) => lerp(WATER + 0.10, sheer(t) - 0.09, f), 0.018, 0.026, 'dark', 48);
+    }
+    // Treenails and iron fasteners, set in staggered pairs along each strake.
+    const pegs = [];
+    for (const sg of [-1, 1]) for (let row = 1; row <= 7; row++) {
+      const f = row / 9;
+      for (let i = 0; i < 10; i++) {
+        const t = 0.075 + i * 0.094 + (row % 2) * 0.035;
+        const y = lerp(WATER + 0.13, sheer(t) - 0.13, f);
+        const p = at(t, y, sg, 0.042);
+        const g = new THREE.SphereGeometry(0.022, 5, 4);
+        g.translate(p.x, p.y, p.z);
+        pegs.push(strip(setUV(g, 'oak')));
+      }
+    }
+    if (pegs.length) parts.push(mergeGeometries(pegs));
+    // Narrow deck caulking lines and paired plank pegs, visible from the raised sailing camera.
+    for (let i = 1; i <= 15; i++) {
+      const t = 0.035 + i * 0.061;
+      const y = deckY(t) + 0.012, z = zAt(t), w = half(t, y) * 1.78;
+      parts.push(box(w, 0.012, 0.018, 0, y, z, 'dark'));
+      for (const sg of [-1, 1]) {
+        const g = new THREE.SphereGeometry(0.018, 5, 4);
+        g.translate(sg * w * 0.36, y + 0.012, z);
+        parts.push(strip(setUV(g, 'iron')));
+      }
+    }
+    // Extra stanchions make the bulwarks read as timber construction, not a solid wall.
+    for (const sg of [-1, 1]) for (let i = 1; i < 22; i++) {
+      const t = i / 23, y0 = deckY(t) + 0.04, y1 = rail(t) - 0.025;
+      if (y1 > y0 + 0.08) parts.push(pole(0.026, 0.022, at(t, y0, sg, -0.015), at(t, y1, sg, -0.015), 'oak', 5));
+    }
+  }
   if (detail) {
     band(0.0, 0.97, (t) => lerp(WATER, sheer(t), 0.66), 0.10, 0.06, 'dark'); band(0.0, 0.97, (t) => lerp(WATER, sheer(t), 0.30), 0.12, 0.08, 'dark');
     for (const [a, b] of [[0, Q1 - 0.002], [Q1 + 0.002, Q2 - 0.002], [Q2 + 0.002, F1 - 0.002], [F1 + 0.002, 0.99]]) band(a, b, (t) => rail(t) + 0.02, 0.08, 0.07, 'gold', 8);
@@ -419,8 +456,8 @@ function clothDepth(cu) {
 const hullMats = new Map();
 let rigMat, lampMat, glowTex;
 
-export function buildShip({ classId = 'balinger', flag = 'england', colors, scale = 1, length, detail = 1, emblem, look, shadows = false, fine = 1 } = {}) {
-  const s = classSpec(classId), id = Object.keys(CLASSES).find((k) => CLASSES[k] === s), H = hullGeometry(id, s, detail);
+export function buildShip({ classId = 'balinger', flag = 'england', colors, scale = 1, length, detail = 1, emblem, look, shadows = false, fine = 1, heroDetail = false } = {}) {
+  const s = classSpec(classId), id = Object.keys(CLASSES).find((k) => CLASSES[k] === s), H = hullGeometry(id, s, detail, heroDetail);
   const villain = look === 'villain', fk = flagKey(flag), paint = colors?.length >= 2 ? colors : villain ? ['#1b1718', '#b8892f'] : fk === 'pirate' ? ['#2a2422', '#8f2a1e'] : fk === 'navy' ? ['#1f7a4a', '#f3ead0'] : s.paint;
   const mk = `${id}|${paint}|${fine}`;
   if (!hullMats.has(mk)) hullMats.set(mk, seaMaterial(new THREE.MeshLambertMaterial({ map: hullAtlas(s, id, paint, fine), side: THREE.DoubleSide }), {
