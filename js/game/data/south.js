@@ -11,7 +11,7 @@ export const GATE = { out: { lon: -10.7, lat: 31.1, r: 320 }, land: { lon: -17.9
 export const CHAPTER = {
   title: 'Turn left at the Pillars',
   link: 'Barnaby\'s page about the Strait has a second drawing on the back. It is a coast, and it goes down the paper, and off the paper, and on to the next one, and the next. Along the edge he has written: "Everybody who comes to the Pillars looks to the east, where the stories are. Nobody asks what is on the left. It is Africa. It is most of the world."',
-  goal: 'Sail out past the Pillars and down the coast of Morocco to the Canary Sea, the blue mark on the chart, and cross from there',
+  goal: 'Sail to the Canary Sea, south of the Pillars',
 };
 
 const E = { title: 'Following the wind home', days: 6, at: [-12, 36.5], scenes: 1, pool: ['swell'], land: true, text: 'The west wind has you by the collar. Porpoises go past in the same direction, and look at the ship as people look at somebody else\'s mule. The water turns from blue to green. The cook says that he can smell Portugal, and is asked which part.' };
@@ -119,7 +119,7 @@ export const ENDS = {
 };
 /** What the panels say at the gates, and everything else that is different on this side. */
 export const WORDS = {
-  goal: { title: 'Africa', ready: 'Everything is ready. Cast off, and sail for the Canary Sea, the blue mark on the chart south of the Pillars' }, homeGoal: { title: 'The way home', sea: 'Sail to one of the two blue marks on the chart: the Tropic of Cancer in the north, or the South Atlantic Ocean near the Cape', town: 'Fill the casks at the quay, then sail for one of the two ways home' },
+  goal: { title: 'Africa', ready: 'Cast off for the Canary Sea, south of the Pillars' }, homeGoal: { title: 'The way home', sea: 'Sail to one of the blue marks on the chart', town: 'Cast off for one of the blue marks on the chart' },
   out: { title: 'The coast that goes on', icon: 'globe', pic: 'south-edge', text: (d) => `Behind you is the Strait, and everything that people have already written down. In front of you is Morocco, and after Morocco more of it. You have food and water for ${d} days. The pilot says that a child could do it. He adds that it would have to be a careful child.`, no: 'The coast of Morocco goes on to the south until it is too hot to look at. It is not a hard road, but it is a road without inns.', first: ['Leaving the Strait', 'You turn your back on the Strait, and stand south.'] },
   home: { title: 'The Turn of the Sea', text: (d) => `You cannot go home the way you came. The wind is against it. The Portuguese go out to the west instead, into the empty ocean, until they meet a wind that is going to Europe anyway. It will be about 18 days, with a harbour halfway. You have food and water for ${d}.${d < 13 ? ' That is a little thin.' : ''}`, first: ['Leaving Africa', 'You turn your back on the coast, and on home, and sail out to the west.'] },
   helena: { title: 'Home from the end of Africa', text: (d) => `From the Cape the wind blows straight out over the ocean, to the north-west, and it does not stop. Every ship from the Indies goes home on it, from island to island. It will be about 40 days, but never more than 13 without a landing. You have food and water for ${d}.${d < 11 ? ' That is a little thin.' : ''}`, first: ['Leaving the Cape', 'The mountain gets smaller behind you, and keeps its cloth on.'] },

@@ -25,7 +25,7 @@ export const GATE = { out: { lon: -10.7, lat: 49.7, r: 320 }, home: { lon: -54.5
 export const CHAPTER = {
   title: 'The last blank page',
   link: 'You have drawn Land\'s End, and the Isles of Scilly beyond it. The next page in the Rutter has a line down the left side in Barnaby\'s hand, and past it nothing at all. No, not nothing. Very small, in pencil: "It goes on. Fishermen from Bristol know, and will not say. Somebody will have to go."',
-  goal: 'Sail to the North Atlantic Ocean, the blue mark at the western edge of the chart, and cross from there',
+  goal: 'Sail to the North Atlantic Ocean, west of Scilly',
 };
 
 const SOUTH = [

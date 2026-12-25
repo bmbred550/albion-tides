@@ -115,9 +115,9 @@ export function installWest(G) {
   G.westGoal = (sea) => {
     if (west().open == null) return null; const away = G.chart().world.id === 'indies', title = away ? 'The way home' : 'The New World';
     if (away) {
-      const c = G.nearestWayHome(); return { title, text: sea ? `Sail to ${c.name.replace(/^The /, 'the ')}, the blue mark at the eastern edge of the chart` : `Fill the hold and the casks at the quay, then sail to ${c.name.replace(/^The /, 'the ')}, the blue mark on the chart`, target: { lon: c.gate.lon, lat: c.gate.lat }, building: sea ? null : G.quayDoor() };
+      const c = G.nearestWayHome(); return { title, text: sea ? `Sail to ${c.name.replace(/^The /, 'the ')}, the blue mark on the chart` : `Cast off for ${c.name.replace(/^The /, 'the ')}`, target: { lon: c.gate.lon, lat: c.gate.lat }, building: sea ? null : G.quayDoor() };
     }
-    const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Everything is ready. Cast off, and sail to the North Atlantic Ocean, the blue mark on the chart', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
+    const r = G.westReady(), lack = r.list.filter((x) => !x.ok); if (r.ok) return { title, text: sea ? CHAPTER.goal : 'Cast off for the North Atlantic Ocean', target: { lon: GATE.out.lon, lat: GATE.out.lat }, building: sea ? null : 'harbour' };
     return { title, text: lackText(lack), target: null, building: null };
   };
 
