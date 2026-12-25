@@ -76,7 +76,7 @@ export function settingsSheet(ui) {
 export function helpSheet(ui) {
   const touch = ui.input.isTouch, row = (a, b) => h('li', null, h('b', null, a), h('span', null, b));
   return { kind: 'menu', cls: 'help', icon: 'help', title: 'How to play', build: () => ({ body: [
-    h('p.story', null, 'Take a commission in London, stock the ship, sail out, and come home with goods, notes and stories. The red marker always shows the goal you follow. Change it in the journal, or on the quay when you come home.'),
+    h('p.story', null, 'Take a commission in London, stock the ship, sail out, and come home with goods, notes and stories. The red marker shows the goal you follow.'),
     h('h3', null, touch ? 'Touch controls' : 'Keys'),
     h('ul.keys', null, touch ? [row('Lower left', 'Drag to walk or steer'), row('Anywhere else', 'Drag to look, pinch to zoom'), row('Bottom button', 'Talk, enter, hail, land, board'), row('Sail buttons', 'More or less canvas'), row('Spyglass', 'Spy a sight when you are near'), row('Cannon', 'Fire the side that faces the enemy')]
       : [row('W A S D', 'Walk. At sea, A and D steer'), row('Shift', 'Run'), row('E', 'Talk, enter, hail, land, board'), row('R and Q', 'More sail, less sail'), row('F', 'Spyglass'), row('Space', 'Fire the broadside that bears'), row('Mouse', 'Drag to look, wheel to zoom'), row('M, J, I', 'Chart, journal, ship'), row('Esc', 'Menu, or close a sheet')]),

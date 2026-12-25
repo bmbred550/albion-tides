@@ -33,7 +33,7 @@ function page(ui, st, refresh, go) {
   return [h('button.linky.backto', { data: { k: 'shut' }, onClick: go({ page: null }) }, icon('back'), 'All pages'),
     h('article.entry', { class: `tier-${e.tier}` }, h('div', null, pagePlate(e.def, e.tier), tierDots(e.tier)), h('div', null, h('p.kicker', null, e.sort), h('h3.plain', null, e.name), starRow(e.stars, { words: true }), h('p', null, full ? e.lore : e.text), e.when ? h('p.note.when', null, icon('sun'), ` ${e.when}`) : null,
       h('p.fieldnote', null, `Drawn on ${day.date} ${day.year}${n?.sea ? `, in ${n.sea.replace(/^The /, 'the ')}` : ''}${SKY[n?.sky] ? `, ${SKY[n.sky]}` : ''}.`), h('p.fieldtag', null, icon(field.icon), field.name),
-      needLine(e.need), e.nags ? h('p.callout.cluebox', null, icon('rope'), h('span', null, 'This page belongs with something else. You would see it, if you understood the page better.')) : null,
+      needLine(e.need), e.nags ? h('p.callout.cluebox', null, icon('rope'), h('span', null, 'There is more here than you can read yet.')) : null,
       e.opens.length ? h('div.opens', null, h('b', null, 'It led you to'), e.opens.map((id) => { const o = game.entry(id); return h('button.linky', { data: { k: `op-${id}` }, onClick: go({ page: o.status === 'found' ? id : null, cat: o.sorted }) }, icon('rope'), o.status === 'found' ? o.name : 'Something you have not found yet'); })) : null))];
 }
 

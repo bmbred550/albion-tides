@@ -62,7 +62,7 @@ export function crossingsPage(ui, st, refresh) {
 export function southPage(ui, st, refresh) {
   const { game } = ui, w = game.southInfo();
   return [oceanMap({ side: 'south', seen: w.seen, voyage: w.voyage }),
-    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are on the coast of Africa' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : 'The page behind the Pillars'), h('h3.plain', null, w.abroad ? 'The two ways home' : 'Africa'), h('p', null, w.abroad ? 'From the desert in the north of the map, out to the west and home with the west wind: 18 days. Or from the Cape, by Saint Helena: 40 days, with three landings. Fill the casks first.' : `${w.goal}.`),
+    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are on the coast of Africa' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : 'The page behind the Pillars'), h('h3.plain', null, w.abroad ? 'The two ways home' : 'Africa'), h('p', null, w.abroad ? 'One begins off the desert in the north, the other at the Cape.' : `${w.goal}.`),
       w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-south' }, onClick: () => { game.track(w.tracked ? null : 'south'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
     w.abroad ? null : needs(w), leaves([...w.pages].reverse(), st, 'allSouth', refresh)];
 }
@@ -81,7 +81,7 @@ export function monsoonPage(ui, st, refresh) {
 export function pacificPage(ui, st, refresh) {
   const { game } = ui, w = game.pacificInfo(), n = w.ways.length;
   return [oceanMap({ side: 'pacific', seen: w.seen, voyage: w.voyage }),
-    h('article.storycard', null, h('p.kicker', null, w.there ? 'You are among the islands' : n ? `You have sailed ${n === 1 ? 'one way' : `${n} ways`} over it` : 'The largest thing in the world'), h('h3.plain', null, 'The Pacific'), h('p', null, 'It is wider than all of the lands together, and it has more than one door. In the north Asia and America nearly touch. In the middle one follows the stars, or the birds, or the wind, according to where one is and whom one asks. Every way begins at a blue mark near the edge of a chart.'),
+    h('article.storycard', null, h('p.kicker', null, w.there ? 'You are among the islands' : n ? `You have sailed ${n === 1 ? 'one way' : `${n} ways`} over it` : 'The largest thing in the world'), h('h3.plain', null, 'The Pacific'), h('p', null, 'It is wider than all of the lands together, and it has more than one door.'),
       w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-pacific' }, onClick: () => { game.track(w.tracked ? null : 'pacific'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
     leaves([...w.pages].reverse(), st, 'allPacific', refresh)];
 }
@@ -91,10 +91,10 @@ export function westPage(ui, st, refresh) {
   const { game } = ui, w = game.westInfo(), pages = [...w.pages].reverse(), H = w.horn;
   const state = w.abroad ? 'You are on the other side of the ocean' : w.returns ? `${w.returns === 1 ? 'You have been there, and come home' : `You have been there and come home ${w.returns} times`}` : w.crossings ? 'You have been there' : 'Nobody in London has drawn this page';
   return [oceanMap({ seen: w.seen, voyage: w.voyage }),
-    h('article.storycard', null, h('p.kicker', null, state), h('h3.plain', null, w.abroad ? 'The way home' : 'The New World'), h('p', null, w.abroad ? 'Three ways lead home over the ocean, and each is a blue mark near the eastern edge of the chart: the Grand Banks in the north, 21 days; the Sargasso Sea, 36 days; and the Brazil Current in the south, 48 days. Fill the casks first.' : `${w.goal}.`),
+    h('article.storycard', null, h('p.kicker', null, state), h('h3.plain', null, w.abroad ? 'The way home' : 'The New World'), h('p', null, w.abroad ? 'Three ways lead home over the ocean, from the eastern edge of the chart.' : `${w.goal}.`),
       w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-west' }, onClick: () => { game.track(w.tracked ? null : 'west'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
     w.abroad ? null : needs(w),
-    h('p.callout.hornline', null, icon('moonstar'), h('span', null, H.found ? `${H.name}. ${H.full ? 'You can read every mark on it. It is worth +2 on each roll of the way out' : 'You can read some of the marks. It is worth +1 on each roll of the way out, and more if you understood it better'}. It knows a way by the north, open from April to August, and the crew are calmer when they hear it.`
-      : H.heard ? 'People on the Isle of Man tell of a ship in a hill, and of a horn that knew the way west. You can go without it. It would be easier with it.' : 'The old Norse went west before anybody, and left no chart. If they left anything else, you have not heard of it. You can go without.')),
+    h('p.callout.hornline', null, icon('moonstar'), h('span', null, H.found ? `${H.name}. ${H.full ? 'You can read every mark on it' : 'You can read some of the marks'}.`
+      : H.heard ? 'People on the Isle of Man tell of a ship in a hill, and of a horn that knew the way west.' : 'The old Norse went west before anybody, and left no chart.')),
     leaves(pages, st, 'allWest', refresh)];
 }
