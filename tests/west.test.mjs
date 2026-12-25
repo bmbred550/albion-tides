@@ -33,7 +33,7 @@ function cross(t, route, { each } = {}) {
 test('the New World: nobody hears of it before the two western pages are drawn', () => {
   const t = rig(2), { game } = t, G = game.G; assert.equal(game.westInfo(), null); assert.equal(game.total('west'), 0); assert.ok(!game.rutter().some((e) => e.cat === 'west')); const all = game.total();
   for (const f in game.state.captain.study) game.state.captain.study[f] = 400; for (const k in game.state.captain.skills) game.state.captain.skills[k] = 5; // or the pages stay unread
-  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter((e) => sideOf(e) === 'indies').length); assert.ok(!game.westInfo().ok);
+  for (const id of ['landsend', 'scilly']) { game.discoverAt(id); t.drain(); } assert.ok(game.westInfo()); assert.equal(game.total(), all + ENTRIES.filter((e) => ['indies', 'norumbega', 'peru'].includes(sideOf(e))).length); assert.ok(!game.westInfo().ok);
   assert.ok(!G.isFound(HORN.id)); const list = game.westInfo().list; assert.ok(!list.some((x) => /horn/i.test(x.text)), 'the horn is never a condition');
 });
 

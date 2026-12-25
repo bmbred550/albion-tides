@@ -46,7 +46,7 @@ export const ACAPULCO = {
     santaana: 'Teak, six hundred tons of it, black as a pot from the rail down to the water. Inside it still smells of cinnamon and of fire. A man with a list is sitting on the keelson, and is turning something over in his fingers.',
     cliff: 'The rock is split. Far down the sea comes in, white, fills the gap to the brim, and goes out again, and then there are only stones. A boy is standing on the edge with his toes over it, and is eating a lime.',
   },
-  market: { flag: 'spain', sells: { silk: 0.7, porcelain: 0.8, cochineal: 0.3, mexsilver: 0.5, cacao: 0.5, maize: 0.7 }, guests: ['cinnamon', 'cloves', 'lacquer', 'wax'], wants: ['wine', 'oil', 'broadcloth', 'linen', 'copper', 'tin', 'pewter', 'knives'], greet: 'You break it, you marry it. That is what my mother used to say.' },
+  market: { flag: 'spain', sells: { silk: 0.7, porcelain: 0.8, cochineal: 0.3, mexsilver: 0.5, cacao: 0.5, maize: 0.7, honey: 0.5, rice: 0.6 }, guests: ['cinnamon', 'cloves', 'lacquer', 'wax'], wants: ['wine', 'oil', 'broadcloth', 'linen', 'copper', 'tin', 'pewter', 'knives'], greet: 'You break it, you marry it. That is what my mother used to say.' },
   tells: ['landsendarch', 'seaotter', 'greywhale', 'redwoods', 'goldengate'],
   idle: ['"Is that her?" asks somebody. Everybody stands up. It is a cloud. Everybody sits down.', '"In January you cannot get a bed here for a bar of silver", says the landlord. "In July you may have the town."', 'Two sailors are comparing scars. One is from Manila, and one from Mexico, and the third is from a coconut.'],
   choices: { cliff: jump, santaana: salvage },
