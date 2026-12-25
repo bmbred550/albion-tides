@@ -40,11 +40,13 @@ import { TUNE } from './data/tuning.js';
 import { installCareers, freshService, repairService } from './careers.js';
 import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
+import { installHonours, freshHonours, repairHonours } from './honours.js';
 import { installPatrons, freshPatrons, repairPatrons } from './patrons.js';
 
 export const SAVE_KEY = 'albion-tides-save';
 export const SETTINGS_KEY = 'albion-tides-settings';
 export const LIVES_KEY = 'albion-tides-lives'; // the last pages of past captains, newest first
+export const HONOURS_KEY = 'albion-tides-honours'; // what any captain has ever earned: { id: { name, year } }
 export const SAVE_VERSION = 2; // older saves are set aside, see readSave
 export const BROKEN_KEY = `${SAVE_KEY}-unread`;
 export const FOOD_PER_HAND = TUNE.sea.foodPerHand; // casks for each sailor and day, and the same for water
@@ -81,7 +83,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), patrons: freshPatrons(), service: freshService(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), patrons: freshPatrons(), service: freshService(), honours: freshHonours(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -115,7 +117,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (entryById[id]?.kind !== 'sight') delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service); repairHonours(s, !raw.honours);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -249,6 +251,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installCareers(G);    // after everything that it listens to
   installCastle(G);     // whoever asks a stranger what he wants here
   installPatrons(G);    // after the towns: patrons answer for themselves wherever they live
+  installHonours(G);    // last: it looks at all the others whenever the game saves itself
 
   let trouble = null; // 'old' | 'unreadable'
   const readSave = () => {
@@ -302,6 +305,8 @@ export function createGame({ bus, rng, storage } = {}) {
     G, // internals, for tests and panels
   };
   G.keepLife = (life) => { try { store.setItem(LIVES_KEY, JSON.stringify([life, ...api.pastLives().filter((x) => x.id !== life.id)].slice(0, 12))); } catch { /* full */ } };
+  G.everEarned = () => { try { const o = JSON.parse(store.getItem(HONOURS_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
+  G.keepHonours = (list, name, year) => { const o = G.everEarned(); for (const x of list) o[x.id] ||= { name, year }; try { store.setItem(HONOURS_KEY, JSON.stringify(o)); } catch { /* full */ } };
   for (const k of G.public) api[k] = (...a) => G[k](...a);
   // state is never null: the saved game if there is one, else an unsaved fresh one.
   if (!(api.hasSave() && api.load())) { G.state = freshState(); G.refreshMarket(true); G.refreshBoards(true); }

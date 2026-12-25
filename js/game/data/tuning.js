@@ -118,6 +118,8 @@ export const TUNE = {
     fresh: 20, goodsWorth: 420, retry: 6, council: 60,       // days until other errands lie on the table; crowns; days until a station can be tried again, and between two councils
     dc: { seal: 14 }, station: { trust: 6, gold: 120, fame: 14, xp: 150 }, crown: { trust: 8, gold: 500, fame: 60 }, pay: { office: 70, great: 200, most: 180 },   // pay: crowns in 30 days, for so many days at most
   },
+  /** Achievements (data/honours.js): days for a lap of the world (Thomas Cavendish needed 780) and for all maps; fluent: the level of a language; trust: the last word of STANDING. */
+  honours: { lap: 730, maps: 1825, tongues: 10, fluent: 4, trust: 70, gold: 100000, gentle: { fame: 2800, wins: 2 }, saved: 5, age: 80, dozen: 12 },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

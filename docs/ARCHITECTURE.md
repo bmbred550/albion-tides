@@ -474,6 +474,13 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **`G.mapsSeen()`** gives the worlds for "Look at": by crossings, and `state.flags.maps`, which Rowen's points beyond Europe fill with all of them.
 - **Journal.** All oceans share the tab `crossings`; a new one is a line in `WAYS` (`js/ui/west.js`). The bus event `west` still takes `south`, `monsoon` or `pacific`.
 
+## Achievements (version 1.21)
+
+- **Files.** `js/game/data/honours.js` (the list; an entry is all that a new one takes), `js/game/honours.js` (facts and rules), `js/ui/honours.js` (the sheet, the card in the journal), `TUNE.honours`.
+- **When.** `G.autosave` is wrapped: every autosave looks at the facts. Install it last, since it reads all the others and writes only `state.honours`. An `honour` event on the bus shows a banner; it is no panel, so it never stops the ship.
+- **Round the world.** `trail.at` is the longitude counted on past 180. Crossings may jump, as long as each jump is less than half the world. Antarctica is not counted, or a walk round the pole would do. `G.towHome` breaks the lap.
+- **Kept.** `lifeRecord()` carries `honours` and `honour` (the worn one); older records have neither. `G.everEarned()` is what any captain in this browser has earned, for the title screen.
+
 ## Professions and governments (version 1.20)
 
 - **Files.** `js/game/careers.js` (rules), `js/game/data/professions.js`, `nations.js`, `service.js` (stations and councils), `js/ui/careers.js` (tree, card, section of the journal), `TUNE.careers`.

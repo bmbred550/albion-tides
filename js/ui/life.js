@@ -6,6 +6,7 @@ import { TUNE } from '../game/data/tuning.js';
 import { SKILLS } from '../game/data/skills.js';
 import { checkEl } from './dice.js';
 import { starRow } from './discovery.js';
+import { HONOURS } from '../game/data/honours.js';
 import { lastYears } from '../game/life.js';
 
 const hearts = (n, of, cls = '') => h('span.lifebar', { class: cls, role: 'img', 'aria-label': `Health ${n} of ${of}` }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
@@ -55,9 +56,10 @@ export function lifeSheet(ui, life, { past = false } = {}) {
   const fresh = () => { if (!ui.sandbox) try { sessionStorage.setItem('albion-new-life', '1'); } catch { /* the title screen will do */ } ui.erase(); };
   const years = lastYears(life), year = (t) => String(t).split(' ').pop();
   return { kind: 'event', cls: 'lifepage', icon: 'book', kicker: `${year(life.born)} to ${year(life.died)}`, title: `The Life of ${life.name}`, closable: past, cancel: past ? () => ui.close() : () => {}, onOpen: () => { if (!past) ui.audio.play('bell'); },
-    build: () => ({ side: h('div.host', null, portrait({ id: 'player', name: life.name, look: life.avatar }, null, 'large'), h('p.say', null, h('b', null, life.title), h('br'), `Master of the ${life.ship}`), life.scars?.length ? h('ul.marks', null, life.scars.map((x) => h('li', null, x))) : null),
+    build: () => ({ side: h('div.host', null, portrait({ id: 'player', name: life.name, look: life.avatar }, null, 'large'), h('p.say', null, h('b', null, life.title), h('br'), life.honour ? [h('b.honour', null, life.honour), h('br')] : null, `Master of the ${life.ship}`), life.scars?.length ? h('ul.marks', null, life.scars.map((x) => h('li', null, x))) : null),
       body: [h('p.story.first', null, life.words), h('p.remembered', null, life.last),
         h('dl.lifestats', null, life.stats.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, typeof v === 'number' ? fmt(v) : v)))),
+        life.honours?.length ? [h('h3', null, 'Honours', h('span.h-note', null, `${life.honours.length} of ${HONOURS.length}`)), h('ul.honours.last', null, life.honours.map((x) => h('li', { class: `g-${x.grade}` }, h('span.seal', null, icon(x.icon)), h('div', null, h('b', null, x.title), h('span', null, x.name), h('small', null, x.date)))))] : null,
         years.length ? [h('h3', null, 'Year by year'), h('ol.years', null, years.map((y) => h('li', null, h('div.y', null, h('b', null, y.year), h('small', null, `aged ${y.age}`)), h('ul', null, y.items.map((x) => h('li', null, icon(x.icon), h('span', null, x.text, x.stars ? ' ' : null, x.stars ? starRow(x.stars) : null), h('small', null, x.date)))))))] : null,
         h('h3', null, 'Left undone'), h('ul.undone', null, life.undone.map((x) => h('li', null, x)))],
       foot: past ? h('button.btn.wide', { data: { k: 'back' }, onClick: () => ui.close() }, 'Close the book') : h('div.row', null, h('button.btn.primary.grow', { data: { k: 'again' }, onClick: fresh }, 'Begin a new life'), h('button.btn', { data: { k: 'title' }, onClick: () => ui.erase() }, 'Title')) }) };
@@ -66,7 +68,7 @@ export function lifeSheet(ui, life, { past = false } = {}) {
 export function livesSheet(ui) {
   const list = ui.game.pastLives();
   return { kind: 'menu', cls: 'lives narrow', icon: 'book', kicker: 'Kept in this browser', title: 'Past captains',
-    build: () => ({ body: h('div.menu-list', null, list.map((x, i) => h('button.choice', { data: { k: `li-${i}` }, onClick: () => ui.open(lifeSheet(ui, x, { past: true })) }, h('span.c-main', null, h('b', null, x.name), h('small', null, `${x.title}. Died ${x.cause}, aged ${x.age}. ${x.found} of ${x.total} pages`)))))}) };
+    build: () => ({ body: h('div.menu-list', null, list.map((x, i) => h('button.choice', { data: { k: `li-${i}` }, onClick: () => ui.open(lifeSheet(ui, x, { past: true })) }, h('span.c-main', null, h('b', null, x.name), h('small', null, `${x.honour || x.title}. Died ${x.cause}, aged ${x.age}. ${x.found} of ${x.total} pages`)))))}) };
 }
 /** The way to Rowen, the test captain, from the Settings. Taken away by setting TUNE.rowen to false. */
 export const rowenLink = (ui) => (TUNE.rowen && !ui.sandbox ? h('div.danger', null, h('a.btn', { href: '?rowen', data: { k: 'rowen' } }, 'Test the game as Rowen')) : null);

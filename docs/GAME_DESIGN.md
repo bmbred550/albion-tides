@@ -646,6 +646,16 @@ fresh food. Losing costs 25% of gold and half the cargo (half of that with insur
 Adventure, Trade and Battle, 15 levels each; level L needs 55 x (L-1)^1.75 experience. Each level gives one
 perk (`js/game/data/careers.js`). Eight titles come with fame, from the palace. On top of the levels a captain has a profession.
 
+## Achievements and honours (version 1.21)
+
+After the achievement lists of Paradox games such as Europa Universalis V, and only the hard kind: 26, in three grades (hard, very hard, beyond reason).
+Each gives an honour, a title that the captain may wear and that stands on the last page. An honour changes no dice and no prices.
+
+- **What the player is told:** the goal in one line, and how far along it is. Never the way there. "The Back Room" does not even name its goal.
+- **Two years round the world:** Thomas Cavendish came home in September 1588 after 780 days, the fastest until then; Drake had needed 1,018. "The World Is Not Enough" is Philip II's motto, *Non sufficit orbis*; *Primus circumdedisti me* stood in the arms of Elcano.
+- **Eighty Loads of Hay** asks for a Thames hoy: a balinger is not allowed out over an ocean, and a hoy only with a much improved hull.
+- **Eighty years old** was tried in Node with a captain of the highest levels who is nursed ashore and always has Fortune in hand: 49 of 120 got there. At sea, far fewer will.
+
 ## Professions and governments (version 1.20)
 
 After Uncharted Waters Online: a captain wears one profession at a time, learns it by working in its branch, and a mastered

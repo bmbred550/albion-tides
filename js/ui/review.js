@@ -21,6 +21,7 @@ import { TUNE } from '../game/data/tuning.js';
 import { toWorld } from '../core/geo.js';
 import { NATIONS } from '../game/data/nations.js';
 import { freshService } from '../game/careers.js';
+import { freshHonours } from '../game/honours.js';
 
 /** For createGame({ storage }): forgets everything when the page is closed. */
 export const forgetful = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
@@ -70,10 +71,17 @@ const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
   const was = { player: { fame: s.player.fame, gold: s.player.gold, title: s.player.title }, voyages: s.flags.voyages, wins: s.flags.wins }; s.life.day = Math.floor(s.day); more(s, G); s.player.title = TITLES.filter((t) => t.fame <= s.player.fame).at(-1).name; game.die(cause); Object.assign(s.player, was.player); s.flags.voyages = was.voyages; s.flags.wins = was.wins; s.day = day; for (const e of ENTRIES) forget(s, e.id); ui.rebirth = () => reborn(s, G);
 };
 
+/** Four honours, one of them worn. */
+const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, wonders: 1900, elcano: 2900, babel: 3300 }, worn: 'elcano', saved: 2 }; };
 /** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
 const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, { nature: 5, folk: 5, globe: 6, tongues: 4, relics: 5 }); s.service = freshService(); for (const b of ['adventure', 'trade', 'battle']) s.player.lvl[b] = 10; const v = s.service; for (const id of o.mastered || []) v.mastered[id] = 1; Object.assign(v.trust, o.trust); v.job = o.job || null; then(x); };
 
 export const STOPS = [
+  { id: 'honours', icon: 'fame', title: 'Achievements', at: 'city',
+    text: 'Twenty-six of them, and none is easy. Each gives an honour, which can be worn, and which stands on the last page.',
+    ways: [{ label: 'The list, with four earned', run: ({ s, G, ui }) => { reborn(s, G); honoured(s); ui.openHonours(); } },
+      { label: 'The last page, with its honours', run: lived(31, 260, 'age', (s) => { s.player.fame = 2100; s.flags.voyages = 88; s.flags.wins = 24; honoured(s); }) }],
+    answers: ['The lap of the world counts from London to London, whichever way round. Being towed home breaks it.', 'Whatever has already been earned is noticed the next time that the game saves itself.', 'An old captain who is nursed ashore and keeps Fortune in hand can reach eighty.'] },
   { id: 'careers', icon: 'quill', title: 'Professions', at: 'city',
     text: 'Three trees of professions, after Uncharted Waters Online. One is worn at a time, learnt by working in it, and opens the next.',
     ways: [{ label: 'The papers in the guild, at the beginning', run: serve({}, ({ G }) => G.emit('open', { sheet: 'careers', tab: 'adventure' })) },

@@ -5,6 +5,7 @@ import { avatarForm } from './buildings.js';
 import { pastPicker, skillBoard, draftSkills } from './dice.js';
 import { DEFAULT_LOOK } from '../game/data/people.js';
 import { livesSheet } from './life.js';
+import { HONOURS } from '../game/data/honours.js';
 
 const NAMES = ['Robin Thorne', 'Alex Thorne', 'Francis Thorne', 'Marian Thorne', 'Kit Thorne', 'Bess Thorne', 'Jocelyn Thorne'];
 export function createTitle(ui) {
@@ -36,6 +37,7 @@ export function createTitle(ui) {
     if (p) menu.append(item('Continue', `${p.name}, ${p.title}. ${p.found} ${p.found === 1 ? 'sight' : 'sights'}, ${fmt(p.gold)} crowns`, () => { if (game.load()) bus.emit('game:start', { resume: true }); else ui.setMode('title'); }, 'main'));
     menu.append(item(s?.ended ? 'A new life' : 'New voyage', null, start, p ? '' : 'main'));
     if (past.length) menu.append(item('Past captains', `${past[0].name}, died aged ${past[0].age}${past.length > 1 ? `, and ${past.length - 1} more` : ''}`, () => ui.open(livesSheet(ui))));
+    const ever = Object.keys(game.G.everEarned()).length; if (ever) menu.append(item('Achievements', `${ever} of ${HONOURS.length}`, () => ui.openHonours()));
     try { if (sessionStorage.getItem('albion-new-life')) { sessionStorage.removeItem('albion-new-life'); start(); } } catch { /* blocked */ }
     const T = { blocked: 'This browser will not let the game save. Your voyage lasts until you close the page.', old: 'Your last voyage was made with an older version of the game and cannot go on. Its log is kept in this browser.', unreadable: 'Your saved voyage is damaged and cannot be read. A copy is kept in this browser.' }[game.saveTrouble];
     if (T) menu.prepend(h('p.t-note', { role: 'status' }, T));

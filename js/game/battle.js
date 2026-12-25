@@ -195,7 +195,7 @@ export function installBattle(G) {
     const pirate = npc.kind === 'pirate', tier = npc.tier || 1, lines = [];
     let gold = Math.round(num0(npc.gold) * (result === 'captured' ? 1 : 0.5) * (1 + (result === 'captured' ? G.fx('loot') : 0)));
     const fame = pirate ? 6 + tier * 5 + (npc.boss ? 10 : 0) : -15, xp = pirate ? 22 + tier * 26 : 10;
-    if (npc.villain) s.flags[`beat_${npc.villain}`] = true;
+    if (npc.villain) s.flags[`beat_${npc.villain}`] = true; if (npc.villain === 'sorley' && s.ship.classId === 'balinger') s.honours.sling = 1;
     if (pirate) s.flags.wins++;
     G.addFame(fame); G.addMorale(pirate ? 12 : -5);
     G.log(`${result === 'captured' ? 'Captured' : 'Sank'} the ${npc.name}${npc.captain ? `, ship of ${npc.captain}` : ''}.`, pirate && (npc.villain || tier > 2) ? 'swords' : null);

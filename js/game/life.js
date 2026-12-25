@@ -160,7 +160,7 @@ export function installLife(G) {
     card(null, `${d.ill ? `${ILLS[d.ill].name} has taken all the strength that you had.` : W.at} Three good rolls and you live. Three bad ones, and you do not.`, [{ label: 'Hold on', cancel: true, run: roll }]);
   };
   function wake(strong) {
-    const l = L(), d = l.dying, W = why(d), kind = d.ill ? 'ill' : W.kind; l.dying = null; l.hp = strong ? Math.min(G.maxHealth(), 1 + dieOf(4)) : 1; l.abed = S().day + T.abed; if (l.ill) { l.had[l.ill.id] = (l.had[l.ill.id] || 0) + 1; l.ill = null; }
+    G.cheatedDeath?.(); const l = L(), d = l.dying, W = why(d), kind = d.ill ? 'ill' : W.kind; l.dying = null; l.hp = strong ? Math.min(G.maxHealth(), 1 + dieOf(4)) : 1; l.abed = S().day + T.abed; if (l.ill) { l.had[l.ill.id] = (l.had[l.ill.id] || 0) + 1; l.ill = null; }
     const list = l.scars.length < T.maxScars ? SCARS.filter((c) => c.on.includes(kind) && !l.scars.some((x) => x.id === c.id)) : [], scar = list.length ? pick(G.rng, list) : null;
     if (scar) l.scars.push({ id: scar.id, day: S().day }); l.story.push({ day: l.day, text: `Nearly died ${W.of}${scar ? `, and kept ${scar.name.replace(/^A /, 'a ').replace(/^The /, 'the ').replace(/^(One|Three|White)/, (m) => m.toLowerCase())}` : ''}.`, icon: 'health' });
     if (G.rt.battle) { G.breakOff(G.rt.battle); G.rt.battle = null; } G.sfx('bell'); G.autosave();

@@ -3,6 +3,7 @@
  * Sheets pause the game. Panels sent on the bus wait in a queue behind an open event,
  * or stack on top of a building.
  */
+import { honoursSheet } from './honours.js';
 import { careersSheet } from './careers.js';
 import { h, icon } from './dom.js';
 import { createHud } from './hud.js';
@@ -151,7 +152,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   const TOAST_ICON = { good: 'check', bad: 'close', battle: 'swords', place: 'chart', info: 'quest' };
   // Over the world: two at most on a phone, and the rest wait their turn. Over a sheet: a strip inside it, so that nothing is covered or lost.
   const waiting = [], live = new Set(), small = matchMedia('(max-width: 640px), (max-height: 500px)');
-  const face = (t) => t.big ? h('button.toast.banner', { class: `t-${t.kind}`, data: { text: t.text }, onClick: () => drop(t, true) }, h('span.seal', null, icon(t.icon)), h('span.b-text', null, h('small', null, t.kicker), h('b', null, t.title), h('span', null, t.text)))
+  const face = (t) => t.big ? h('button.toast.banner', { class: `t-${t.kind} ${t.honour ? 'honour' : ''}`, data: { text: t.text }, onClick: () => drop(t, true) }, h('span.seal', null, icon(t.icon)), h('span.b-text', null, h('small', null, t.kicker), h('b', null, t.title), h('span', null, t.text)))
     : h('div.toast', { class: `t-${t.kind}`, data: { text: t.text } }, icon(TOAST_ICON[t.kind] || 'quest'), h('span', null, t.text));
   const drop = (t, now) => { if (!live.delete(t)) return; clearTimeout(t.timer); const el = t.el; if (now) el.remove(); else { el.classList.add('out'); setTimeout(() => el.remove(), 350); } serve(); };
   function serve() {
@@ -173,9 +174,14 @@ export function createUI({ bus, game, input, art, ctx }) {
       return;
     }
     for (const t of live) if (t.text === text) drop(t, true);
-    if (!waiting.some((t) => t.text === text)) waiting.push({ text, kind }); if (waiting.length > 5) waiting.splice(0, waiting.length - 5);
+    if (!waiting.some((t) => t.text === text)) waiting.push({ text, kind }); while (waiting.length > 5) { const i = waiting.findIndex((t) => !t.honour); if (i < 0) break; waiting.splice(i, 1); }
     serve();
   };
+  // An honour never stops the ship: it waits its turn, and shows itself over the open world.
+  bus.on('honour', ({ list }) => {
+    const one = (x) => ({ icon: x.icon, kicker: `Achievement: ${x.name}`, title: x.title, text: 'An honour for the last page. It is yours to wear.' }), many = { icon: 'fame', kicker: 'Achievements', title: `${list.length} honours`, text: 'The journal has the list, under Captain.' };
+    for (const t of list.length > 2 ? [many] : list.map(one)) waiting.push({ ...t, kind: 'banner', big: true, honour: true, sfx: 'fanfare' }); serve();
+  });
   bus.on('toast', ({ text, kind }) => ui.toast(text, kind));
   /** News that does not need to stop the ship: new levels, and sights found soon after the last one. */
   function banner(p) {
@@ -239,6 +245,8 @@ export function createUI({ bus, game, input, art, ctx }) {
   bus.on('open', ({ sheet, id, tab }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openJournal('standing', { part: id }); if (sheet === 'careers') ui.openCareers({ tab }); });
   /** The professions. at: papers can be signed here. */
   ui.openCareers = (o) => ui.open(careersSheet(ui, o));
+  /** The achievements. With no captain at sea: those that any captain in this browser has earned. */
+  ui.openHonours = () => ui.open(honoursSheet(ui));
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));

@@ -15,6 +15,7 @@
  * tests/rowen.test.mjs starts every point, saves it and loads it again.
  */
 import { all } from './packs.js';
+import { VILLAINS } from './seas.js';
 export const ROWEN = { name: 'Rowen', ship: 'Second Try', look: { coat: 0x28584f, trim: 0xf0e9d8, hat: 0x3a2a1c, hair: 0x9a4a22 } };
 
 export const POINTS = [
@@ -76,6 +77,10 @@ export const POINTS = [
     tries: ['Ask for the Secretary, and take your chair at the head of the table.', 'Ayutthaya is still missing. From India or Malacca it is a short way.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 900, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); } },
   { id: 'missionary', title: 'A missionary in Goa', tests: 'Portugal\'s own career, at one of its three stations', at: 'city', pos: [73.86, 15.5], date: [1589, 11, 12, 9.5], levels: 8, skills: 4, study: 6, speech: { latin: 12, spanish: 13 }, ship: 'barque', upgrades: 1, crew: 16, days: 20, gold: 2500, pages: [{ stars: 1 }], service: { mastered: ['novexplorer', 'explorer'], trust: { portugal: 35 }, job: 'missionary' },
     tries: ['Go to the quay. The choice with the star is the work of his office.', 'Macau and Nagasaki are the other two.'] },
+  { id: 'honours', title: 'Nearly round the world', tests: 'Achievements, honours, and the last page', at: 'sea', pos: [1.45, 51.05], date: [1592, 5, 20, 9.5], levels: 12, skills: 5, study: 8, ship: 'surveyor', upgrades: 2, days: 20, gold: 9000, fame: 1900, voyages: 60, pages: [{ stars: 3 }], tools: 'all',
+    tries: ['Sail home to London: tap it on the chart. He left there 620 days ago, and has been round the world since.', 'Open the menu, then "Achievements". Tap "Wear" to choose the honour that he is known by.', 'For the last page, use the test button in the Settings.'],
+    set: (G, s) => { const d = Math.floor(s.day); for (const id of Object.keys(VILLAINS)) s.flags[`beat_${id}`] = true; s.flags.wins = 31; Object.assign(s.patrons, { met: { cumberland: 100, diane: 200, catarina: 300, ferdinando: 400 }, trust: { cumberland: 8, diane: 8, catarina: 8, ferdinando: 8 }, honours: { cumberland: 420, diane: 500, catarina: 610, ferdinando: 700 } });
+      s.flags.maps = ['europe', 'indies', 'oceania', 'india', 'africa']; s.honours = { won: { scourge: d - 900, courts: d - 780 }, worn: 'courts', saved: 3, sling: 0, trail: { at: 1.45 - 360, left: s.day - 620, small: 0, laps: 0, best: null, barges: 0 } }; } },
   { id: 'old', title: 'An old captain', tests: 'Old age, and the story of a life', at: 'city', date: [1636, 3, 20, 10], age: 70, levels: 12, skills: 5, study: 8, ship: 'surveyor', upgrades: 2, gold: 9000, fame: 1900, voyages: 118, hp: 3, pages: [{ stars: 3 }], mate: 'griet', speech: { french: 21, flemish: 13 }, tools: 'all',
     tries: ['Sail, or stay ashore for a season. Every birthday is a roll now, and it is harder each year.', 'When he dies, read the last page. For the quick way, use the test button in the Settings.'],
     set: (G, s) => { s.life.sea = 1240; s.life.scars = [{ id: 'eye', day: 2100 }]; s.life.story.push({ day: 2100, text: 'Nearly died of a wound, in a fight at sea, and kept one eye.', icon: 'health' }, { day: 5200, text: 'Read geography at Gresham College for a season.', icon: 'book' }, { day: 9100, text: 'Bought a Discovery Bark.', icon: 'ship' }); } },
@@ -94,5 +99,5 @@ export const SHOWN = [
   { title: 'Africa', points: ['elmina', 'malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
   { title: 'Oceania and the Pacific', points: ['matavai', 'anian'] },
-  { title: 'Not a place, but a part of the game', points: ['careers', 'eastindia', 'story', 'fight', 'all'] },
+  { title: 'Not a place, but a part of the game', points: ['honours', 'careers', 'story', 'fight', 'all'] },
 ];
