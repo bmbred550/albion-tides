@@ -1,3 +1,4 @@
+import { SEVEN } from './strange.js';
 /**
  * City people. `look` (also used for state.player.avatar), colours are hex numbers:
  *   build: 'broad' | 'slim' | 'child'      skin, hair: colour
@@ -91,6 +92,7 @@ export const PEOPLE = [
     look: L({ coat: 0x4a3a5a, dress: 0x4a3a5a, trim: 0xbfae7a, hair: 0xd8d2c6, beard: 'full', hatStyle: 'flat', hat: 0x2f2540 }),
     lines: [
       { t: 'Speak softly. The books are asleep, and some of them bite.' },
+      { t: 'Whatever you have in that pocket, Captain, my clock has stopped. Take it to Mistress Vane, in the back room.', if: (s) => !s.flags.strange && !s.flags.vaneMet && SEVEN.some((id) => s.tools?.[id] != null) },
       { t: 'A sight that nobody writes down has only half happened. Bring me your notes and I will bring out the purse.' },
       { t: 'Snakes turned to stone? The older books say so. The stones themselves look sceptical.', if: (s) => found(s, 'lyme') },
       { t: 'The map of England has fewer holes in it since you began. I find that I sleep better.', if: (s) => nFound(s) >= 15 },

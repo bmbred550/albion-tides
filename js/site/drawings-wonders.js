@@ -1,0 +1,71 @@
+/** The pages of the Seven Wonders (data/seas/med-wonders.js), drawn like those of drawings.js: name(g, w, h, wall). Everything is laid out on a width of 400. */
+const TAU = Math.PI * 2, INK = '#2a2118', rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+const line = (g, ...p) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+const poly = (g, ...p) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+/** A picture on some ground: f(g, H) draws on a sheet of 400 by H. */
+const sheet = (ground, f) => (g, w, h) => { const u = w / 400, H = h / u; g.save(); g.scale(u, u); g.fillStyle = ground; g.fillRect(0, 0, 400, H); g.lineCap = g.lineJoin = 'round'; for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? 'rgba(60,44,26,.09)' : 'rgba(255,250,232,.12)'; g.fillRect(rnd(i) * 400, rnd(i + 0.5) * H, 1 + rnd(i + 0.2) * 3, 1 + rnd(i + 0.7) * 2); } f(g, H); g.restore(); };
+/** One wedge of a reed pen, on its point; and a hook, for ten. */
+const wedge = (g, x, y, s) => { poly(g, [x - s * 0.3, y - s * 0.5], [x + s * 0.3, y - s * 0.5], [x + s * 0.05, y - s * 0.12], [x + s * 0.03, y + s * 0.55], [x - s * 0.03, y + s * 0.55], [x - s * 0.05, y - s * 0.12]); g.fill(); };
+const hook = (g, x, y, s) => { poly(g, [x - s * 0.34, y], [x + s * 0.2, y - s * 0.42], [x + s * 0.02, y], [x + s * 0.2, y + s * 0.42]); g.fill(); };
+/** A number below sixty: hooks, then wedges in rows of three. */
+export const count60 = (g, x, y, n, s) => { const t = n / 10 | 0, e = n % 10; for (let i = 0; i < t; i++) hook(g, x + (i % 3) * s * 0.42 + (i > 2 ? s * 0.2 : 0), y + (t > 3 ? (i > 2 ? s * 0.34 : -s * 0.26) : 0), s * 0.7); const X = x + (t ? (Math.min(3, t) * 0.42 + 0.34) * s : 0); for (let i = 0; i < e; i++) wedge(g, X + (i % 3) * s * 0.32, y + ((i / 3 | 0) - (Math.ceil(e / 3) - 1) / 2) * s * 0.44, s * 0.42); };
+export const COLOURS = ['#2b2a30', '#d9822b', '#b5382a', '#e3b341', '#efe9da', '#2f62a8', '#c3ccd2']; // black, orange, red, gold, white, blue, silver: from the lowest step up
+
+export const WONDER_DRAW = {
+  /** A man, and his own foot laid beside him seven times. */
+  sunrule: sheet('#c9b48d', (g, H) => {
+    const top = H * 0.1, bot = H * 0.9, s = (bot - top) / 7, x = 150; g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 3;
+    const r = s * 0.42, y = (f) => top + (bot - top) * f; g.beginPath(); g.ellipse(x, top + r, r * 0.8, r, 0, 0, TAU); g.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI + (i + 0.5) / 9 * Math.PI; line(g, [x + Math.cos(a) * r * 1.05, top + r + Math.sin(a) * r * 1.1], [x + Math.cos(a) * r * 1.6, top + r + Math.sin(a) * r * 1.55]); }
+    line(g, [x - r * 0.3, y(0.13)], [x - s * 0.8, y(0.19)], [x - s * 0.5, y(0.36)], [x - s * 0.45, y(0.5)], [x - s * 0.5, y(0.74)], [x - s * 0.36, y(0.97)]); line(g, [x + r * 0.3, y(0.13)], [x + s * 0.8, y(0.19)], [x + s * 0.5, y(0.36)], [x + s * 0.45, y(0.5)], [x + s * 0.5, y(0.74)], [x + s * 0.36, y(0.97)]); line(g, [x - s * 0.12, y(0.97)], [x, y(0.56)], [x + s * 0.12, y(0.97)]); line(g, [x + s * 0.8, y(0.19)], [x + s * 1.02, y(0.36)], [x + s * 0.9, y(0.52)]); line(g, [x - s * 0.8, y(0.19)], [x - s * 1.05, y(0.05)], [x - s * 0.7, y(-0.02)]); for (const e of [-1, 1]) line(g, [x + e * s * 0.36, y(0.97)], [x + e * s * 0.75, y(1)], [x + e * s * 0.1, y(1)]);
+    g.lineWidth = 1.2; g.strokeStyle = 'rgba(42,33,24,.4)'; g.beginPath(); g.arc(x, y(0.53), (bot - top) * 0.52, -0.9, 0.9); g.stroke();
+    for (let i = 0; i < 7; i++) { const Y = top + i * s, X = 286; g.lineWidth = 3; g.strokeStyle = '#8a3322'; g.beginPath(); g.moveTo(X - 7, Y + s - 5); g.bezierCurveTo(X - 13, Y + s * 0.7, X - 4, Y + s * 0.62, X - 11, Y + s * 0.38); g.bezierCurveTo(X - 13, Y + s * 0.24, X + 11, Y + s * 0.26, X + 12, Y + s * 0.42); g.bezierCurveTo(X + 11, Y + s * 0.6, X + 9, Y + s * 0.8, X + 6, Y + s - 5); g.bezierCurveTo(X + 3, Y + s, X - 5, Y + s, X - 7, Y + s - 5); g.stroke(); g.fillStyle = '#8a3322'; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(X - 9 + j * 5, Y + s * (0.13 + j * 0.035), 3.4 - j * 0.35, 0, TAU); g.fill(); } g.lineWidth = 1; g.strokeStyle = 'rgba(42,33,24,.5)'; line(g, [226, Y], [330, Y]); } line(g, [226, bot], [330, bot]);
+  }),
+  /** The Sun asleep in his cup; four horses, the last of them in front. */
+  suncup: sheet('#d8cdb4', (g, H) => {
+    g.fillStyle = '#26333f'; g.fillRect(16, 16, 368, H - 32); g.strokeStyle = '#d8cdb4'; g.lineWidth = 4; for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? '#a8402c' : '#d8cdb4'; g.strokeRect(20, 20, 360, H - 40); }
+    g.strokeStyle = '#5f7f8c'; g.lineWidth = 3; for (let j = 0; j < 6; j++) for (let i = 0; i < 7; i++) { const x = 40 + i * 50 + (j % 2) * 22, y = H * (0.62 + j * 0.055); if (x < 350) { g.beginPath(); g.arc(x, y, 9, Math.PI, TAU); g.stroke(); } } for (let i = 0; i < 24; i++) disc(g, 40 + rnd(i) * 320, 36 + rnd(i + 0.4) * H * 0.26, 2.2, '#efe6cc');
+    g.fillStyle = '#e0a82e'; const cx = 306, cy = H * 0.5; g.beginPath(); g.moveTo(cx - 62, cy); g.quadraticCurveTo(cx - 50, cy + 66, cx, cy + 68); g.quadraticCurveTo(cx + 50, cy + 66, cx + 62, cy); g.closePath(); g.fill(); g.strokeStyle = '#8a5f1c'; g.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI + (i + 0.5) / 9 * Math.PI; g.strokeStyle = '#f0c95a'; line(g, [cx - 26 + Math.cos(a) * 21, cy - 14 + Math.sin(a) * 21], [cx - 26 + Math.cos(a) * 33, cy - 14 + Math.sin(a) * 33]); } disc(g, cx - 26, cy - 14, 17, '#e8bc8c'); g.strokeStyle = INK; g.lineWidth = 2; line(g, [cx - 35, cy - 14], [cx - 29, cy - 12]); line(g, [cx - 23, cy - 12], [cx - 17, cy - 14]); g.fillStyle = '#a8402c'; g.beginPath(); g.ellipse(cx + 20, cy - 2, 36, 13, 0, Math.PI, TAU); g.fill();
+    ['4', '3', '2', '1'].forEach((n, i) => { const x = 66 + i * 50, y = H * 0.6; g.fillStyle = i === 0 ? '#a8402c' : i === 1 ? '#e0762c' : i === 2 ? '#d8a878' : '#efe0c8'; g.beginPath(); g.moveTo(x + 22, y + 12); g.quadraticCurveTo(x + 18, y - 26, x + 2, y - 38); g.lineTo(x - 2, y - 46); g.lineTo(x - 6, y - 37); g.lineTo(x - 24, y - 22); g.lineTo(x - 20, y - 15); g.lineTo(x - 6, y - 19); g.quadraticCurveTo(x - 2, y - 4, x - 8, y + 12); g.closePath(); g.fill(); disc(g, x - 7, y - 30, 2, INK); g.strokeStyle = INK; g.lineWidth = 2; for (let j = 0; j < 5; j++) line(g, [x + 5 + j * 3, y - 34 + j * 8], [x + 13 + j * 3, y - 33 + j * 8]); for (let j = 0; j < 4 - i; j++) disc(g, x - 9 + j * 7, y + 24, 2.6, '#efe6cc'); });
+  }),
+  /** Zeus on a coin: Victory on his right hand, a staff in his left. He looks out at us, so his right is on our left. */
+  shopcoin: sheet('#6d5a44', (g, H) => {
+    const R = Math.min(180, H * 0.45), cx = 200, cy = H / 2; g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = '#c9ccc6'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#8e918a'; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(cx - R * 0.3, cy - R * 0.4, R * 0.7, R * 0.4, -0.6, 0, TAU); g.fill();
+    g.translate(cx, cy); g.scale(R / 100, R / 100); g.strokeStyle = '#4d504c'; g.fillStyle = '#a6aaa3'; g.lineWidth = 2.6; g.strokeRect(-30, -34, 60, 74); g.strokeRect(-38, 40, 76, 7); g.strokeRect(-30, 66, 60, 8); // chair, footstool
+    poly(g, [-17, -40], [17, -40], [21, 4], [26, 14], [23, 64], [-23, 64], [-26, 14], [-21, 4]); g.fill(); g.stroke(); for (const x of [-12, -4, 4, 12]) line(g, [x, 16], [x * 1.3, 62]); line(g, [-24, 14], [24, 14]);
+    g.lineWidth = 5; line(g, [-17, -34], [-36, -20], [-52, -26]); line(g, [17, -34], [40, -24], [48, -46]); g.lineWidth = 3; line(g, [48, -76], [48, 60]); disc(g, 48, -78, 4, '#4d504c'); // the staff
+    g.lineWidth = 2.4; disc(g, -54, -56, 4.5, '#4d504c'); poly(g, [-58, -50], [-50, -50], [-48, -30], [-60, -30]); g.fillStyle = '#8e918a'; g.fill(); g.stroke(); line(g, [-58, -48], [-76, -62], [-70, -40], [-58, -42]); line(g, [-50, -48], [-32, -62], [-38, -40], [-50, -42]); line(g, [-50, -46], [-42, -52]); // Victory, with wings
+    g.fillStyle = '#a6aaa3'; g.beginPath(); g.ellipse(0, -53, 11, 14, 0, 0, TAU); g.fill(); g.stroke(); poly(g, [-9, -48], [9, -48], [5, -32], [-5, -32]); g.fill(); g.stroke(); g.restore();
+    // the top is worn smooth: nobody can see what he has on his head
+    const q = g.createRadialGradient(cx, cy - R * 0.74, R * 0.05, cx, cy - R * 0.74, R * 0.42); q.addColorStop(0, '#cdd0ca'); q.addColorStop(0.65, '#cdd0ca'); q.addColorStop(1, 'rgba(205,208,202,0)'); g.save(); g.beginPath(); g.arc(cx, cy, R - 3, 0, TAU); g.clip(); g.fillStyle = q; g.fillRect(cx - R, cy - R, R * 2, R); g.restore();
+    g.fillStyle = '#4d504c'; g.font = '700 25px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'ΑΛΕΙΩΝ'].forEach((c, i) => { const a = Math.PI - 0.62 + i * 0.25 - Math.PI / 2 - 0.62 + Math.PI / 2; g.save(); g.translate(cx - Math.cos(a - Math.PI) * -1 * R * 0.83, cy + Math.sin(a - Math.PI) * -1 * R * 0.83); g.rotate(a - Math.PI / 2 * 1 - Math.PI); g.fillText(c, 0, 0); g.restore(); });
+  }),
+  /** The king's letters in plaster, and at one corner two that are not his. */
+  lampplaster: sheet('#ece5d4', (g, H) => {
+    g.fillStyle = '#3a322a'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['ΒΑΣΙΛΕΥΣ', 'ΠΤΟΛΕΜΑΙΟΣ', 'ΘΕΟΙΣ ΣΩΤΗΡΣΙΝ', 'ΥΠΕΡ ΤΩΝ', 'ΠΛΩΙΖΟΜΕΝΩΝ'].forEach((t, i) => { g.font = `700 ${i === 1 ? 50 : 32}px Georgia, serif`; g.fillText(t, 200, H * (0.14 + i * 0.155)); });
+    g.strokeStyle = 'rgba(60,50,40,.55)'; g.lineWidth = 1.4; line(g, [330, 0], [318, H * 0.2], [338, H * 0.36], [326, H * 0.5]); line(g, [0, H * 0.44], [34, H * 0.52], [28, H * 0.7]); line(g, [326, H * 0.5], [350, H * 0.6]);
+    poly(g, [400, H * 0.76], [330, H * 0.79], [286, H * 0.87], [262, H * 0.94], [270, H], [400, H]); g.fillStyle = '#93705f'; g.fill(); g.strokeStyle = '#b9ac94'; g.lineWidth = 4; g.stroke(); g.save(); g.clip(); g.fillStyle = '#4a2f26'; g.font = '700 46px Georgia, serif'; g.fillText('ΣΩΣ', 356, H * 0.92); g.restore();
+  }),
+  /** Red paint: the slope, with 11 and 14, and half of 440. */
+  redgang: sheet('#cdb68c', (g, H) => {
+    g.strokeStyle = g.fillStyle = '#a03420'; g.lineWidth = 5; const y = H * 0.8, t = H * 0.18, rough = (...p) => line(g, ...p.map(([a, b], i) => [a + (rnd(i + a) - 0.5) * 3, b + (rnd(i + b) - 0.5) * 3]));
+    rough([60, y], [200, t], [340, y], [60, y]); g.lineWidth = 2.5; for (let q = t + 12; q < y; q += 12) line(g, [200, q], [200, Math.min(y, q + 6)]); line(g, [60, y + 16], [340, y + 16]); for (const x of [60, 200, 340]) line(g, [x, y + 9], [x, y + 23]);
+    g.font = '700 26px Georgia, serif'; g.textAlign = 'center'; g.fillText('440', 200, y + 44); g.lineWidth = 3.4; line(g, [84, y - 6], [128, y - 6], [128, y - 62]); g.font = '700 20px Georgia, serif'; g.fillText('11', 106, y - 12); g.fillText('14', 144, y - 30); g.fillText('?', 216, (y + t) / 2 + 12);
+    for (let i = 0; i < 6; i++) { const x = 44 + i * 26, Y = H * 0.1; disc(g, x, Y - 6, 4, '#a03420'); g.lineWidth = 3; line(g, [x, Y - 2], [x - 5, Y + 12], [x - 10, Y + 22]); line(g, [x - 5, Y + 12], [x + 2, Y + 22]); line(g, [x, Y + 2], [x + 13, Y + 3]); } line(g, [30, H * 0.1 + 3], [214, H * 0.1 + 3]); g.strokeRect(214, H * 0.1 - 10, 36, 24);
+  }),
+  /** The northern sky as the astronomer drew it: a dragon, two stars that were each the nail, and circles round the older one. */
+  redcaliph: sheet('#d9c49a', (g, H) => {
+    g.strokeStyle = g.fillStyle = '#231a14'; const c = [212, H * 0.44]; g.lineWidth = 1.2; for (const r of [26, 52, 82, 114]) { g.beginPath(); g.arc(c[0], c[1], r, 0, TAU); g.stroke(); }
+    const D = [[86, 0.24], [104, 0.34], [84, 0.42], [66, 0.32], [86, 0.24], [128, 0.2], [150, 0.33], [128, 0.52], [150, 0.68], [184, 0.6], [212, 0.44], [262, 0.42], [312, 0.5], [346, 0.46]].map(([x, y]) => [x, y * H]); g.lineWidth = 2.4; line(g, ...D); for (const [x, y] of D) disc(g, x, y, 4, '#231a14'); disc(g, ...c, 9, '#a8402c');
+    g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; line(g, [c[0] + Math.cos(a) * 13, c[1] + Math.sin(a) * 13], [c[0] + Math.cos(a) * 20, c[1] + Math.sin(a) * 20]); } const p = [322, H * 0.16]; disc(g, ...p, 6, '#231a14'); g.setLineDash([5, 6]); line(g, p, c); g.setLineDash([]);
+    g.lineWidth = 2.4; for (let j = 0; j < 3; j++) { let x = 340; while (x > 70) { const s = 14 + rnd(x + j) * 22; g.beginPath(); g.moveTo(x, H * (0.82 + j * 0.06)); g.quadraticCurveTo(x - s / 2, H * (0.82 + j * 0.06) + 9 * (rnd(x) > 0.5 ? 1 : -0.7), x - s, H * (0.82 + j * 0.06)); g.stroke(); if (rnd(x + 2) > 0.5) disc(g, x - s / 2, H * (0.82 + j * 0.06) - 9, 1.8, '#231a14'); x -= s + 6; } }
+  }),
+  /** 57, 58, 59, and then one wedge, a place further to the left. */
+  vaultboy: sheet('#b98a5c', (g, H) => { g.fillStyle = '#5a3a22'; [57, 58, 59].forEach((n, i) => count60(g, 176, H * (0.17 + i * 0.2), n, 62)); g.strokeStyle = 'rgba(90,58,34,.45)'; g.lineWidth = 2; for (const f of [0.07, 0.27, 0.47, 0.67, 0.87]) line(g, [22, H * f], [378, H * f]); line(g, [140, H * 0.07], [140, H * 0.87]); wedge(g, 84, H * 0.77, 56); g.fillStyle = 'rgba(70,44,26,.5)'; for (const [x, y] of [[352, 0.94], [366, 0.9], [372, 0.95]]) { g.beginPath(); g.ellipse(x, H * y, 6, 9, 0.5, 0, TAU); g.fill(); } }),
+  /** Seven steps in glazed brick, and water coming down. */
+  vaulttower: sheet('#3f6f9f', (g, H) => {
+    g.strokeStyle = 'rgba(20,34,56,.35)'; g.lineWidth = 1; for (let j = 0; j < H / 14; j++) { line(g, [0, j * 14], [400, j * 14]); for (let i = 0; i < 12; i++) line(g, [i * 36 + (j % 2) * 18, j * 14], [i * 36 + (j % 2) * 18, j * 14 + 14]); }
+    const s = H * 0.105, b = H * 0.93; COLOURS.forEach((c, i) => { const w = 350 - i * 44, y = b - (i + 1) * s; g.fillStyle = c; g.fillRect(200 - w / 2, y, w, s); g.strokeStyle = '#1d2a3c'; g.lineWidth = 2.5; g.strokeRect(200 - w / 2, y, w, s); for (const e of [-1, 1]) { const x = 200 + e * (w / 2 - 11); g.fillStyle = '#4f8a4a'; g.beginPath(); g.arc(x, y - 7, 10, 0, TAU); g.fill(); g.stroke(); } });
+    g.strokeStyle = '#bfe3ee'; g.lineWidth = 5; g.beginPath(); g.moveTo(200, b - 7 * s - 6); for (let i = 6; i >= 0; i--) { const e = i % 2 ? 1 : -1; g.lineTo(200 + e * 14, b - (i + 0.5) * s); g.lineTo(200 + e * 14, b - i * s); } g.stroke(); disc(g, 200, b - 7 * s - 16, 9, '#e3b341');
+  }),
+};

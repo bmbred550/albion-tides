@@ -3,7 +3,7 @@
  * The small things (heap, hut, boat ...) are exported for the seas next door.
  * BUILD draws into a Kit whose front (+z) looks out to sea; LIVE, RELIC and WILD return { object, update }.
  */
-import { FLYING, ball, flamingoBody, flamingoNeck, hull, limb, monkhead, paddle, turtle, wing } from '../beasts.js';
+import { FLYING, ball, camel, flamingoBody, flamingoNeck, hull, limb, monkhead, paddle, turtle, wing } from '../beasts.js';
 import * as THREE from 'three';
 import { Kit } from '../kit.js';
 import { seaward } from '../coast.js';
@@ -19,9 +19,9 @@ export const RULE = {
 };
 export const HIT = { drownedvilla: 0, foamrock: 9, chainrocks: 12, burntisles: 17 };
 /** The cliffs keep away from these, or they would stand on top of one, out of sight. */
-export const OPEN = ['therock', 'bulwark', 'scylla', 'capetemple', 'holymountain', 'greatlantern', 'nuraghe', 'lionterrace', 'roundharbour', 'oracle', 'sandcity', 'shiproad', 'chainrocks', 'firemountain', 'knightscastle', 'marshcolumn', 'rivergrove', 'qaitbay', 'nilemouth', 'windyhill', 'bullhorns', 'leantower', 'sparkisle', 'palacetown', 'twowrecks', 'whitequarry', 'slagtombs'];
+export const OPEN = ['caravanroad', 'therock', 'bulwark', 'scylla', 'capetemple', 'holymountain', 'greatlantern', 'nuraghe', 'lionterrace', 'roundharbour', 'oracle', 'sandcity', 'shiproad', 'chainrocks', 'firemountain', 'knightscastle', 'marshcolumn', 'rivergrove', 'qaitbay', 'nilemouth', 'windyhill', 'bullhorns', 'leantower', 'sparkisle', 'palacetown', 'twowrecks', 'whitequarry', 'slagtombs'];
 /** For the linked finds: how far from the shoreline the model stands. */
-const RELIC_SHORE = { bucentaur: 45, skycity: 60, twoposts: 12, knightscastle: -16, marshcolumn: -14, rivergrove: -12, qaitbay: -12, nilemouth: -10, windyhill: -22, bullhorns: -20, spongeboat: 30, cisternwell: -14, whitequarry: -20, slagtombs: -14, handisle: 22 };
+const RELIC_SHORE = { bucentaur: 45, skycity: 60, twoposts: 12, knightscastle: -16, marshcolumn: -14, rivergrove: -12, qaitbay: -12, nilemouth: -10, caravanroad: -14, windyhill: -22, bullhorns: -20, spongeboat: 30, cisternwell: -14, whitequarry: -20, slagtombs: -14, handisle: 22 };
 
 const MARBLE = '#f0eadb', AGED = '#ddd2ba', HONEY = '#dcc08c', SAND = '#e3cf9b', GREY = '#8f8b83', DARK = '#5d5953', BLACK = '#3b3634', TILE = '#b9694a', GOLD = '#d9ac3c', GRASS = '#8a8f4e', SCRUB = '#71803f', DOOR = '#2c211a', WOOD = '#5a4028', RED = '#a8382c', LEAD = '#7f8c92', GRANITE = '#a8665a', SEA = '#2f7f8f';
 
@@ -235,6 +235,13 @@ const nilemouth = still(2560, (k, r) => {
   for (let i = 0; i < 9; i++) hut(k, -20 + (i % 5) * 3, 1, 1 - (i / 5 | 0) * 4, 2.6, 2.8 + r() * 1.6, 2.8, i % 2 ? '#b9855a' : '#d2b083', null); k.box(-17, 1, -9, 6, 4.6, 6, '#e6d2a0'); domed(k, -17, 5.6, -9, 2.6, MARBLE); minaret(k, -12.6, 1, -8, 11, '#ecdcb0');
   for (const [x, z, h] of [[0, 4, 10], [4.4, -5, 9], [1, -14, 8]]) { boat(k, x, 0.6, z, 8, '#5f4630'); lateen(k, x, 1, z, h, '#f6eeda'); } k.glow = 0.5; for (const [x, s] of [[14, 8.6], [23, 8], [30, 4.4]]) k.spire(x, 0.6, -40, s, s * 1.12, '#e6cfa4', 4); k.glow = 0; k.box(20, 1, 2, 1.6, 1.1, 2.6, '#6b5a4a'); k.box(20, 1.9, 3.6, 0.8, 0.8, 0.9, '#6b5a4a');
 });
+/** The road from Scanderoon: a few huts in a marsh, English bales, and camels going up into the mountains. */
+const caravanroad = still(1583, (k, r) => {
+  k.box(0, -3, -6, 46, 4, 26, '#b6a766', 0.93); for (const [x, z, h, w] of [[-20, -22, 20, 15], [-4, -28, 27, 18], [16, -24, 22, 16], [28, -18, 14, 11]]) k.rock(x, 0, z, w, '#8f8a6c', x + 40, h / w, 2, '#a89a74');
+  const at = [k.x, k.y, k.z], road = (t) => [-14 + t * 30 + Math.sin(t * 5) * 3, 1.1 + t * t * 5, 5 - t * 20]; for (let i = 0; i < 16; i++) { const a = road(i / 16), b = road((i + 1) / 16); k.quad([a[0], a[1], a[2] + 1.3], [b[0], b[1], b[2] + 1.3], [b[0], b[1], b[2] - 1.3], [a[0], a[1], a[2] - 1.3], '#dcc490'); }
+  for (let i = 0; i < 9; i++) { const p = road(0.04 + i * 0.1), q = road(0.05 + i * 0.1); k.at(at[0] + p[0], at[1] + p[1], at[2] + p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), 1.25); camel(k, i % 2 ? '#c99f68' : '#b98a55'); k.box(0, 2.2, 0, 1.5, 0.7, 0.9, ['#a8392f', '#5d8069', '#c9a04c'][i % 3]); } k.at(...at);
+  for (const [x, z] of [[-17, 2], [-13, -1], [15, 3]]) hut(k, x, 1, z, 3.4, 2.4, 3, '#cdb98a', null); for (let i = 0; i < 9; i++) k.box(-6 + (i % 4) * 1.5, 1 + (i / 4 | 0) * 0.9, 7, 1.3, 0.9, 1, i % 2 ? '#d8c9a4' : '#b99a6a'); person(k, -8.4, 1, 7.4, RED, '#2f2a24'); person(k, 1.4, 1, 7, '#e6dfce', MARBLE); for (let i = 0; i < 5; i++) palm(k, 8 + r() * 13, 0.9, 3 - r() * 8, 5 + r() * 3, i); flag(k, -4, 7.5, 8, 5, MARBLE, RED);
+});
 /** Hisarlik: a low hill with sheep, burnt layers in its side, and grave mounds along the shore. */
 const windyhill = still(1180, (k, r) => {
   k.box(0, -3, -4, 46, 4, 26, '#b5a75f', 0.93); heap(k, 0, -8, 18, 9, 9, ['#a59a55', '#b5a75f', SCRUB], 0, 24, 0.6); for (let j = 0; j < 7; j++) k.box(3, 1.4 + j * 0.8, 0.9 - j * 0.32, 9 - j * 0.7, 0.8, 1.4, ['#8f7a55', '#3f332c', '#c2a878', '#96502f', '#a58f66', '#3a2f29', '#c9b284'][j]); k.box(-6.4, 2.4, 0.4, 5, 2.4, 1.3, AGED, 0.92); k.box(-9.6, 2, -0.6, 2, 3.6, 2, AGED, 0.9);
@@ -277,7 +284,7 @@ function handisle(spot, material) {
   const b = new Kit(); boat(b, 0, 0.3, 0, 4.4, '#5f4632'); for (let i = 0; i < 5; i++) b.rock(-0.3 + (i % 2) * 0.6, 0.7, -0.9 + i * 0.4, 0.34, '#c4c0b2', i, 0.8, 0); person(b, 0, 0.5, 1.2, MARBLE, RED); person(b, 0, 0.5, -1.4, '#2f4a68', RED); b.glow = 1.8; b.box(0, 1.9, -1.9, 0.26, 0.4, 0.26, '#ffc060'); b.glow = 0; const bg = b.geometry(), line = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(bg, material); g.add(m); return m; });
   return { object: g, update(dt, t) { line.forEach((m, i) => { const a = 0.5 + i * 0.27 + t * 0.02, q = 13 + Math.sin(i * 0.8 + t * 0.15) * 0.7; m.position.set(Math.cos(a) * q, waveHeight(spot.x + Math.cos(a) * q, spot.z + Math.sin(a) * q, t) * 0.5, Math.sin(a) * q); m.rotation.set(0, -a, Math.sin(t * 1.2 + i) * 0.04); }); } };
 }
-const RELIC = { bucentaur, skycity, twoposts, knightscastle, marshcolumn, rivergrove, qaitbay, nilemouth, windyhill, bullhorns, spongeboat, cisternwell, whitequarry, slagtombs, handisle };
+const RELIC = { bucentaur, skycity, twoposts, knightscastle, marshcolumn, rivergrove, qaitbay, nilemouth, caravanroad, windyhill, bullhorns, spongeboat, cisternwell, whitequarry, slagtombs, handisle };
 
 // ----- creatures
 

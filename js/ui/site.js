@@ -12,10 +12,10 @@ const SOUND = { open: 'chain', wrong: 'flutter', take: 'latch', turn: 'ratchet',
 function notesSheet(ui) {
   const { game } = ui, st = { note: null };
   return { kind: 'place', cls: 'notebook', icon: 'journal', kicker: () => game.siteView()?.name, title: 'Your notebook', build({ refresh }) {
-    const v = game.siteView(), q = game.state.quests.active.find((x) => x.id === v?.quest), s = v?.stage;
+    const v = game.siteView(), s = v?.stage;
     return { foot: h('button.btn.wide', { data: { k: 'back' }, onClick: () => ui.choose() }, 'Close'), body: [
       s ? [h('h3.plain.stepname', null, s.title), s.hints.length ? h('ol.hintlist', null, s.hints.map((t) => h('li', null, t))) : h('p.note', null, 'You have worked out nothing yet.'), thinkButton(game.siteThinkOdds(), s.more, () => ui.choose(() => game.siteThink()))] : h('p.story', null, 'There is nothing left to solve here.'),
-      h('h3', null, 'Pages', h('span.h-note', null, 'Tap a page to read it')), pageStrip(ui, q ? game.seekView(q.id).pages : [], st, refresh)] };
+      h('h3', null, 'Pages', h('span.h-note', null, 'Tap a page to read it')), pageStrip(ui, v?.notes || [], st, refresh)] };
   } };
 }
 
@@ -54,7 +54,7 @@ export function createSiteUi(ui) {
   }
   text.addEventListener('click', () => say('')); // a tap puts the words away
   bus.on('site:pick', pick);
-  bus.on('site', (e) => { audio.play(game.siteView()?.def.sounds?.[e.what] || (e.what === 'ring' ? `bell${e.note}` : SOUND[e.what])); if (e.what === 'open') bus.emit('shake', 0.2); });
+  bus.on('site', (e) => { const cue = game.siteView()?.def.sounds?.[e.what] || (e.what === 'ring' ? `bell${e.note}` : SOUND[e.what]); if (cue) audio.play(cue); if (e.what === 'open') bus.emit('shake', 0.2); });
   return {
     el,
     show(on) { el.hidden = !on; say(''); shown = ''; due = null; for (const b of live.values()) b.remove(); live.clear(); if (on) { const v = game.siteView(); if (v && v.at === v.def.start && !Object.keys(v.got).length) say(v.def.enter); } },

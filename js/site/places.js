@@ -12,4 +12,11 @@ export const PLACES = {
   sunken: async () => (await import('./cistern.js')).createCistern,
   sataplia: async () => (await import('./sataplia.js')).createSataplia,
   maeshowe: async () => (await import('./maeshowe.js')).createMaeshowe,
+  suncellar: async () => (await import('./wonders.js')).createSuncellar,
+  beanstair: async () => (await import('./wonders.js')).createBeanstair,
+  frogpond: async () => (await import('./wonders.js')).createFrogpond,
+  godshop: async () => (await import('./wonders.js')).createGodshop,
+  lampstair: async () => (await import('./wonders.js')).createLampstair,
+  redroom: async () => (await import('./wonders.js')).createRedroom,
+  gardenvault: async () => (await import('./wonders.js')).createGardenvault,
 };

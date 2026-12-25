@@ -61,7 +61,7 @@ test('every discovery keeps to the ladder of stars', () => {
     const [stars, more = {}] = STARS[e.id], N = NAMES[e.id], seek = tales.has(e.id) ? SEEKS.find((x) => x.find === e.id).needs : {}, all = [more, e.def.needs || {}, seek]; count[stars]++;
     const skills = new Set([...(N.at[1] > 0 ? [N.field] : []), ...all.flatMap((n) => [...Object.keys(n.study || {}), ...Object.keys(n.skill || {})])]), pages = new Set(all.flatMap((n) => n.found || []).map((x) => [].concat(x)[0])); before[e.id] = [...pages];
     const [k, p] = [skills.size, pages.size], rule = { 1: k === 0 && p === 0, 2: k === 1 && p === 0, 3: k >= 1 && p >= 1 && !(k > 1 && p > 1), 4: k > 1 && p > 1, 5: k > 1 && p > 1 }[stars];
-    assert.ok(rule, `${e.id}: ${stars} stars, ${k} studies, ${p} pages`); assert.equal(stars === 5, tales.has(e.id), `${e.id}: a place to solve is for five stars, and only for them`); if (stars === 1) assert.deepEqual(N.at, [0, 0]);
+    assert.ok(rule, `${e.id}: ${stars} stars, ${k} studies, ${p} pages`); assert.equal(stars === 5, tales.has(e.id) || !!e.def.site, `${e.id}: a place to solve is for five stars, and only for them`); if (stars === 1) assert.deepEqual(N.at, [0, 0]);
   }
   const walk = (id, way = []) => { assert.ok(!way.includes(id), `${[...way, id].join(' > ')} goes round in a circle`); for (const x of before[id]) { assert.ok(entryById[x].stars <= entryById[id].stars, `${x} is harder than ${id}`); walk(x, [...way, id]); } }; for (const e of ENTRIES) walk(e.id);
   assert.ok(count[1] >= 6 && count[2] >= count[4] && count[4] >= 5 && count[5] >= 1, count.join()); console.log(`  stars: ${count.slice(1).join(', ')}`);
@@ -86,7 +86,7 @@ test('looking closer, or asking, can make sense of a find on the spot, once', ()
 
 test('linked finds open only when the pages before them are found and understood well enough', () => {
   for (const x of RELICS.filter((r) => !r.quest)) {
-    assert.equal(x.clues.length, 3); assert.ok(x.from.length && x.link.length > 100 && x.ways.length === 3, x.id); for (const w of x.ways) okCheck(w, x.id);
+    assert.equal(x.clues.length, 3); assert.ok(x.from.length && x.link.length > 100 && (x.site ? !x.ways && x.enter : x.ways.length === 3), x.id); for (const w of x.ways || []) okCheck(w, x.id);
     const t = rig(4), { game } = t, s = game.state, G = game.G; for (const f in s.captain.study) s.captain.study[f] = 0;
     const all = () => { for (const y of x.needs.found || []) { const [id] = [].concat(y); const e = entryById[id]; if (e.kind === 'sight') s.discoveries[id] ??= 1; else if (e.kind === 'wild') s.wild[id] ??= 1; else s.secrets[id] = { ...s.secrets[id], clues: 3, found: 1 }; } for (const k of x.needs.tool || []) s.tools[k] = 1; for (const a of x.needs.scene || []) s.captain.scenes[a] = 1; };
     all(); for (const [f, n] of Object.entries(x.needs.study || {})) s.captain.study[f] = TUNE.study.ranks[n]; s.day = Math.max(s.day, x.needs.since || 0);
@@ -105,6 +105,7 @@ test('linked finds stand in water that a ship can reach, and can be won', async 
     const at = toWorld(x.lon, x.lat); let wet = 0; for (let i = 0; i < 24; i++) for (const r of [0.3, 0.6, 0.9]) wet += shoreDist(at.x + Math.cos(i / 3.82) * x.radius * r, at.z + Math.sin(i / 3.82) * x.radius * r) > 8; assert.ok(wet > 14, `${x.id} has ${wet} of 72 water`);
     const t = rig(4), { game } = t, s = game.state, G = game.G; s.mode = 'sea'; s.day = 1; G.rt.wx = { weather: x.sky[0], wind: 0.6 }; if (x.months) { while (!x.months.includes(new Date(Date.UTC(1588, 3, 1 + Math.floor(s.day))).getUTCMonth())) s.day += 5; s.day = Math.floor(s.day) + 0.5; } if (x.hours && x.hours[0] < x.hours[1]) s.day = Math.floor(s.day) + (x.hours[0] + x.hours[1]) / 48;
     assert.ok(!game.secretsNow(at).some((o) => o.id === x.id), `${x.id} is not there for a stranger`); s.secrets[x.id] = { clues: 3, open: 1 }; assert.ok(game.secretsNow(at).some((o) => o.id === x.id), x.id);
+    if (x.site) continue; // solved on foot: wonders.test.mjs
     let n = 0; while (s.secrets[x.id].found == null) { assert.ok(++n < 30); s.secrets[x.id].tried = null; s.captain.uneasy = 0; game.openSecret(x.id); t.drain((p) => (p.type === 'event' && p.story ? n % 3 : -1)); }
     assert.ok(game.countFound(entryById[x.id].cat) >= 1); assert.ok(s.notes[x.id]);
   }

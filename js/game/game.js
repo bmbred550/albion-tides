@@ -32,6 +32,7 @@ import { installDiscoveries, entryById, ENTRIES } from './discoveries.js';
 import { installStudies, repairStudies } from './studies.js';
 import { installExpeditions, okSeek } from './expeditions.js';
 import { installSite } from './site.js';
+import { installStrange } from './strange.js';
 import { PAST_NOTES } from './data/fields.js';
 import { installSpeech, repairSpeech } from './speech.js';
 import { installLife, freshLife, repairLife } from './life.js';
@@ -235,7 +236,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installSecrets(G);
   installQuests(G);
   installExpeditions(G);
-  installSite(G);
+  installSite(G); installStrange(G);
   installVoyage(G);
   installMonsoon(G); installWest(G);
   installBattle(G);

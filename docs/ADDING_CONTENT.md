@@ -115,6 +115,8 @@ A find that depends on history can need `since: 179`: the days that must have pa
 
 Animals of a sea are `WILD` and `WILD_WATER` in its file under `js/world/seas/`. Its engraved plates are `js/ui/seas/<id>.js`, with a line in `js/ui/seas/index.js`.
 A place to walk through and solve (5 stars) is an entry in `sites` of the pack, a scene `js/site/<name>.js` and a line in `js/site/places.js`. The comment at the top of `js/game/data/sites.js` explains the levers, dials and stages.
+A linked find can be such a place by itself, without a quest: give the relic a `site` and a `gift` (the Seven Wonders, `js/game/data/seas/med-wonders.js`). A stage with `other`, or a lever with `other`, has a second right answer; `deep` is what is said then, and only that one gives the `gift`.
+A thing must not have the same key as a node, or a tap on the one is taken for the other. Rowen's point has to be within 105 metres of where the model stands on the shore, which can be some way from `lon` and `lat`.
 
 ## Another town
 

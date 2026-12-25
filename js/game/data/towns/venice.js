@@ -60,9 +60,10 @@ const PEOPLE = [
 ];
 
 // ---- the list of the Seven Wonders
-const SEVEN = ['colossus', 'mausoleum', 'ephesus', 'olympia', 'alexlight', 'pyramids'], COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], seen = (T) => SEVEN.filter((id) => T.G.isFound(id)).length;
+const SEVEN = ['colossus', 'mausoleum', 'ephesus', 'olympia', 'alexlight', 'pyramids', 'babylon'], COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'], seen = (T) => SEVEN.filter((id) => T.G.isFound(id)).length;
 const HINTS = {
   colossus: '"A man of bronze at the harbour of Rhodes. Begin at the Pillars of Hercules, they say, and think of legs."', mausoleum: '"The tomb of a king of Caria. The Knights of Malta know more about it than they like to."', ephesus: '"The house of Artemis. She was born on Delos. One should begin where a lady was born."',
+  babylon: '"The garden. I do not think that there ever was one. If there was, the English merchants go nearest to it: from Scanderoon, with the camels."',
   olympia: '"Zeus, in ivory and gold. Nobody knows any more where Olympia is. But at Delphi, they write, all the winners are listed on the doorsteps."', alexlight: '"The Pharos. You have one of your own at home, on a cliff, the Romans left it. And ask the keeper at Genoa."', pyramids: '"They stand behind Memphis. One goes there last, when one has seen what became of the others. Philo does not say so. I say so."',
 };
 const PRIZES = [
@@ -74,7 +75,7 @@ function wonders(T) {
   const { G, w } = T, n = seen(T), first = !w.list; w.list = 1; const due = PRIZES.find((p) => n >= p.at && !w[p.id]);
   if (due) { w[due.id] = 1; const g = due.gain, out = [`+${g.gold} crowns`, `Fame +${g.fame}`]; G.addGold(g.gold); G.addFame(g.fame); if (g.gift) out.push(G.giveGift(g.gift)); return T.back('marciana', `${COUNT[due.at][0].toUpperCase()}${COUNT[due.at].slice(1)} of the Seven`, due.text, out.filter(Boolean)); }
   const next = SEVEN.filter((id) => !G.isFound(id)), pick = next[w.hint = ((w.hint ?? -1) + 1) % Math.max(1, next.length)];
-  T.back('marciana', 'Philo\'s list', `${first ? '"Philo of Byzantium", says Elena Grimani. "He wrote down seven things that one must see. Everybody knows the list, and nobody has been. Bring me one of them, Captain! Bring me two, and I shall write you into the book."\n\nThe list: the Colossus, the Tomb of Mausolus, the Temple of Artemis, the Zeus, the Pyramids, the Hanging Gardens. "He forgot the Pharos", she says. "Everybody forgets a lighthouse, until it goes out."\n\n' : ''}${pick ? HINTS[pick] : '"There is only the garden left. Go home, Captain. You have earned it."'}`, [`${COUNT[n][0].toUpperCase()}${COUNT[n].slice(1)} of them in your Rutter`]);
+  T.back('marciana', 'Philo\'s list', `${first ? '"Philo of Byzantium", says Elena Grimani. "He wrote down seven things that one must see. Everybody knows the list, and nobody has been. Bring me one of them, Captain! Bring me two, and I shall write you into the book."\n\nThe list: the Colossus, the Tomb of Mausolus, the Temple of Artemis, the Zeus, the Pyramids of Memphis, the Hanging Gardens. "He forgot the Pharos", she says. "Everybody forgets a lighthouse, until it goes out."\n\n' : ''}${pick ? HINTS[pick] : '"All seven", says Elena Grimani. "Then I was wrong about the garden. Sit down, Captain. Tell me what it smelled of."'}`, [`${COUNT[n][0].toUpperCase()}${COUNT[n].slice(1)} of them in your Rutter`]);
 }
 // ---- two glasses: one hollow, held to the eye, and one full. Twenty years later it had a name.
 function lenses(T) {

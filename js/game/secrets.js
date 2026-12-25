@@ -30,7 +30,9 @@ export function installSecrets(G) {
     const now = S().day, memo = (G.rt.noticed ||= {}), out = [];
     const task = G.taleSpot?.(p); if (task) out.push(task);
     for (const x of HIDDEN) {
-      if (seen(x.id) || !open(x) || !inside(x, p)) continue;
+      if (!inside(x, p)) continue;
+      if (seen(x.id)) { if (x.gift && !G.hasTool(x.gift)) { const w = toWorld(x.lon, x.lat); out.push({ id: x.id, key: `s-${x.id}`, name: G.nameOf(x.id), model: x.model, x: w.x, z: w.z, noticed: true, ready: true, look: 'Go back to the place', anywhere: false, again: true }); } continue; }
+      if (!open(x)) continue;
       const fit = season(x) && hour(x) && sky(x), held = now - (memo[x.id] ?? -9) < hold(x); if (!fit && !held) continue;
       if (fit && !held && sharp(x)) { memo[x.id] = now; if (!(now - (rec(x.id).tried ?? -9) < RETRY)) { G.toast(x.sign, 'place'); G.sfx('bell'); } }
       const noticed = now - (memo[x.id] ?? -9) < hold(x);
@@ -59,7 +61,7 @@ export function installSecrets(G) {
   // ---- the meeting ------------------------------------------------------------------------
   G.openSecret = (id) => {
     if (/^tale:/.test(id)) return G.openTaleSearch(id.slice(5));
-    const x = byId[id]; if (!x || seen(id)) return; const clues = rec(id).clues, mods = clues ? [{ label: 'Clues', n: clues }] : [];
+    const x = byId[id]; if (x?.site) return G.openWonder(x); if (!x || seen(id)) return; const clues = rec(id).clues, mods = clues ? [{ label: 'Clues', n: clues }] : [];
     G.panel({ type: 'event', icon: 'spyglass', pic: `find-${id}`, theme: x.needs ? 'shore' : 'sea', title: 'Something out of the ordinary', story: true, text: x.scene, choices: [
       ...x.ways.map((c) => { const check = { skill: c.skill, study: c.study, speech: c.speech, dc: c.dc, past: c.past, mate: c.mate, mods }; return { label: c.label, lean: c.lean, check: G.odds(check), run() {
         if (c.lean) G.lean(c.lean);
@@ -70,6 +72,8 @@ export function installSecrets(G) {
         } }); } }; }),
       { label: 'Leave it alone', quiet: true, cancel: true, run() { rec(id).tried = S().day; } }] });
   };
+  /** One of the seven wonders: no die opens it, only the place itself does (./site.js). */
+  G.openWonder = (x) => { if (!open(x) && !seen(x.id)) return; G.panel({ type: 'event', icon: 'spyglass', pic: `find-${x.id}`, theme: 'ruin', title: seen(x.id) ? G.nameOf(x.id) : 'Something out of the ordinary', story: true, text: x.scene, choices: [{ label: x.enter, star: true, run() { G.enterWonder(x.id); } }, { label: 'Leave it for now', quiet: true, cancel: true, run() { if (!seen(x.id)) rec(x.id).tried = S().day; } }] }); };
   /** It is found: by a sealed page, a linked find, or a quest. */
   G.findSecret = (id) => {
     const x = byId[id] || relicById[id], s = S(), was = s.pending.find((p) => p.type === 'secret' && p.id === id); s.pending = s.pending.filter((p) => p !== was); if (!x || seen(id)) return false;

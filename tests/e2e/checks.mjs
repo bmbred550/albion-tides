@@ -9,6 +9,7 @@ import { rig } from '../helpers.mjs';
 import { toWorld } from '../../js/core/geo.js';
 import { STOPS } from '../../js/ui/review.js';
 import { TALES } from '../../js/game/data/tales.js';
+import { SITES } from '../../js/game/data/sites.js';
 const A = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v = '1']) => [k, v]));
 const require = createRequire(import.meta.url); let pw; for (const p of [process.env.PLAYWRIGHT, '/opt/node-tools/node_modules/playwright', 'playwright']) { try { if (p) { pw = require(p); break; } } catch { /* next */ } }
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= '/opt/pw-browsers';
@@ -425,6 +426,28 @@ const hands = (p) => {
   const tap = async (k, sec = 0.2) => { await p.page.tap(`.site-act [data-k="${k}"]`); await p.step(sec, false); }, said = () => p.st(() => document.querySelector('.site-text:not([hidden])')?.textContent || '');
   return { spot, tap, said };
 };
+/** The Seven Wonders, by touch: walk, turn and pull as a player does. All get the old thing but the first, which takes the plain answer and goes in again. */
+for (const [i, id] of ['suncellar', 'beanstair', 'frogpond', 'godshop', 'lampstair', 'redroom', 'gardenvault'].entries()) await check(`wonder: ${id}, by touch`, async (go) => {
+  const [w, h] = i === 5 ? [844, 390] : [390, 844], p = await go({ w, h, query: `&rowen=${id}`, start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.settle(); await p.step(1);
+  const { spot, tap, said } = hands(p), off = async () => { if (await p.page.$('[data-k="stepback"]')) await tap('stepback', 1.4); }, view = () => p.st(() => { const v = window.__game.game.siteView(); return { at: v.at, open: v.open, dial: v.dial, finished: v.finished }; });
+  const into = async () => { await p.st(() => window.__game.ui.closeAll()); await p.step(0.5); await p.key('e'); await p.step(0.1, false); await p.wait(450); await press(p, '.choice'); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 }); await p.step(0.3, false); };
+  const def = SITES[id], walk = async (near) => { for (let n = 0; n < 12; n++) { const v = await view(); if (near.includes(v.at)) return; const from = { [v.at]: null }, q = [v.at]; let end; while (q.length && !end) { const a = q.shift(); if (near.includes(a)) end = a; else for (const to of def.nodes[a].to) if (!(to in from) && !(def.gates?.[to]?.from === a && !v.open[to])) { from[to] = a; q.push(to); } } ok(end, `no way to ${near}`); while (from[end] !== v.at) end = from[end]; await off(); await spot(end, 3); } ok(false, `never got to ${near}`); };
+  const solve = async (deep) => { for (const st of def.stages) {
+    for (const [k, t] of Object.entries(def.things)) if (t.kind === 'read' && (await reachable(t.near))) { await walk(t.near); await spot(k); ok((await said()).length > 5, `${k} says nothing`); await off(); }
+    const lever = Object.entries(def.things).find(([, t]) => t.solve === st.id);
+    if (lever) { for (const [k, want] of Object.entries((deep && lever[1].other) || lever[1].answer)) { await walk(def.things[k].near); await spot(k); for (let n = (await view()).dial[k]; n !== want; n += Math.sign(want - n)) await tap(want > n ? 'd1' : 'd-1'); await off(); } await walk(lever[1].near); await spot(lever[0]); await tap('pull', 4); } else {
+      const group = Object.entries(def.things).filter(([, t]) => t.group === st.id), other = deep && st.other, list = other ? other.any || other : def[group.find(([, t]) => t.tune)?.[1].tune || 'tune']; for (const v of list) { const [k, t] = group.find(([, x]) => x.value === v); await walk(t.near); await spot(k, 0.5); } await p.step(3, false); }
+    await p.wait(750); } await off(); await p.step(4, false); ok((await view()).finished, `not solved: ${await said()}`); };
+  const reachable = async (near) => { const v = await view(), seen = new Set([v.at]), q = [v.at]; while (q.length) { const a = q.shift(); if (near.includes(a)) return true; for (const to of def.nodes[a].to) if (!seen.has(to) && !(def.gates?.[to]?.from === a && !v.open[to])) { seen.add(to); q.push(to); } } return false; };
+  const out = async () => { await tap('site-end', 0); await p.page.waitForFunction(() => window.__game.mode === 'sea' && !window.__game.switching, null, { timeout: 60000 }); await p.wait(500); }, has = () => p.st((g) => window.__game.game.G.hasTool(g), def.gift);
+  await into(); if (!i) { await solve(false); await out(); ok(!await has(), 'the plain answer gave the thing'); await into(); }
+  await solve(true); await p.shot(`wonder-${id}`); await out(); ok(await has(), 'no gift'); ok(await p.sheet(), 'no page');
+});
+await check('wonder: the assayer in the back room of the Library', async (go) => {
+  const p = await go({ query: '&rowen=assayer', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.page.waitForSelector('[data-k="vane"]', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="vane"]');
+  for (let i = 0; i < 60 && !await p.st(() => window.__game.game.state.flags.strange != null); i++) { await p.wait(420); await p.st(() => { const s = [...document.querySelectorAll('.sheet')].pop(); (s.querySelector('.choice:not(:disabled)') || s.querySelector('.sheet-foot .btn.primary'))?.click(); }); }
+  ok(await p.st(() => window.__game.game.state.flags.strange != null), 'the road does not open'); await p.wait(450); await p.shot('assayer');
+});
 for (const [w, h] of [[390, 844], [844, 390]]) await check(`under Binham Priory: every riddle, by touch, at ${w}x${h}`, async (go) => {
   const p = await go({ w, h, state: atSea(1.0, 52.98, (s) => { s.discoveries.reculver = 2; s.ident = { dover: 2, tilbury: 2, reculver: 2 }; s.quests.active = [{ id: 'q9', type: 'seek', seek: 'seaclock', title: 'The Abbot\'s Sea-Clock', giver: 'Dr Bewick', text: 'x', step: TALES.seaclock.steps.findIndex((x) => x.kind === 'site'), pages: ['table'], hints: 1, think: 0, bad: 0, reward: { gold: 320, fame: 40, xp: ['adventure', 180] } }]; }) });
   const into = async () => { await p.st(() => window.__game.game.G.enterSite('q9')); await p.page.waitForFunction(() => window.__game.mode === 'site' && !window.__game.switching, null, { timeout: 60000 }); await p.step(0.2, false); }; await into(); ok(await p.st(() => window.__game.game.state.mode) === 'sea', 'a save would not come back to the ship');
