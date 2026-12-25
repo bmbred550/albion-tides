@@ -4,6 +4,7 @@
  * voyages, the English ships since 1573 and Galileo's first post at Pisa in this very year are real. The other people are invented, and so are
  * all the talks with Galileo. In this game nobody can be bought or sold: a captain can only pay to set people free. See docs/GAME_DESIGN.md.
  */
+import { patronsIn } from '../patrons.js';
 const HOUSES = {
   dogana: { name: 'The Customs House', prompt: 'Speak at the Customs House', icon: 'harbour', who: 'baccio', kind: 'quay', stock: [[8, 'Enough for Sicily, or Algiers'], [20, 'Enough for a long look about you']], food: 'Biscuit, beans, hard cheese, and anchovies from Gorgona. The anchovies come with a letter from the monks, about how many there are.', mend: 'Four carpenters who are building a town, and are glad to do something with a curve in it.', hire: 'A Greek, a Provençal, a man from Bristol, and two who would rather not say. "Here nobody asks", says Baccio. "It is the law."', hands: 'From everywhere. Nobody asks' },
   portici: { name: 'The Arcades', prompt: 'Enter the Arcades', icon: 'merchants', who: 'ricca', kind: 'market' },
@@ -49,6 +50,7 @@ const PEOPLE = [
     { t: 'That wall is mine. From the crooked one to the other crooked one.' },
     { t: 'He throws things down from the scaffolding, and I shout "now". It is the best work I ever had. Yesterday it was a cheese.' },
     { t: 'When I am old this will be an old town. Then I shall say that I remember it when it was wet.' } ] },
+  ...patronsIn('livorno'),
 ];
 
 // ---- the young man over the cooper's shop: he asks, and one has to think

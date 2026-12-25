@@ -3,6 +3,7 @@
  * The town, the pile money, the weigh house on the Dam and the Old Church are real. The people are invented; what is real and what is not
  * is listed in docs/GAME_DESIGN.md.
  */
+import { patronsIn } from './patrons.js';
 export const HOUSES = {
   kade: { name: 'The Pile Office', prompt: 'Speak to the pile-master', icon: 'harbour', who: 'wouter' },
   waag: { name: 'The Weigh House', prompt: 'Enter the Weigh House', icon: 'merchants', who: 'dirk' },
@@ -55,6 +56,7 @@ export const TOWNSFOLK = [
     { t: 'She lets me cut the lettering. She says that my sevens look like men running away. They are meant to.', if: plates('shop') },
     { t: 'You paid me honestly, and I have eaten ever since. I wanted you to know what it was spent on. It was soup.', if: plates('buy') },
     { t: 'You are the one who told him where I sleep. I have moved. I wanted you to see that I am still here.', if: plates('tell') } ] },
+  ...patronsIn('amsterdam'),
 ];
 export const townById = Object.fromEntries(TOWNSFOLK.map((p) => [p.id, p]));
 

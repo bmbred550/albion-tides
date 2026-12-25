@@ -4,6 +4,7 @@
  * for his faith; the surgeon Ambroise Paré, his wooden hands, and the trial of the bezoar stone that did not help; the barricades of 12 May 1588;
  * the bridge and the town hall that would not be finished are real. The talks and the other people are invented. See docs/GAME_DESIGN.md.
  */
+import { patronsIn } from '../patrons.js';
 const HOUSES = {
   greve: { name: 'The Place de Grève', prompt: 'Speak on the Grève', icon: 'harbour', who: 'margot', kind: 'quay', stock: [[8, 'Enough for London, and dessert'], [20, 'Enough for a long look about you']], food: 'Biscuit, onions, butter, eleven cheeses, and a note about which of them must not be left alone with which.', mend: 'A river carpenter walks round your ship three times. "She has been in the sea", he says, full of pity.', hire: 'A cook, another cook, a student, and a man who only wants to get away from the two cooks.', hands: 'Two of them are cooks' },
   halles: { name: 'The Halles', prompt: 'Enter the Halles', icon: 'merchants', who: 'perrette', kind: 'market' },
@@ -40,6 +41,7 @@ const PEOPLE = [
   { id: 'denise', name: 'Denise', role: 'Sells books on the bridge, and from under the bridge', building: 'books', look: L({ dress: 0x5a2f4a, coat: 0x5a2f4a, hairStyle: 'bun', hatStyle: 'none', trim: 0xd9c08a }), lines: [
     { t: 'That one is forbidden, and that one, and that one is very forbidden. They are on the lower shelf, where the censor has his bad knee.' },
     { t: 'There is a gentleman in town from Bordeaux who has written a thousand pages about himself. I thought: what cheek. Then I read it. It is about me.' } ] },
+  ...patronsIn('paris'),
 ];
 
 // ---- the fish on the hill

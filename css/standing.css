@@ -1,0 +1,25 @@
+/* The journal tab "Standing": patrons, the House, the company. */
+.patrons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 16px; margin-bottom: 16px; }
+.patrons li { display: grid; grid-template-columns: 58px 1fr; gap: 11px; align-items: center; }
+.patrons .portrait { width: 58px; }
+.patrons b, .patrons small, .patrons span { display: block; line-height: 1.3; }
+.patrons small { color: var(--ink-2); }
+.patrons span .ic { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; color: var(--verm); }
+.house, .company { border-top: 1.5px solid var(--line); padding-top: 12px; margin-top: 4px; margin-bottom: 14px; }
+.arms { width: 74px; flex: none; } .arms.big { width: 112px; }
+.housetop, .armsform { display: flex; gap: 18px; align-items: center; margin-bottom: 12px; }
+.armsform > div { flex: 1; display: grid; gap: 12px; justify-items: start; }
+.charges { display: flex; flex-wrap: wrap; gap: 6px; }
+.charges button { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--line); color: var(--ink); }
+.charges button[aria-pressed="true"] { border-color: var(--ink); background: var(--paper-2); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tinctures button { background: var(--c) !important; }
+.charges .ic { width: 24px; height: 24px; }
+.house .card > .ic { width: 24px; height: 24px; color: var(--ink-2); flex: none; }
+.house .card.on > .ic { color: var(--verm); }
+.stakes { display: flex; border: 1.5px solid var(--ink); margin: 10px 0 14px; }
+.stakes i { font-style: normal; font-size: 13.5px; line-height: 1.2; padding: 6px 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--paper-2); border-left: 1.5px solid var(--ink); }
+.stakes i.own { background: var(--ink); color: var(--paper); border-left: 0; }
+.posts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 12px; }
+.posts .ic { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
+.conews { display: grid; gap: 5px; margin-top: 12px; color: var(--ink-2); font-style: italic; }
+@media (max-width: 420px) { .armsform { align-items: flex-start; gap: 12px; } .arms.big { width: 88px; } }

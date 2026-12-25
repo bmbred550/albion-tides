@@ -1,3 +1,4 @@
+import { patronsIn } from './patrons.js';
 import { SEVEN } from './strange.js';
 /**
  * City people. `look` (also used for state.player.avatar), colours are hex numbers:
@@ -154,6 +155,7 @@ export const PEOPLE = [
       { t: 'Flemish masters come through the Narrow Seas and the estuary. Ask for cloth, and count the ells yourself.' },
       { t: 'Your uncle bought a shawl for a lady with a black-and-white flag. I thought it romantic. Now I think it evidence.', if: (s) => s.story.step >= 6 && !s.flags.ending },
     ] },
+  ...patronsIn('london'),
 ];
 export const personById = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
-export const hostOf = Object.fromEntries(PEOPLE.filter((p) => p.building).map((p) => [p.building, p]));
+export const hostOf = Object.fromEntries(PEOPLE.filter((p) => p.building && !p.patron).map((p) => [p.building, p]));

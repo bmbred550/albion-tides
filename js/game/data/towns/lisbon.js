@@ -4,6 +4,7 @@
  * Camões, who is said to have swum ashore with his poem, the map-makers Teixeira, the rhinoceros of 1515, the English before the walls in May 1589
  * and the House of India are real. The people are invented, and so are the missing line and the island. See docs/GAME_DESIGN.md.
  */
+import { patronsIn } from '../patrons.js';
 const HOUSES = {
   ribeira: { name: 'The Ribeira', prompt: 'Speak on the Ribeira', icon: 'harbour', who: 'gaspar', kind: 'quay', stock: [[8, 'Enough for Seville, or Finisterre'], [20, 'Enough for a long look about you']], food: 'Biscuit, olives, onions, and salted cod in planks. "There is a recipe for every day of the year", says Gaspar. "On the twenty-ninth of February we eat out."', mend: 'They build ships here that go to India and back. Yours goes to England. They are very gentle with her.', hire: 'Two from Alfama, one from the Azores, and one who has been to Japan and cannot make anybody believe it.', hands: 'They have all been farther than you' },
   india: { name: 'The House of India', prompt: 'Enter the House of India', icon: 'merchants', who: 'brites', kind: 'market' },
@@ -42,6 +43,7 @@ const PEOPLE = [
     { t: 'Her name was Ganda. My great-grandfather held the rope. He said that she was very polite, and that it was not a good rope.' },
     { t: 'They made her fight an elephant, down there in the square. The elephant looked at her, and went home.' },
     { t: 'The King sent her to the Pope for a present, and the ship went down. But rhinoceroses can swim. I asked. So she has got off somewhere.' } ] },
+  ...patronsIn('lisbon'),
 ];
 
 const ask = (T, house, icon, title, text, list) => T.G.panel({ type: 'event', icon, theme: house === 'maps' ? 'study' : house === 'steps' ? 'shore' : 'tavern', title, text, choices: [...list, { label: 'Think about it for a while', cancel: true, quiet: true, run: () => T.open(house) }] });

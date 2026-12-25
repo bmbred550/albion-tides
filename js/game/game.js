@@ -39,6 +39,7 @@ import { installLife, freshLife, repairLife } from './life.js';
 import { TUNE } from './data/tuning.js';
 import { wildById } from './data/wildlife.js';
 import { SETS } from './data/lore.js';
+import { installPatrons, freshPatrons, repairPatrons } from './patrons.js';
 
 export const SAVE_KEY = 'albion-tides-save';
 export const SETTINGS_KEY = 'albion-tides-settings';
@@ -79,7 +80,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), patrons: freshPatrons(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -113,7 +114,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (entryById[id]?.kind !== 'sight') delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -157,7 +158,7 @@ export function createGame({ bus, rng, storage } = {}) {
       let v = 0;
       for (const c of Object.keys(CAREERS)) for (let l = 2; l <= G.state.player.lvl[c]; l++) v += PERKS[c][l].fx[key] || 0;
       for (const x of SETS) if (G.state.sets?.[x.id]) v += x.fx[key] || 0;
-      return v + G.toolFx(key);
+      return v + G.toolFx(key) + (G.houseFx?.(key) || 0);
     },
     /** A risky action succeeds with chance p, nudged by luck. */
     chance: (p) => clamp(p + G.fx('luck') + G.state.flags.luck + (G.state.flags.blessed > G.state.day ? 0.08 : 0), 0.03, 0.97),
@@ -245,6 +246,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installAmsterdam(G);
   installTowns(G);      // every other town, from data
   installCastle(G);     // whoever asks a stranger what he wants here
+  installPatrons(G);    // after the towns: patrons answer for themselves wherever they live
 
   let trouble = null; // 'old' | 'unreadable'
   const readSave = () => {

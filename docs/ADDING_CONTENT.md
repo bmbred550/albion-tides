@@ -136,6 +136,9 @@ A thing must not have the same key as a node, or a tap on the one is taken for t
 
 `main.js` finds the scene by the id. There is nothing to register.
 
+## Another patron
+One entry in `PATRONS` (`js/game/data/patrons.js`, keys at its top) and, for a town that has none yet, `...patronsIn('<town>')` at the end of its list of people, which puts them beside the door of `house`. `tests/patrons.test.mjs` then plays a whole venture with them. More to join the House, more seats, arms and lines about agents are lists in the same file. Another kind of standing in the journal is one more entry of `SECTIONS` in `js/ui/standing.js`.
+
 ## Looks
 
 - Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.

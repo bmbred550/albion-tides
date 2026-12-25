@@ -54,7 +54,7 @@ export function installCity(G) {
     if (p.building) choices.push({ label: 'Go inside', run() { G.openBuilding(p.building); } });
     choices.push({ label: 'Tell me more', run() { G.talkTo(id); } }, { label: 'Good day', cancel: true, quiet: true, run() {} });
     G.panel({ type: 'talk', person: p, text, choices });
-    if (!s.flags.knowsAll && PEOPLE.every((o) => seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.', 'crew'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
+    if (!s.flags.knowsAll && PEOPLE.every((o) => o.patron || seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.', 'crew'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
   };
   /** Free or bought news. Puts something on the chart when it can. */
   G.rumour = () => {

@@ -235,7 +235,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.openRutter = (cat) => ui.openJournal('sights', { cat });
   /** The notebook of a sealed letter or a long quest. */
   ui.openQuest = (id) => ui.open(questSheet(ui, id));
-  bus.on('open', ({ sheet, id }) => { if (sheet === 'quest') ui.openQuest(id); });
+  bus.on('open', ({ sheet, id }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openJournal('standing', { part: id }); });
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));

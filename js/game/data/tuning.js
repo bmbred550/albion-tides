@@ -98,6 +98,18 @@ export const TUNE = {
     call: 8,                                    // pages found before anybody in London mentions the place
   },
   town: { fee: 0.1, restock: 45, foreign: 0.72, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; days until the market has new goods; what a town pays for goods that are not English, next to English ones; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
+  patrons: {
+    step: 5, offers: 3, stale: 60,              // chapter of the story from which anybody pays for anything; ventures on the table; days until there are others
+    wait: 10, again: 20, dc: 15,                // days after a bad first talk with a noble, with a merchant; the first talk without a name
+    money: { 3: 260, 4: 480, 5: 800, cross: 900 }, far: 1.5, merchant: 1.25, trust: 0.05,  // crowns by the stars of the find; beyond Europe; from a merchant; more for each point of trust, up to ten
+    term: 240, farTerm: 420, grace: 240, drop: 2, back: 0.9, sulk: 90, taken: 4,   // days, days beyond Europe, days until a ship is fetched home; trust lost, and the part of the money, when it is given up
+    fame: [15, 12], crossFame: 80, half: 0.5,   // for a noble: fame, and fame for each star; what is left of the thanks when late
+    pay: 0.5, days: 30, fleet: { noble: ['pinnace', 'barque', 'surveyor', 'race'], merchant: ['pinnace', 'flyboat', 'barque', 'surveyor'] }, at: [0, 3, 6, 10], keep: 0.8,   // merchants' thanks as a part of the money; stores in a lent ship; what is lent at which trust; the price of keeping her
+    tale: 30, friend: 3, honour: 8, kin: 5, seat: { trust: 10, gold: 2500, fame: 60 }, barony: { trust: 16, fame: 150 },
+    seed: 500, stakes: [0.15, 0.25, 0.35], floor: 1000, month: 12, will: 300,   // what a merchant puts in at least; the share for it after a very good, a good and a poor talk; what a company is worth with nothing in it, how many months of income count, and each venture done
+    post: { base: 10, per: 260, most: 24, far: 30, cost: [9, 11, 13] }, posts: 2, idle: 360,   // income of an agent in thirty days, by distance; the price of each step in months; agents at first; days after which the books stop filling
+    share: 90, buyback: 1.25, bad: 0.12, good: 0.12, put: 200,
+  },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

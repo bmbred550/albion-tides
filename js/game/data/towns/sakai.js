@@ -4,6 +4,7 @@
  * take his own life; the tea room of two mats with a door through which one has to creep; the rough bowls that he preferred to the fine ones from China; the great burial mounds behind the town. Mending bowls with lacquer and gold is known
  * from about this time. The people are invented; the master is only spoken of.
  */
+import { patronsIn } from '../patrons.js';
 import { nihon, craft, sayings } from './east.js';
 const HOUSES = {
   hama: { name: 'The Beach of the Thousand Boats', prompt: 'Speak to the elder of the harbour', icon: 'harbour', who: 'elder', kind: 'quay', stock: [[14, 'Enough as far as the Whirlpools and back'], [30, 'Enough as far as Matsushima']], food: 'Rice, noodles of buckwheat, dried sardines, and sake in casks wrapped in straw.', mend: 'No nail can be seen afterwards. You look for it, and the master looks on, and is quietly happy.', hire: 'They come from good families that have gone bankrupt in a very refined manner.', hands: 'They sweep the deck before they scrub it, and rake the ballast' },
@@ -28,6 +29,7 @@ const PEOPLE = [
   { id: 'myoki', name: 'Myoki', role: 'Pupil of a great master, sweeps his path', building: 'tea', look: nihon({ coat: 0x5a5248, dress: 0x5a5248, hairStyle: 'short' }), lines: [
     { t: 'The master told his son to sweep the garden. He swept it three times, until not a leaf was left. "Not like that", said the master, and shook the maple, so that a few red ones fell on it. Since then I have been sweeping up to that point, and then I wait for wind.' },
     { t: 'The master now lives in the great lord\'s castle, and makes tea for him in a room of pure gold. He does not write what he thinks of it. He writes that the plum tree at home will be in flower.' } ] },
+  ...patronsIn('sakai'),
 ];
 const mend = craft('bowls', 'mended', { label: 'Help him to mend a bowl', title: 'A road of gold', icon: 'jar', hint: 'Lacquer, gold dust, and no sneezing', check: { skill: 'hand', study: 'relics', dc: 13, past: 'warrener', lean: 'kind' }, gift: 'crackedbowl', learn: ['relics', 3],
   win: 'It is a brown bowl, a little crooked, and it has broken in five. You lay the edges together with lacquer, as thin as breath. Then you wait. Then comes the gold, from a small tube with a feather, tapped with one finger. It falls on the wet line, and stays there, and nowhere else. "Look", says Ryo. A river with four arms runs across the brown, like a chart of a country that one would like to see. "Before that it was a bowl", he says. "Now it is that bowl." He puts it into your hands. It is still a little crooked.', lose: 'You do not sneeze. The cat does. For the next hour you, the cat, the ceiling and Ryo are worth more than you have ever been before.',

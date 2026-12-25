@@ -3,6 +3,7 @@
  * The Piazza, the palace, the Library, the Lion's Mouth, the Health Office, the glass of Murano and the bridge that was begun this very summer are real.
  * The people are invented; what is real and what is not is listed in docs/GAME_DESIGN.md.
  */
+import { patronsIn } from '../patrons.js';
 const HOUSES = {
   sanita: { name: 'The Health Office', prompt: 'Speak to the Health Office', icon: 'harbour', who: 'zorzi', kind: 'quay', stock: [[8, 'Enough for the Greek islands'], [20, 'Enough for a long look about you']], food: 'Biscuit, oil, salt fish and beans. The biscuit is baked by the Republic and has a date on it. The date is 1571.', mend: 'Six men from the Arsenal, in red caps. They look at your seams, and then at each other, and are very polite.', hire: 'Dalmatians, mostly. They come aboard singing, in four parts.', hands: 'Dalmatians, who can row' },
   rialto: { name: 'The Rialto', prompt: 'Enter the Rialto market', icon: 'merchants', who: 'marin', kind: 'market' },
@@ -57,6 +58,7 @@ const PEOPLE = [
     { t: 'I have been called learned by eleven gentlemen. Nine of them were surprised, and I threw nothing at them.' },
     { t: 'We bleach our hair on the roof, in a hat with no top. Then we talk about philosophy. It is very hot up there.' },
     { t: 'You have come from the end of the world, and you look at our pigeons. I like you.' } ] },
+  ...patronsIn('venice'),
 ];
 
 // ---- the list of the Seven Wonders

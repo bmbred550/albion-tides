@@ -86,14 +86,15 @@ const B = {
     const mend = [h('div.shipcard', null, shipArt(stat.classId), h('div', null, h('h3.plain', null, s.ship.name), h('p.note', null, stat.className), meter('Hull', s.ship.hull, stat.maxHull), meter('Canvas', s.ship.sails * 100, 100))),
       cost > 0 ? h('button.btn.primary.wide', { data: { k: 'fix' }, disabled: s.player.gold < 1, onClick: () => { const r = game.repair(); done(r, r.part < 1 ? 'Mended as far as your purse allows' : 'She is as good as new'); } }, `Mend everything for ${fmt(cost)} crowns`) : h('p.note', null, 'She is sound from keel to truck.')];
     const better = [h('p.note', null, 'Three grades of each. They stay with this ship.'), h('ul.cards', null, Object.entries(game.upgrades).map(([k, u]) => { const g = s.ship.upgrades[k] || 0, c = game.upgradeCost(k); return h('li.card', null, h('div.card-main', null, h('b', null, u.name), h('span.pips', { 'aria-label': `Grade ${g} of 3` }, [1, 2, 3].map((i) => h('i', { class: i <= g ? 'on' : '' }))), h('small', null, u.text)), h('button.btn', { disabled: c == null || c > s.player.gold, data: { k: `u-${k}` }, onClick: () => { ui.audio.play('hammer'); done(game.buyUpgrade(k), `${u.name} improved`); } }, c == null ? 'Finest' : money(c))); }))];
-    const trade = game.tradeIn();
+    const trade = game.tradeIn(), lent = game.onLoan();
+    const no = [h('p.empty', null, `She belongs to ${lent?.short}. Nobody here touches her without a letter.`)];
     const ships = [h('p.note', null, `Your ${stat.className} is worth ${fmt(trade)} crowns in part exchange. ${s.bank.insured ? 'Your insurance names the old ship, and will not cover a new one.' : ''}`), h('ul.ships', null, Object.entries(game.ships).filter(([id]) => id !== s.ship.classId).map(([id, c]) => {
       const price = c.price - trade, ok = game.shipLevelOk(id), a = game.shipStats(id, {}), b = game.shipStats(s.ship.classId, {}), d = (l, v, w, dp = 0) => h('span', { class: v > w * 1.02 ? 'up' : v < w * 0.98 ? 'down' : '' }, h('small', null, l), v.toFixed(dp));
       return h('li.shipitem', { class: ok ? '' : 'locked' }, shipArt(id), h('div.si', null, h('h3.plain', null, c.name), h('p', null, c.text), h('div.specs', null, d('Hold', a.cargo, b.cargo), d('Speed', a.speed, b.speed, 1), d('Hull', a.maxHull, b.maxHull), d('Guns', a.cannons, b.cannons), h('span', null, h('small', null, 'Crew'), `${a.crewMin}-${a.crewMax}`), h('span', { class: c.sea > game.ships[s.ship.classId].sea ? 'up' : c.sea < game.ships[s.ship.classId].sea ? 'down' : '' }, h('small', null, 'Stands'), SEA_WORD[c.sea])),
         st.confirm === id ? h('div.row', null, h('p.note', null, `The ${stat.className} and her improvements stay here.${s.bank.insured ? ' You lose your insurance.' : ''}`), h('button.btn.primary', { data: { k: `y-${id}` }, onClick: () => { st.confirm = null; st.tab = 'mend'; done(game.buyShip(id), 'She is yours. Hire hands and stock her'); } }, 'Shake on it'), h('button.btn', { data: { k: `n-${id}` }, onClick: () => { st.confirm = null; refresh(); } }, 'Think again'))
           : h('button.btn', { disabled: !ok || price > s.player.gold, data: { k: `buy-${id}` }, onClick: () => { st.confirm = id; refresh(); } }, ok ? (price >= 0 ? ['Buy for ', money(price)] : ['Swap, and take ', money(-price)]) : [icon('lock'), needText(game, c)])));
     }))];
-    return { body: [h('div.tabs', { role: 'tablist' }, tb('mend', 'Mend'), tb('better', 'Improve'), tb('tools', 'Workshop'), tb('ships', 'Ships')), tab === 'mend' ? mend : tab === 'better' ? better : tab === 'tools' ? workshop(ui, { refresh, st, done }) : ships] };
+    return { body: [h('div.tabs', { role: 'tablist' }, tb('mend', 'Mend'), tb('better', 'Improve'), tb('tools', 'Workshop'), tb('ships', 'Ships')), tab === 'mend' ? mend : tab === 'better' ? (lent ? no : better) : tab === 'tools' ? workshop(ui, { refresh, st, done }) : lent ? no : ships] };
   },
   tavern(ui, { refresh, st }) {
     const { game } = ui, s = game.state, stat = game.shipStats(), done = act(ui, refresh), sh = s.ship, room = stat.crewMax - sh.crew, want = Math.max(0, Math.ceil(stat.crewMin * 1.25) - sh.crew);
@@ -143,13 +144,15 @@ const B = {
   palace(ui, { refresh }) {
     const { game } = ui, p = game.state.player, t = game.titleInfo(), done = act(ui, refresh);
     return { body: [h('p.big-num', null, h('span.money', null, icon('fame'), fmt(p.fame)), h('small', null, 'fame. You are styled ', h('b', null, p.title))),
-      t.next ? h('div.callout', null, h('b', null, t.next.name), meter('Fame', Math.min(p.fame, t.next.fame), t.next.fame), h('p', null, `Comes with a gift of ${fmt(t.next.gift)} crowns.`), h('button.btn.primary', { disabled: !t.ready, data: { k: 'title' }, onClick: () => { const r = game.claimTitle(); ui.audio.play('fanfare'); done(r, `Arise, ${r.title?.name}`); } }, t.ready ? 'Receive the title' : `${fmt(t.next.fame - p.fame)} more fame needed`)) : h('p.callout', null, 'There is no higher title. The clerks have run out of parchment.')] };
+      t.next ? h('div.callout', null, h('b', null, t.next.name), meter('Fame', Math.min(p.fame, t.next.fame), t.next.fame), h('p', null, `Comes with a gift of ${fmt(t.next.gift)} crowns.`), h('button.btn.primary', { disabled: !t.ready, data: { k: 'title' }, onClick: () => { const r = game.claimTitle(); ui.audio.play('fanfare'); done(r, `Arise, ${r.title?.name}`); } }, t.ready ? 'Receive the title' : `${fmt(t.next.fame - p.fame)} more fame needed`)) : h('p.callout', null, 'There is no higher title. The clerks have run out of parchment.'), patronCall(ui, 'palace')] };
   },
   tailor(ui, { refresh, st }) {
     const a = (st.a ||= { ...ui.game.state.player.avatar });
     return { side: h('div.host', null, h('div.portrait.large', null, drawPortrait(a))), body: avatarForm(a, refresh), foot: h('button.btn.primary.wide', { data: { k: 'wear' }, onClick: () => { ui.game.setAvatar(a); ui.toast('It suits you', 'good'); ui.choose(); } }, 'Wear it out') };
   },
 };
+/** Somebody with money is in the next room (game/patrons.js). */
+function patronCall(ui, house) { const p = ui.game.patronDoor(house); return p && h('div.callout', { class: p.known ? '' : 'star' }, h('b', null, p.name), h('p', null, `${p.role}.`), h('button.btn', { data: { k: 'patron' }, onClick: () => ui.choose(p.run) }, p.title)); }
 /** Sealed letters: the ones in hand, the ones to be had, and one to look forward to. */
 function letters(ui, refresh, done) {
   const { game } = ui, held = game.state.quests.active.filter((q) => q.type === 'seek' && !q.ready), offers = game.seekOffers(); if (!held.length && !offers.length) return null;
@@ -163,7 +166,7 @@ function guild(ui, { refresh, st }, id, career) {
       : h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(id, q.id); const follow = r.ok && !s.quests.tracked && (!game.story().step || game.objective().building === id); if (follow) game.track(r.quest.id); done(r, r.ok ? (follow ? 'Accepted. It is now your goal' : 'Accepted. Follow it from your journal') : null); } }, 'Accept')));
   game.G.checkDeliver();
   return { body: [h('div.lvl', null, h('b', null, `${CAREERS[career].name} level ${lvl}`), lvl < MAX_LEVEL ? [h('em.xpbar', null, h('i', { style: { width: `${((xp - xpForLevel(lvl)) / (xpForLevel(lvl + 1) - xpForLevel(lvl))) * 100}%` } })), h('small', null, `Next: ${PERKS[career][lvl + 1].name}. ${PERKS[career][lvl + 1].text}`)] : h('small', null, 'There is nothing more that the guild can teach you.')),
-    id === 'adventurers' ? letters(ui, refresh, done) : null, active.length ? [h('h3', null, 'Your commissions'), h('ul.quests', null, active.map((q) => card(q, true)))] : null, h('h3', null, 'On the board', h('span.h-note', null, `${s.quests.active.length} of 4 taken`)), h('ul.quests', null, board.map((q) => card(q, false)))] };
+    patronCall(ui, id), id === 'adventurers' ? letters(ui, refresh, done) : null, active.length ? [h('h3', null, 'Your commissions'), h('ul.quests', null, active.map((q) => card(q, true)))] : null, h('h3', null, 'On the board', h('span.h-note', null, `${s.quests.active.length} of 4 taken`)), h('ul.quests', null, board.map((q) => card(q, false)))] };
 }
 export const meter = (label, v, max) => h('div.meter', { class: v / max < 0.3 ? 'low' : '' }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)} / ${fmt(max)}`)), h('em', null, h('i', { style: { width: `${Math.min(1, v / max) * 100}%` } })));
 
