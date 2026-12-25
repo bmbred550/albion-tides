@@ -25,7 +25,8 @@ function sail(gate, route, o) {
   const { t, s, from } = ready(gate, o), day = s.day; t.game.openOcean(); let n = 0;
   while (t.panels.length) { assert.ok(++n < 400, 'it never ends'); const p = t.panels.shift(); assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify([p.title, p.text, p.choices?.map((c) => [c.label, c.hint])])), p.title); if (p.type === 'life') break; if (!p.choices) { p.done?.(); continue; }
     const list = p.choices.filter((c) => !c.disabled); assert.ok(list.length, `dead end: ${p.title}`); if (n === 1) { const go = list.find((c) => c.label.startsWith(route)); assert.ok(go, `${route} is not offered`); go.run(); continue; }
-    [...list].filter((c) => !/Turn back/i.test(c.label)).sort((a, b) => (b.check?.p ?? 0.6) - (a.check?.p ?? 0.6))[0].run(); }
+    const on = list.filter((c) => !/Turn back/i.test(c.label)); // when the crew have turned the ship round there is nothing else to press
+    [...(on.length ? on : list)].sort((a, b) => (b.check?.p ?? 0.6) - (a.check?.p ?? 0.6))[0].run(); }
   return { ok: !s.life.ended && worldAt(s.pos.x).id !== from, days: s.day - day, dead: !!s.life.ended };
 }
 const many = (gate, route, o, n = 40) => { let ok = 0, days = 0; for (let i = 0; i < n; i++) { const r = sail(gate, route, { ...o, seed: i * 7 + 1 }); if (r.ok) { ok++; days += r.days; } } return { share: ok / n, days: days / Math.max(1, ok) }; };

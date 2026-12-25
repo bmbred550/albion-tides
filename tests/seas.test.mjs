@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { rig, memStore } from './helpers.mjs';
 import { repairState } from '../js/game/game.js';
 import { PACKS } from '../js/game/data/packs.js';
-import { CHARTS, WORLDS, chartAt, chartOf, harbourById, toWorld } from '../js/core/geo.js';
+import { CHARTS, WORLDS, chartAt, chartOf, harbourById, pacific, toWorld } from '../js/core/geo.js';
 import { WILDLIFE } from '../js/game/data/wildlife.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { loadWays, stampOf } from '../js/world/ways.js';
@@ -39,9 +39,9 @@ for (const P of PACKS.filter((p) => p.sights?.length)) {
     for (const f of P.fishing || []) assert.ok(GOODS[f.good], f.good); for (const x of P.seeks || []) assert.ok(entryById[x.find] && x.hints.length === 3, x.id);
   });
   test(`${P.chart}: the helmsman reaches every find, landing, shoal and creature from the first harbour`, () => {
-    const helm = createHelm([], chart), h = chart.port, H = toWorld(h.lon, h.lat);
+    const helm = createHelm([], chart), h = chart.port, two = P.chart === 'norumbega' || P.chart === 'peru'; // an ocean on either side: from the harbour on the same one
     for (const o of [...(P.sights || []), ...(P.landings || []), ...(P.fishing || []), ...(P.relics || []).filter((r) => !r.quest), ...haunts]) {
-      const w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
+      const q = two && pacific(o.lon, o.lat) ? harbourById[P.chart === 'peru' ? 'callao' : 'acapulco'] : h, H = toWorld(q.lon, q.lat), w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
     }
   });
   test(`${P.chart}: whoever knows enough understands every page, and its sets are paid`, () => {

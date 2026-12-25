@@ -6,6 +6,7 @@ export const PLACES = {
   stonelotus: async () => (await import('./stonelotus.js')).createStonelotus,
   calmflute: async () => (await import('./calmflute.js')).createCalmflute,
   suncradle: async () => (await import('./suncradle.js')).createSuncradle,
+  snakeday: async () => (await import('./snakeday.js')).createSnakeday,
   sunken: async () => (await import('./cistern.js')).createCistern,
   sataplia: async () => (await import('./sataplia.js')).createSataplia,
   maeshowe: async () => (await import('./maeshowe.js')).createMaeshowe,
