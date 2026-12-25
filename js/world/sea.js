@@ -104,7 +104,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
   function dressShip() {
     if (me) { scene.remove(me.object); me.dispose(); }
     stats = game.shipStats(); const id = stats.classId;
-    me = buildShip({ classId: id, flag: 'england', emblem: 'none', detail: 1, shadows: quality.shadows, fine: 2 }); pl.half = me.half; scene.add(me.object);
+    me = buildShip({ classId: id, flag: 'england', emblem: 'none', detail: 1, shadows: quality.shadows, fine: 2, heroDetail: true }); pl.half = me.half; scene.add(me.object);
     const token = ++artToken, ship = me;
     (async () => { const m = (id === 'balinger' && await ctx.art?.model?.('ship-small')) || await ctx.art?.model?.(`ship-${id}`); if (m && token === artToken) ship.setVisual(m); })();
   }
