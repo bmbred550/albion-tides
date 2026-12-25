@@ -20,8 +20,9 @@ import * as india from './india.js';
 import * as spice from './spice.js';
 import * as cathay from './cathay.js';
 import * as norumbega from './norumbega.js';
+import * as peru from './peru.js';
 
-const LOOKS = [north, baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega], merge = (k) => Object.assign({}, ...LOOKS.map((m) => m[k] || {}));
+const LOOKS = [north, baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega, peru], merge = (k) => Object.assign({}, ...LOOKS.map((m) => m[k] || {}));
 export const SEA_RULE = merge('RULE'), SEA_HIT = merge('HIT'), SEA_BUILD = merge('BUILD'), SEA_LIVE = merge('LIVE'), SEA_CUE = merge('CUE'), SEA_WILD = merge('WILD'), SEA_WILD_WATER = merge('WILD_WATER');
 /** Models that must stand low by the water: the cliffs open round them. */
 export const SEA_OPEN = LOOKS.flatMap((m) => m.OPEN || []);
