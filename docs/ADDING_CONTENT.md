@@ -18,7 +18,7 @@ Run `npm test` after every change (`node tools/check.mjs` runs the same tests si
 | An adventure | `adventures.js`, or `adventures` in the pack of its sea | Nothing. A picture may go in the slot `tale-<id>` |
 | A random event at sea | `events.js` | Nothing. A picture may go in the slot `event-<id>` |
 | A ship | `ships.js` | A shape in `js/world/ship.js` and `js/city/city.js` |
-| A category of the Rutter | `catalog.js` | Nothing |
+| A sort of the Rutter (what a thing is) | `SORTS` in `catalog.js`. A new `kind` needs a word there | Nothing |
 | A number to balance | `tuning.js` | Nothing |
 
 ## Names: what the captain makes of a thing

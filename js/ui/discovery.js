@@ -19,7 +19,7 @@ export function discoverySheet(ui, p) {
   const { game } = ui; let more = false, on = false; const go = () => ui.choose(p.done), again = p.state === 'known', d = p.page;
   const kicker = again ? 'Now you know better' : p.secret || p.kind === 'secret' ? 'A sealed page is open' : p.kind === 'relic' ? 'A linked find' : d.tier < 2 ? 'Something new' : `Discovery: ${d.sort}`;
   return { kind: 'event', wrap: 'low', cls: `discovery tier-${d.tier}`, closable: false, cancel: go, onOpen: () => ui.audio.play(again ? 'discover' : 'fanfare'),
-    build: ({ refresh }) => ({ side: h('div.plate', null, pagePlate(p.sight, d.tier), starRow(d.stars), tierDots(d.tier), h('p.plate-no', null, `${p.count} of ${p.total}`)), body: [
+    build: ({ refresh }) => ({ side: h('div.plate', null, pagePlate(p.sight, d.tier), starRow(d.stars), tierDots(d.tier), h('p.plate-no', null, p.sorted, h('br'), `${p.count} of ${p.total}`)), body: [
       h('p.kicker', null, kicker), h('h2.big', null, d.name), h('p.story', null, more && d.lore ? d.lore : d.text), d.when ? h('p.note.when', null, icon('sun'), ` ${d.when}`) : null,
       d.lore && !more ? h('button.linky', { data: { k: 'more' }, onClick: () => { more = true; ui.audio.play('page'); refresh(); } }, icon('book'), 'Read more') : null,
       p.note ? h('p.note', null, p.note) : null, needLine(d.need),

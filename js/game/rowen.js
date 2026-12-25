@@ -10,7 +10,7 @@ import { REGIONS } from './data/seas.js';
 import { TUNE } from './data/tuning.js';
 import { ENTRIES, entryById, sideOf } from './discoveries.js';
 import { dateOf, dayOf } from './calendar.js';
-import { chartOf, toWorld, harbourById } from '../core/geo.js';
+import { WORLDS, chartOf, toWorld, worldAt, harbourById } from '../core/geo.js';
 import { clamp } from './util.js';
 
 /** A number for all of them, or { id: number }. */
@@ -60,7 +60,7 @@ export function setUp(game, P) {
     for (const id of P.letters || []) { const r = game.takeSeek(id); if (!r.ok) throw new Error(`Rowen cannot have the letter ${id}: ${r.msg}`); if (P.tale) { r.quest.step = P.tale.step; r.quest.pages.push(...(P.tale.pages || [])); } s.quests.tracked = r.quest.id; }
     G.rt.pirateDay = s.day; /* no stranger spoils the first hours */
     s.life.hp = P.hp ?? G.maxHealth(); if (P.ill) s.life.ill = { id: P.ill, good: 0, days: 1, care: 'bunk' };
-    if (P.pos) set.place(s, P.pos); s.mode = P.at; s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
+    if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
   });
 }
 
@@ -79,7 +79,7 @@ export const CHANGES = [
   { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
   { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },
   { id: 'hour', label: 'Time of day', list: [[6, 'Dawn'], [12, 'Noon'], [19, 'Dusk'], [23.5, 'Night']], again: true, run: (G, s, v) => set.clock(G, s, hourTo(s, v)) },
-  { id: 'place', label: 'Go to', list: [...Object.values(harbourById).map((h) => [h.id, h.town || h.name]), ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { s.course = null; const port = harbourById[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); } },
+  { id: 'place', label: 'Go to', list: [...Object.values(harbourById).map((h) => [h.id, h.town || h.name]), ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { const seen = () => { s.flags.maps = [...new Set([...(s.flags.maps || []), worldAt(s.pos.x).id])]; }; seen(); s.course = null; const port = harbourById[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); seen(); } },
 ];
 /** Applies a change. Returns what has to happen when the sheet is closed, or null. */
 export function change(game, id, value) {

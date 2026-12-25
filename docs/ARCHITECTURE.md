@@ -466,3 +466,10 @@ the rules use it too: `G.sunHeight()` decides when a lookout has "Darkness". The
 `js/world/stars-data.js` and `js/game/data/constellations.js` are made by `tools/build-stars.mjs` from the Yale Bright Star Catalogue and the figures of d3-celestial
 (Copyright (c) 2015, Olaf Frohn, BSD-3-Clause). Only constellations that were drawn on globes in 1588 are named. Kepler's new star of 1604 is in it.
 Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of the sun, comets.
+
+## Chart, journal and Rutter (version 1.17)
+
+- **Two orders of discoveries.** `cat` (`CATEGORIES`) says where a find belongs, which chapter opens it and how it is looked at. `sorted` (`SORTS`) says what it is, and only that is shown in the Rutter. `game.total(key)`, `countFound(key)` and `rutter(key)` take either. A sealed or linked page is under `sealed` until it is found (`G.sortNow`).
+- **Chart.** The lower part folds away (`folded`, kept while the page is open); its size is watched, so the canvas is measured anew. Crossings are chosen by their mark or their name on the map: `paintGates` notes where it drew them (`c.at`, `c.sign`).
+- **`G.mapsSeen()`** gives the worlds for "Look at": by crossings, and `state.flags.maps`, which Rowen's points beyond Europe fill with all of them.
+- **Journal.** All oceans share the tab `crossings`; a new one is a line in `WAYS` (`js/ui/west.js`). The bus event `west` still takes `south`, `monsoon` or `pacific`.

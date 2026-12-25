@@ -48,7 +48,17 @@ export function oceanMap({ side = 'west', seen = [], voyage = null, strip = fals
 
 const leaves = (pages, st, key, refresh) => { const some = st[key] ? pages : pages.slice(0, 5); return pages.length ? [h('h3', null, 'Pages from the ocean'), h('ol.seapages', null, some.map((p) => { const d = dateText(p.day); return h('li', null, h('small', null, `${d.date} ${d.year}`), h('b', null, p.title), h('p', null, p.text)); })), pages.length > some.length ? h('button.linky', { data: { k: key }, onClick: () => { st[key] = true; refresh(); } }, `Show ${pages.length - some.length} more`) : null] : null; };
 const needs = (w) => [h('h3', null, 'What it takes', h('span.h-note', null, w.ok ? 'All ready' : `${w.list.filter((x) => x.ok).length} of ${w.list.length}`)), h('ul.ready', null, w.list.map((x) => h('li', { class: x.ok ? 'ok' : '' }, icon(x.ok ? 'check' : 'close'), h('span', null, x.text))))];
-/** The page "Africa" of the journal. */
+/** The ways over the sea that the captain has heard of, all on one tab of the journal: [id, name, icon, page, what is known]. A new ocean needs a line here. */
+const WAYS = [['west', 'New World', 'globe', (...a) => westPage(...a), (g) => g.westInfo()], ['south', 'Africa', 'sun', (...a) => southPage(...a), (g) => g.southInfo()], ['monsoon', 'Asia', 'wind', (...a) => monsoonPage(...a), (g) => g.monsoonInfo()], ['pacific', 'Pacific', 'wave', (...a) => pacificPage(...a), (g) => g.pacificInfo()]];
+export const isWay = (id) => WAYS.some(([w]) => w === id);
+export const openWays = (game) => WAYS.filter(([, , , , info]) => info(game));
+/** The tab "Crossings". It opens at the crossing that she is on, or that is followed, or where she is. */
+export function crossingsPage(ui, st, refresh) {
+  const { game } = ui, list = openWays(game).map(([id, name, ic, page, info]) => ({ id, name, ic, page, w: info(game) })); if (!list.length) return [];
+  const on = list.find((x) => x.id === st.way) || list.find((x) => x.w.voyage) || list.find((x) => x.w.tracked) || list.find((x) => x.w.abroad || x.w.there) || list[0];
+  return [list.length > 1 ? h('div.cats.ways', { role: 'tablist', 'aria-label': 'Crossings' }, list.map((x) => h('button.cat', { role: 'tab', 'aria-selected': String(x === on), data: { k: `way-${x.id}` }, onClick: () => { st.way = x.id; ui.audio.play('page'); refresh(); } }, icon(x.ic), h('span', null, x.name)))) : null, on.page(ui, st, refresh)];
+}
+/** "Africa" on the tab "Crossings". */
 export function southPage(ui, st, refresh) {
   const { game } = ui, w = game.southInfo();
   return [oceanMap({ side: 'south', seen: w.seen, voyage: w.voyage }),
@@ -57,7 +67,7 @@ export function southPage(ui, st, refresh) {
     w.abroad ? null : needs(w), leaves([...w.pages].reverse(), st, 'allSouth', refresh)];
 }
 
-/** The page "Asia" of the journal. */
+/** "Asia" on the tab "Crossings". */
 export function monsoonPage(ui, st, refresh) {
   const { game } = ui, w = game.monsoonInfo(), P = w.pilot;
   return [oceanMap({ side: 'monsoon', seen: w.seen, voyage: w.voyage }),
@@ -67,7 +77,7 @@ export function monsoonPage(ui, st, refresh) {
     needs(w), leaves([...w.pages].reverse(), st, 'allMonsoon', refresh)];
 }
 
-/** The page "Pacific" of the journal. */
+/** "Pacific" on the tab "Crossings". */
 export function pacificPage(ui, st, refresh) {
   const { game } = ui, w = game.pacificInfo(), n = w.ways.length;
   return [oceanMap({ side: 'pacific', seen: w.seen, voyage: w.voyage }),
@@ -76,7 +86,7 @@ export function pacificPage(ui, st, refresh) {
     leaves([...w.pages].reverse(), st, 'allPacific', refresh)];
 }
 
-/** The page "West" of the journal. */
+/** "West" on the tab "Crossings". */
 export function westPage(ui, st, refresh) {
   const { game } = ui, w = game.westInfo(), pages = [...w.pages].reverse(), H = w.horn;
   const state = w.abroad ? 'You are on the other side of the ocean' : w.returns ? `${w.returns === 1 ? 'You have been there, and come home' : `You have been there and come home ${w.returns} times`}` : w.crossings ? 'You have been there' : 'Nobody in London has drawn this page';

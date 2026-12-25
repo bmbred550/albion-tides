@@ -13,7 +13,7 @@ import { WORLD_SIGHTS } from './data/sights.js';
 import { WILDLIFE } from './data/wildlife.js';
 import { SECRETS } from './data/secrets.js';
 import { RELICS } from './data/relics.js';
-import { sightCat, CATEGORIES } from './data/catalog.js';
+import { sightCat, sortOf, CATEGORIES, SORTS } from './data/catalog.js';
 import { NAMES, NAMELESS, LOOKS, LOOK_SAYS, TIERS } from './data/names.js';
 import { STARS } from './data/stars.js';
 import { FIELDS } from './data/fields.js';
@@ -32,8 +32,8 @@ const KINDS = {
   secret: { list: SECRETS, cat: () => 'wonders', day: (s, id) => s.secrets[id]?.found },
   relic: { list: RELICS, cat: (x) => x.cat, day: (s, id) => s.secrets[id]?.found },
 };
-/** { id, kind, cat, field, name, def } for every discovery in the game. */
-export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((def) => ({ id: def.id, kind, cat: K.cat(def), field: NAMES[def.id].field, name: def.name, stars: STARS[def.id][0], def })));
+/** { id, kind, cat (where it belongs), sorted (what it is), field, name, def } for every discovery in the game. */
+export const ENTRIES = Object.entries(KINDS).flatMap(([kind, K]) => K.list.map((def) => ({ id: def.id, kind, cat: K.cat(def), sorted: sortOf(def), field: NAMES[def.id].field, name: def.name, stars: STARS[def.id][0], def })));
 export const entryById = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 /** On the other side of the ocean: a page of the New World, or a creature that lives only there. */
 export const farAway = (e) => !!CATEGORIES[e.cat]?.far || (e.kind === 'wild' && e.def.haunts.every((h) => chartOf(h.lon, h.lat).far));
@@ -46,11 +46,15 @@ export function installDiscoveries(G) {
   const S = () => G.state;
   G.foundOn = (id) => { const e = entryById[id]; return e ? KINDS[e.kind].day(S(), id) ?? null : null; };
   G.isFound = (id) => G.foundOn(id) != null;
-  G.countFound = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && G.isFound(e.id) ? 1 : 0), 0);
+  /** Where the Rutter keeps it. A sealed page, or one that others lead to, gives nothing away until it is found. */
+  G.sortNow = (e) => ((e.kind === 'secret' || e.kind === 'relic') && !G.isFound(e.id) ? 'sealed' : e.sorted);
+  /** key: one of SORTS or CATEGORIES, or nothing for everything. */
+  const under = (e, key) => !key || (SORTS[key] ? G.sortNow(e) === key : e.cat === key);
+  G.countFound = (key) => ENTRIES.reduce((n, e) => n + (under(e, key) && G.isFound(e.id) ? 1 : 0), 0);
   /** Pages that nobody has heard of yet are not counted and not shown: the New World, Africa and India, each until its chapter opens. */
   const heardOf = (side) => side == null || S()[JOURNAL[side]].open != null;
   const listed = (e) => heardOf(sideOf(e)) || G.isFound(e.id);
-  G.total = (cat) => ENTRIES.reduce((n, e) => n + ((!cat || e.cat === cat) && listed(e) ? 1 : 0), 0);
+  G.total = (key) => ENTRIES.reduce((n, e) => n + (under(e, key) && listed(e) ? 1 : 0), 0);
 
   // ---- needs --------------------------------------------------------------------------
   /** Has the player heard of it by name? */
@@ -96,7 +100,7 @@ export function installDiscoveries(G) {
   const face = (id, tier) => { const e = entryById[id], [name, text] = tier >= 2 ? [e.name, e.def.short] : NAMES[id][tier ? 'kind' : 'seen']; return { name: name || e.name, text: text || e.def.short }; };
   G.nameOf = (id) => (entryById[id] ? face(id, G.tierOf(id)).name : '');
   /** Everything a page may show, and nothing that the captain does not know. */
-  G.describe = (id, tier = G.tierOf(id)) => { const e = entryById[id], full = tier >= 2, w = TIERS[e.cat === 'living' ? 'living' : 'other']; return { id, kind: e.kind, cat: e.cat, field: e.field, ...face(id, tier), sort: full ? e.def.kind || CATEGORIES[e.cat].name : w[tier], lore: full ? e.def.lore : null, when: full ? e.def.when || (e.def.fits ? `Seen ${e.def.fits}` : null) : null, tier, stars: G.starsOf(id), need: G.nameNeed(id, tier) }; };
+  G.describe = (id, tier = G.tierOf(id)) => { const e = entryById[id], full = tier >= 2, w = TIERS[e.cat === 'living' ? 'living' : 'other']; return { id, kind: e.kind, cat: e.cat, field: e.field, ...face(id, tier), sort: full ? e.def.kind || SORTS[e.sorted].name : w[tier], lore: full ? e.def.lore : null, when: full ? e.def.when || (e.def.fits ? `Seen ${e.def.fits}` : null) : null, tier, stars: G.starsOf(id), need: G.nameNeed(id, tier) }; };
   /** Keeps the best that has been known of a found thing. */
   const setTier = (id, tier) => { const s = S(), was = s.ident[id] ?? 0; s.ident[id] = clamp(Math.max(was, tier), 0, 2); if (s.ident[id] > was) G.questEvent('named', id); return s.ident[id]; };
   /** After learning something: old drawings may suddenly make sense. */
@@ -122,7 +126,7 @@ export function installDiscoveries(G) {
     const e = entryById[id], d = G.describe(id), end = () => { G.checkNames(); G.checkLinks(); }, again = (ok) => (ok ? G.pageCard(id, {}, 'known') : end());
     const list = state === 'new' ? looks(id, more, again) : [];
     G.panel({ type: 'discovery', id, state, kind: e.kind, sight: { ...e.def, name: d.name, short: d.text, lore: d.lore, kind: d.sort, when: d.when }, page: d, ask: LOOKS[e.cat]?.ask, looks: list, quick: more.quick && !list.length, lead: more.lead || null, set: more.set || (state === 'new' && e.kind !== 'sight' ? G.setStep(id) : null), extra: more.extra || [], note: d.tier ? null : pick(G.rng, NAMELESS),
-      reward: { fame: more.fame || 0, xp: more.xp || 0, report: G.duePay(id), full: G.fullPay(id) }, count: G.countFound(e.cat), total: G.total(e.cat), done: end });
+      reward: { fame: more.fame || 0, xp: more.xp || 0, report: G.duePay(id), full: G.fullPay(id) }, count: G.countFound(e.sorted), total: G.total(e.sorted), sorted: SORTS[e.sorted].name, done: end });
   };
   /** What the Library gives for a page depends on how much is in it. The rest is paid when you understand more. */
   G.fullPay = (id) => { const e = entryById[id]; return Math.round((e.kind === 'sight' ? TUNE.find[e.def.rank].gold : e.def.pay) * TUNE.stars.pay[e.stars] * (1 + G.fx('reward'))); };
@@ -154,7 +158,7 @@ export function installDiscoveries(G) {
   // ---- the Rutter ---------------------------------------------------------------------------------
   /** What the book knows of one entry. status: found | lead (its name is known) | clue | rumour | blank */
   G.entry = (id) => {
-    const e = entryById[id], s = S(), day = G.foundOn(id), base = { id, kind: e.kind, cat: e.cat, field: e.field, stars: G.starsOf(id), def: e.def, found: day, note: s.notes[id] || null };
+    const e = entryById[id], s = S(), day = G.foundOn(id), base = { id, kind: e.kind, cat: e.cat, sorted: G.sortNow(e), field: e.field, stars: G.starsOf(id), def: e.def, found: day, note: s.notes[id] || null };
     const links = RELICS.filter((x) => x.from?.includes(id));
     if (day != null) return { ...base, status: 'found', ...G.describe(id), kind: e.kind, opens: links.filter((x) => s.secrets[x.id]?.open != null).map((x) => x.id), // `nags`: something would follow from this page, if it were understood
       nags: links.some((x) => s.secrets[x.id]?.open == null && s.secrets[x.id]?.found == null && G.meets({ found: x.needs.found }).list.some((n) => n.id === id && n.shallow)) };
@@ -165,7 +169,7 @@ export function installDiscoveries(G) {
     return n ? { ...base, status: 'clue', clues: e.def.clues.slice(0, n), left: TUNE.hidden.clues - n, track: n >= 2 ? `secret:${id}` : null } : { ...base, status: 'blank' };
   };
   const ORDER = { found: 0, clue: 1, lead: 2, rumour: 3, blank: 4 };
-  G.rutter = (cat = null) => ENTRIES.filter((e) => (!cat || e.cat === cat) && listed(e)).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
+  G.rutter = (key = null) => ENTRIES.filter((e) => under(e, key) && listed(e)).map((e) => G.entry(e.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.found ?? 0) - (a.found ?? 0));
   /** What people say about a creature that you have not seen. Those that are about now are talked of first. */
   G.hearsay = () => {
     const s = S(), now = new Set(G.wildNow().map((w) => w.id)), told = (w) => { const side = sideOf(entryById[w.id]); return G.abroad?.() ? side === G.chart().id : heardOf(side); }, list = WILDLIFE.filter((w) => s.wild[w.id] == null && s.heard[w.id] == null && told(w)); if (!list.length) return null;
