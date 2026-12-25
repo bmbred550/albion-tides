@@ -71,6 +71,11 @@ export const HARBOURS = [
   { id: 'croatoan', name: 'Croatoan', short: 'Croatoan', lon: -75.59, lat: 35.29, dockRadius: 28, heading: 2.4 },
   { id: 'veracruz', name: 'Veracruz', short: 'Veracruz', lon: -96.08, lat: 19.2, dockRadius: 28, heading: 1.2 },
   { id: 'acapulco', name: 'Acapulco', short: 'Acapulco', lon: -99.9, lat: 16.83, dockRadius: 28, heading: 3.1 },
+  { id: 'panama', name: 'Panama', short: 'Panama', lon: -79.5, lat: 8.9, dockRadius: 28, heading: 3.1 },
+  { id: 'callao', name: 'Lima, the City of the Kings', town: 'Lima', short: 'Lima', lon: -77.15, lat: -12.05, dockRadius: 28, heading: -1.571 },
+  { id: 'buenosaires', name: 'Buenos Aires', short: 'Buenos Aires', lon: -58.35, lat: -34.6, dockRadius: 28, heading: 1.2 },
+  { id: 'rio', name: 'Rio de Janeiro', short: 'Rio', lon: -43.15, lat: -22.9, dockRadius: 28, heading: 3.1 },
+  { id: 'salvador', name: 'Salvador da Bahia', town: 'Salvador', short: 'Salvador', lon: -38.52, lat: -12.97, dockRadius: 28, heading: -1.571 },
 ];
 AMSTERDAM.refuge = ['holland', 'zuider'];
 /**

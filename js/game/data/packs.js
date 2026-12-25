@@ -16,8 +16,9 @@ import { SPICE } from './seas/spice.js';
 import { INDIA } from './seas/india.js';
 import { CATHAY } from './seas/cathay.js';
 import { NORUMBEGA } from './seas/norumbega.js';
+import { PERU } from './seas/peru.js';
 
-export const PACKS = [NORTH, BALTIC, MED, IBERIA, BLACK, INDIES, AFRICA, ZANJ, INDIA, SPICE, CATHAY, NORUMBEGA];
+export const PACKS = [NORTH, BALTIC, MED, IBERIA, BLACK, INDIES, AFRICA, ZANJ, INDIA, SPICE, CATHAY, NORUMBEGA, PERU];
 /** One list out of all packs: all('sights'). */
 export const all = (key) => PACKS.flatMap((p) => p[key] || []);
 /** One object out of all packs: merged('names'). */

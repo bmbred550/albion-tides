@@ -137,7 +137,7 @@ const LEADS = {
 };
 const SETS = [
   { id: 'nobodyasked', name: 'Countries That Were Given Away', sights: ['mannahatta', 'novalbion', 'bigriver', 'goldengate'], perk: 'You have learned to ask who lives there: people talk to you more readily.', fx: { reward: 0.08 } },
-  { id: 'coldwater', name: 'Cold Water', sights: ['icealley', 'perce', 'redbay', 'fundytide'], perk: 'Your crew know how to keep warm: they tire 10% more slowly.', fx: { fatigue: -0.1 } },
+  { id: 'coldcoast', name: 'Cold Water', sights: ['icealley', 'perce', 'redbay', 'fundytide'], perk: 'Your crew know how to keep warm: they tire 10% more slowly.', fx: { fatigue: -0.1 } },
 ];
 const TOLD = {
   icealley: 'I saw a church go by, and it was colder than ours', perce: 'There is a gate in the sea up there. We went through it to see if it was better on the other side', redwoods: 'I walked round a tree, and it was Thursday when I got back', orizaba: 'You see the snow four days before you see the mosquitoes',
