@@ -644,7 +644,37 @@ fresh food. Losing costs 25% of gold and half the cargo (half of that with insur
 ## Careers
 
 Adventure, Trade and Battle, 15 levels each; level L needs 55 x (L-1)^1.75 experience. Each level gives one
-perk (`js/game/data/careers.js`). Eight titles come with fame, from the palace.
+perk (`js/game/data/careers.js`). Eight titles come with fame, from the palace. On top of the levels a captain has a profession.
+
+## Professions and governments (version 1.20)
+
+After Uncharted Waters Online: a captain wears one profession at a time, learns it by working in its branch, and a mastered
+one opens the next. 29 general ones in four tiers (`js/game/data/professions.js`), signed at the guild in London or at the seat of a government.
+
+- **Learning.** Experience of the branch counts for the profession that is worn; the rest is kept as credit, worth half, and
+  goes into the next one. Mastering takes 100, 350, 900 and 1,500 experience by tier. A mastered profession leaves 35% of its lasting effects for good;
+  its dice bonus counts only while it is worn. Changing back costs nothing.
+- **Trust.** Each of the six governments (the same six as in Uncharted Waters Online: England, Portugal, Spain, the Netherlands, France, Venice)
+  has its own trust, from -30 to 100, in seven words. Errands make it: pages of the Rutter, a letter, wares, a pirate fewer. A letter can be opened under way.
+  An honoured patron of that country is worth 8. Entering a service costs trust with its rivals.
+- **Offices.** Two for each country. The first wants trust of 25 and a tier-one profession, the second trust of 70, a master of the branch, and,
+  for the two East India companies, a trading company of the captain's own. Each has three stations on the quays of far towns; all three crown it.
+- **Councils.** The six highest offices are asked for one decision every 60 days, at home. That is the whole of the management, on purpose: the game is about adventure.
+- **What the player is not told:** how much trust an errand gives, that rivals mind (it is hinted at when signing), and what the stations will ask.
+
+| Government | Seat | First office | Highest office |
+|---|---|---|---|
+| England | Whitehall, London | Sea Dog | Governor of the East India Company |
+| Portugal | House of India, Lisbon | Missionary | Captain-Major of the Japan Voyage |
+| Spain | House of Trade, Seville | Pilot Major | Captain-General of the Treasure Fleet |
+| The Netherlands | The Open Compass, Amsterdam | Pilot of the Northern Passage | Director-General of the United Company |
+| France | The unfinished town hall, Paris | Fur Trader | Viceroy of New France |
+| Venice | Doge's Palace, Venice | Dragoman | Captain-General of the Sea |
+
+**Real:** the offices, the people who sit at the seats, the routes, the towns and the quarrels between the countries. **Bent:** the English company
+was founded in 1600 and the Dutch one in 1602, and a captain may be early; the title of Director-General for the Dutch one is ours; Rodrigo Zamorano was the
+real Pilot Major from 1586; New France had a viceroy's title long before it had a colony; a layman could not simply become a missionary by signing.
+**Invented:** all conversations, errands, and what happens at the stations.
 
 ## Tests
 

@@ -110,6 +110,14 @@ export const TUNE = {
     post: { base: 10, per: 260, most: 24, far: 30, cost: [9, 11, 13] }, posts: 2, idle: 360,   // income of an agent in thirty days, by distance; the price of each step in months; agents at first; days after which the books stop filling
     share: 90, buyback: 1.25, bad: 0.12, good: 0.12, put: 200,
   },
+  /** Professions and governments (careers.js). */
+  careers: {
+    master: [100, 350, 900, 1500], aside: 0.5, keep: 0.35,   // experience that teaches a profession, by its tier; what experience from outside it is worth later; the part of a mastered one that stays
+    least: -30, watched: -10, fine: 400, show: 10, showGreat: 45,   // trust: the least there is, where doors close, what opens them again, and where the two offices are first spoken of
+    leave: 8, rival: 15, friend: 8, caught: 6, sold: 180,    // trust lost by leaving, and with the rivals by signing; what an honoured patron is worth; for a broken seal; crowns for a secret
+    fresh: 20, goodsWorth: 420, retry: 6, council: 60,       // days until other errands lie on the table; crowns; days until a station can be tried again, and between two councils
+    dc: { seal: 14 }, station: { trust: 6, gold: 120, fame: 14, xp: 150 }, crown: { trust: 8, gold: 500, fame: 60 }, pay: { office: 70, great: 200, most: 180 },   // pay: crowns in 30 days, for so many days at most
+  },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs
 };
 /** For tests and experiments: overlay some numbers. */

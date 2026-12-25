@@ -1,10 +1,12 @@
 /**
  * The journal tab "Standing": who pays, who trusts the captain, the House and the company. Rules in game/patrons.js.
  * SECTIONS is the whole page, in order: { id, build(ui, x: game.standing(), st, refresh) -> nodes or null }. Another kind of standing is one more entry.
+ * x is null until a patron has been met; an entry with alone: true is shown without one.
  */
 import { h, svg, icon, fmt, money } from './dom.js';
 import { ICONS } from './icons.js';
 import { portrait } from './portrait.js';
+import { governments } from './careers.js';
 import { FIELDS_OF_ARMS, CHARGES, KIN, SEATS, patronById } from '../game/data/patrons.js';
 
 /** A shield, drawn: colour of the field, and the icon of the charge in gold (or in black on gold). */
@@ -48,5 +50,5 @@ function company(ui, x, st, refresh) {
     h('div.row', null, h('button.btn.primary', { disabled: C.ripe < 20, data: { k: 'share' }, onClick: () => { const r = game.shareOut(); act(ui, refresh, r, `${fmt(r.mine)} crowns are yours`); } }, 'Share out the till'), h('button.btn', { disabled: gold < 200, data: { k: 'put' }, onClick: () => act(ui, refresh, game.putIn(200), null) }, 'Put in ', money(200))),
     C.news.length ? h('ul.conews', null, C.news.slice(0, 3).map((n) => h('li', null, n.text))) : null);
 }
-export const SECTIONS = [{ id: 'venture', build: venture }, { id: 'people', build: people }, { id: 'house', build: house }, { id: 'company', build: company }];
-export function standingPage(ui, st, refresh) { const x = ui.game.standing(); return SECTIONS.map((s) => s.build(ui, x, st, refresh)); }
+export const SECTIONS = [{ id: 'venture', build: venture }, { id: 'people', build: people }, { id: 'house', build: house }, { id: 'company', build: company }, { id: 'governments', alone: true, build: governments }];
+export function standingPage(ui, st, refresh) { const x = ui.game.standing(); return SECTIONS.map((s) => (x || s.alone ? s.build(ui, x, st, refresh) : null)); }

@@ -6,6 +6,8 @@ import { TOOLS } from './data/workshop.js';
 import { SKILL_IDS } from './data/skills.js';
 import { FIELD_IDS } from './data/fields.js';
 import { CAREERS, TITLES, xpForLevel } from './data/careers.js';
+import { PROFESSIONS, PROFESSION_IDS } from './data/professions.js';
+import { NATION_IDS } from './data/nations.js';
 import { REGIONS } from './data/seas.js';
 import { TUNE } from './data/tuning.js';
 import { ENTRIES, entryById, sideOf } from './discoveries.js';
@@ -29,7 +31,9 @@ const REACH = { africa: ['africa'], zanj: ['africa', 'zanj'], india: ['africa', 
 const upTo = (stars, P) => { const reach = (P.pos && REACH[chartOf(...P.pos).id]) || []; return ENTRIES.filter((e) => e.stars <= stars && (stars > 3 || !REACH[sideOf(e)] || reach.includes(sideOf(e)))).map((e) => e.id); };
 
 const set = {
-  levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); }, 3); },
+  levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); s.service.credit[c] = s.player.xp[c]; }, 3); },
+  /** { job, mastered: [ids] or 'all', trust: { nation: n }, stations: ['office:town'] }: professions and governments (careers.js). */
+  service(s, o) { const v = s.service, d = Math.floor(s.day) - 40; for (const id of o.mastered === 'all' ? PROFESSION_IDS.filter((k) => !PROFESSIONS[k].nation) : o.mastered || []) v.mastered[id] = d; for (const [n, x] of Object.entries(o.trust || {})) { v.trust[n] = x; v.met[n] ||= 1; } if (o.job !== undefined) { v.job = o.job; v.worn[o.job] ||= 0; v.paid = d; } for (const k of o.stations || []) v.stations[k] = d; },
   skills(s, v) { each(SKILL_IDS, v, (k, n) => { s.captain.skills[k] = n; }); },
   study(s, v) { each(FIELD_IDS, v, (f, n) => { s.captain.study[f] = TUNE.study.ranks[n]; }); },
   fame(s, n) { s.player.fame = n; s.player.titleIdx = TITLES.filter((t) => t.fame <= n).length - 1; s.player.title = TITLES[s.player.titleIdx].name; },
@@ -53,7 +57,7 @@ export function setUp(game, P) {
     Object.assign(s.flags, { letterRead: P.step !== 0, voyages: P.voyages ?? 12 }); c.rolls = P.step === 0 ? 0 : 1; c.points = P.step === 0 ? c.points : 0; s.settings.hints = P.step === 0;
     const [y, m, d, hour] = P.date || (P.step === 0 ? [1588, 4, 1, 9] : [1589, 6, 1, 10]); set.clock(G, s, dayOf(y, m - 1, d) + hour / 24);
     if (P.step !== 0) { set.skills(s, P.skills ?? 2); set.study(s, P.study ?? 2); set.levels(s, P.levels ?? 4); set.age(G, s, P.age ?? 24); set.fame(s, P.fame ?? 200); }
-    Object.assign(c.speech, P.speech); if (P.mate) { c.mate = P.mate; c.mates[P.mate] = 3; } for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
+    if (P.service) set.service(s, P.service); Object.assign(c.speech, P.speech); if (P.mate) { c.mate = P.mate; c.mates[P.mate] = 3; } for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
     let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars, P) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
     if (P.step !== 0) { set.ship(G, s, P.ship || 'hoy', P.upgrades ?? 0, P.days ?? 14, P.crew); s.player.gold = P.gold ?? 1500; }
     G.checkLinks(true); if (s.discoveries.gibraltar != null) G.openSouth(true); // or its letter would interrupt whatever is to be tested
@@ -72,6 +76,8 @@ export const CHANGES = [
   { id: 'study', label: 'All studies', list: [0, 3, 6, 10].map((n) => [n, String(n)]), now: (G) => { const r = FIELD_IDS.map((f) => G.study(f).rank); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => { set.study(s, v); G.checkNames(); } },
   { id: 'skills', label: 'All skills', list: [0, 2, 4, 6].map((n) => [n, String(n)]), now: (G, s) => { const r = SKILL_IDS.map((k) => s.captain.skills[k]); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.skills(s, v) },
   { id: 'levels', label: 'Levels', list: [1, 5, 10, 15].map((n) => [n, String(n)]), now: (G, s) => { const r = Object.values(s.player.lvl); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.levels(s, v) },
+  { id: 'jobs', label: 'Professions', list: [['all', 'All mastered']], run: (G, s) => set.service(s, { mastered: 'all' }) },
+  { id: 'trust', label: 'Trust of all six governments', list: [0, 30, 75].map((n) => [n, String(n)]), now: (G, s) => { const r = NATION_IDS.map((n) => s.service.trust[n]); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.service(s, { trust: Object.fromEntries(NATION_IDS.map((n) => [n, v])) }) },
   { id: 'pages', label: 'Pages found', list: [[0, 'None'], [1, '1 star'], [2, 'To 2 stars'], [3, 'To 3 stars'], [4, 'To 4 stars']], again: true, run: (G, s, v) => { for (const e of ENTRIES) if (e.stars > v) takePage(s, e.id); else if (!G.isFound(e.id)) givePage(s, e.id); G.checkLinks(true); } },
   { id: 'health', label: 'Health', list: [['full', 'Full'], ['low', '1 left'], ['ill', 'Ship\'s fever'], ['cut', 'Dying']], run: (G, s, v) => { const l = s.life; l.dying = l.ill = null; l.hp = v === 'full' ? G.maxHealth() : v === 'low' ? 1 : Math.max(1, l.hp || 1); return v === 'ill' ? () => G.fallIll('fever') : v === 'cut' ? () => { s.story.step = Math.max(s.story.step, TUNE.life.from); G.hurt(999, 'mishap'); G.flushEdge(); } : null; } },
   { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },

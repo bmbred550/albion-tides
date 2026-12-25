@@ -21,7 +21,7 @@ export function choices(ui, list) {
 const cancelOf = (ui, p) => { const c = p.choices?.find((x) => x.cancel && !x.disabled); return c ? () => ui.choose(c.run) : null; };
 const bar = (label, v, max, cls = '') => h('div.meter', { class: cls }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)}${max ? ` / ${fmt(max)}` : ''}`)), h('em', null, h('i', { style: { width: `${Math.max(0, Math.min(1, v / (max || 1))) * 100}%` } })));
 export const rewardRow = (items) => h('ul.rewards', null, items.filter(Boolean).map(([ic, t]) => h('li', null, icon(ic), h('span', null, t))));
-const REWARD_ICON = (t) => (/crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : /^Fortune/.test(t) ? 'coin' : /^Clue|^It shows/.test(t) ? 'spyglass' : /^Fame/.test(t) ? 'fame' : / trusts you /.test(t) ? 'shield' : /bear arms/.test(t) ? 'shield' : /hands aboard|^The .*, (Pinnace|Flyboat|Armed|Discovery|Race|Great)|back aboard/.test(t) ? 'ship' : /^Hull/.test(t) ? 'hull' : /^Crew/.test(t) ? 'crew' : /^Food/.test(t) ? 'food' : /^Fatigue/.test(t) ? 'fatigue' : /ealth/.test(t) ? 'health' : 'morale');
+const REWARD_ICON = (t) => (/^Now open/.test(t) ? 'quill' : /crown/.test(t) ? 'coin' : /fame/.test(t) ? 'fame' : /chart/.test(t) ? 'chart' : /experience/.test(t) ? 'adventurers' : /luck/.test(t) ? 'check' : /^Fortune/.test(t) ? 'coin' : /^Clue|^It shows/.test(t) ? 'spyglass' : /^Fame/.test(t) ? 'fame' : / trusts you /.test(t) ? 'shield' : /bear arms/.test(t) ? 'shield' : /hands aboard|^The .*, (Pinnace|Flyboat|Armed|Discovery|Race|Great)|back aboard/.test(t) ? 'ship' : /^Hull/.test(t) ? 'hull' : /^Crew/.test(t) ? 'crew' : /^Food/.test(t) ? 'food' : /^Fatigue/.test(t) ? 'fatigue' : /ealth/.test(t) ? 'health' : 'morale');
 export const rewardList = (arr) => (arr?.length ? rewardRow(arr.map((t) => [REWARD_ICON(t), t])) : null);
 
 /** Quantity picker with slider, steppers and a live quote. */
@@ -139,7 +139,7 @@ export function panelSheet(ui, p) {
       } };
   }
   if (p.type === 'talk') return { kind: 'talk', cls: 'talk', kicker: p.person.role, title: p.person.name, cancel: cancelOf(ui, p),
-    build: () => ({ side: h('div.host', null, portrait(p.person, ui.art, 'large')), body: [h('p.say.big', null, `"${p.text.replace(/^"|"(?= It is marked)/g, '').replace(/"$/, '')}"`), rewardList(p.rewards), choices(ui, p.choices)] }) };
+    build: () => ({ side: h('div.host', null, portrait(p.person, ui.art, 'large')), body: [h(p.narrated ? 'p.story' : 'p.say.big', null, p.narrated ? p.text : `"${p.text.replace(/^"|"(?= It is marked)/g, '').replace(/"$/, '')}"`), rewardList(p.rewards), choices(ui, p.choices)] }) };
   if (p.type === 'event') return { kind: 'event', cls: `event narrow ${p.good === false ? 'bad' : p.outcome ? 'good' : ''}`, icon: p.icon, title: p.title, closable: !!cancelOf(ui, p), cancel: cancelOf(ui, p),
     build() {
       const s = game.state.ship, d = game.supplyDays(), st = game.shipStats();

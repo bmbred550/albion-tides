@@ -1,6 +1,7 @@
 /** The twelve buildings of London. Each returns a sheet spec. */
 import { h, svg, icon, fmt, pct, money, hex, dateText } from './dom.js';
 import { portrait, drawPortrait } from './portrait.js';
+import { jobTree } from './careers.js';
 import { goodRow, trader } from './panels.js';
 import { workshop, fieldRows, languageRows } from './learning.js';
 import { letterCard } from './quest.js';
@@ -144,7 +145,7 @@ const B = {
   palace(ui, { refresh }) {
     const { game } = ui, p = game.state.player, t = game.titleInfo(), done = act(ui, refresh);
     return { body: [h('p.big-num', null, h('span.money', null, icon('fame'), fmt(p.fame)), h('small', null, 'fame. You are styled ', h('b', null, p.title))),
-      t.next ? h('div.callout', null, h('b', null, t.next.name), meter('Fame', Math.min(p.fame, t.next.fame), t.next.fame), h('p', null, `Comes with a gift of ${fmt(t.next.gift)} crowns.`), h('button.btn.primary', { disabled: !t.ready, data: { k: 'title' }, onClick: () => { const r = game.claimTitle(); ui.audio.play('fanfare'); done(r, `Arise, ${r.title?.name}`); } }, t.ready ? 'Receive the title' : `${fmt(t.next.fame - p.fame)} more fame needed`)) : h('p.callout', null, 'There is no higher title. The clerks have run out of parchment.'), patronCall(ui, 'palace')] };
+      t.next ? h('div.callout', null, h('b', null, t.next.name), meter('Fame', Math.min(p.fame, t.next.fame), t.next.fame), h('p', null, `Comes with a gift of ${fmt(t.next.gift)} crowns.`), h('button.btn.primary', { disabled: !t.ready, data: { k: 'title' }, onClick: () => { const r = game.claimTitle(); ui.audio.play('fanfare'); done(r, `Arise, ${r.title?.name}`); } }, t.ready ? 'Receive the title' : `${fmt(t.next.fame - p.fame)} more fame needed`)) : h('p.callout', null, 'There is no higher title. The clerks have run out of parchment.'), h('button.btn.wide', { data: { k: 'seat' }, onClick: () => ui.choose(() => game.openSeat('england')) }, icon('flag'), 'Ask for the Secretary'), patronCall(ui, 'palace')] };
   },
   tailor(ui, { refresh, st }) {
     const a = (st.a ||= { ...ui.game.state.player.avatar });
@@ -164,8 +165,9 @@ function guild(ui, { refresh, st }, id, career) {
   const card = (q, mine) => h('li.quest', { class: q.ready ? 'ready' : '' }, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('small', null, q.giver), h('p', null, q.text), h('div.q-foot', null, chips([['fame', `${q.reward.fame} fame`], [career, `${q.reward.xp[1]} exp`]]),
     mine ? h('div.row', null, q.ready ? h('button.btn.primary', { data: { k: `cl-${q.id}` }, onClick: () => { const r = game.claimQuest(q.id); ui.audio.play('coin'); done(r, r.ok ? `Paid: ${r.rewards.join(', ')}` : null); } }, 'Claim reward') : [h('span.status', null, game.questLine(q)), ...(st.drop === q.id ? [h('button.btn.small.primary', { data: { k: `dy-${q.id}` }, onClick: () => { st.drop = null; game.dropQuest(q.id); refresh(); } }, 'Yes, give it up'), h('button.btn.small', { data: { k: `dn-${q.id}` }, onClick: () => { st.drop = null; refresh(); } }, 'Keep it')] : [h('button.btn.small', { data: { k: `dr-${q.id}` }, onClick: () => { st.drop = q.id; refresh(); } }, 'Give up')])])
       : h('button.btn', { data: { k: `ac-${q.id}` }, onClick: () => { const r = game.acceptQuest(id, q.id); const follow = r.ok && !s.quests.tracked && (!game.story().step || game.objective().building === id); if (follow) game.track(r.quest.id); done(r, r.ok ? (follow ? 'Accepted. It is now your goal' : 'Accepted. Follow it from your journal') : null); } }, 'Accept')));
-  game.G.checkDeliver();
-  return { body: [h('div.lvl', null, h('b', null, `${CAREERS[career].name} level ${lvl}`), lvl < MAX_LEVEL ? [h('em.xpbar', null, h('i', { style: { width: `${((xp - xpForLevel(lvl)) / (xpForLevel(lvl + 1) - xpForLevel(lvl))) * 100}%` } })), h('small', null, `Next: ${PERKS[career][lvl + 1].name}. ${PERKS[career][lvl + 1].text}`)] : h('small', null, 'There is nothing more that the guild can teach you.')),
+  game.G.checkDeliver(); const tab = st.tab || 'work', tabs = tabBar(st, refresh, [['work', 'Commissions'], ['jobs', 'Professions']], tab);
+  if (tab === 'jobs') return { body: [tabs, jobTree(ui, career, { st, refresh, at: true })] };
+  return { body: [tabs, h('div.lvl', null, h('b', null, `${CAREERS[career].name} level ${lvl}`), lvl < MAX_LEVEL ? [h('em.xpbar', null, h('i', { style: { width: `${((xp - xpForLevel(lvl)) / (xpForLevel(lvl + 1) - xpForLevel(lvl))) * 100}%` } })), h('small', null, `Next: ${PERKS[career][lvl + 1].name}. ${PERKS[career][lvl + 1].text}`)] : h('small', null, 'There is nothing more that the guild can teach you.')),
     patronCall(ui, id), id === 'adventurers' ? letters(ui, refresh, done) : null, active.length ? [h('h3', null, 'Your commissions'), h('ul.quests', null, active.map((q) => card(q, true)))] : null, h('h3', null, 'On the board', h('span.h-note', null, `${s.quests.active.length} of 4 taken`)), h('ul.quests', null, board.map((q) => card(q, false)))] };
 }
 export const meter = (label, v, max) => h('div.meter', { class: v / max < 0.3 ? 'low' : '' }, h('div.meter-top', null, h('span', null, label), h('b', null, `${fmt(v)} / ${fmt(max)}`)), h('em', null, h('i', { style: { width: `${Math.min(1, v / max) * 100}%` } })));

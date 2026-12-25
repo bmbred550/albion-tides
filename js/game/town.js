@@ -39,7 +39,7 @@ export function installTowns(G) {
       back: (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: town.houses[id].icon, theme: inside(id), title, text, rewards, good, outcome: true, choices: [go(() => T.open(id))] }),
       /** Rings the water round the first of these finds that is not known yet. Returns a line for the rewards. */
       tip(ids = []) { for (const id of [...ids, ...tells(town).map((x) => x.id)]) if (entryById[id] && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; },
-      open(id) { const h = town.houses[id], own = [G.taleReport(id), G.taleOffer(id), G.patronDoor(id)].filter(Boolean).map((c) => ({ label: c.title, icon: 'star', hint: c.hint, run: c.run })).concat((town.choices?.[id]?.(T) || []).filter(Boolean)); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
+      open(id) { const h = town.houses[id], own = [G.taleReport(id), G.taleOffer(id), G.patronDoor(id)].filter(Boolean).map((c) => ({ label: c.title, icon: 'star', hint: c.hint, run: c.run })).concat((town.choices?.[id]?.(T) || []).filter(Boolean), G.serviceChoices(town.id, id)); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
     };
     return T;
   }

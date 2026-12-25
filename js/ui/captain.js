@@ -11,6 +11,7 @@ import { VILLAINS } from '../game/data/seas.js';
 import { SEA_WORD } from '../game/data/ships.js';
 import { crossingsPage, openWays, isWay } from './west.js';
 import { standingPage } from './standing.js';
+import { jobCard } from './careers.js';
 import { endLifeTest, rowenLink } from './life.js';
 
 const tabs = (st, refresh, list) => h('div.tabs', { class: list.length > 5 ? 'many' : '', role: 'tablist' }, list.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), data: { k: `t-${id}` }, onClick: () => { st.tab = id; refresh(); } }, t)));
@@ -39,12 +40,12 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
         standing: () => standingPage(ui, st, refresh),
         learn: () => learningPage(ui),
         captain: () => [h('div.capt', null, portrait({ id: 'player', name: s.player.name, look: s.player.avatar }, null), h('div', null, h('h3.plain', null, s.player.name), h('p.note', null, `${pastLine(game) ? `${pastLine(game)}. ` : ''}${s.player.title}${game.G.styling() ? `. ${game.G.styling()}` : ''}`), chips([['coin', `${fmt(s.player.gold)} crowns`], ['fame', `${s.player.fame} fame`], ['swords', `${s.flags.wins || 0} fights won`], ['anchor', `${s.flags.voyages || 0} voyages`]]))),
-          captainPage(ui, refresh),
+          captainPage(ui, refresh), jobCard(ui), h('button.btn.wide', { data: { k: 'jobs' }, onClick: () => ui.openCareers({ at: false }) }, icon('quill'), 'All professions'),
           Object.entries(CAREERS).map(([k, c]) => { const l = s.player.lvl[k], x = s.player.xp[k]; return h('section.career', null, h('div.career-top', null, icon(k), h('b', null, `${c.name} level ${l}`), h('small', null, l < MAX_LEVEL ? `${x - xpForLevel(l)} / ${xpForLevel(l + 1) - xpForLevel(l)}` : 'Mastered')), h('em.xpbar', null, h('i', { style: { width: `${l < MAX_LEVEL ? ((x - xpForLevel(l)) / (xpForLevel(l + 1) - xpForLevel(l))) * 100 : 100}%` } })),
             h('ul.perks', null, PERKS[k].slice(2, Math.min(MAX_LEVEL + 1, l + 2)).map((p, i) => h('li', { class: i + 2 <= l ? '' : 'next' }, h('b', null, `${i + 2}. ${p.name}`), h('small', null, p.text))))); })],
         log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
       };
-      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(openWays(game).length ? [['crossings', 'Crossings']] : []), ...(game.standing() ? [['standing', 'Standing']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'crossings' && !openWays(game).length) || (st.tab === 'standing' && !game.standing()) ? 'tasks' : st.tab]()] };
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(openWays(game).length ? [['crossings', 'Crossings']] : []), ...(game.standing() || game.nations().length ? [['standing', 'Standing']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'crossings' && !openWays(game).length) || (st.tab === 'standing' && !game.standing()) ? 'tasks' : st.tab]()] };
     } };
 }
 

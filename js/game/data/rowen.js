@@ -8,6 +8,7 @@
  *   mate, tools: [ids] or 'all'    ship, upgrades (0-3 or { hull: 2 })    crew    days: of food and water    gold, fame, voyages
  *   pages: [id, [id, tier 0-2] or { stars: n } for all with up to n stars]    without: [ids] taken out again
  *   letters: [ids of data/seeks.js]    tale: { step, pages } for a long quest    hp, ill: health, and an illness of data/life.js
+ *   service: { job, mastered: [ids] or 'all', trust: { nation: n }, stations: ['office:town'] } (careers.js)
  *   step: 0 for a new captain as the game makes one (levels, skills, ship, gold are left alone); without it the story is over    set(G, s): anything else, runs last
  *   In the city, `pos` says which town: in the Caribbean Santiago, on the Dutch side Amsterdam.
  * The list on the screen shows only the points named in SHOWN, at the end of this file. All the others open with ?rowen=<id>.
@@ -66,6 +67,15 @@ export const POINTS = [
   { id: 'company', title: 'A company with a full till', tests: 'Agents, a second partner, and sharing out', at: 'city', pos: [4.905, 52.396], date: [1590, 5, 20, 9.5], levels: 8, skills: 4, study: 5, speech: { flemish: 13 }, ship: 'flyboat', days: 14, gold: 2500, fame: 300, voyages: 30, pages: [{ stars: 2 }], tools: ['lead', 'staff'],
     tries: ['Open the journal, under Standing. Open a house in Amsterdam, then share out the till.', 'Talk to Reynier Pauw near the Dam. He may put money in as well.'], set: (G, s) => { s.low.ashore = 1; Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 4 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 640, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, venice: 1, danzig: 1 }, seen: s.day - 65, shared: s.day - 200, best: 1, news: [] } }); } },
   ...all('rowen'),
+  // ---- professions and governments
+  { id: 'careers', title: 'Choosing a profession', tests: 'The career tree at the Adventurers\' Guild', at: 'city', open: 'adventurers', levels: { adventure: 7, trade: 4, battle: 4 }, skills: 3, study: 5, ship: 'pinnace', upgrades: 1, gold: 4000, pages: [{ stars: 1 }, 'reculver', 'goodwin'],
+    tries: ['Open "Professions" and take up Novice Explorer. He has done enough at sea to master it at once.', 'Go on up the tree. The other two guilds have their own.', 'The journal, under "Captain", shows what he is.'] },
+  { id: 'seadog', title: 'Received at Whitehall', tests: 'Errands, trust, and England\'s own career', at: 'city', open: 'palace', levels: 7, skills: 4, study: 4, speech: { spanish: 13 }, ship: 'barque', upgrades: 1, crew: 16, days: 30, gold: 3000, pages: [{ stars: 1 }], service: { mastered: ['novsoldier', 'mercenary'], trust: { england: 30 }, job: 'mercenary' },
+    tries: ['Ask for the Secretary, then for an office.', 'Or ask what there is to do, and carry a letter.'] },
+  { id: 'eastindia', title: 'Governor of the East India Company', tests: 'The highest office of England, and its council', at: 'city', open: 'palace', levels: 10, skills: 5, study: 6, fame: 900, ship: 'surveyor', upgrades: 2, days: 30, gold: 9000, pages: [{ stars: 2 }], service: { mastered: ['novmerchant', 'provisioner', 'spicer'], trust: { england: 80 }, job: 'eastindia', stations: ['eastindia:banten', 'eastindia:calicut'] },
+    tries: ['Ask for the Secretary, and take your chair at the head of the table.', 'Ayutthaya is still missing. From India or Malacca it is a short way.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 900, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); } },
+  { id: 'missionary', title: 'A missionary in Goa', tests: 'Portugal\'s own career, at one of its three stations', at: 'city', pos: [73.86, 15.5], date: [1589, 11, 12, 9.5], levels: 8, skills: 4, study: 6, speech: { latin: 12, spanish: 13 }, ship: 'barque', upgrades: 1, crew: 16, days: 20, gold: 2500, pages: [{ stars: 1 }], service: { mastered: ['novexplorer', 'explorer'], trust: { portugal: 35 }, job: 'missionary' },
+    tries: ['Go to the quay. The choice with the star is the work of his office.', 'Macau and Nagasaki are the other two.'] },
   { id: 'old', title: 'An old captain', tests: 'Old age, and the story of a life', at: 'city', date: [1636, 3, 20, 10], age: 70, levels: 12, skills: 5, study: 8, ship: 'surveyor', upgrades: 2, gold: 9000, fame: 1900, voyages: 118, hp: 3, pages: [{ stars: 3 }], mate: 'griet', speech: { french: 21, flemish: 13 }, tools: 'all',
     tries: ['Sail, or stay ashore for a season. Every birthday is a roll now, and it is harder each year.', 'When he dies, read the last page. For the quick way, use the test button in the Settings.'],
     set: (G, s) => { s.life.sea = 1240; s.life.scars = [{ id: 'eye', day: 2100 }]; s.life.story.push({ day: 2100, text: 'Nearly died of a wound, in a fight at sea, and kept one eye.', icon: 'health' }, { day: 5200, text: 'Read geography at Gresham College for a season.', icon: 'book' }, { day: 9100, text: 'Bought a Discovery Bark.', icon: 'ship' }); } },
@@ -84,5 +94,5 @@ export const SHOWN = [
   { title: 'Africa', points: ['elmina', 'malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
   { title: 'Oceania and the Pacific', points: ['matavai', 'anian'] },
-  { title: 'Not a place, but a part of the game', points: ['story', 'fight', 'west-horn', 'letter', 'all'] },
+  { title: 'Not a place, but a part of the game', points: ['careers', 'eastindia', 'story', 'fight', 'all'] },
 ];

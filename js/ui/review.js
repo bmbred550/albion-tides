@@ -19,6 +19,8 @@ import { FIELD_IDS } from '../game/data/fields.js';
 import { SITES } from '../game/data/sites.js';
 import { TUNE } from '../game/data/tuning.js';
 import { toWorld } from '../core/geo.js';
+import { NATIONS } from '../game/data/nations.js';
+import { freshService } from '../game/careers.js';
 
 /** For createGame({ storage }): forgets everything when the page is closed. */
 export const forgetful = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
@@ -68,7 +70,19 @@ const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
   const was = { player: { fame: s.player.fame, gold: s.player.gold, title: s.player.title }, voyages: s.flags.voyages, wins: s.flags.wins }; s.life.day = Math.floor(s.day); more(s, G); s.player.title = TITLES.filter((t) => t.fame <= s.player.fame).at(-1).name; game.die(cause); Object.assign(s.player, was.player); s.flags.voyages = was.voyages; s.flags.wins = was.wins; s.day = day; for (const e of ENTRIES) forget(s, e.id); ui.rebirth = () => reborn(s, G);
 };
 
+/** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
+const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, { nature: 5, folk: 5, globe: 6, tongues: 4, relics: 5 }); s.service = freshService(); for (const b of ['adventure', 'trade', 'battle']) s.player.lvl[b] = 10; const v = s.service; for (const id of o.mastered || []) v.mastered[id] = 1; Object.assign(v.trust, o.trust); v.job = o.job || null; then(x); };
+
 export const STOPS = [
+  { id: 'careers', icon: 'quill', title: 'Professions', at: 'city',
+    text: 'Three trees of professions, after Uncharted Waters Online. One is worn at a time, learnt by working in it, and opens the next.',
+    ways: [{ label: 'The papers in the guild, at the beginning', run: serve({}, ({ G }) => G.emit('open', { sheet: 'careers', tab: 'adventure' })) },
+      { label: 'The same, with four mastered', run: serve({ mastered: ['novexplorer', 'explorer', 'surveyor', 'excavator'], job: 'surveyor' }, ({ G }) => G.emit('open', { sheet: 'careers', tab: 'adventure' })) },
+      { label: 'The merchant\'s tree', run: serve({ mastered: ['novmerchant', 'provisioner'], job: 'provisioner' }, ({ G }) => G.emit('open', { sheet: 'careers', tab: 'trade' })) }] },
+  { id: 'governments', icon: 'flag', title: 'Six governments', at: 'city',
+    text: 'Each government has a man at a desk, errands, and two offices that no other country has.',
+    ways: Object.entries(NATIONS).map(([n, N]) => ({ label: `${N.name}: ${N.place}`, run: serve({ trust: { [n]: 75 } }, ({ G }) => G.openSeat(n)) })),
+    answers: ['An errand is worth 5 to 11 trust; a letter to another ocean is worth most.', 'The first office of a country is given at 25, the highest at 70.', 'Entering a service costs 15 with each rival. England is the rival of Spain and Portugal, for example.', 'A sealed letter can be read on the way. It teaches Linguistics; when it goes wrong it costs 6 trust, and a rival pays for what is in it.', 'The East India Company and the Dutch company want a trading company of your own first.'] },
   { id: 'chart', icon: 'chart', title: 'Tap the chart, and sail there', at: 'sea', pos: [1.36, 51.1],
     text: 'Tap any point on the chart. A dotted line shows the way round the land, and the helmsman takes the ship there. Tap London to go home. Touching the steering wheel gives you the ship back at any time.',
     ways: [{ label: 'Open the chart', note: 'Then tap a point, and "Sail here"', free: true, run: ({ ui }) => ui.openMap() }] },

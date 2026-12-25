@@ -139,6 +139,13 @@ A thing must not have the same key as a node, or a tap on the one is taken for t
 ## Another patron
 One entry in `PATRONS` (`js/game/data/patrons.js`, keys at its top) and, for a town that has none yet, `...patronsIn('<town>')` at the end of its list of people, which puts them beside the door of `house`. `tests/patrons.test.mjs` then plays a whole venture with them. More to join the House, more seats, arms and lines about agents are lists in the same file. Another kind of standing in the journal is one more entry of `SECTIONS` in `js/ui/standing.js`.
 
+## A profession, or a government
+
+- A profession is an entry in `js/game/data/professions.js`; its comment lists the keys. `after` puts it in the tree.
+- An office of one country also has `nation` and `trust`, three stations in `STATIONS` and an ending in `DONE` (`js/game/data/service.js`); with `great: true` it needs a `COUNCIL` too.
+- A government is an entry in `js/game/data/nations.js`. Its seat is a house that a town already has. Write what people do and say, not what it is worth in trust.
+- `node tools/check.mjs careers` checks that every town, house, field, ware and icon exists.
+
 ## Looks
 
 - Colours, fonts and lines are variables in `css/theme.css`. Change them there and every screen follows.

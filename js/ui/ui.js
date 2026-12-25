@@ -3,6 +3,7 @@
  * Sheets pause the game. Panels sent on the bus wait in a queue behind an open event,
  * or stack on top of a building.
  */
+import { careersSheet } from './careers.js';
 import { h, icon } from './dom.js';
 import { createHud } from './hud.js';
 import { createTitle } from './title.js';
@@ -235,7 +236,9 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.openRutter = (cat) => ui.openJournal('sights', { cat });
   /** The notebook of a sealed letter or a long quest. */
   ui.openQuest = (id) => ui.open(questSheet(ui, id));
-  bus.on('open', ({ sheet, id }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openJournal('standing', { part: id }); });
+  bus.on('open', ({ sheet, id, tab }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openJournal('standing', { part: id }); if (sheet === 'careers') ui.openCareers({ tab }); });
+  /** The professions. at: papers can be signed here. */
+  ui.openCareers = (o) => ui.open(careersSheet(ui, o));
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));

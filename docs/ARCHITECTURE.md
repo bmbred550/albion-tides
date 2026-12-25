@@ -473,3 +473,11 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **Chart.** The lower part folds away (`folded`, kept while the page is open); its size is watched, so the canvas is measured anew. Crossings are chosen by their mark or their name on the map: `paintGates` notes where it drew them (`c.at`, `c.sign`).
 - **`G.mapsSeen()`** gives the worlds for "Look at": by crossings, and `state.flags.maps`, which Rowen's points beyond Europe fill with all of them.
 - **Journal.** All oceans share the tab `crossings`; a new one is a line in `WAYS` (`js/ui/west.js`). The bus event `west` still takes `south`, `monsoon` or `pacific`.
+
+## Professions and governments (version 1.20)
+
+- **Files.** `js/game/careers.js` (rules), `js/game/data/professions.js`, `nations.js`, `service.js` (stations and councils), `js/ui/careers.js` (tree, card, section of the journal), `TUNE.careers`.
+- **State.** `state.service`, explained at the top of `careers.js`. A save from before it keeps all its experience as credit.
+- **Game API.** `job()`, `jobTree(branch)`, `takeJob(id)`, `nations()`, `trust(id)`, `seatAt(port, house)`, `openSeat(id)`, `errandLine(id)`; inside the rules also `G.addTrust(id, n, quiet)` and `G.serviceChoices(port, house)`, which a house adds to its own choices.
+- **Hooks.** It wraps `G.fx`, `G.gear`, `G.quickEar`, `G.addXp`, `G.questEvent` and `G.arrivePort`, so it is installed after the towns. It reads `G.company()` and `G.isHonoured(id)` of the patrons, and writes nothing there.
+- **Panels.** A talk panel with `narrated: true` shows its text without quotation marks around it.

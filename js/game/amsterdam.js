@@ -65,7 +65,7 @@ export function installAmsterdam(G) {
     G.panel({ type: 'talk', person: p, text: pool[n % pool.length].t, choices });
   };
   /** A house with things to do in it. Everything comes back to the house until the captain leaves. */
-  const house = (id, choices, text) => G.panel({ type: 'event', icon: HOUSES[id].icon, pic: `amsterdam-${id}`, theme: 'holland', place: true, title: HOUSES[id].name, text: text || SAY[id], stats: true, choices: [...choices, { label: 'Back to the street', cancel: true, quiet: true, run() {} }] });
+  const house = (id, choices, text) => G.panel({ type: 'event', icon: HOUSES[id].icon, pic: `amsterdam-${id}`, theme: 'holland', place: true, title: HOUSES[id].name, text: text || SAY[id], stats: true, choices: [...choices, ...G.serviceChoices('amsterdam', id), { label: 'Back to the street', cancel: true, quiet: true, run() {} }] });
   const back = (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: HOUSES[id].icon, theme: 'holland', title, text, rewards, good, outcome: true, choices: [{ label: 'Go on', cancel: true, run: () => open[id]() }] });
   const open = {
     kade() {
