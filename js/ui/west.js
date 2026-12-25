@@ -52,11 +52,11 @@ export function southPage(ui, st, refresh) {
     w.abroad ? null : needs(w), leaves([...w.pages].reverse(), st, 'allSouth', refresh)];
 }
 
-/** The page "India" of the journal. */
+/** The page "Asia" of the journal. */
 export function monsoonPage(ui, st, refresh) {
   const { game } = ui, w = game.monsoonInfo(), P = w.pilot;
   return [oceanMap({ side: 'monsoon', seen: w.seen, voyage: w.voyage }),
-    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are in India' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : EAST.kicker), h('h3.plain', null, w.abroad ? 'The way back' : EAST.title), h('p', null, w.abroad ? EAST.away : `${EAST.goal}.`),
+    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are in Asia' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : EAST.kicker), h('h3.plain', null, w.abroad ? 'The way back' : EAST.title), h('p', null, w.abroad ? EAST.away : `${EAST.goal}.`),
       w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-monsoon' }, onClick: () => { game.track(w.tracked ? null : 'monsoon'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
     P ? h('p.callout.pilotline', null, icon('moonstar'), h('span', null, `${P.name} is on board as your pilot.`)) : null,
     needs(w), leaves([...w.pages].reverse(), st, 'allMonsoon', refresh)];

@@ -44,7 +44,7 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
             h('ul.perks', null, PERKS[k].slice(2, Math.min(MAX_LEVEL + 1, l + 2)).map((p, i) => h('li', { class: i + 2 <= l ? '' : 'next' }, h('b', null, `${i + 2}. ${p.name}`), h('small', null, p.text))))); })],
         log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
       };
-      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(game.westInfo() ? [['west', 'West']] : []), ...(game.southInfo() ? [['south', 'Africa']] : []), ...(game.monsoonInfo() ? [['monsoon', 'India']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'west' && !game.westInfo()) || (st.tab === 'south' && !game.southInfo()) || (st.tab === 'monsoon' && !game.monsoonInfo()) ? 'tasks' : st.tab]()] };
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(game.westInfo() ? [['west', 'West']] : []), ...(game.southInfo() ? [['south', 'Africa']] : []), ...(game.monsoonInfo() ? [['monsoon', 'Asia']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'west' && !game.westInfo()) || (st.tab === 'south' && !game.southInfo()) || (st.tab === 'monsoon' && !game.monsoonInfo()) ? 'tasks' : st.tab]()] };
     } };
 }
 

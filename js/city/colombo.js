@@ -4,13 +4,12 @@ import { casona, bellWall } from './caribbean.js';
 import { bastion, curtain } from './euxine.js';
 import { mat, stool } from './guinea.js';
 import { PALMS, PEOPLE, SEA, SOLDIER, jar, pilotBench, rainHouse, shade } from './monsoon.js';
+import { elephant } from './spice.js';
 import { COLOMBO as T } from '../game/data/towns/colombo.js';
 
 const BARK = ['#c9824a', '#b56f3c', '#d9995c'];
 /** Quills of cinnamon, tied up as high as a man. */
 const quills = (b, x, z, h = 1.6) => { for (let i = 0; i < 7; i++) { const a = i * 1.05, q = i ? 0.2 : 0; b.cyl('timber', x + Math.cos(a) * q, 0, z + Math.sin(a) * q, 0.11, 0.11, h + (i % 3) * 0.08, 7, BARK[i % 3]); } for (const y of [0.4, h * 0.7]) b.lathe('flat', x, y, z, [[0.33, 0], [0.33, 0.1]], 9, '#e8d8b0', { cap: false }); };
-/** An elephant, out of blobs, with a painted forehead. */
-function elephant(W, x, z, turn, s = 1) { const { b, r } = W, C = '#8a807a', D = '#544c48'; b.at(x, 0, z, turn, () => { const B = (X, Y, Z, a, h, d, lo = D, hi = C) => b.blob('flat', X * s, Y * s, Z * s, a * s, h * s, d * s, lo, hi, r, 0.03, 10, 8); B(0, 2, 0, 1.02, 1.05, 1.55); B(0, 2.7, 1.5, 0.72, 0.78, 0.7); for (const e of [-1, 1]) { B(e * 0.24, 3.3, 1.45, 0.36, 0.3, 0.4); B(e * 0.76, 2.6, 1.25, 0.12, 0.55, 0.4, '#7a6a64', '#b59a90'); for (const f of [-0.95, 0.95]) b.cyl('flat', e * 0.55 * s, 0, f * s, 0.33 * s, 0.38 * s, 1.5 * s, 9, D); b.pole('flat', [e * 0.32 * s, 2.3 * s, 2 * s], [e * 0.4 * s, 1.9 * s, 2.7 * s], 0.09 * s, 0.03 * s, 6, '#fff6e2'); b.blob('flat', e * 0.5 * s, 2.85 * s, 2 * s, 0.06, 0.06, 0.05, '#120d0b', '#2a201c', r, 0, 5, 4); } let p = [0, 2.5 * s, 2.05 * s]; [[0, 1.8, 2.4], [0, 1, 2.45], [0, 0.45, 2.6], [0, 0.35, 2.95]].forEach(([X, Y, Z], i) => { const q = [X, Y * s, Z * s]; b.pole('flat', p, q, (0.28 - i * 0.045) * s, (0.24 - i * 0.045) * s, 8, C); p = q; }); b.box('cloth', 0, 2.96 * s, 0, 1.5 * s, 0.12, 1.7 * s, '#b5402f', { skip: 'd' }); W.round(0, 0, 1.6 * s, 3); }); }
 export const PLAN = makeTown({
   id: 'colombo', name: 'Colombo', seed: 1587, houses: T.houses, people: T.folk,
   signs: { jetty: ['Under the Rock', '#1f4f6b', 'harbour'], pilots: ['The Breach', '#24406a', 'moonstar', 'captain'], bazaar: ['The Cinnamon Bazaar', '#9a3b26', 'market'], kade: ['The Two Kings', '#4d6a2f', 'tavern'], kurundu: ['The Peelers', '#7a4a2c', 'leaf', 'farm'] },

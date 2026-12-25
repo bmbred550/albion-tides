@@ -6,6 +6,9 @@ const plain = { hairStyle: 'short', hatStyle: 'none', ruff: false, tunic: true, 
 export const zanj = (o) => L({ ...plain, skin: 0x5a3826, coat: 0xf0ead8, trim: 0xb5402f, ...o });
 export const arab = (o) => L({ ...plain, skin: 0xa8764e, coat: 0xf0ead8, trim: 0x2f5f8a, hatStyle: 'cap', hat: 0xe8dfc8, beard: 'full', ...o });
 export const malabar = (o) => L({ ...plain, skin: 0x7a4c30, coat: 0xf4efe0, trim: 0xe0a83a, hose: 0xf4efe0, ...o });
+/** People of the lands below the winds, and people from the coast of Fujian. */
+export const malay = (o) => L({ ...plain, skin: 0xa8744a, coat: 0x2f6f5a, trim: 0xe0a83a, hose: 0x8a3a2c, ...o });
+export const hokkien = (o) => L({ ...plain, skin: 0xd9aa7c, coat: 0x2f4a7a, trim: 0xf4efe0, hose: 0x3a342c, hairStyle: 'bun', ...o });
 export const firangi = (o) => L({ skin: 0xc9966e, hair: 0x2b2018, beard: 'full', coat: 0x2b2622, trim: 0xf4efe0, hose: 0x4a3a30, hatStyle: 'brim', hat: 0x3a2f28, ruff: true, ...o });
 
 /** The house of the pilots (game/monsoon.js). to: 'india' or 'africa'. */
@@ -23,6 +26,7 @@ export const craft = (house, key, o) => (T) => {
 };
 /**
  * Questions with one right answer, one a day: o = { house, key, label(n), hint, title, icon, ask, list: [[question, right, [wrong, wrong], told], ...], wrong, gift, learn, speech, done: { label, hint, text } }.
+ The gift may be null.
  */
 export const sayings = (o) => (T) => {
   const { G, s, w } = T, n = w[o.key] || 0, q = o.list[n], wait = Math.floor(w[`${o.key}Day`] ?? -9) >= Math.floor(s.day);
@@ -30,5 +34,5 @@ export const sayings = (o) => (T) => {
   const answers = [[q[2][0], 0], [q[1], 1], [q[2][1], 0]]; answers.push(...answers.splice(0, (n * 2 + 1) % 3));
   return [{ label: o.label(n), icon: o.icon, hint: wait ? 'Tomorrow. One a day is enough' : `${o.hint}. You have ${n} of ${o.list.length}`, disabled: wait, run: () => T.event({ icon: o.icon, title: o.title, text: `${q[0]}\n\n${o.ask}`, choices: answers.map(([label, ok]) => ({ label, run() {
     w[`${o.key}Day`] = s.day; G.practise(o.speech, ok ? 3 : 1); if (!ok) { G.addMorale(2); return T.back(o.house, o.title, o.wrong, ['Morale +2']); }
-    w[o.key] = n + 1; G.learn(...o.learn); const out = ['You have learned something']; if (n + 1 === o.list.length) { G.addFame(8); out.push('Fame +8', G.giveGift(o.gift)); } T.back(o.house, o.title, q[3], out.filter(Boolean)); } })) }) }];
+    w[o.key] = n + 1; G.learn(...o.learn); const out = ['You have learned something']; if (n + 1 === o.list.length) { G.addFame(8); out.push('Fame +8', o.gift && G.giveGift(o.gift)); } T.back(o.house, o.title, q[3], out.filter(Boolean)); } })) }) }];
 };

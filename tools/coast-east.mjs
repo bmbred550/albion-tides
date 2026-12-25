@@ -17,7 +17,7 @@ export const INDIAN_WATER = [
   [[88.1, 21.3, 40], [88.15, 21.7, 28], [88.1, 22.0, 24]],                            // the Hooghly, a little way
   [[88.75, 21.3, 36], [88.8, 21.7, 26], [88.9, 21.95, 20]],                           // a creek of the tiger forest
 ];
-const isle = (lon, lat, a, b, t = 0) => Array.from({ length: 14 }, (_, i) => { const q = i / 14 * 6.2832, k = 1 + 0.12 * Math.sin(q * 3 + lon * 7), x = Math.cos(q) * a * k, y = Math.sin(q) * b * k, f = Math.cos(lat * Math.PI / 180); return [lon + (x * Math.cos(t) - y * Math.sin(t)) / f, lat + x * Math.sin(t) + y * Math.cos(t)]; });
+export const isle = (lon, lat, a, b, t = 0) => Array.from({ length: 14 }, (_, i) => { const q = i / 14 * 6.2832, k = 1 + 0.12 * Math.sin(q * 3 + lon * 7), x = Math.cos(q) * a * k, y = Math.sin(q) * b * k, f = Math.cos(lat * Math.PI / 180); return [lon + (x * Math.cos(t) - y * Math.sin(t)) / f, lat + x * Math.sin(t) + y * Math.cos(t)]; });
 /** Mozambique, Hormuz, Aldabra, Perim in the Gate of Tears. Drawn larger than life. */
 export const ZANJ_ISLES = [isle(40.8, -15.03, 0.022, 0.05, 0.5), isle(56.48, 27.06, 0.06, 0.05), isle(46.35, -9.42, 0.12, 0.06, 0.1)];
 /** Elephanta, the islands of black pillars off Malpe, and the rock beyond Cape Comorin. */

@@ -50,7 +50,7 @@ ctx = { renderer, canvas, bus, input, art, game, ui, quality, state }   // state
 
 ## Scene contract
 
-`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa, India). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
+`js/world/sea.js` exports `createSea(ctx, world)`, `js/city/city.js` exports `createCity(ctx, plan)`. A town is a plan (`PLAN` of `js/city/<harbour>.js`, or `makeTown(spec)` in `js/city/plan.js`), a sea is a world (`WORLDS`: Europe, the Caribbean, Africa, Asia). `js/core/shelf.js` keeps the last few scenes and throws the oldest away.
 Both may be async and return:
 
 ```js
@@ -370,10 +370,25 @@ The world `africa` now reaches from the White Cape round the Cape of Good Hope t
 - A new flag for merchants needs three things: names (`shipNames` of a pack), a drawing (`FLAGS` in `js/world/ship.js`) and a language with that flag (`flags` in `speech`). Without names no ship can be made, and the sea does not open. A test checks it.
 - In a Rowen point the month of `date` counts from 1.
 
+## Asia (version 1.12)
+
+The world `india` is now called Asia, and reaches from the Indus to the Spice Islands in one piece. Its id stayed `india`, because saves say so. It has two waters, `india` and `spice`; nobody notices the line between them, in the Bay of Bengal.
+
+| File | What |
+|---|---|
+| `data/seas/spice.js` | The pack: waters, finds, animals, goods, Malay. `spice-finds.js` has the linked finds, `spice-tale.js` the five-star quest with its place, `spice-rowen.js` the test points |
+| `js/city/spice.js` | Shop houses with bent roofs, teak houses, mosques of many roofs, prangs and chedis for the five towns |
+| `js/site/stonelotus.js`, `drawings-asia.js` | The hill on Java, and the pages of its notebook |
+| `js/world/seas/spice.js`, `js/ui/seas/spice.js` | Shapes at sea, plates in the Rutter |
+| `tools/coast-asia.mjs` | The coasts, by hand on top of the map data: straits, river mouths and small islands that the data leaves out |
+
+- The sea roads have a sheet for each world (`SHEETS` in `js/game/roads.js`). After a change to a coast: `node tools/build-coast.mjs india && node tools/build-ways.mjs india`.
+- The picture on a sign must be one of `icons` in `js/gfx/textures.js`, or the town does not open. A test checks it.
+
 ## One Europe (version 1.7)
 
 Up to 1.6 every sea had a chart, a scale and a scene of its own, and passages led from one to the next. Now all of Europe is one world with one scene, and a ship sails from Bergen to Alexandria without a break.
-Only the Caribbean, Africa and India are other worlds, because the ocean between them and Europe is told and not drawn.
+Only the Caribbean, Africa and Asia are other worlds, because the ocean between them and Europe is told and not drawn.
 
 - **Worlds and waters.** `WORLDS` has the projection, the coast and the grid of ways. `CHARTS` are the *waters* of a world: which pack a place belongs to (`claims`), its climate, and how fast a ship runs there (`swift`). `chartAt(x, z)` needs both numbers. Nothing in the game may notice the line between two waters.
 - **Projection.** One degree of longitude is 677 units everywhere in Europe. Round England a degree of latitude is 1112 units; south and north of it the scale follows the latitude, as on a Mercator chart, so that coasts keep their shape. Places are always written as longitude and latitude.

@@ -82,10 +82,10 @@ export function installWest(G) {
   };
   G.monsoonInfo = () => {
     const w = india(), v = west().voyage; if (w.open == null && !w.pages.length) return null;
-    return { ...G.monsoonReady(), crossings: w.crossings, returns: w.returns, tries: w.tries, pages: w.pages, seen: w.seen, abroad: G.chart().id === 'india', pilot: G.pilot(), voyage: v && side() === 'monsoon' ? { route: v.route, leg: v.leg } : null, tracked: S().quests.tracked === 'monsoon' };
+    return { ...G.monsoonReady(), crossings: w.crossings, returns: w.returns, tries: w.tries, pages: w.pages, seen: w.seen, abroad: G.chart().world.id === 'india', pilot: G.pilot(), voyage: v && side() === 'monsoon' ? { route: v.route, leg: v.leg } : null, tracked: S().quests.tracked === 'monsoon' };
   };
   G.monsoonGoal = (sea) => {
-    if (india().open == null || !G.abroad() || G.chart().id === 'indies') return null; const back = G.chart().id === 'india', p = S().pos, C = EAST.CHAPTER, far = (o) => { const w = toWorld(o.lon, o.lat); return Math.hypot(w.x - p.x, w.z - p.z); };
+    if (india().open == null || !G.abroad() || G.chart().id === 'indies') return null; const back = G.chart().world.id === 'india', p = S().pos, C = EAST.CHAPTER, far = (o) => { const w = toWorld(o.lon, o.lat); return Math.hypot(w.x - p.x, w.z - p.z); };
     const door = CROSSINGS.filter((c) => c.side === 'monsoon' && !c.out === back).map((c) => c.gate).sort((a, b) => far(a) - far(b))[0]; return { title: back ? 'The way back to Africa' : 'The way to India', text: sea ? (back ? C.away : C.goal) : 'Fill the casks, and cast off', target: { lon: door.lon, lat: door.lat }, building: sea ? null : G.quayDoor() };
   };
   const lackText = (lack) => `Still needed: ${lack.slice(0, 2).map((x) => x.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join('; ')}${lack.length > 2 ? `; and ${lack.length - 2} more in the journal` : ''}`;

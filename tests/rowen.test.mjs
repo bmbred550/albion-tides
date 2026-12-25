@@ -29,7 +29,7 @@ test('Rowen: every starting point is set up as it says, silently, and lives thro
 });
 
 test('Rowen: the list is short, and names real points, each once', () => {
-  const ids = SHOWN.flatMap((g) => g.points); assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length <= 18, `${ids.length} points are too many to choose from`);
+  const ids = SHOWN.flatMap((g) => g.points); assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length <= 20, `${ids.length} points are too many to choose from`);
   for (const id of ids) assert.ok(POINTS.some((p) => p.id === id), id); assert.ok(SHOWN.every((g) => g.title && g.points.length));
 });
 

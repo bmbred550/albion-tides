@@ -3,7 +3,7 @@ import { toGeo, worldOf } from '../core/geo.js';
 import { shoreDist } from './coast.js';
 import { SEA_LAND } from './seas/land.js';
 import { AFRICA_LAND } from './seas/land-africa.js';
-import { ZANJ_LAND, INDIA_LAND } from './seas/land-east.js';
+import { ZANJ_LAND, INDIA_LAND, SPICE_LAND } from './seas/land-east.js';
 import { noise2, smooth, clamp, lerp } from './noise.js';
 
 // [lon, lat, radius in degrees of latitude, value]
@@ -34,8 +34,9 @@ const INDIES_LAND = { hill: 34, squeeze: 0.956, hills: [
   [-75.6, 19.9, 0.35, 20, 0.1, 0.1], [-74.2, 20.1, 0.35, 24, 0.55, 0], [-77.0, 19.88, 0.5, 18, 0, 0.1], [-61.07, 13.82, 0.1, 30, 0, 0.1], [-61.3, 15.5, 0.25, 26, 0, 0.1], [-61.2, 14.85, 0.2, 22, 0, 0.1], [-61.75, 16.1, 0.2, 18, 0, 0.2], [-69.2, 19.3, 0.25, 20, 0.7, 0], [-67.9, 18.1, 0.12, 22, 0.8, 0],
   [-76.3, 17.95, 0.2, 12, 0, 0.2], [-61.6, 10.8, 0.4, 24, 0, 0.1], [-62.6, 10.75, 0.6, 22, 0, 0.1], [-71.7, 12.1, 0.5, 14, 0.2, 0.7], [-68.6, 12.2, 0.7, 10, 0.4, 0.2], [-74.1, 11.32, 0.3, 24, 0, 0.1],
 ], moors: [[-75.1, 19.92, 0.22, 0.9], [-71.8, 12.0, 0.9, 1], [-68.7, 12.2, 0.8, 1], [-64.0, 11.0, 0.5, 0.8], [-66.9, 17.98, 0.2, 0.7], [-71.3, 17.8, 0.35, 0.8], [-77.2, 17.8, 0.3, 0.6], [-73.2, 21.5, 1.6, 0.5], [-70.0, 11.6, 0.7, 0.9], [-73.2, 19.85, 0.2, 0.7]] };
+const join = (a, ...more) => ({ ...a, ...Object.fromEntries(['hills', 'cliffs', 'moors'].map((k) => [k, [a, ...more].flatMap((l) => l[k])])) });
 /** The worlds over the ocean, by their ids in WORLDS. */
-const FAR_LAND = { indies: INDIES_LAND, africa: { ...AFRICA_LAND, hills: [...AFRICA_LAND.hills, ...ZANJ_LAND.hills], cliffs: [...AFRICA_LAND.cliffs, ...ZANJ_LAND.cliffs], moors: [...AFRICA_LAND.moors, ...ZANJ_LAND.moors] }, india: INDIA_LAND };
+const FAR_LAND = { indies: INDIES_LAND, africa: join(AFRICA_LAND, ZANJ_LAND), india: join(INDIA_LAND, SPICE_LAND) };
 const SEAS = [HOME_LAND, ...Object.values(SEA_LAND)], EUROPE = { hills: SEAS.flatMap((l) => l.hills), cliffs: SEAS.flatMap((l) => l.cliffs), moors: SEAS.flatMap((l) => l.moors) };
 
 const STEP = 48, PATCH = 16;            // the grid of regional character, and the points along one side of a patch of it

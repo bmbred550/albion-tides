@@ -35,7 +35,7 @@ const CUBA = toWorld(SANTIAGO.lon, SANTIAGO.lat), IJ = toWorld(AMSTERDAM.lon, AM
 const isLow = (x, z) => LOW_IDS.includes(regionAt(x, z));
 const fromLondon = (x, z) => Math.min(...ROUTE.map((n) => n.sum + Math.hypot(n.x - x, n.z - z) * 1.1));
 /** Distance by water to a point, in world units (see roads.js): from London (in the Caribbean from Santiago), or from the harbour with the id `from`. */
-export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.world.id === 'africa') return Math.min(...c.harbours.filter((p) => !from || p.id === from || chartOf(harbourById[from]?.lon ?? 0, harbourById[from]?.lat ?? 51) !== c).map((p) => seaRoad(toWorld(p.lon, p.lat), { x, z }))); if (c.id === 'india') return Math.min(...c.harbours.map((p) => seaRoad(toWorld(p.lon, p.lat), { x, z }))); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
+export const routeLength = (x, z, from) => { if (from === 'amsterdam' && isLow(x, z)) return Math.hypot(IJ.x - x, IJ.z - z) * 1.25; const c = chartAt(x, z); if (c.world.id === 'africa') return Math.min(...c.harbours.filter((p) => !from || p.id === from || chartOf(harbourById[from]?.lon ?? 0, harbourById[from]?.lat ?? 51) !== c).map((p) => seaRoad(toWorld(p.lon, p.lat), { x, z }))); if (c.world.id === 'india') return Math.min(...c.harbours.map((p) => seaRoad(toWorld(p.lon, p.lat), { x, z }))); if (c.far) return Math.hypot(CUBA.x - x, CUBA.z - z) * 1.2; const h = harbourById[from] || LONDON; return seaRoad(toWorld(h.lon, h.lat), { x, z }); };
 
 export function installExplore(G) {
   G.public.push('searchAreas', 'spyHint', 'sightRange', 'nextDiversion', 'openDiversion', 'raceEnd', 'whereNext', 'takeNext', 'track', 'sets', 'tripTo', 'clue', 'roughFor', 'goalList', 'crewAdvice');
@@ -52,7 +52,7 @@ export function installExplore(G) {
     let best = null, score = -1e9;
     for (let i = 0; i < 24; i++) {
       const a = rand(G.rng, 0, 6.2832), d = radius * rand(G.rng, 0.38, 0.72), cx = p.x + Math.cos(a) * d, cz = p.z + Math.sin(a) * d;
-      const v = Math.min(70, shoreDist(cx, cz)) + (cx > lo.x + 80 && cx < hi.x - 80 && cz > lo.z + 80 && cz < hi.z - 80 ? 0 : -500) + G.rng() * 25;
+      const v = Math.min(70, shoreDist(cx, cz)) + (cx > lo.x + 80 && cx < hi.x - 80 && cz > lo.z + 80 && cz < hi.z - 80 ? 0 : -500) + G.rng() * 25 + [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => shoreDist(cx + Math.cos(k * 0.785) * radius * 0.7, cz + Math.sin(k * 0.785) * radius * 0.7) > 8).length * 6; // and most of the ring should be water
       if (v > score) { score = v; best = { cx, cz }; }
     }
     const g = toGeo(best.cx, best.cz);

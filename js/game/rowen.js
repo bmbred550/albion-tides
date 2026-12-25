@@ -25,7 +25,7 @@ export function givePage(s, id, tier = 2, day = s.day - 30) {
 }
 export function takePage(s, id) { for (const m of [s.discoveries, s.wild, s.secrets, s.ident, s.paid, s.notes]) delete m[id]; }
 /** All finds with up to that many stars. Those of Africa and India only where a point lies on that side of the world, or where everything is found. */
-const REACH = { africa: ['africa'], zanj: ['africa', 'zanj'], india: ['africa', 'zanj', 'india'] };
+const REACH = { africa: ['africa'], zanj: ['africa', 'zanj'], india: ['africa', 'zanj', 'india'], spice: ['africa', 'zanj', 'india', 'spice'] };
 const upTo = (stars, P) => { const reach = (P.pos && REACH[chartOf(...P.pos).id]) || []; return ENTRIES.filter((e) => e.stars <= stars && (stars > 3 || !REACH[sideOf(e)] || reach.includes(sideOf(e)))).map((e) => e.id); };
 
 const set = {

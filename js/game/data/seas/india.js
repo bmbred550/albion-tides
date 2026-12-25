@@ -1,7 +1,7 @@
 /**
  * India, from the mouths of the Indus round Ceylon to the mouths of the Ganges: its waters, finds, wild things, letters and landings. A ship comes here only over the monsoon
  * sea (../east.js). The form of a pack is explained in docs/ADDING_CONTENT.md. The linked finds are in ./india-finds.js, the towns in ../towns, the shapes in
- * js/world/seas/india.js. The lands behind it, as far as Malacca, are to join this world later. What is real and what is invented is listed in docs/GAME_DESIGN.md.
+ * js/world/seas/india.js. One sails on from here to ./spice.js. What is real and what is invented is listed in docs/GAME_DESIGN.md.
  */
 import { RELICS, NAMES as RELIC_NAMES } from './india-finds.js';
 import { INDIA_ROWEN as ROWEN } from './east-rowen.js';
@@ -25,7 +25,7 @@ const regionAt = (lon, lat) => {
   return lat > 8.4 && lon < 77.3 ? 'malabarsea' : 'mannarsea';
 };
 const FLAGS = { cambaysea: ['gujarat', 'portugal', 'gujarat', 'arab'], konkansea: ['portugal', 'gujarat', 'portugal'], malabarsea: ['malabar', 'portugal', 'arab', 'malabar'], mannarsea: ['chola', 'portugal'], ceylonsea: ['portugal', 'chola'], coromandel: ['chola', 'portugal', 'chola'], orixa: ['portugal', 'gujarat', 'chola'] };
-const SHIP_NAMES = { portugal: ['Flor de la Mar', 'Nossa Senhora da Vida', 'O Leão do Mar', 'Madre de Deus de Cochim', 'A Canela Fina', 'São Tomé de Meliapor'],
+const SHIP_NAMES = { portugal: ['Flor do Malabar', 'Nossa Senhora da Vida', 'O Leão do Mar', 'Madre de Deus de Cochim', 'A Canela Fina', 'São Tomé de Meliapor'],
   gujarat: ['Rahimi', 'Ganj-i Sawai', 'The Weaver\'s Daughter', 'Salamati', 'Nine Bales'], malabar: ['Kadal Kuthira', 'The Pepper Wife', 'Meenakshi', 'The Long Coconut'], chola: ['Kayal', 'The Pearl Uncle', 'Muthu', 'Ponni'] };
 const FISHERS = { flag: 'malabar', names: ['Kattumaram', 'The Three Logs', 'Sister of the Pearl', 'Lakshmi', 'The Good Catch'] };
 const NAVY = { flag: 'portugal', names: ['São Francisco Xavier', 'Rainha Santa', 'A Armada do Malabar'] };

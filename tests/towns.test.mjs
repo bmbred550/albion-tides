@@ -56,13 +56,13 @@ test('nobody simply sails to the New World', () => {
 });
 
 test('the town maps show plain words, never the own name of a house', () => {
-  const dirs = ['../js/city/', '../js/game/data/towns/', '../js/gfx/'], plain = new Set(Object.values(WORDS)); let n = 0;
+  const dirs = ['../js/city/', '../js/game/data/towns/', '../js/gfx/'], plain = new Set(Object.values(WORDS)), art = readFileSync(new URL('../js/gfx/textures.js', import.meta.url), 'utf8').split('export const icons = {')[1].split('\n};')[0], drawn = new Set([...art.matchAll(/^  (\w+)\(g\)/gm)].map((m) => m[1])); let n = 0;
   for (const w of Object.values(BY_ICON)) assert.ok(WORDS[w], w);
   for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url)).filter((x) => x.endsWith('.js'))) {
     const src = readFileSync(new URL(d + f, import.meta.url), 'utf8');
     for (const m of src.matchAll(/(?:(\w+): )?\[('(?:\\.|[^'\\])*'|"[^"]*"), '#[0-9a-f]{6}'(?:, '(\w+)')?(?:, '(\w+)')?\]/g)) {
       const [, id, name, icon, word] = m; if (name[1] === '#' || !icon && f !== 'textures.js') continue; n++;
-      assert.ok(!word || WORDS[word], `${f}: "${word}" is not a key of WORDS`); assert.ok(plain.has(placeWord([name.slice(1, -1), '', icon, word], id)), `${f}: ${name} has no plain word`);
+      assert.ok(!word || WORDS[word], `${f}: "${word}" is not a key of WORDS`); assert.ok(plain.has(placeWord([name.slice(1, -1), '', icon, word], id)), `${f}: ${name} has no plain word`); assert.ok(f === 'textures.js' || drawn.has(icon || id), `${f}: no picture for the sign "${icon}"`);
     }
   }
   assert.ok(n >= TOWNS.length * 5 + 24, `only ${n} signs were read`);

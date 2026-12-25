@@ -162,4 +162,4 @@ export const SIDES = {
   monsoon: EASTWARD.SIDE,
 };
 /** Where the journal of each crossing is kept in the state, by the chart (core/geo.js) on its far side. */
-export const JOURNAL = { indies: 'west', africa: 'south', zanj: 'south', india: 'monsoon' };
+export const JOURNAL = { indies: 'west', africa: 'south', zanj: 'south', india: 'monsoon', spice: 'monsoon' };

@@ -79,7 +79,7 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
 - **A find in the Caribbean:** an entry in `data/seas/indies.js`, as in any other sea pack, with its shape in `js/world/seas/indies.js` and its plate in `js/ui/seas/indies.js`. The first eight finds are older: they are lines in `FAR_SIGHTS` (`data/indies.js`), with the name in `data/names.js`, its stars in `data/stars.js`, a plate in `js/ui/plates.js` and, for a new shape,
   a model in `js/world/farsights.js`. `npm test` checks that a ship from Santiago can reach it.
 - **A find in Africa:** the same with `data/seas/africa.js`. Something that happens on the way there goes into `data/south.js`, in the forms that `data/west.js` explains.
-- **A find in East Africa, Arabia or India:** the same with `data/seas/zanj.js` or `data/seas/india.js`.
+- **A find in East Africa, Arabia or Asia:** the same with `data/seas/zanj.js`, `data/seas/india.js` or, east of the Bay of Bengal, `data/seas/spice.js`.
 - **A pilot, or a word that he shouts:** `PILOTS` and `CALLS` in `data/monsoon.js`. A pilot needs a language that is spoken on his quay; a false one needs a `lie`, which a captain who speaks well will notice.
 - **A crossing to another map:** a line in `CROSSINGS` (`data/crossings.js`) puts the mark on the chart and asks the question there. The gate must lie more than 100 units inside the rim of the map. Its panel is opened by `G.openOcean` (`js/game/west.js`), and what a ship needs on the way out comes from `G.<side>Ready()`.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
@@ -124,7 +124,7 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
    Walls, towers, gates, Greek and Armenian churches and wooden houses are in `js/city/euxine.js`; mosques, markets and fountains in `js/city/southern.js`.
    `style.house(W, S, o)` replaces the ordinary houses. A village without a quay has `beach: colour`, `berth: { x, z }` (the ship lies at anchor), `bare: true` and `ground.yards: false`: see `js/city/kalinago.js`.
    `js/city/caribbean.js` holds the Spanish houses of the Caribbean. In a look, `tunic: true` is a plain wrap with bare arms and feet.
-   `js/city/guinea.js` holds houses of earth, leaves and mats for Africa. `js/city/monsoon.js` holds coral houses, wind towers and temples for East Africa, Arabia and India.
+   `js/city/guinea.js` holds houses of earth, leaves and mats for Africa. `js/city/monsoon.js` holds coral houses, wind towers and temples for East Africa, Arabia and India, `js/city/spice.js` shop houses, teak houses and many-roofed mosques for Southeast Asia.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 
