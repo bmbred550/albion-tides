@@ -291,12 +291,12 @@ export function createGame({ bus, rng, storage } = {}) {
       G.rt = { battle: null, lastEvent: s.day, warned: {}, spawned: {} };
       if (!s.market.goods) G.refreshMarket(true);
       if (!s.quests.board.adventurers) G.refreshBoards(true);
-      G.newSeeks(true);
+      G.newSeeks(true); if (!s.west.voyage) G.openCoast();
       try { Object.assign(s.settings, JSON.parse(store.getItem(SETTINGS_KEY) || '{}')); } catch { /* keep */ }
       s.ship.hull = clamp(s.ship.hull, 1, G.shipStats().maxHull);
       return true;
     },
-    save() { if (G.state && !erased) { try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
+    save() { if (G.state && !erased) { try { G.beforeSave?.(); } catch (e) { console.warn('Achievements could not be checked:', e); /* the voyage is kept all the same */ } try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
     /** The last pages of the captains who came before, newest first. */
     pastLives() { try { const l = JSON.parse(store.getItem(LIVES_KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.name && Array.isArray(x.stats) && Array.isArray(x.years)) : []; } catch { return []; } },
     /** Also stops the page from saving the old game again on its way out. */

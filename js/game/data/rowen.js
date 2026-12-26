@@ -9,6 +9,7 @@
  *   pages: [id, [id, tier 0-2] or { stars: n } for all with up to n stars]    without: [ids] taken out again
  *   letters: [ids of data/seeks.js]    tale: { step, pages } for a long quest    hp, ill: health, and an illness of data/life.js
  *   service: { job, mastered: [ids] or 'all', trust: { nation: n }, stations: ['office:town'] } (careers.js)
+ *   done: ['maps', 'ports', 'round', 'pirates', 'nobles', 'tongues', 'wonders'], what he has behind him already (DONE in ../rowen.js)
  *   step: 0 for a new captain as the game makes one (levels, skills, ship, gold are left alone); without it the story is over    set(G, s): anything else, runs last
  *   In the city, `pos` says which town: in the Caribbean Santiago, on the Dutch side Amsterdam.
  * The list on the screen shows only the points named in SHOWN, at the end of this file. All the others open with ?rowen=<id>.
@@ -85,7 +86,7 @@ export const POINTS = [
     tries: ['Sail, or stay ashore for a season. Every birthday is a roll now, and it is harder each year.', 'When he dies, read the last page. For the quick way, use the test button in the Settings.'],
     set: (G, s) => { s.life.sea = 1240; s.life.scars = [{ id: 'eye', day: 2100 }]; s.life.story.push({ day: 2100, text: 'Nearly died of a wound, in a fight at sea, and kept one eye.', icon: 'health' }, { day: 5200, text: 'Read geography at Gresham College for a season.', icon: 'book' }, { day: 9100, text: 'Bought a Discovery Bark.', icon: 'ship' }); } },
   { id: 'rich', title: 'Money for everything', tests: 'Ships, tools and learning', at: 'city', open: 'shipyard', levels: 12, skills: 5, study: 8, gold: 60000, fame: 900, pages: [{ stars: 2 }], tries: ['Buy any ship, and any tool in the workshop.', 'The Library sells lessons, and the palace has a title waiting.'] },
-  { id: 'all', title: 'Everything found', tests: 'The full Rutter', at: 'city', levels: 15, skills: 6, study: 10, ship: 'surveyor', upgrades: 3, gold: 20000, fame: 2600, voyages: 90, pages: [{ stars: 4 }], tools: 'all', tries: ['Open the Rutter. Only the five-star pages are still blank.', 'The letters for them wait at the Adventurers\' Guild.'] },
+  { id: 'all', title: 'Everything found', tests: 'The full Rutter', at: 'city', levels: 15, skills: 6, study: 10, ship: 'surveyor', upgrades: 3, gold: 20000, fame: 2600, voyages: 90, pages: [{ stars: 4 }], tools: 'all', done: ['ports'], tries: ['Open the Rutter. Only the five-star pages are still blank. The letters for them wait at the Adventurers\' Guild.', 'He has been in every harbour. What he has earned with all this is told when you close this sheet, and stands under "Achievements" in the menu.', 'Under "Change", "Already done" gives him more, one thing at a time.'] },
 ];
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */

@@ -8,11 +8,15 @@ import { FIELD_IDS } from './data/fields.js';
 import { CAREERS, TITLES, xpForLevel } from './data/careers.js';
 import { PROFESSIONS, PROFESSION_IDS } from './data/professions.js';
 import { NATION_IDS } from './data/nations.js';
-import { REGIONS } from './data/seas.js';
 import { TUNE } from './data/tuning.js';
 import { ENTRIES, entryById, sideOf } from './discoveries.js';
 import { dateOf, dayOf } from './calendar.js';
-import { WORLDS, chartOf, toWorld, worldAt, harbourById } from '../core/geo.js';
+import { PATRONS } from './data/patrons.js';
+import { REGIONS, VILLAINS } from './data/seas.js';
+import { SEVEN } from './data/strange.js';
+import { SPEECH_IDS } from './data/speech.js';
+import { JOURNAL } from './data/west.js';
+import { WORLDS, chartOf, portNear, toWorld, worldAt, harbourById } from '../core/geo.js';
 import { clamp } from './util.js';
 
 /** A number for all of them, or { id: number }. */
@@ -29,6 +33,21 @@ export function takePage(s, id) { for (const m of [s.discoveries, s.wild, s.secr
 /** All finds with up to that many stars. Those of Africa and India only where a point lies on that side of the world, or where everything is found. */
 const REACH = { africa: ['africa'], zanj: ['africa', 'zanj'], india: ['africa', 'zanj', 'india'], spice: ['africa', 'zanj', 'india', 'spice'], cathay: ['africa', 'zanj', 'india', 'spice', 'cathay'], norumbega: ['norumbega'], peru: ['norumbega', 'peru'], oceania: ['oceania'], antarctica: ['norumbega', 'peru'] };
 const upTo = (stars, P) => { const reach = (P.pos && REACH[chartOf(...P.pos).id]) || []; return ENTRIES.filter((e) => e.stars <= stars && (stars > 3 || !REACH[sideOf(e)] || reach.includes(sideOf(e)))).map((e) => e.id); };
+
+/** He has walked ashore there, so that the chart, the towns and the achievements agree about it. */
+function ashore(s, id) {
+  if (id === 'amsterdam') s.low.ashore ||= 1; else if (id === 'santiago') { s.west.ashore ||= 1; s.west.left ??= s.day; } else if (id !== 'london') { const w = (s.towns[id] ||= { ashore: 0, left: 0, stall: null, played: -99, read: 0 }); if (!w.ashore) { w.ashore = 1; w.left = s.day; } }
+}
+/** What he can have done before he is played, for data/rowen.js (`done`) and for the sheet. */
+const DONE = {
+  maps(s) { s.flags.maps = Object.keys(WORLDS); for (const k of new Set(Object.values(JOURNAL))) s[k].open ??= Math.max(1, Math.floor(s.day) - 60); },
+  ports(s) { DONE.maps(s); for (const id of Object.keys(harbourById)) ashore(s, id); },
+  round(s) { s.honours.trail.laps ||= 1; },
+  pirates(s) { for (const id of Object.keys(VILLAINS)) if (!s.flags[`beat_${id}`]) { s.flags[`beat_${id}`] = true; s.flags.wins++; } },
+  nobles(s) { const P = s.patrons, d = Math.max(1, Math.floor(s.day) - 40), f = (s.flags.patronFriend ||= {}); for (const { id, side } of PATRONS) if (side === 'noble') { P.met[id] ??= d; P.trust[id] = Math.max(P.trust[id] || 0, TUNE.patrons.honour); P.honours[id] ??= d; f[id] = 1; } },
+  tongues(s) { for (const id of SPEECH_IDS) s.captain.speech[id] = Math.max(s.captain.speech[id] || 0, 20); },
+  wonders(s) { for (const e of ENTRIES) if (SEVEN.includes(e.def.gift)) { givePage(s, e.id); s.tools[e.def.gift] ??= s.day; } },
+};
 
 const set = {
   levels(s, v) { each(Object.keys(CAREERS), v, (c, n) => { s.player.lvl[c] = Math.max(1, n); s.player.xp[c] = xpForLevel(s.player.lvl[c]); s.service.credit[c] = s.player.xp[c]; }, 3); },
@@ -64,7 +83,7 @@ export function setUp(game, P) {
     for (const id of P.letters || []) { const r = game.takeSeek(id); if (!r.ok) throw new Error(`Rowen cannot have the letter ${id}: ${r.msg}`); if (P.tale) { r.quest.step = P.tale.step; r.quest.pages.push(...(P.tale.pages || [])); } s.quests.tracked = r.quest.id; }
     G.rt.pirateDay = s.day; /* no stranger spoils the first hours */
     s.life.hp = P.hp ?? G.maxHealth(); if (P.ill) s.life.ill = { id: P.ill, good: 0, days: 1, care: 'bunk' };
-    if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
+    if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; if (P.at === 'city') ashore(s, portNear(s.pos.x, s.pos.z).id); for (const k of P.done || []) DONE[k](s); s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
   });
 }
 
@@ -78,14 +97,15 @@ export const CHANGES = [
   { id: 'levels', label: 'Levels', list: [1, 5, 10, 15].map((n) => [n, String(n)]), now: (G, s) => { const r = Object.values(s.player.lvl); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.levels(s, v) },
   { id: 'jobs', label: 'Professions', list: [['all', 'All mastered']], run: (G, s) => set.service(s, { mastered: 'all' }) },
   { id: 'trust', label: 'Trust of all six governments', list: [0, 30, 75].map((n) => [n, String(n)]), now: (G, s) => { const r = NATION_IDS.map((n) => s.service.trust[n]); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.service(s, { trust: Object.fromEntries(NATION_IDS.map((n) => [n, v])) }) },
-  { id: 'pages', label: 'Pages found', list: [[0, 'None'], [1, '1 star'], [2, 'To 2 stars'], [3, 'To 3 stars'], [4, 'To 4 stars']], again: true, run: (G, s, v) => { for (const e of ENTRIES) if (e.stars > v) takePage(s, e.id); else if (!G.isFound(e.id)) givePage(s, e.id); G.checkLinks(true); } },
+  { id: 'pages', label: 'Pages found', list: [[0, 'None'], [1, '1 star'], [2, 'To 2 stars'], [3, 'To 3 stars'], [4, 'To 4 stars'], [5, 'All']], again: true, run: (G, s, v) => { for (const e of ENTRIES) if (e.stars > v) takePage(s, e.id); else if (!G.isFound(e.id)) givePage(s, e.id); G.checkLinks(true); } },
+  { id: 'done', label: 'Already done', list: [['round', 'Round the world'], ['maps', 'Every map'], ['ports', 'Every harbour'], ['pirates', 'Every pirate'], ['nobles', 'Every noble'], ['tongues', 'Every language'], ['wonders', 'Seven wonders, seven things']], run: (G, s, v) => { DONE[v](s); G.checkLinks(true); } },
   { id: 'health', label: 'Health', list: [['full', 'Full'], ['low', '1 left'], ['ill', 'Ship\'s fever'], ['cut', 'Dying']], run: (G, s, v) => { const l = s.life; l.dying = l.ill = null; l.hp = v === 'full' ? G.maxHealth() : v === 'low' ? 1 : Math.max(1, l.hp || 1); return v === 'ill' ? () => G.fallIll('fever') : v === 'cut' ? () => { s.story.step = Math.max(s.story.step, TUNE.life.from); G.hurt(999, 'mishap'); G.flushEdge(); } : null; } },
   { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },
   { id: 'ship', label: 'Ship', list: Object.entries(SHIPS).map(([id, x]) => [id, x.name]), now: (G, s) => s.ship.classId, again: true, run: (G, s, v) => { s.ship.cargo = []; set.ship(G, s, v, null, 20); G.emit('shipchange', v); } },
   { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
   { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },
   { id: 'hour', label: 'Time of day', list: [[6, 'Dawn'], [12, 'Noon'], [19, 'Dusk'], [23.5, 'Night']], again: true, run: (G, s, v) => set.clock(G, s, hourTo(s, v)) },
-  { id: 'place', label: 'Go to', list: [...Object.values(harbourById).map((h) => [h.id, h.town || h.name]), ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { const seen = () => { s.flags.maps = [...new Set([...(s.flags.maps || []), worldAt(s.pos.x).id])]; }; seen(); s.course = null; const port = harbourById[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); } else set.place(s, REGIONS[v].at); seen(); } },
+  { id: 'place', label: 'Go to', list: [...Object.values(harbourById).map((h) => [h.id, h.town || h.name]), ...Object.entries(REGIONS).map(([id, r]) => [id, r.name.replace(/^The /, '')])], again: true, run: (G, s, v) => { const seen = () => { s.flags.maps = [...new Set([...(s.flags.maps || []), worldAt(s.pos.x).id])]; }; seen(); s.course = null; const port = harbourById[v]; if (port) { const p = toWorld(port.lon, port.lat); s.mode = 'city'; Object.assign(s.pos, p); ashore(s, v); } else set.place(s, REGIONS[v].at); seen(); G.openCoast(); } },
 ];
 /** Applies a change. Returns what has to happen when the sheet is closed, or null. */
 export function change(game, id, value) {

@@ -14,7 +14,7 @@ import { freshMonsoon, repairMonsoon } from './monsoon.js';
 import { DOORS, GAMES, didIt, endOf, freshPacific, pacificHarsh, pacificMods, pacificPace, pity, repairPacific, sanePlay } from './pacific.js';
 import { GOAL as OVER_THERE } from './data/pacific.js';
 import { CROSSINGS } from './data/crossings.js';
-import { WORLDS, chartAt, toWorld, worldAt } from '../core/geo.js';
+import { CHARTS, WORLDS, chartAt, toWorld, worldAt } from '../core/geo.js';
 import { TUNE } from './data/tuning.js';
 import { monthOf, MONTHS } from './calendar.js';
 import { clamp, num, pick, plural } from './util.js';
@@ -132,6 +132,10 @@ export function installWest(G) {
     const s = S(), seen = new Set(['europe', worldAt(s.pos.x).id, ...(s.flags.maps || []), ...s.pacific.maps]); if (s.west.crossings) seen.add('indies'); if (s.south.crossings || s.monsoon.returns) seen.add('africa'); if (s.monsoon.crossings) seen.add('india'); if (s.antarctic.crossings) seen.add('antarctica');
     return Object.keys(WORLDS).filter((id) => seen.has(id));
   };
+  /** The chapter of the coast that she lies off is open, however she came there. */
+  G.openCoast = () => { const o = S()[JOURNAL[G.chart().id]]; if (o) o.open ??= Math.floor(S().day); };
+  /** Has she been in those waters (a key of JOURNAL), whichever way she came? */
+  G.beenOn = (side) => S()[JOURNAL[side]].open != null && G.mapsSeen().includes(CHARTS[side].world.id);
   /** The crossing whose waters a ship at p is in. */
   G.crossingAt = (p) => { const world = worldAt(p.x).id; return CROSSINGS.find((c) => c.from === world && near(p, c.gate)) || null; };
   /** The words on the button there. */
@@ -289,7 +293,7 @@ export function installWest(G) {
     if (B.open == null) B.open = s.day; if (home) B.returns++; else B.crossings++; if (pacific && first) B.ways.push(route); const rewards = [A.words.took ? A.words.took(days) : `${days} days from land to land`];
     if (first) { rewards.push(...G.applyGain(home ? W.reward.home : W.reward.out)); s.life.story.push({ day: Math.floor(s.day), text: pacific ? `Sailed ${didIt(ROUTES[route])}.` : home ? w.log.storyHome : w.log.storyOut(days), icon: 'globe' }); } else G.addMorale(20); G.log(pacific ? `Sailed ${didIt(ROUTES[route])}, in ${days} days.` : home ? w.log.home(days) : w.log.out(days), 'globe');
     if (!home) s.ship.water += Math.min(Math.round(G.dailyUse() * 6), G.cargoFree()); s.ship.morale = Math.max(s.ship.morale, 55); if (at === 'monsoon') { const word = G.pilotLeaves(home); if (word) rewards.push(word); } if (S().quests.tracked === at) S().quests.tracked = null;
-    G.panel({ type: 'event', icon: 'globe', pic: A.pics[home ? 1 : 0], theme: home ? 'sea' : 'shore', title: E.title, text: `${E.text}${first ? `\n\n${E.first}` : ''}`, rewards, outcome: true, good: true, choices: [{ label: w.button[home ? 1 : 0], cancel: true, run() { shift(goal, home ? w.homeIn : w.arrive); if (pacific) { S()[JOURNAL[G.chart().id]].open ??= s.day; const M = B.maps, id = G.chart().world.id; if (!M.includes(id)) M.push(id); } } }] });   // over the Pacific she comes to maps whose chapter nobody has opened
+    G.panel({ type: 'event', icon: 'globe', pic: A.pics[home ? 1 : 0], theme: home ? 'sea' : 'shore', title: E.title, text: `${E.text}${first ? `\n\n${E.first}` : ''}`, rewards, outcome: true, good: true, choices: [{ label: w.button[home ? 1 : 0], cancel: true, run() { shift(goal, home ? w.homeIn : w.arrive); G.openCoast(); if (pacific) { const M = B.maps, id = G.chart().world.id; if (!M.includes(id)) M.push(id); } } }] });   // she may come by a way round to a coast whose chapter nobody has opened
   }
 
   /** After a reload, or when the captain has come back from the edge. */

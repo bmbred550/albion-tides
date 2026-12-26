@@ -443,6 +443,12 @@ for (const [i, id] of ['suncellar', 'beanstair', 'frogpond', 'godshop', 'lampsta
   await into(); if (!i) { await solve(false); await out(); ok(!await has(), 'the plain answer gave the thing'); await into(); }
   await solve(true); await p.shot(`wonder-${id}`); await out(); ok(await has(), 'no gift'); ok(await p.sheet(), 'no page');
 });
+await check('honours: Rowen with everything found has what he has earned, and so has a change of him', async (go) => {
+  const p = await go({ query: '&rowen=all', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await p.shot('all-tries'); await press(p, '[data-k="play"]'); await p.page.waitForSelector('.toast.banner.honour', { timeout: 20000 }); await p.shot('all-banner');
+  const list = () => p.st(() => { window.__game.ui.closeAll(); window.__game.ui.openHonours(); return { won: document.querySelectorAll('.honours > li.won').length, full: [...document.querySelectorAll('.honours .part i')].filter((x) => parseFloat(x.style.width) >= 100).length }; });
+  let l = await list(); ok(l.won >= 5 && !l.full, `${l.won} won, ${l.full} full and not won`); await p.wait(400); await p.shot('all-list'); await p.st(() => window.__game.ui.closeAll());
+  await p.wait(300); await p.page.click('.review-tab'); await p.page.waitForSelector('.sheet.rowen'); await p.wait(400); await press(p, '[data-k="rt-change"]'); await p.wait(300); await press(p, '[data-k="rc-done-nobles"]'); await p.wait(300); await p.st(() => document.querySelector('[data-k="rc-done-nobles"]').scrollIntoView({ block: 'center' })); await p.shot('all-change'); l = await list(); ok(l.won >= 6 && !l.full, `after a change: ${l.won} won, ${l.full} full`);
+});
 for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) await check(`honours: home round the world, the list, and the last page, at ${w}x${h}`, async (go) => {
   const p = await go({ w, h, query: '&rowen=honours', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await p.st(() => document.querySelector('[data-k="play"]').click()); await p.wait(900); await p.st(() => window.__game.ui.closeAll());
   await p.st(() => { const { game, ui } = window.__game, G = game.G; Object.assign(game.state.pos, { x: 0, z: 0 }); const at = G.port; G.port = () => 'london'; game.state.mode = 'city'; G.autosave(); G.port = at; game.state.mode = 'sea'; }); await p.wait(500);

@@ -68,6 +68,12 @@ So a page with "a penguin" opens the next page, and a page with "a black and whi
 An option in `adventures.js` or `events.js` may carry `needs: { study: { nature: 2 } }`. Only a captain who has what it takes sees it,
 and it wears a tag ("Natural history 2") that says why. Skills, tools, shipmates, pasts and earlier finds work in the same way.
 
+## A new system
+
+`tests/together.test.mjs` holds what the systems have to know of one another. When you add one, look for the places that decide by an older one
+(patrons, governments, achievements, the last page, Rowen's points and his `CHANGES`), and add a line to that test. Ask `G.beenOn(side)` or `G.mapsSeen()`
+where the captain has been, not `crossings`: there are several ways to every coast.
+
 ## A starting point for Rowen, the test captain
 
 Add an entry to `POINTS` in `data/rowen.js`. The comment at its top lists every key; only `id`, `title`, `tests`, `tries` and `at` are needed.

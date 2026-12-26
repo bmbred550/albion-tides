@@ -40,9 +40,11 @@ export function installPatrons(G) {
   const allTrust = () => PATRONS.reduce((n, p) => n + (p.side === 'noble' ? trust(p.id) : 0), 0);
   const surname = () => S().player.name.trim().split(/\s+/).at(-1);
   G.isHonoured = (id) => P().honours[id] != null;
+  /** A patron who speaks for the captain elsewhere: a noble after the honour, a merchant after as much trust. */
+  G.speaksFor = (id) => (patronById[id]?.side === 'merchant' ? trust(id) >= N.honour : G.isHonoured(id));
 
   // ---- what they would like to have found ----------------------------------------------------------
-  const farOf = (e) => sideOf(e) != null, open = (side) => side == null || (S()[JOURNAL[side]].open != null && S()[JOURNAL[side]].crossings > 0);
+  const farOf = (e) => sideOf(e) != null, open = (side) => side == null || G.beenOn(side);
   const real = (o) => (o.kind === 'cross' ? !S()[o.id].crossings : !G.isFound(o.id) && (o.kind !== 'letter' || S().quests.active.some((q) => q.type === 'seek' && G.seekFind(q) === o.id)));
   function pool() {
     const s = S(), out = [], put = (kind, e) => out.push({ kind, id: e.id, stars: e.stars, far: farOf(e) }), held = new Set(s.quests.active.filter((q) => q.type === 'seek').map((q) => G.seekFind(q)));

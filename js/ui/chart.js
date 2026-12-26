@@ -272,7 +272,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     else infoBar.append(h('strong', null, obj.title || 'Free sailing'), h('span', null, `${obj.text ? `${obj.text.replace(/([^.?!])$/, '$1.')} ` : ''}Tap any place to sail there.`));
   };
   /** Has she ever put in there? */
-  const been = (d) => { const id = d === L ? port.id : d.id; return id === 'london' || (id === 'amsterdam' ? game.state.low.ashore : id === 'santiago' ? game.state.west.crossings : game.state.towns[id]?.ashore); };
+  const been = (d) => { const id = d === L ? port.id : d.id; return id === 'london' || (id === 'amsterdam' ? game.state.low.ashore : id === 'santiago' ? game.state.west.ashore : game.state.towns[id]?.ashore); };
   const cap = (t) => t[0].toUpperCase() + t.slice(1), plain = (r) => r.name.replace(/^The /, 'the ');
   const trip = (length) => { const secs = length / (game.shipStats().speed * CRUISE * 0.75), days = secs / TUNE.day.sea; return `${days < 1 ? 'Under a day' : `About ${plural(Math.round(days), 'day')}`}, ${secs < 60 ? 'under a minute' : `${Math.round(secs / 60)} min`}`; };
   /** What a tapped point is called: by the nearest thing on the chart, or else by its waters. */

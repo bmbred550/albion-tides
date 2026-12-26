@@ -36,7 +36,7 @@ export function repairService(s, old) {
 }
 
 export function installCareers(G) {
-  G.public.push('job', 'jobTree', 'takeJob', 'nations', 'trust', 'seatAt', 'openSeat', 'errandLine');
+  G.public.push('inService', 'job', 'jobTree', 'takeJob', 'nations', 'trust', 'seatAt', 'openSeat', 'errandLine');
   const S = () => G.state, V = () => G.state.service, day = () => G.state.day, low = (t) => t.replace(/^(The|A|An) /, (m) => m.toLowerCase());
   const P = PROFESSIONS, sum = (o, k) => o?.[k] || 0;
 
@@ -82,13 +82,22 @@ export function installCareers(G) {
   };
 
   // ---- trust ------------------------------------------------------------------------------------------
-  const friends = (n) => Object.entries(PATRON_OF).filter(([p, k]) => k === n && G.isHonoured?.(p)).length * C.friend;
+  const friends = (n) => Object.entries(PATRON_OF).filter(([p, k]) => k === n && G.speaksFor?.(p)).length * C.friend;
   /** { id, name, n, word, part } */
   G.trust = (id) => { const n = clamp(num(V().trust[id]) + friends(id), C.least, 100), i = STANDING.filter(([at]) => n >= at).length - 1; return { id, name: NATIONS[id].name, n, word: STANDING[i][1], part: clamp(n / 100, 0, 1) }; };
   G.addTrust = (id, n, quiet = false) => {
     const was = G.trust(id); V().trust[id] = clamp(num(V().trust[id]) + n, C.least, 100); const now = G.trust(id); if (now.word === was.word || quiet) return now;
     G.log(`${now.name}: ${now.word.toLowerCase()}.`); G.toast(`${now.name}: ${now.word.toLowerCase()}`, n > 0 ? 'good' : 'bad'); return now;
   };
+  /** Do the officers of this crown let the captain pass: one who holds its office, or whom it relies upon? */
+  G.inService = (id) => P[V().job]?.nation === id || G.trust(id).n >= C.pass;
+  /** One sentence for the last page of the captain's life. */
+  G.serviceWords = () => { const l = NATION_IDS.filter((n) => G.trust(n).n >= STANDING.at(-1)[0]).map((n) => NATIONS[n].name.replace(/^The /, 'the ')); return l.length ? `${l.join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^t/, 'T')} counted this captain as one of their own.` : ''; };
+  /** A ship that was no pirate has been taken: her own crown hears of it. A Sea Dog may do it to the Queen's enemies. */
+  function prize(npc) {
+    const n = npc.flag; if (npc.kind === 'pirate' || !NATIONS[n]) return; const mine = P[V().job]?.nation, letter = V().job === 'seadog' && NATIONS.england.rivals.includes(n);
+    G.addTrust(n, -C.taken); if (letter) { G.addFame(C.letter); G.addTrust(mine, 1); }
+  }
   /** Those that the captain has spoken with. */
   G.nations = () => NATION_IDS.filter((n) => V().met[n]).map((n) => { const t = G.trust(n), seen = NATIONS[n].offices.filter((id) => (P[id].great ? t.n >= C.showGreat : t.n >= C.show) || V().job === id || V().crowned[id] != null); return { ...t, place: NATIONS[n].place, errand: V().errand[n] ? { ...V().errand[n], line: G.errandLine(n) } : null, offices: seen.map((id) => ({ ...nodeOf(id), stations: stationsOf(id) })) }; });
 
@@ -109,7 +118,7 @@ export function installCareers(G) {
     v.offers[n] = { day: day(), list }; return list;
   }
   const PAID = { charts: 'adventure', letter: 'adventure', goods: 'trade', hunt: 'battle' };
-  const eventElse = G.questEvent; G.questEvent = (e, p) => { eventElse(e, p); if (e === 'win' && p?.kind === 'pirate') for (const x of Object.values(V().errand)) if (x.kind === 'hunt') x.have = (x.have || 0) + 1; };
+  const eventElse = G.questEvent; G.questEvent = (e, p) => { eventElse(e, p); if (e === 'win' && p) prize(p); if (e === 'win' && p?.kind === 'pirate') for (const x of Object.values(V().errand)) if (x.kind === 'hunt') x.have = (x.have || 0) + 1; };
   const portElse = G.arrivePort; G.arrivePort = () => { portElse(); const port = G.port(); if (S().life.ended || S().life.dying) return; for (const [n, e] of Object.entries(V().errand)) if (e.kind === 'letter' && !e.given && e.to === port) handOver(n, e); };
   function handOver(n, e) {
     const T = townOf[e.to], card = (o) => G.panel({ type: 'event', icon: 'letter', theme: T.theme, title: 'The sealed letter', ...o }), ck = { skill: 'wits', study: 'tongues', dc: C.dc.seal }, rival = NATIONS[n].rivals[0];
