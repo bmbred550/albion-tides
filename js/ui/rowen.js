@@ -8,6 +8,15 @@ export const ownSlot = () => { let real = null; try { real = localStorage; } cat
 const AT = 'rowen:point';
 const store = (v) => { try { if (v) localStorage.setItem(AT, v); return localStorage.getItem(AT); } catch { return v || null; } };
 
+/** After a release a browser may use the files it holds for some minutes more, and then a new point is not known yet. Asks for all of them again, once, and starts over. */
+async function renew(id) {
+  try { if (sessionStorage.getItem('rowen:renewed') === id) return false; sessionStorage.setItem('rowen:renewed', id); } catch { return false; }
+  const here = new URL('./', location.href).href, files = new Set([new URL('../game/data/rowen.js', import.meta.url).href, ...performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(here) && /\.(js|css|json)$/.test(u))]);
+  const all = Promise.all([...files].map((u) => fetch(u, { cache: 'no-cache' }).then((r) => r.arrayBuffer()))).then(() => true, () => false);
+  if (!await Promise.race([all, new Promise((r) => setTimeout(r, 15000, false))])) return false;
+  location.reload(); return true;
+}
+
 export function startRowen(ctx, id) {
   const { ui, game, bus } = ctx, G = game.G; let point = POINTS.find((x) => x.id === store()), tab = 'tries', again = false, open = false; ui.sandbox = true;
   const arrive = (then) => { const t = setInterval(() => { if (ui.mode === 'title' || ui.mode !== G.state.mode || window.__game.switching) return; clearInterval(t); setTimeout(then, 700); }, 150); };
@@ -31,5 +40,5 @@ export function startRowen(ctx, id) {
   }
   document.getElementById('ui').prepend(h('button.review-tab', { data: { k: 'rowen' }, onClick: () => { if (open || window.__game.switching) return; ui.closeAll(); sheet(); } }, icon('crew'), 'Rowen'));
   const P = POINTS.find((x) => x.id === id);
-  if (P) { const q = new URLSearchParams(location.search); q.set('rowen', ''); history.replaceState(null, '', `?${q}`.replace('rowen=&', 'rowen&').replace(/rowen=$/, 'rowen')); begin(P); } /* a reload goes on, and does not start again */ else sheet();
+  if (P) { const q = new URLSearchParams(location.search); q.set('rowen', ''); history.replaceState(null, '', `?${q}`.replace('rowen=&', 'rowen&').replace(/rowen=$/, 'rowen')); begin(P); } /* a reload goes on, and does not start again */ else if (id) renew(id).then((again) => { if (again) return; ui.toast('This starting point is not known here. Choose one from the list.', 'info'); sheet(); }); else sheet();
 }

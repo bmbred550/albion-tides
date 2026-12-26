@@ -30,7 +30,7 @@ export const POINTS = [
   { id: 'four', title: 'Four stars, and ready for it', tests: 'Several studies and several earlier pages', at: 'sea', pos: [-5.3, 49.84], date: [1589, 6, 8, 12], study: { nature: 8, globe: 4 }, skills: { eyes: 6 }, ship: 'pinnace', days: 24, pages: [{ stars: 2 }],
     tries: ['A basking shark feeds here in early summer. Find it with the spyglass.', 'Everything that it takes is there, so the page is complete at once.'] },
   { id: 'dolphin', title: 'Dolphins at the bow', tests: 'The lifelike dolphin, by day and close by', at: 'sea', pos: [-4.1299, 49.8667], date: [1589, 3, 10, 11], study: { nature: 6 }, skills: { eyes: 6, craft: 6 }, ship: 'pinnace', days: 24, pages: [{ stars: 1 }, 'porpoise'], without: ['dolphin'],
-    tries: ['Tap the spyglass at once. It goes close to the dolphins, just ahead of the ship, and then their page opens.', 'Close the page and take in the sail to stay beside them. Drag to look round, and pinch to come closer.', 'To see them through the spyglass again, choose this point again from its link.'] },
+    tries: ['Tap the spyglass at once. It goes close to the dolphins, just ahead of the ship, and then their page opens.', 'Close the page and take in the sail to stay beside them. Drag to look round, and pinch to come closer.', 'To see them through the spyglass again, choose "Start again" and this point.'] },
   { id: 'letter', title: 'Five stars: the letter', tests: 'The riddle quest from its first page', at: 'city', open: 'adventurers', study: { relics: 5, globe: 3, folk: 2 }, skills: { wits: 4 }, ship: 'pinnace', pages: [{ stars: 1 }, 'reculver', 'pharos'], tries: ['Take the letter with five stars at the guild, and break the seal.', 'It leads to the Library first. Follow it from there.'] },
   { id: 'priory', title: 'Five stars: the place', tests: 'Walking through a place to solve', at: 'sea', pos: [0.95, 53.03], study: { relics: 5, globe: 3, folk: 2 }, skills: { wits: 4 }, ship: 'pinnace', days: 20, pages: [{ stars: 1 }, 'reculver', 'pharos'], letters: ['seaclock'], tale: { step: 3, pages: ['table', 'worked'] },
     tries: ['Sail in to Blakeney Point and walk inland to the priory.', 'The notebook in the journal holds what is needed.'] },
@@ -93,6 +93,7 @@ export const POINTS = [
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
+  { title: 'New: lifelike animals', points: ['dolphin'] },
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
   { title: 'The Baltic', points: ['copenhagen'] },
   { title: 'France, Spain and Portugal', points: ['paris', 'lisbon'] },
@@ -101,6 +102,6 @@ export const SHOWN = [
   { title: 'America', points: ['havana', 'rio'] },
   { title: 'Africa', points: ['elmina', 'malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
-  { title: 'Oceania and the Pacific', points: ['matavai', 'anian'] },
+  { title: 'Oceania and the Pacific', points: ['matavai'] },
   { title: 'Not a place, but a part of the game', points: ['honours', 'careers', 'story', 'fight', 'all'] },
 ];
