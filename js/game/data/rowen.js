@@ -94,13 +94,14 @@ export const POINTS = [
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
   { title: 'New: lifelike animals', points: ['dolphin'] },
+  { title: 'New: the great rivers', points: ['amazon', 'yellowriver'] },
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
   { title: 'The Baltic', points: ['copenhagen'] },
   { title: 'France, Spain and Portugal', points: ['paris', 'lisbon'] },
   { title: 'The Mediterranean', points: ['venice'] },
   { title: 'The Black Sea', points: ['trebizond'] },
-  { title: 'America', points: ['havana', 'rio'] },
-  { title: 'Africa', points: ['elmina', 'malindi'] },
+  { title: 'America', points: ['havana'] },
+  { title: 'Africa', points: ['malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
   { title: 'Oceania and the Pacific', points: ['matavai'] },
   { title: 'Not a place, but a part of the game', points: ['honours', 'careers', 'story', 'fight', 'all'] },

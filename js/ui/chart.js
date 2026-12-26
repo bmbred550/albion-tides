@@ -1,6 +1,8 @@
 /** The chart of Europe and the chart of the Caribbean: minimap painter and the full sheet with pan and zoom. */
 import { h, add, icon, money } from './dom.js';
 import { WORLDS, LONDON, worldBox, chartAt, worldAt, portNear, toWorld, toGeo } from '../core/geo.js';
+import { RIVERS, riverAt, riversOf } from '../core/rivers.js';
+import { WAYS } from '../core/river-ways.js';
 import { packOf } from '../game/data/packs.js';
 import { REGIONS, regionAt } from '../game/data/seas.js';
 import { TUNE } from '../game/data/tuning.js';
@@ -8,7 +10,7 @@ import { CRUISE } from '../game/voyage.js';
 import { plural } from '../game/util.js';
 import { thePlace } from '../game/data/places.js';
 
-const coasts = {}, loading = {};               // by world: { polys: [{ p: [[x, z], ...], box }], whole: the coast in few strokes, for a chart seen from far off, near: {} }
+const coasts = {}, loading = {}, streams = {};               // by world: { polys: [{ p: [[x, z], ...], box }], whole: the coast in few strokes, for a chart seen from far off, near: {} }
 const setCoast = (id, polys) => {
   if (!polys?.length || coasts[id]) return; const list = polys.map((q) => { const p = q.map((v) => [v[0] ?? v.x, v[1] ?? v.z]), xs = p.map((v) => v[0]), zs = p.map((v) => v[1]); return { p, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
   const whole = new Path2D(); for (const { p, box } of list) { if (Math.max(box[2] - box[0], box[3] - box[1]) < 25) continue; let last = null; for (const v of p) { if (last && Math.abs(v[0] - last[0]) + Math.abs(v[1] - last[1]) < 26) continue; last ? whole.lineTo(...v) : whole.moveTo(...v); last = v; } whole.closePath(); }
@@ -23,10 +25,18 @@ function landNear(id, who, x, z, half) {
   for (const { p, box } of C.list) { if (box[0] > B[2] || box[2] < B[0] || box[1] > B[3] || box[3] < B[1]) continue; let q = p; if (box[0] < B[0]) q = cut(q, 0, B[0], 1); if (q.length && box[1] < B[1]) q = cut(q, 1, B[1], 1); if (q.length && box[2] > B[2]) q = cut(q, 0, B[2], -1); if (q.length && box[3] > B[3]) q = cut(q, 1, B[3], -1); if (q.length < 3) continue; q.forEach((v, i) => (i ? land.lineTo(...v) : land.moveTo(...v))); land.closePath(); }
   C.near[who] = { x, z, half: H, land }; return land;
 }
+/** The rivers that no ship can sail, as thin lines on the land: data/rivers-<world>.json, made by tools/build-rivers.mjs. A chart without them is still a chart. */
+async function loadStreams(id) {
+  if (streams[id] || WORLDS[id].polar) return; try {
+    const raw = await (await fetch(new URL(`../../data/rivers-${id}.json`, import.meta.url))).json(), path = (list) => { const p = new Path2D(); for (const l of list) { let x = WORLDS[id].x0, z = 0; for (let i = 0; i < l.length; i += 2) { x += l[i]; z += l[i + 1]; i ? p.lineTo(x, z) : p.moveTo(x, z); } } return p; }; streams[id] = { big: path(raw.big), small: path(raw.small) };
+  } catch { /* drawn without them */ }
+}
 export function loadChart(id = 'europe') {
   if (coasts[id]) return Promise.resolve();
-  return (loading[id] ||= import('../world/coast.js').then(async (m) => { await m.loadCoast(null, id); setCoast(id, m.getCoastPolygons(id)); }).catch(() => { loading[id] = null; }));
+  return (loading[id] ||= import('../world/coast.js').then(async (m) => { await m.loadCoast(null, id); setCoast(id, m.getCoastPolygons(id)); await loadStreams(id); }).catch(() => { loading[id] = null; }));
 }
+/** The rivers that a ship can sail, as one line each. */
+const sailed = {}, waysOf = (id) => sailed[id] ||= riversOf(id).reduce((p, r) => { WAYS[r].way.forEach((q, i) => { const { x, z } = toWorld(...q); i ? p.lineTo(x, z) : p.moveTo(x, z); }); return p; }, new Path2D());
 /** The compass roses, and the names of the lands, which the Spanish wrote and everybody copied. */
 const rosesOf = (id) => ROSES[id] || packOf(id)?.sheet.roses || [], landsOf = (id) => COUNTRIES[id] || packOf(id)?.sheet.lands || [];
 const ROSES = { home: [[2.2, 53.6], [-3.3, 49.75], [-5.4, 52.9]], indies: [[-65, 23.2], [-76.2, 13.4], [-83.2, 18.6]] };
@@ -224,7 +234,11 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     if (land) {
       g.save(); g.translate(X(0), Y(0)); g.scale(k, k); g.lineJoin = 'round';
       for (const [lw, a] of far ? [[9, 0.12], [4, 0.16]] : [[22, 0.09], [13, 0.11], [6, 0.16]]) { g.lineWidth = lw / k; g.strokeStyle = `${C.wash}${a})`; g.stroke(land); }
-      g.fillStyle = C.land; g.fill(land); g.lineWidth = (far ? 1 : 1.5) / k; g.strokeStyle = C.ink; g.stroke(land); g.restore();
+      g.fillStyle = C.land; g.fill(land);
+      const R = streams[CH.id]; if (R) { g.lineCap = 'round'; g.strokeStyle = 'rgba(38,92,110,.55)'; g.lineWidth = (far ? 0.8 : 1.6) / k; g.stroke(R.big); if (!far) { g.strokeStyle = 'rgba(38,92,110,.38)'; g.lineWidth = 1 / k; g.stroke(R.small); } }
+      g.lineWidth = (far ? 1 : 1.5) / k; g.strokeStyle = C.ink; g.stroke(land);
+      if (k < 0.13) { g.lineCap = 'round'; g.strokeStyle = '#3f8199'; g.lineWidth = (far ? 1.9 : 2.6) / k; g.stroke(waysOf(CH.id)); }   // from far off a river that can be sailed is thinner than the pen that draws its banks
+      g.restore();
     } else { g.fillStyle = C.ink; g.font = 'italic 16px "IM Fell English", Georgia, serif'; g.textAlign = 'center'; g.fillText('The coast is still being drawn', w / 2, 28); }
     // graticule border labels
     g.fillStyle = 'rgba(39,51,58,.6)'; g.font = '11px Alegreya, Georgia, serif'; g.textAlign = 'left';
@@ -260,6 +274,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     const said = new Set(), seaName = (t, lon, lat, fs) => { if (said.has(t)) return; const p = toWorld(lon, lat, CH), at = X(p.x), py = Y(p.z), y = Math.max(fs + 2, Math.min(hh - 24, py)); if (at < 0 || at > w || py < 0 || py > hh) return; g.font = `italic ${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, x = Math.max(tw + 6, Math.min(w - tw - 6, at)), b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b); said.add(t); g.fillText(t, x, y); };
     if (far) for (const [t, lon, lat] of GREAT[CH.id]) seaName(t, lon, lat, 15);
     for (const [t, lon, lat, small] of waters.flatMap((c) => landsOf(c.id))) { const p = toWorld(lon, lat, CH), fs = small ? Math.max(10, Math.min(15, 34 * k + 8)) : Math.max(9, Math.min(22, 70 * k + 6)), x = X(p.x), y = Y(p.z); g.font = `${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b); g.save(); g.fillStyle = 'rgba(110,80,40,.8)'; g.fillText(t, x, y); g.restore(); }
+    for (const id of riversOf(CH.id)) if (!far || RIVERS[id].head) seaName(RIVERS[id].name, ...RIVERS[id].sign, far ? 12 : Math.max(13, Math.min(19, 40 * k + 9)));
     if (!far || CH.far) for (const r of Object.values(REGIONS)) if (waters.some((c) => c.id === (r.chart || 'home'))) seaName(r.name, ...r.at, Math.max(13, Math.min(24, 60 * k + 8)));
     if (tgt && !tgt.radius) { g.beginPath(); g.arc(X(tgt.x), Y(tgt.z), 13, 0, 7); g.lineWidth = 2.5; g.strokeStyle = C.verm; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]); }
     if (sea) arrowhead(g, X(me.x), Y(me.z), me.h);
@@ -278,7 +293,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
   const cap = (t) => t[0].toUpperCase() + t.slice(1), plain = (r) => r.name.replace(/^The /, 'the ');
   const trip = (length) => { const secs = length / (game.shipStats().speed * CRUISE * 0.75), days = secs / TUNE.day.sea; return `${days < 1 ? 'Under a day' : `About ${plural(Math.round(days), 'day')}`}, ${secs < 60 ? 'under a minute' : `${Math.round(secs / 60)} min`}`; };
   /** What a tapped point is called: by the nearest thing on the chart, or else by its waters. */
-  const nameOf = (x, z) => { let best = null, bd = 95; for (const m of marks) { const d = Math.hypot(m.x - x, m.z - z); if (m.kind === 'sight' && d < bd) { bd = d; best = m; } } return best ? `the water near ${best.name.replace(/^The /, 'the ')}` : plain(REGIONS[regionAt(x, z)]); };
+  const nameOf = (x, z) => { let best = null, bd = 95; for (const m of marks) { const d = Math.hypot(m.x - x, m.z - z); if (m.kind === 'sight' && d < bd) { bd = d; best = m; } } return best ? `the water near ${best.name.replace(/^The /, 'the ')}` : plain(RIVERS[riverAt(x, z)?.id] || REGIONS[regionAt(x, z)]); };
   /** The helmsman works out the way to the pin. The sheet is drawn first, because a slow phone needs a moment for it. */
   const plot = (p = pin) => { if (!p || !coasts[CH.id] || away) return; p.busy = true; setInfo(); setTimeout(async () => {
     const [m, w] = await Promise.all([import('../world/helm.js'), import('../world/ways.js')]); await w.loadWays(null, CH.id); const helm = (ui.ctx.helms ||= {})[CH.id] ||= m.createHelm([], CH); if (pin !== p && was !== p) return;

@@ -19,6 +19,7 @@ export const U = {
   uFlash: { value: 0 },
   uNoise: { value: null },
   uSlope: { value: null },
+  uMud: { value: new THREE.Vector4(0.1, 0.08, 0.05, 0) },  // the water of the river that the ship is on, and how far she is into it
 };
 
 /** Tileable RGBA noise: R smooth fbm, G fine fbm, B cellular-ish, A white. */
@@ -95,7 +96,7 @@ export function rippleTexture(size = 256) {
 
 export const SKY_GLSL = /* glsl */`
 uniform float uTime; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uKeyCol; uniform vec3 uZenith; uniform vec3 uHorizon;
-uniform vec3 uGlow; uniform vec3 uAmb; uniform float uFogK; uniform float uNight; uniform float uFlash; uniform sampler2D uNoise; uniform sampler2D uSlope;
+uniform vec3 uGlow; uniform vec3 uAmb; uniform float uFogK; uniform float uNight; uniform float uFlash; uniform sampler2D uNoise; uniform sampler2D uSlope; uniform vec4 uMud;
 vec3 skyBase(vec3 d) {
   float h = max(d.y, 0.0);
   vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-h * 3.2));

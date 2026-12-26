@@ -496,6 +496,14 @@ America is one map, with the Caribbean in the middle of it. A ship can sail from
 **Real:** the serpent of light on the north stair of El Castillo about the equinox, its 91 steps on four sides, the ball court and the round tower; the 260 days of the Maya count; Machu Picchu, its fountains, and the window of the round tower through which the sun of the June solstice falls along the edge of the rock; the khipu, with units, tens and hundreds by the place of the knot; Drake's five weeks in California in 1579; Croatoan, and the word that John White found in August 1590; the Basque whalers of Red Bay; Sarmiento's town in the Strait, of which nearly everybody starved; the house of Ozette under its landslide; the Chinchorro, who kept their dead two thousand years before Egypt; the Cimarrons of Panama, and Balboa's ships carried over the hills in 1517.
 **Invented:** nearly everybody ashore, the calendar without its day, the three cords and the llama, the sluices, the two wheels, the stones that answer; that the lost colony was at Croatoan in 1589 (a good guess); that a whole ship goes over the Isthmus with everything in it. That a captain could see Nazca, Machu Picchu, El Tajín, Ozette's houses or the mummies in passing: most lie inland or under the ground, and were found by scholars much later. The hoist of Salvador, the ribbons and the rules of mate are a little early. Distances are drawn smaller than they are.
 
+## The great rivers (version 1.24)
+
+Seventeen rivers can be sailed from the sea to a place where a ship has to stop: the Amazon with the Black River, Orinoco, Mississippi, Saint Lawrence, Paraná, Nile, Danube, Rhine, Niger, Zambezi, Yellow River, Yangtze, Mekong, Irrawaddy, Ganges and Indus. Some hundred others are only drawn on the chart. A current runs against the ship, half as strong again in the months of flood. A little way up, the water is sweet and the casks fill by themselves. Nothing in the game explains either.
+
+Real: the courses (Natural Earth), the months of flood, the colours, the finds. The Yellow River runs to the sea in the south, through the bed of the Huai, as it did from 1494 to 1855; a modern map shows it in the north. The sphinx stands in sand to its neck, as it did then.
+
+Invented or bent: the width of the rivers; a sea ship on the upper Yellow River, the Ganges or the Danube; the bronze of Igbo-Ukwu is found in 1588 (in life 1938) and Mohenjo-daro is recognised (in life 1921); Longmen, Iguazú and the sphinx stand on the bank of the river, though they lie some way from it.
+
 ## Amsterdam (version 0.9)
 
 **Why go.** The Open Compass buys copies of your pages (30% of the Library's price, 60% for the New World). You keep the page and the Library still pays. At 5, 12 and 24 true coasts there is a present: a sheet that marks two finds, a pilot-book (+1 on Geography rolls, and you see farther), and your name on the title page.

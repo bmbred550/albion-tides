@@ -10,6 +10,7 @@ import { WILDLIFE } from '../js/game/data/wildlife.js';
 import { loadCoast, shoreDist } from '../js/world/coast.js';
 import { loadWays, stampOf } from '../js/world/ways.js';
 import { createHelm } from '../js/world/helm.js';
+import { SETS } from '../js/game/data/lore.js';
 import { entryById, ENTRIES } from '../js/game/discoveries.js';
 import { GOODS } from '../js/game/data/goods.js';
 import { CATEGORIES } from '../js/game/data/catalog.js';
@@ -26,7 +27,7 @@ for (const w of Object.values(WORLDS)) await loadWays(readFileSync(new URL(`../d
 const words = (t) => t.split(/\s+/).length, read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), plates = read('../js/ui/plates.js') + readdirSync(new URL('../js/ui/seas/', import.meta.url)).map((n) => read(`../js/ui/seas/${n}`)).join('');
 
 for (const P of PACKS.filter((p) => p.sights?.length)) {
-  const look = readFileSync(new URL(`../js/world/seas/${P.chart}.js`, import.meta.url), 'utf8'), chart = CHARTS[P.chart], haunts = (P.wildlife || []).flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })));
+  const look = readFileSync(new URL(`../js/world/seas/${P.chart}.js`, import.meta.url), 'utf8') + readFileSync(new URL('../js/world/seas/rivers.js', import.meta.url), 'utf8'), chart = CHARTS[P.chart], haunts = (P.wildlife || []).flatMap((w) => w.haunts.map((h) => ({ ...h, id: w.id })));
   test(`${P.chart}: every find is drawn, described and on its own chart`, () => {
     for (const s of P.sights || []) {
       assert.ok(words(s.short) >= 15 && words(s.short) <= 40, `${s.id}: ${words(s.short)} words`); assert.ok(s.lore.length > 150 && s.hint && s.radius >= 40, s.id); assert.ok(CATEGORIES[entryById[s.id].cat]);
@@ -41,12 +42,12 @@ for (const P of PACKS.filter((p) => p.sights?.length)) {
   test(`${P.chart}: the helmsman reaches every find, landing, shoal and creature from the first harbour`, () => {
     const helm = createHelm([], chart), h = chart.port, two = P.chart === 'norumbega' || P.chart === 'peru'; // an ocean on either side: from the harbour on the same one
     for (const o of [...(P.sights || []), ...(P.landings || []), ...(P.fishing || []), ...(P.relics || []).filter((r) => !r.quest), ...haunts]) {
-      const q = two ? harbourById[(P.chart === 'peru' ? ['callao', 'rio'] : ['acapulco', h.id])[pacific(o.lon, o.lat) ? 0 : 1]] : h, H = toWorld(q.lon, q.lat), w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (P.chart === 'africa' || P.chart === 'oceania' ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
+      const q = two ? harbourById[(P.chart === 'peru' ? ['callao', 'rio'] : ['acapulco', h.id])[pacific(o.lon, o.lat) ? 0 : 1]] : h, H = toWorld(q.lon, q.lat), w = toWorld(o.lon, o.lat), way = helm.to(w.x, w.z, H); assert.ok(way && way.left(H.x, H.z) < (['africa', 'oceania', 'norumbega'].includes(P.chart) ? 32000 : 24000), `${o.id} cannot be reached`); const off = Math.hypot(way.x - w.x, way.z - w.z); assert.ok(off < (o.radius || 100), `${o.id}: she lies ${Math.round(off)} off`); assert.ok(shoreDist(way.x, way.z) >= 5, o.id);
     }
   });
   test(`${P.chart}: whoever knows enough understands every page, and its sets are paid`, () => {
     const t = rig(4), { game } = t, s = game.state, G = game.G; s.story.step = 7; for (const f in s.captain.study) s.captain.study[f] = 9999; for (const e of ENTRIES.filter((x) => x.kind === 'sight')) { s.discoveries[e.id] ??= P.sights?.some((q) => q.id === e.id) ? undefined : 1; if (s.discoveries[e.id] == null) delete s.discoveries[e.id]; else s.ident[e.id] = 2; }
-    let sets = 0; for (const q of P.sights || []) { s.day += 1; assert.ok(game.discoverAt(q.id), q.id); const p = t.panels.find((x) => x.type === 'discovery'); if (p.set?.done) sets++; t.drain(); assert.equal(G.tierOf(q.id), 2, q.id); } assert.equal(sets, (P.sets || []).filter((x) => x.sights.every((id) => entryById[id].kind === 'sight')).length);
+    let sets = 0; for (const q of P.sights || []) { s.day += 1; assert.ok(game.discoverAt(q.id), q.id); const p = t.panels.find((x) => x.type === 'discovery'); if (p.set?.done) sets++; t.drain(); assert.equal(G.tierOf(q.id), 2, q.id); } assert.equal(sets, SETS.filter((x) => x.sights.every((id) => entryById[id].kind === 'sight') && x.sights.some((id) => P.sights?.some((q) => q.id === id))).length);
   });
   for (const r of P.rowen || []) test(`${P.chart}: Rowen at ${r.id}`, () => { const t = rig(3, { storage: memStore() }); setUp(t.game, POINTS.find((p) => p.id === r.id)); assert.ok(r.tries.length >= 2 && r.title && r.tests); const s = t.game.state; if (s.mode === 'sea') assert.ok(shoreDist(s.pos.x, s.pos.z) > 4, 'aground'); });
 }

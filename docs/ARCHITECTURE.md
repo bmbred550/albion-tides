@@ -456,6 +456,15 @@ Only America, Africa, Asia, Oceania and Antarctica are other worlds, because the
 - **Rough distances** for cards and stores come from `js/game/roads.js`, a net of sea roads drawn by hand. A new sea needs its corners there.
 - **Old saves** are moved to the new positions once (`fromOld`, `state.geo`).
 
+## The great rivers (version 1.24)
+
+- `js/core/river-ways.js` (generated) holds the way of each river that a ship can sail, `js/core/rivers.js` what it is like. `riverAt(x, z)` says which river a place is on and how far up, `currentAt(x, z, month)` how the water pushes, `forestAt(x, z)` how thick the forest stands.
+- The bed is cut into the coast itself (`tools/build-coast.mjs`), so the helmsman, the shore and the chart need to know nothing about rivers. A river is about 40 units wide, wider than life, or no ship could turn.
+- `U.uMud` (js/world/shade.js) is the colour of the river that the ship is on. Water and banks both read it, so all the water in view has one colour.
+- `data/rivers-<world>.json` are thin lines for the chart only. They are fetched with the chart, not with the game.
+- `state.rivers` = `{ id: day }`, the rivers whose end was reached.
+- `roads.js`: `seaRoad` goes down one river, over the sea and up the other.
+
 ## The sky
 
 `js/world/heavens.js` reckons where the sun, the moon, five planets and the stars stand, from `state.day` and the ship's latitude and longitude. It uses no 3D library, so

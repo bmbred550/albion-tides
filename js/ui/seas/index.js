@@ -12,5 +12,6 @@ import cathay from './cathay.js';
 import norumbega from './norumbega.js';
 import peru from './peru.js';
 import oceania from './oceania.js';
+import rivers from './rivers.js';
 
-export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega, peru, oceania];
+export const SEA_PLATES = [baltic, med, black, iberia, indies, africa, zanj, india, spice, cathay, norumbega, peru, oceania, rivers];

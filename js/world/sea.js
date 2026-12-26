@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { knotsOf, toWorld, toGeo, WORLDS, chartAt, shutAt, worldAt, worldBox, northAt, portNear } from '../core/geo.js';
+import { RIVERS, riverAt } from '../core/rivers.js';
 import { loadCoast, getCoastPolygons, shoreDist, seaward, isLand, snapToShore } from './coast.js';
 import { groundHeight, setCoves } from './land.js';
 import { loadWays, haste, hullSpeed } from './ways.js';
@@ -129,7 +130,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
 
   function seaName(x, z) {
     const over = game.crossingAt?.({ x, z }); if (over) return over.name;
-    const { lon, lat } = toGeo(x, z); if (world.id === 'indies' && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
+    const { lon, lat } = toGeo(x, z), river = riverAt(x, z); if (river) return RIVERS[river.id].name; if (world.id === 'indies' && Math.hypot(x - home.x, z - home.z) < 130) return 'Bay of Santiago'; for (const [i, d] of docks.entries()) if (world.harbours[i].water && Math.hypot(d.x - x, d.z - z) < 170) return world.harbours[i].water; if (chartAt(x, z).id !== 'home') return REGIONS[regionAt(x, z)].name;
     if (Math.hypot(x - home.x, z - home.z) < 60) return 'London River';
     if (Math.hypot(x - hollandAt.x, z - hollandAt.z) < 260 && lat < 52.47) return 'The IJ';
     if (lowAt(lon, lat) === 'zuider') return 'The Zuiderzee'; if (lon > 4.7 && lat > 53.05 && lat < 53.42) return 'The Wadden Sea'; if (lowAt(lon, lat)) return lat < 51.85 ? 'Coast of Zeeland' : 'Coast of Holland';
@@ -201,6 +202,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     pl.speed *= 1 - Math.abs(pl.rudder) * 0.10 * dt;
     pl.heading = wrapAngle(pl.heading + pl.rudder * stats.turn * (pl.sail === 2 ? TUNING.halfTurn : 1) * (0.42 + 0.58 * clamp(pl.speed / (stats.speed * 0.8), 0, 1)) * dt);
     pl.x += Math.sin(pl.heading) * pl.speed * dt; pl.z -= Math.cos(pl.heading) * pl.speed * dt;
+    const flow = over ? null : game.currentHere?.(pl.x, pl.z); if (flow) { pl.x += flow.x * dt; pl.z += flow.z * dt; }   // a great river carries her down, or holds her back
     collide(dt); edges(dt);
   }
   function collide(dt) {

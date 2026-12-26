@@ -17,6 +17,7 @@ import { SEVEN } from './data/strange.js';
 import { SPEECH_IDS } from './data/speech.js';
 import { JOURNAL } from './data/west.js';
 import { WORLDS, chartOf, portNear, toWorld, worldAt, harbourById } from '../core/geo.js';
+import { HEADS } from '../core/rivers.js';
 import { clamp } from './util.js';
 
 /** A number for all of them, or { id: number }. */
@@ -43,6 +44,7 @@ const DONE = {
   maps(s) { s.flags.maps = Object.keys(WORLDS); for (const k of new Set(Object.values(JOURNAL))) s[k].open ??= Math.max(1, Math.floor(s.day) - 60); },
   ports(s) { DONE.maps(s); for (const id of Object.keys(harbourById)) ashore(s, id); },
   round(s) { s.honours.trail.laps ||= 1; },
+  rivers(s) { DONE.maps(s); for (const id of HEADS) s.rivers[id] ??= Math.floor(s.day); },
   pirates(s) { for (const id of Object.keys(VILLAINS)) if (!s.flags[`beat_${id}`]) { s.flags[`beat_${id}`] = true; s.flags.wins++; } },
   nobles(s) { const P = s.patrons, d = Math.max(1, Math.floor(s.day) - 40), f = (s.flags.patronFriend ||= {}); for (const { id, side } of PATRONS) if (side === 'noble') { P.met[id] ??= d; P.trust[id] = Math.max(P.trust[id] || 0, TUNE.patrons.honour); P.honours[id] ??= d; f[id] = 1; } },
   tongues(s) { for (const id of SPEECH_IDS) s.captain.speech[id] = Math.max(s.captain.speech[id] || 0, 20); },
@@ -98,7 +100,7 @@ export const CHANGES = [
   { id: 'jobs', label: 'Professions', list: [['all', 'All mastered']], run: (G, s) => set.service(s, { mastered: 'all' }) },
   { id: 'trust', label: 'Trust of all six governments', list: [0, 30, 75].map((n) => [n, String(n)]), now: (G, s) => { const r = NATION_IDS.map((n) => s.service.trust[n]); return r.every((x) => x === r[0]) ? r[0] : null; }, run: (G, s, v) => set.service(s, { trust: Object.fromEntries(NATION_IDS.map((n) => [n, v])) }) },
   { id: 'pages', label: 'Pages found', list: [[0, 'None'], [1, '1 star'], [2, 'To 2 stars'], [3, 'To 3 stars'], [4, 'To 4 stars'], [5, 'All']], again: true, run: (G, s, v) => { for (const e of ENTRIES) if (e.stars > v) takePage(s, e.id); else if (!G.isFound(e.id)) givePage(s, e.id); G.checkLinks(true); } },
-  { id: 'done', label: 'Already done', list: [['round', 'Round the world'], ['maps', 'Every map'], ['ports', 'Every harbour'], ['pirates', 'Every pirate'], ['nobles', 'Every noble'], ['tongues', 'Every language'], ['wonders', 'Seven wonders, seven things']], run: (G, s, v) => { DONE[v](s); G.checkLinks(true); } },
+  { id: 'done', label: 'Already done', list: [['round', 'Round the world'], ['maps', 'Every map'], ['ports', 'Every harbour'], ['rivers', 'Every river'], ['pirates', 'Every pirate'], ['nobles', 'Every noble'], ['tongues', 'Every language'], ['wonders', 'Seven wonders, seven things']], run: (G, s, v) => { DONE[v](s); G.checkLinks(true); } },
   { id: 'health', label: 'Health', list: [['full', 'Full'], ['low', '1 left'], ['ill', 'Ship\'s fever'], ['cut', 'Dying']], run: (G, s, v) => { const l = s.life; l.dying = l.ill = null; l.hp = v === 'full' ? G.maxHealth() : v === 'low' ? 1 : Math.max(1, l.hp || 1); return v === 'ill' ? () => G.fallIll('fever') : v === 'cut' ? () => { s.story.step = Math.max(s.story.step, TUNE.life.from); G.hurt(999, 'mishap'); G.flushEdge(); } : null; } },
   { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },
   { id: 'ship', label: 'Ship', list: Object.entries(SHIPS).map(([id, x]) => [id, x.name]), now: (G, s) => s.ship.classId, again: true, run: (G, s, v) => { s.ship.cargo = []; set.ship(G, s, v, null, 20); G.emit('shipchange', v); } },

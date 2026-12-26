@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { toGeo, climateOf } from '../core/geo.js';
 import { U, SKY_GLSL, rippleTexture } from './shade.js';
 import { shoreDist } from './coast.js';
+import { RIVERS, riverAt } from '../core/rivers.js';
 import { smooth } from './noise.js';
 
 // direction (x, z), wavelength, amplitude at factor 1
@@ -130,9 +131,10 @@ export function createWater(scene, { quality }) {
         vec3 warm = mix(mix(vec3(0.004, 0.055, 0.135), vec3(0.008, 0.085, 0.17), mottled), vec3(0.015, 0.36, 0.40), clamp(reef * 0.85 + (mottled - 0.5) * reef * 0.8, 0.0, 1.0));
         body = mix(body, mix(warm, vec3(0.19, 0.52, 0.46), shallow * shallow * 0.75), uTropic);
         }
+        body = mix(body, uMud.rgb * (0.78 + 0.5 * mottled + 0.22 * shallow + n1.x * 0.5), uMud.a * 0.92);     // a river has the colour of the land that it carries
         body *= light;
         float back = pow(max(dot(-V, normalize(uKey + vec3(0.0, 0.25, 0.0))), 0.0), 3.0);
-        body += vec3(0.02, 0.2, 0.17) * (uKeyCol * (0.10 + 0.5 * back) + uAmb * 0.12) * smoothstep(-0.02, 0.24, crest);
+        body += vec3(0.02, 0.2, 0.17) * (uKeyCol * (0.10 + 0.5 * back) + uAmb * 0.12) * smoothstep(-0.02, 0.24, crest) * (1.0 - uMud.a);
         vec3 col = mix(body, sky, F);
         col *= 1.0 - gust * 0.42;
         // glitter
@@ -150,7 +152,7 @@ export function createWater(scene, { quality }) {
         caps *= 1.0 - 0.55 * smoothstep(200.0, 900.0, dist);
         float swash = sin(sd * 0.55 + uTime * 0.9 + fn.r * 5.0) * 0.5 + 0.5;
         float surf = smoothstep(mix(15.0, 5.0, river), 1.0, sd) * smoothstep(0.35, 0.95, swash) * (0.3 + 0.7 * lace) + smoothstep(4.5, 0.6, sd + (fn.g - 0.5) * 3.0) * 0.9;
-        surf *= (0.55 + 0.45 * min(uAmp, 1.3)) * (1.0 - river * 0.45);
+        surf *= (0.55 + 0.45 * min(uAmp, 1.3)) * (1.0 - river * 0.45) * (1.0 - uMud.a * 0.72);
         // the player's hull: contact shadow, bow wave, foam along the side
         vec2 q = vP - uShip.xy; vec2 fw = vec2(sin(uShip.z), -cos(uShip.z)); float al = dot(q, fw), ac = abs(dot(q, vec2(-fw.y, fw.x)));
         float hullF = 0.0;
@@ -233,11 +235,16 @@ export function createWater(scene, { quality }) {
       },
     };
   }
-  let started = false;
+  let started = false; const mud = new THREE.Vector4();
+  /** The colour of the river she is on. It begins at the mouth, a little more with every length upstream. */
+  function muddy(x, z, ease) {
+    const r = riverAt(x, z), m = wu.uMud.value; if (r) { const c = RIVERS[r.id].water; mud.set(c[0], c[1], c[2], RIVERS[r.id].into ? 1 : smooth(-20, 160, r.s)); if (m.w < 0.02) m.set(mud.x, mud.y, mud.z, m.w); } else mud.w = 0;
+    m.lerp(mud, ease); if (m.w < 0.004) m.w = 0;
+  }
   return {
     mesh, uniforms: wu, createWake,
     update(x, z, ship) {
-      roll(x, z); const g = toGeo(x, z), want = ['tropic', 'dry'].includes(climateOf(g.lon, g.lat)) ? 1 : 0; wu.uTropic.value += Math.max(-0.01, Math.min(0.01, want - wu.uTropic.value)) * (started ? 1 : 100); started = true;
+      roll(x, z); const g = toGeo(x, z), want = ['tropic', 'dry'].includes(climateOf(g.lon, g.lat)) ? 1 : 0; wu.uTropic.value += Math.max(-0.01, Math.min(0.01, want - wu.uTropic.value)) * (started ? 1 : 100); muddy(x, z, started ? 0.02 : 1); started = true;
       mesh.position.set(Math.round(x / cell) * cell, 0, Math.round(z / cell) * cell);
       wu.uAmp.value = wave.amp;
       if (ship) { wu.uShip.value.set(ship.x, ship.z, ship.heading, ship.speed01); wu.uShipDim.value.set(ship.half, ship.beam, 0); }

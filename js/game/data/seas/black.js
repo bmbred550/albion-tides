@@ -18,6 +18,7 @@ const REGIONS = {
   colchis: { name: 'The Waters of Colchis', danger: 2, rough: 2, at: [40.6, 42.4], haunts: [[40.6, 42.4], [39.3, 43.1], [38.0, 44.0]] },
 };
 const regionAt = (lon, lat) => {
+  if (lon < 27.4 && lat > 43) return 'ister';
   if (lat > 45.32 && lon > 34.4) return 'azov';
   if (lon < 30.4 && lat < 41.9) return 'mouth';
   if (lat > 44.35 && lon < 32.6) return 'ister';

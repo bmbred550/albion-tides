@@ -26,6 +26,7 @@ const REGIONS = {
 const regionAt = (lon, lat) => {
   if (lat < -52.9) return 'hornsea';
   if (pacific(lon, lat)) return lat > 3.6 && lon > -86 ? 'panamabight' : lon < -86.6 && lat > -6 ? 'enchanted' : lon < -84.6 ? 'southsea' : lat > -18.6 ? 'perusea' : 'chilesea';
+  if (lon < -53.5 && lat < -24) return lat < -39.6 ? 'patagonsea' : 'riversilver';   // up the Paraná
   return lat < -39.6 ? 'patagonsea' : lat < -32.6 ? 'riversilver' : lat < -11 ? 'brazilsea' : lon > -44 ? 'parrotsea' : 'sweetsea';
 };
 const FLAGS = { panamabight: ['spain'], enchanted: ['spain'], perusea: ['spain'], southsea: ['spain'], chilesea: ['spain'], hornsea: ['spain', 'england'], patagonsea: ['spain', 'england'], riversilver: ['portugal', 'spain'], brazilsea: ['portugal', 'portugal', 'france'], parrotsea: ['portugal', 'france'], sweetsea: ['spain', 'england', 'france'] };
@@ -195,7 +196,7 @@ const SPEECH = {
   quechua: { name: 'Quechua', flags: [], land: [{ west: -82.5, east: -69.5, south: -19, north: 2.5 }], text: 'The language of the Inca, from Quito to Chile. They built the roads for it. It has a small word to hang on the end of a sentence, by which one can tell if somebody has seen a thing himself, or has only heard of it.', first: 'Quechua. One always has to say how one knows a thing. You think of the taverns at home, and that there it would get very quiet.' },
   tupi: { name: 'Tupi', flags: [], land: [{ west: -56, east: -34, south: -29, north: 2.5 }], text: 'It is spoken along the whole coast of Brazil, by the Tupi, by the priests, who have written a grammar for it, and by the Portuguese children, who learn it before their own. Pineapple, cashew, jaguar and capybara all come from there.', first: 'Tupi. For everything that is past there is a little tail to the word: a house that used to be one, a friend who used to be one. It is a good language for sailors.' },
 };
-const SHEET = { roses: [[-98, -40], [-46, -40], [-95, -12]], lands: [['PERV', -74.8, -9.0], ['QVITO', -77.8, -0.8], ['CHILE', -71.2, -32.0], ['BRASILIA', -46.5, -10.5], ['AMAZONVM REGIO', -61, -3.6], ['GVIANA', -58.5, 4.2], ['PATAGONVM REGIO', -69, -45], ['TERRA DEL FVEGO', -68.4, -54.2], ['RIO DE LA PLATA', -61.5, -33.6]] };
+const SHEET = { roses: [[-98, -40], [-46, -40], [-95, -12]], lands: [['PERV', -74.8, -9.0], ['QVITO', -77.8, -0.8], ['CHILE', -71.2, -32.0], ['BRASILIA', -46.5, -10.5], ['AMAZONVM REGIO', -64, -7.2], ['GVIANA', -58.5, 4.2], ['PATAGONVM REGIO', -69, -45], ['TERRA DEL FVEGO', -68.4, -54.2], ['RIO DE LA PLATA', -61.5, -33.6]] };
 const LOOKS = { peru: { icon: 'gem', ask: 'How do you look at it?', look: { label: 'Look at it from a hill of sand', hint: 'Two steps up and one step down', skill: 'eyes', past: 'warrener', mate: 'pip' }, folk: { label: 'Ask those who were here before the Spanish', hint: 'They have a good deal to tell, and are seldom asked', skill: 'tongue', past: 'player', mate: 'griet' } } };
 
 export const PERU = {

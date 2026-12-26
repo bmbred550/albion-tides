@@ -17,6 +17,7 @@ export const HONOURS = [
   { id: 'haybarge', grade: 3, icon: 'boat', name: 'Eighty Loads of Hay', goal: 'Go round the world in a Thames hoy, or something smaller, all the way.', title: 'Admiral of the Hay Barges', is: (f) => f.trail.barges > 0 },
   { id: 'orbis', grade: 2, icon: 'chart', name: 'The World Is Not Enough', goal: `Sail the waters of all six maps within ${N.maps / 365} years of the first morning.`, title: 'Opener of the Seas', of: (f) => [f.maps, f.allMaps], by: N.maps },
   { id: 'harbours', grade: 2, icon: 'anchor', name: 'A Tavern in Every Port', goal: 'Walk ashore in every harbour that there is.', title: 'Friend of Every Harbour', of: (f) => f.harbours },
+  { id: 'rivers', grade: 2, icon: 'wave', name: 'As Far as the Water Goes', goal: 'Sail up every great river until no ship can go further.', title: 'Pilot of the Great Rivers', of: (f) => f.rivers },
   // ---- discovery
   { id: 'wonders', grade: 1, icon: 'urn', name: 'Herodotus Had a List', goal: 'See all seven wonders of the ancient world.', title: 'Keeper of the Seven Wonders', of: (f) => f.wonders },
   { id: 'riddles', grade: 2, icon: 'star', name: 'Did Not Look It Up', goal: 'Draw every page that has five stars.', title: 'Master of Riddles', of: (f) => f.riddles },

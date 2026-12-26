@@ -17,6 +17,7 @@ import { MASTERY } from './studies.js';
 import { ENTRIES } from './discoveries.js';
 import { dateOf, MONTHS } from './calendar.js';
 import { LONDON, WORLDS, harbourById, toGeo, worldAt } from '../core/geo.js';
+import { HEADS } from '../core/rivers.js';
 import { num } from './util.js';
 
 const N = TUNE.honours, WONDERS = ['colossus', 'mausoleum', 'ephesus', 'olympia', 'alexlight', 'pyramids', 'babylon'], SMALL = ['balinger', 'hoy'], HARBOURS = Object.keys(harbourById), GUILDS = PROFESSION_IDS.filter((id) => !PROFESSIONS[id].nation), GREAT = PROFESSION_IDS.filter((id) => PROFESSIONS[id].great), NOBLES = PATRONS.filter((p) => p.side === 'noble');
@@ -49,7 +50,7 @@ export function installHonours(G) {
   // ---- the facts, and what follows from them --------------------------------------------------
   function facts() {
     const s = S(), v = s.service, h = s.patrons.house, c = G.company(), t = H().trail, crowned = GREAT.filter((id) => v.crowned[id] != null).map((id) => PROFESSIONS[id].nation);
-    return { trail: t, maps: G.mapsSeen().length, allMaps: Object.keys(WORLDS).length, day: s.day, harbours: part(HARBOURS, ashore), wonders: found(ENTRIES.filter((e) => WONDERS.includes(e.id))), riddles: found(ENTRIES.filter((e) => e.stars === 5)), creatures: found(ENTRIES.filter((e) => e.kind === 'wild')), pages: found(ENTRIES),
+    return { trail: t, maps: G.mapsSeen().length, allMaps: Object.keys(WORLDS).length, day: s.day, harbours: part(HARBOURS, ashore), rivers: part(HEADS, (id) => s.rivers[id] != null), wonders: found(ENTRIES.filter((e) => WONDERS.includes(e.id))), riddles: found(ENTRIES.filter((e) => e.stars === 5)), creatures: found(ENTRIES.filter((e) => e.kind === 'wild')), pages: found(ENTRIES),
       strange: s.flags.strange != null, tongues: G.languages().filter((l) => l.level >= N.fluent).length, studies: part(G.studies(), (x) => x.rank >= MASTERY), levels: part(Object.values(s.player.lvl), (n) => n >= MAX_LEVEL), professions: part(GUILDS, (id) => v.mastered[id] != null),
       nobles: part(NOBLES, (p) => G.isHonoured(p.id)), dynasty: !!(h?.barony && h.seat && h.kin.length >= 3), friends: part(NATION_IDS, (n) => G.trust(n).n >= N.trust), turncoat: crowned.some((a) => crowned.some((b) => NATIONS[a].rivals.includes(b))),
       tycoon: !!c && c.rank >= 3 && c.stake >= 0.999, gold: Math.floor(s.player.gold + s.bank.deposit), villains: part(Object.keys(VILLAINS), (id) => s.flags[`beat_${id}`]), sling: !!H().sling, fame: s.player.fame, wins: s.flags.wins, saved: H().saved, age: G.age(), won: Object.keys(H().won).filter((id) => id !== 'dozen').length };

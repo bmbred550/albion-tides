@@ -19,8 +19,11 @@ import { NORUMBEGA } from './seas/norumbega.js';
 import { PERU } from './seas/peru.js';
 import { OCEANIA } from './seas/oceania.js';
 import { ANTARCTICA } from './seas/antarctica.js';
+import { ON_RIVERS } from './seas/rivers.js';
 
 export const PACKS = [NORTH, BALTIC, MED, IBERIA, BLACK, INDIES, AFRICA, ZANJ, INDIA, SPICE, CATHAY, NORUMBEGA, PERU, OCEANIA, ANTARCTICA];
+// what lies along the great rivers belongs to the chart that the river runs through
+for (const p of PACKS) for (const [k, v] of Object.entries(ON_RIVERS[p.chart] || {})) p[k] = Array.isArray(v) ? [...(p[k] || []), ...v] : { ...p[k], ...v };
 /** One list out of all packs: all('sights'). */
 export const all = (key) => PACKS.flatMap((p) => p[key] || []);
 /** One object out of all packs: merged('names'). */

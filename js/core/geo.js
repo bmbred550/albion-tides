@@ -97,7 +97,7 @@ const DRAKE = { id: 'drake', name: 'The Drake Passage', short: 'the Drake Passag
  *   coast keeps its shape. deep: the ways of the helmsman, made by tools/build-ways.mjs.
  */
 export const WORLDS = {
-  europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 30.3, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
+  europe: { id: 'europe', name: 'Europe', bounds: { west: -11.4, east: 42.2, south: 29.7, north: 62.9 }, lon0: -1.5, lat0: 52.5, unit: 1112, even: [48.7, 56.2], x0: 0, coast: 'coast-europe.json', ways: 'ways-europe.bin', step: 5 },
   indies: { id: 'indies', name: 'America', far: true, bounds: { west: -127, east: -33.5, south: -56.9, north: 52.9 }, lon0: -72.5, lat0: 17, unit: 420, even: [8, 27], x0: -94000, coast: 'coast-indies.json', ways: 'ways-indies.bin', step: 5 },
   africa: { id: 'africa', name: 'Africa', far: true, bounds: { west: -26.2, east: 61.5, south: -36.6, north: 27.9 }, lon0: -2, lat0: 0, unit: 420, even: [-12, 12], x0: -63000, coast: 'coast-africa.json', ways: 'ways-africa.bin', step: 5 },
   india: { id: 'india', name: 'Asia', far: true, bounds: { west: 66.5, east: 146, south: -11.2, north: 43.2 }, lon0: 80, lat0: 12, unit: 420, even: [-12, 24.6], x0: 46000, coast: 'coast-india.json', ways: 'ways-india.bin', step: 5 },
@@ -166,10 +166,10 @@ export const CHARTS = {
   india: { id: 'india', world: WORLDS.india, name: 'India', far: true, tropic: true, dry: (lon, lat) => lat > 19.5 && lon < 74, bounds: { west: 66.5, east: 91.5, south: 4.4, north: 24.6 }, swift: 1, claims: asian },
   /** From the Hebrides to the Skaw, and from the Elbe to Stad. */
   north: { id: 'north', world: WORLDS.europe, name: 'The Norse Seas', bounds: { west: -8.9, east: 10.75, south: 53.2, north: 62.7 }, swift: SWIFT,
-    claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
+    claims: (lon, lat) => lon > -30 && lon <= 10.6 && lat < 70 && (lat > 56.2 || (lon > 6.15 && lat > 53) || (lon > 6.15 && lat > 49.72 && lat < 52)) && !(lon > 9.5 && lat > 54.2 && lat < 57.5) },
   /** From the Bosphorus to Colchis, and up to the ice of Azov. It stands before the Middle Sea, which claims everything south of 46.5. */
   black: { id: 'black', world: WORLDS.europe, name: 'The Black Sea', bounds: { west: 27.3, east: 42.1, south: 40.6, north: 47.5 }, swift: SWIFT,
-    claims: (lon, lat) => lon > 27 && lon < 43 && lat < 48 && (lat > 41.15 || (lon > 32 && lat > 40.6)) },
+    claims: (lon, lat) => (lon > 27 && lon < 43 && lat < 48 && (lat > 41.15 || (lon > 32 && lat > 40.6))) || (lon > 21.5 && lon <= 27 && lat > 43.2 && lat < 46) },   // and up the Danube to the Iron Gates
   /** From the Skaw to Narva, and from Lübeck to the Åland Islands. */
   baltic: { id: 'baltic', world: WORLDS.europe, name: 'The Baltic', bounds: { west: 9.7, east: 28.9, south: 53.7, north: 60.9 }, swift: SWIFT,
     claims: (lon, lat) => lat > 53 && lat < 66 && (lon > 10.6 || (lon > 9.5 && lat > 54.2 && lat < 57.5)) },

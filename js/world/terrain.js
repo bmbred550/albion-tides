@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toGeo, toWorld, climateOf, pacific, worldAt } from '../core/geo.js';
 import { seaMaterial, sceneryMaterial } from './shade.js';
+import { forestAt } from '../core/rivers.js';
 import { shoreDist, seaward } from './coast.js';
 import { region, cliffAt, groundHeight } from './land.js';
 import { noise2, rng, smooth, clamp, hash2 } from './noise.js';
@@ -100,7 +101,8 @@ const terrainMaterial = (tropic, dry, low, ice) => seaMaterial(new THREE.MeshLam
     // beach
     vec3 sand = mix(vec3(0.60, 0.49, 0.31), vec3(0.74, 0.64, 0.44), b.g); sand = mix(sand, vec3(0.42, 0.40, 0.36), smoothstep(0.55, 0.75, a.b + vReg.x * 0.1) * 0.6 * (1.0 - TROPIC) * (1.0 - DRY * 0.7));
     sand = mix(sand, mix(vec3(0.84, 0.76, 0.58), vec3(0.95, 0.90, 0.76), b.g), TROPIC);            // coral sand
-    float bch = smoothstep(2.35, 1.55, vWp.y + (b.r - 0.5) * 1.3) * smoothstep(26.0, 12.0, vInl.x);
+    sand = mix(sand, vec3(0.23, 0.17, 0.10) * (0.8 + b.g * 0.4) + uMud.rgb * 0.7, uMud.a * 0.82);           // the banks of a river are made of what it brought
+    float bch = smoothstep(2.35 - uMud.a * 0.75, 1.55 - uMud.a * 0.7, vWp.y + (b.r - 0.5) * 1.3) * smoothstep(26.0, 12.0, vInl.x);
     vec3 col = mix(grass, rock, max(face, crag * 0.8)); col = mix(col, sand * (0.86 + fine * 0.28), bch * (1.0 - face));
     col *= mix(0.55, 1.0, smoothstep(0.0, 0.55, vWp.y + (b.r - 0.5) * 0.3));                 // wet line
     diffuseColor.rgb = col; vInRock = max(face, crag);
@@ -154,7 +156,7 @@ export function bohio(k, round, s = 1) {
   if (round) { k.cyl(0, -1, 0, 1.6 * s, 1.6 * s, 2.5 * s, '#a98d5e', 9, false); k.spire(0, 1.4 * s, 0, 2.3 * s, 2.6 * s, '#8f7b4c', 9); k.box(0, 0, 1.55 * s, 0.8 * s, 1.3 * s, 0.2, '#3d2c1c'); return; }
   k.box(0, -1, 0, 3.6 * s, 2.6 * s, 2.5 * s, '#b59a6b'); k.roof(0, 1.55 * s, 0, 4.2 * s, 2 * s, 3 * s, '#94804f', '#a98d5e', 0.3); k.box(0, 0, 1.24 * s, 0.8 * s, 1.3 * s, 0.1, '#3d2c1c');
 }
-export function woodAt(x, z, moor) { return clamp(smooth(0.52, 0.74, noise2(x * 0.0105 + 40, z * 0.0105 + 90) * 0.72 + noise2(x * 0.04, z * 0.04) * 0.28) - moor * 0.6, 0, 1); }
+export function woodAt(x, z, moor) { const F = forestAt(x, z); return Math.max(F * (0.72 + 0.28 * noise2(x * 0.02, z * 0.02)), clamp(smooth(0.52, 0.74, noise2(x * 0.0105 + 40, z * 0.0105 + 90) * 0.72 + noise2(x * 0.04, z * 0.04) * 0.28) - moor * 0.6, 0, 1)); }
 
 /** A palm: a bent stem and a crown of falling leaves. */
 export function palm(k, h, lean, leaf, n = 9) {
@@ -225,7 +227,7 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
   function plant(ch) {
     const { tropic, dry, ice, trees } = ch.land;
     const r = rng(Math.imul(ch.cx, 73856093) ^ Math.imul(ch.cz, 19349663)), X0 = ch.cx * SIZE, Z0 = ch.cz * SIZE, lists = { oak: [], pine: [], birch: [], palm: [], bush: [], rock: [] };
-    const group = new THREE.Group(), tries = ice ? 0 : low ? (tropic ? 1500 : 800) : 2200, cap = low ? 130 : 400;
+    const group = new THREE.Group(), tries = ice ? 0 : low ? (tropic ? 1500 : 800) : 2200, wild = forestAt(X0 + SIZE / 2, Z0 + SIZE / 2) > 0.2, cap = (low ? 130 : 400) * (wild ? 3 : 1);
     // villages first so that trees keep out of them
     const vill = [], kit = new Kit();
     for (let t = 0; t < 14 && !ice && vill.length < 2; t++) {
@@ -234,8 +236,8 @@ normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
       if (tropic && r() < 0.45) continue; vill.push({ x, z, r: 24 }); const here = worldAt(x).id === 'indies' && !tropic ? camp : tropic ? hamlet : dry ? casale : village; here(kit, x, z, r);
     }
     const bushAt = (x, z, d, rg) => { if (cliffAt(x, z, rg) > 4 && d < 10) return; const y = groundHeight(x, z, d); if (y < 1.8 || y > 150 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) return; lists.bush.push([x, y - 0.12, z, 0.9 + r() * r() * 1.3, r()]); };
-    for (let t = 0; t < tries && lists.oak.length + lists.pine.length + lists.birch.length + lists.palm.length < cap; t++) {
-      const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < 9 || d > 300) continue;
+    for (let t = 0; t < tries * (wild ? 1.5 : 1) && lists.oak.length + lists.pine.length + lists.birch.length + lists.palm.length < cap; t++) {
+      const x = X0 + r() * SIZE, z = Z0 + r() * SIZE, d = -shoreDist(x, z); if (d < (wild ? 6.5 : 9) || d > 300 || (wild && d > 60 && r() < 0.62)) continue;
       const rg = region(x, z), moor = rg.moor, wood = woodAt(x, z, moor), north = !dry && z < -1200, warm = dry && z > south; if (r() > (tropic ? 0.5 : dry ? 0.09 : 0.055) + wood * 1.1 - moor * (tropic ? 0.2 : 0.03)) { if (lists.bush.length < cap * (low ? 0.3 : 0.5) && d < 170 && r() < 0.3) bushAt(x, z, d, rg); continue; }
       const cl = cliffAt(x, z, rg); if (cl > 4 && d < 11) continue;
       const y = groundHeight(x, z, d); if (y < 1.6 || y > 120 || !clear(x, z) || vill.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < v.r * v.r)) continue;

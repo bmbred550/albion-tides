@@ -124,6 +124,13 @@ A place to walk through and solve (5 stars) is an entry in `sites` of the pack, 
 A linked find can be such a place by itself, without a quest: give the relic a `site` and a `gift` (the Seven Wonders, `js/game/data/seas/med-wonders.js`). A stage with `other`, or a lever with `other`, has a second right answer; `deep` is what is said then, and only that one gives the `gift`.
 A thing must not have the same key as a node, or a tap on the one is taken for the other. Rowen's point has to be within 105 metres of where the model stands on the shore, which can be some way from `lon` and `lat`.
 
+## Another great river
+
+1. `tools/build-rivers.mjs`: its way from the mouth to the end (it needs the Natural Earth files named at the top of the tool). Run `node tools/build-rivers.mjs ways`, then `node tools/build-coast.mjs` and `node tools/build-ways.mjs`.
+2. `js/core/rivers.js`: a line in `RIVERS`: name, sign, flow, flood, water, and `head`, the words at its end. The current, the fresh water, the colour, the name on the chart, the achievement and Rowen's "Every river" follow from it.
+3. `js/game/data/seas/rivers.js`: something to find on it, under the chart that it lies on. Shape in `js/world/seas/rivers.js`, page in `js/ui/seas/rivers.js`.
+4. `tests/rivers.test.mjs`: the harbour near it in `NEAR`.
+
 ## Another town
 
 1. A line in `HARBOURS` (`js/core/geo.js`).

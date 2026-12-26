@@ -24,6 +24,7 @@ import { ZANJ_WATER, ZANJ_ISLES, INDIAN_WATER, INDIAN_ISLES } from './coast-east
 import { OCEANIC_WATER, OCEANIC_ISLES, oceanicDrop } from './coast-oceania.mjs';
 import { AMERICAN_WATER, AMERICAN_LANDS, AMERICAN_ISLES } from './coast-america.mjs';
 import { SHELVES, smallThings } from './coast-antarctica.mjs';
+import { WAYS } from '../js/core/river-ways.js';
 import { SPICE_WATER, SPICE_ISLES, spiceDrop, CATHAY_WATER, CATHAY_ISLES, cathayDrop } from './coast-asia.mjs';
 
 const src = fileURLToPath(import.meta.resolve('world-atlas/land-10m.json')), only = process.argv[2];
@@ -197,6 +198,9 @@ function cut(ring, channels) {
   return outer(channels.reduce((land, c) => clipping.difference(even(land), even(c)), [[[...ring, ring[0]]]]));
 }
 
+/** The great rivers of a world, by the points of tools/build-rivers.mjs. */
+const rivers = (...ids) => ids.map((id) => WAYS[id].way.map((p) => [...p, WAYS[id].w]));
+
 const q = 0.0005;
 const pack = (ring) => { const flat = []; let px = 0, py = 0; for (const [lon, lat] of ring) { const x = Math.round(lon / q), y = Math.round(lat / q); flat.push(x - px, y - py); px = x; py = y; } return flat; };
 /** Antarctica is worked out on the plane of its map, because a ring round the pole has no left and right in degrees. */
@@ -229,10 +233,10 @@ function build(chart, { shape = (ring) => ring, more = [], water = [], isles = [
   fs.writeFileSync(out, JSON.stringify({ source: `Natural Earth 10m land, public domain; ${note}`, q, polys: polys.map((p) => p.flat) }));
   console.log(`${chart.coast}: ${polys.length} polygons, ${pts} points, ${(fs.statSync(out).size / 1024).toFixed(1)} KB`);
 }
-build(WORLDS.indies, { shape: carveBay, more: AMERICAN_LANDS, water: AMERICAN_WATER, isles: AMERICAN_ISLES, tol: 1.6, least: 14, note: 'bay of Santiago de Cuba, sounds, straits and harbours widened for play, small islands drawn larger' });
-build(WORLDS.africa, { water: [...AFRICAN_WATER, ...ZANJ_WATER], isles: [...AFRICAN_ISLES, ...ZANJ_ISLES], tol: 1.4, least: 10, note: 'rivers and harbours widened for play, small islands drawn larger' });
+build(WORLDS.indies, { shape: carveBay, more: AMERICAN_LANDS, water: [...AMERICAN_WATER, ...rivers('amazon', 'negro', 'orinoco', 'mississippi', 'stlawrence', 'parana')], isles: AMERICAN_ISLES, tol: 1.6, least: 14, note: 'bay of Santiago de Cuba, sounds, straits and harbours widened for play, small islands drawn larger' });
+build(WORLDS.africa, { water: [...AFRICAN_WATER, ...ZANJ_WATER, ...rivers('niger', 'zambezi')], isles: [...AFRICAN_ISLES, ...ZANJ_ISLES], tol: 1.4, least: 10, note: 'rivers and harbours widened for play, small islands drawn larger' });
 build(WORLDS.oceania, { water: OCEANIC_WATER, isles: OCEANIC_ISLES, turn: true, drop: (ring) => oceanicDrop(ring, area(ring)), tol: 1.2, least: 10, note: 'harbours and straits widened for play, small islands and atolls drawn larger' });
-build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER, ...CATHAY_WATER], isles: [...INDIAN_ISLES, ...SPICE_ISLES, ...CATHAY_ISLES], drop: (ring) => spiceDrop(ring) || cathayDrop(ring), tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
+build(WORLDS.india, { water: [...INDIAN_WATER, ...SPICE_WATER, ...CATHAY_WATER, ...rivers('indus', 'ganges', 'irrawaddy', 'mekong', 'yangtze', 'yellow')], isles: [...INDIAN_ISLES, ...SPICE_ISLES, ...CATHAY_ISLES], drop: (ring) => spiceDrop(ring) || cathayDrop(ring), tol: 1.4, least: 10, note: 'rivers, straits and harbours widened for play, small islands drawn larger' });
 /** The Elbe up to Hamburg and the fjords round Bergen, wide enough for a ship under sail. Many sounds of Norway are narrower than a ship on this chart. */
 const NORTH_WATER = [
   [[8.6, 53.95, 26], [8.95, 53.87, 24], [9.2, 53.86, 21], [9.42, 53.74, 19], [9.58, 53.61, 18], [9.8, 53.56, 18], [9.96, 53.545, 22], [10.02, 53.54, 15]],
@@ -248,5 +252,5 @@ const NORTH_WATER = [
 const EASE = [[1266, 1163, 27], [1246, 1146, 20], [1290, 1143, 17]];
 const ease = (ring) => ring.map((g) => { const p = toWorld(...g); let hit = false; for (const [x, z, r] of EASE) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = r / (d || 1); p.x = x + dx * k; p.z = z + dz * k; hit = true; } } if (!hit) return g; const q = toGeo(p.x, p.z); return [q.lon, q.lat]; });
 const med = medShape(reshore);
-build(WORLDS.europe, { shape: (ring) => ease(med(holland(carveThames(ring)))), more: [...DUTCH_ISLES, ...medLands, ...WESTERN_ISLES], water: [...NORTH_WATER, ...BALTIC_WATER, ...WESTERN_WATER, ...BLACK_WATER], isles: [...BALTIC_ISLES, ...BLACK_ISLES], drop: medDrop, tol: 1.8, least: 25,
+build(WORLDS.europe, { shape: (ring) => ease(med(holland(carveThames(ring)))), more: [...DUTCH_ISLES, ...medLands, ...WESTERN_ISLES], water: [...NORTH_WATER, ...BALTIC_WATER, ...WESTERN_WATER, ...BLACK_WATER, ...rivers('nile', 'danube', 'rhine')], isles: [...BALTIC_ISLES, ...BLACK_ISLES], drop: medDrop, tol: 1.8, least: 25,
   note: 'rivers, straits, fjords and harbours widened for play, small islands added, Holland redrawn as in 1588' });

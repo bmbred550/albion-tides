@@ -5,6 +5,7 @@
  *                   Infinity when no ship can simply sail there (another world).
  */
 import { WORLDS, chartAt, toWorld, toGeo, worldAt } from '../core/geo.js';
+import { RIVERS, pointOn, riverAt } from '../core/rivers.js';
 
 /** Corners of the way, in open water: id: [lon, lat]. */
 const NODES = {
@@ -97,7 +98,18 @@ function aroundCapes(a, b) {
   while (todo.size) { const i = [...todo].reduce((m, k) => (best[k] < best[m] ? k : m)); todo.delete(i); for (const j of todo) if (!walls.some((w) => cross(pts[i], pts[j], w))) best[j] = Math.min(best[j], best[i] + Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z)); }
   return Number.isFinite(best[n - 1]) ? best[n - 1] * 1.08 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4;
 }
+/**
+ * Up a great river there is one way only: down to its mouth, by sea, and up again. A river that joins another ends in that one.
+ * The way is counted along the river, a little longer for the current and the bends.
+ */
+const BENDS = 1.5;
+function down(p) { const r = riverAt(p.x, p.z, 8); if (!r) return null; const into = RIVERS[r.id].into, m = pointOn(r.id, 0); if (!into) return { ...r, sea: m, out: r.s }; const q = down(m); return { ...q, out: q.out + r.s }; }
 export function seaRoad(a, b) {
+  const p = down(a), q = down(b); if (!p && !q) return openRoad(a, b); if (worldAt(a.x) !== worldAt(b.x)) return Infinity;
+  if (p && q && p.sea.x === q.sea.x && p.sea.z === q.sea.z) return Math.abs(p.out - q.out) * BENDS + Math.abs(p.off - q.off);
+  return ((p?.out || 0) + (q?.out || 0)) * BENDS + openRoad(p ? p.sea : a, q ? q.sea : b);
+}
+function openRoad(a, b) {
   if (worldAt(a.x) !== worldAt(b.x)) return Infinity; const W = worldAt(a.x).id; if (W === 'africa') return roundAfrica(a, b); if (!SHEETS[W]) return Math.hypot(a.x - b.x, a.z - b.z) * 1.2;
   const net = nets[W] ||= make(SHEETS[W], W); let best = Math.hypot(a.x - b.x, a.z - b.z) < 900 && !cut(net, a, b) ? straight(a, b) * 1.2 : Infinity;
   for (const m of gates(net, a)) for (const n of gates(net, b)) best = Math.min(best, m.d + net.D[m.i][n.i] + n.d); return best;

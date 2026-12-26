@@ -26,6 +26,7 @@ const REGIONS = {
 };
 const regionAt = (lon, lat) => {
   if (pacific(lon, lat)) return lat < 21.5 ? 'acapulcosea' : lat < 33 ? 'californiasea' : 'albionsea';
+  if (lon < -88 && lat >= 31) return 'newspaingulf';   // up the Mississippi
   if (lon < -81.2 && lat < 31) return lon > -89 && lat < 23.2 ? 'cozumelsea' : 'newspaingulf';
   if (lat > 45.7) return lon < -59.3 ? 'saintlawrence' : 'newfoundsea';
   if (lon > -60 && lat > 43.5) return 'newfoundsea';

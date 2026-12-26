@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { HEADS } from '../js/core/rivers.js';
 import assert from 'node:assert/strict';
 import { rig, memStore } from './helpers.mjs';
 import { createGame } from '../js/game/game.js';
@@ -41,6 +42,7 @@ test('honours: every other one can be earned, and by what it says', () => {
   const pages = (f) => (t) => { for (const e of ENTRIES) if (f(e)) givePage(t.s, e.id); }, GREAT = Object.keys(PROFESSIONS).filter((id) => PROFESSIONS[id].great);
   const HOW = {
     orbis: (t) => { t.s.flags.maps = Object.keys(WORLDS); }, harbours: (t) => { for (const id of Object.keys(harbourById)) t.s.towns[id] = { ashore: 1 }; t.s.low.ashore = t.s.west.ashore = 1; }, wonders: pages((e) => ['colossus', 'mausoleum', 'ephesus', 'olympia', 'alexlight', 'pyramids', 'babylon'].includes(e.id)), riddles: pages((e) => e.stars === 5), noah: pages((e) => e.kind === 'wild'), rutter: pages(() => true),
+    rivers: (t) => { for (const id of HEADS) t.s.rivers[id] = 1; },
     strange: (t) => { t.s.flags.strange = 5; }, babel: (t) => { for (const id of SPEECH_IDS.slice(0, 10)) t.s.captain.speech[id] = 20; }, scholar: (t) => { for (const f of Object.keys(t.s.captain.study)) t.s.captain.study[f] = 35; }, three: (t) => { t.s.player.lvl = { adventure: 15, trade: 15, battle: 15 }; }, papers: (t) => { for (const id of Object.keys(PROFESSIONS)) if (!PROFESSIONS[id].nation) t.s.service.mastered[id] = 1; },
     courts: (t) => { for (const p of PATRONS) if (p.side === 'noble') t.s.patrons.honours[p.id] = 1; }, dynasty: (t) => { t.s.patrons.house = { name: 'x', field: 'azure', charge: 'ship', day: 1, kin: ['a', 'b', 'c'], seat: 'cliff', barony: 'x' }; }, peace: (t) => { for (const n of NATION_IDS) t.s.service.trust[n] = 70; }, turncoat: (t) => { t.s.service.crowned = { eastindia: 1, silverfleet: 2 }; },
     tycoon: (t) => { t.s.patrons.company = { name: 'x', day: 0, till: 20000, ripe: 0, stakes: {}, posts: {}, seen: t.s.day, shared: 0, best: 3, news: [] }; }, gold: (t) => { t.s.player.gold = 60000; t.s.bank.deposit = 40000; }, scourge: (t) => { for (const id of Object.keys(VILLAINS)) t.s.flags[`beat_${id}`] = true; },
