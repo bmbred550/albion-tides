@@ -61,7 +61,7 @@ export function installHonours(G) {
     for (const x of HONOURS) if (o.won[x.id] == null && earned(x, f)) { f.won++; o.won[x.id] = Math.floor(s.day); o.worn = x.id; news.push(x); G.log(`Earned an honour: ${x.title}.`, 'fame'); }
     if (news.length) { G.keepHonours(news, s.player.name, dateOf(s.day).year); if (!quiet) G.emit('honour', { list: news.map(({ id, name, title, icon }) => ({ id, name, title, icon })) }); } return news;
   };
-  const saveElse = G.autosave; G.autosave = () => { if (G.playing) G.checkHonours(); saveElse(); };
+  G.beforeSave = () => { if (G.playing) G.checkHonours(); };   // every save, also those of the menu, a new scene and the test captain
   // The last page must not miss what came true on the last day.
   const recordElse = G.lifeRecord; G.lifeRecord = (...a) => { G.checkHonours(true); const r = recordElse(...a), o = H(), day = (d) => { const t = dateOf(d); return `${t.d} ${MONTHS[t.month]} ${t.year}`; };
     const list = HONOURS.filter((x) => o.won[x.id] != null).sort((a, b) => b.grade - a.grade || o.won[a.id] - o.won[b.id]).map((x) => ({ id: x.id, name: x.name, title: x.title, icon: x.icon, grade: x.grade, date: day(o.won[x.id]) })); return { ...r, honours: list, honour: G.honourTitle() }; };

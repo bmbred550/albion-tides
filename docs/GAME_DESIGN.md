@@ -666,7 +666,9 @@ one opens the next. 29 general ones in four tiers (`js/game/data/professions.js`
   its dice bonus counts only while it is worn. Changing back costs nothing.
 - **Trust.** Each of the six governments (the same six as in Uncharted Waters Online: England, Portugal, Spain, the Netherlands, France, Venice)
   has its own trust, from -30 to 100, in seven words. Errands make it: pages of the Rutter, a letter, wares, a pirate fewer. A letter can be opened under way.
-  An honoured patron of that country is worth 8. Entering a service costs trust with its rivals.
+  An honoured patron of that country is worth 8, and so is a merchant who trusts the captain as much. Entering a service costs trust with its rivals.
+  Taking a ship that is no pirate costs 8 with her crown; a Sea Dog who takes one of England's enemies loses no fame by it. From 45 on, or in its service,
+  the officers of a crown let the captain pass: Santiago and the King's patrols ask no questions of Spain's own people.
 - **Offices.** Two for each country. The first wants trust of 25 and a tier-one profession, the second trust of 70, a master of the branch, and,
   for the two East India companies, a trading company of the captain's own. Each has three stations on the quays of far towns; all three crown it.
 - **Councils.** The six highest offices are asked for one decision every 60 days, at home. That is the whole of the management, on purpose: the game is about adventure.

@@ -66,6 +66,7 @@ export const SAY = {
   fragua: 'Charcoal, red light, and a hammer that keeps better time than your drummer. Domingo Bran does not look up until the pot that he is making is finished.',
   known: 'He looks at you for some time. "They say in the market that you are English", he says. "I told them that I would have noticed."',
   watched: '"I have now been told by eleven people that you are English", he says. "At twelve, I have to write a letter."',
+  sworn: 'They know the seal that you carry. Nobody has noticed you, and several people have noticed that.',
   paper: 'You have his paper: a ship of no particular country, in need of repairs.',
 };
 /** Rests at the tavern: one is told each time. */

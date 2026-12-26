@@ -246,7 +246,7 @@ export function createUI({ bus, game, input, art, ctx }) {
   /** The professions. at: papers can be signed here. */
   ui.openCareers = (o) => ui.open(careersSheet(ui, o));
   /** The achievements. With no captain at sea: those that any captain in this browser has earned. */
-  ui.openHonours = () => ui.open(honoursSheet(ui));
+  ui.openHonours = () => { if (ui.mode !== 'title' && !game.state.life.ended) game.save(); ui.open(honoursSheet(ui)); };   // a save looks first: nothing in the list is ever full and not earned
   ui.openNext = () => ui.show({ type: 'next' });
   ui.openMenu = () => ui.open(menuSheet(ui));
   ui.openShip = () => ui.open(shipSheet(ui));

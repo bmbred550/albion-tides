@@ -114,6 +114,7 @@ export const TUNE = {
   careers: {
     master: [100, 350, 900, 1500], aside: 0.5, keep: 0.35,   // experience that teaches a profession, by its tier; what experience from outside it is worth later; the part of a mastered one that stays
     least: -30, watched: -10, fine: 400, show: 10, showGreat: 45,   // trust: the least there is, where doors close, what opens them again, and where the two offices are first spoken of
+    pass: 45, taken: 8, letter: 15,   // trust at which the officers of a crown let the captain pass; what it loses for a ship of theirs; the fame that a letter of marque gives back
     leave: 8, rival: 15, friend: 8, caught: 6, sold: 180,    // trust lost by leaving, and with the rivals by signing; what an honoured patron is worth; for a broken seal; crowns for a secret
     fresh: 20, goodsWorth: 420, retry: 6, council: 60,       // days until other errands lie on the table; crowns; days until a station can be tried again, and between two councils
     dc: { seal: 14 }, station: { trust: 6, gold: 120, fame: 14, xp: 150 }, crown: { trust: 8, gold: 500, fame: 60 }, pay: { office: 70, great: 200, most: 180 },   // pay: crowns in 30 days, for so many days at most

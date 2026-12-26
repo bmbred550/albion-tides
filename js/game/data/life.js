@@ -77,8 +77,8 @@ export const REMEMBERED = [
   [0, 'Remembered until the end of the week, in one tavern.'], [60, 'Remembered by a crew, two creditors and a dog.'], [150, 'Remembered on the river, where people still point at the wrong house.'],
   [320, 'Remembered in London for a generation. There was a song. It had nine verses.'], [600, 'Remembered in every port in England, and spelled correctly in some of them.'], [1000, 'Remembered wherever there is a chart. Half of the coast is drawn as this captain drew it.'], [1700, 'Remembered as long as ships sail.'],
 ];
-/** What nobody of that age could be expected to do in one life. One of these always stands under what was left undone. */
-export const FAR = ['The New World. It is still there, and somebody else will have to go.', 'The way round the earth. Drake took three years over it, and came home with one ship of five.', 'The bottom of the chart, where the mapmakers had only drawn a question and some ice.'];
+/** What nobody of that age could be expected to do in one life. One of these stands under what was left undone, as long as there is one that was. */
+export const FAR = { indies: 'The New World. It is still there, and somebody else will have to go.', round: 'The way round the earth. Drake took three years over it, and came home with one ship of five.', antarctica: 'The bottom of the chart, where the mapmakers had only drawn a question and some ice.' };
 
 /** Ways to spend a season ashore. days and price are in tuning.js. */
 export const SEASONS_ASHORE = {

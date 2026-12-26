@@ -477,7 +477,7 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 ## Achievements (version 1.21)
 
 - **Files.** `js/game/data/honours.js` (the list; an entry is all that a new one takes), `js/game/honours.js` (facts and rules), `js/ui/honours.js` (the sheet, the card in the journal), `TUNE.honours`.
-- **When.** `G.autosave` is wrapped: every autosave looks at the facts. Install it last, since it reads all the others and writes only `state.honours`. An `honour` event on the bus shows a banner; it is no panel, so it never stops the ship.
+- **When.** `G.beforeSave` runs before every save, whoever asks for it (an autosave, a new scene, the menu, Rowen), and looks at the facts. An error there never stops the save. Install it last, since it reads all the others and writes only `state.honours`. An `honour` event on the bus shows a banner; it is no panel, so it never stops the ship.
 - **Round the world.** `trail.at` is the longitude counted on past 180. Crossings may jump, as long as each jump is less than half the world. Antarctica is not counted, or a walk round the pole would do. `G.towHome` breaks the lap.
 - **Kept.** `lifeRecord()` carries `honours` and `honour` (the worn one); older records have neither. `G.everEarned()` is what any captain in this browser has earned, for the title screen.
 
