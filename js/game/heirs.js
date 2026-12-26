@@ -4,7 +4,7 @@
  * skills and a name of their own, and only a part of what the captain knew. The family keeps all the money and the House; a companion gets a part of the money.
  * Somebody who is too young grows up first: the years pass, and the ship waits in London.
  * state.line = { past: [{ name, avatar, age, year, kin }] captains before this one, from: day on which this one took over, or null for the first,
- *   base: { voyages, wins } counted before that day, role: what they were called before, kin: what the last captain was to them, fresh: 1 until they have been greeted }
+ *   id: who this one is in the party's lists, base: { voyages, wins } counted before that day, role: what they were called before, kin: what the last captain was to them, fresh: 1 until they have been greeted }
  */
 import { freshHearts } from './hearts.js';
 import { FOLK } from './data/party.js';
@@ -24,11 +24,11 @@ import { dateOf, dayOf } from './calendar.js';
 import { clamp, num, plural } from './util.js';
 
 const N = TUNE.heirs;
-/** What somebody aboard is to the captain: their own child or wife, or from the family that an heir has grown up in (kin, on the person), or null. ward: the family of a captain who was no relation. */
+/** What somebody aboard is to the captain: their own child or wife, or from the family that an heir has grown up in (kin, on the person: sibling, parent, or family for all others), or null. ward: the family of a captain who was no relation. */
 const tie = (m, p) => p.kin || (m.bond === 'child' || m.bond === 'wife' ? m.bond : null), family = (t) => !!t && t !== 'ward';
 /** Where somebody comes from who has no past of the six: by what they do best. */
 const PAST_OF = { eyes: 'warrener', craft: 'warrener', wits: 'scholar', hand: 'fisher', tongue: 'merchant', nerve: 'privateer' };
-export const freshLine = () => ({ past: [], from: null, base: { voyages: 0, wins: 0 }, role: '', kin: '', fresh: 0 });
+export const freshLine = () => ({ past: [], from: null, id: '', base: { voyages: 0, wins: 0 }, role: '', kin: '', fresh: 0 });
 export function repairLine(s) {
   const l = s.line; l.past = l.past.filter((x) => x && typeof x.name === 'string').slice(-40); if (!Number.isFinite(l.from)) l.from = null;
   for (const k of ['voyages', 'wins']) l.base[k] = Math.max(0, Math.round(num(l.base[k])));
@@ -88,14 +88,15 @@ export function installHeirs(G) {
   G.succeed = (id) => {
     const s = S(), ended = s.life.ended, h = G.heirs().find((x) => x.id === id); if (!h?.ok) return { ok: false };
     const m = s.party.crew.find((x) => x.id === id), p = who(id), share = shareOf(m), old = s.player, kin = h.bond, born = birth(p), last = s.day, before = { age: ended.age, year: dateOf(s.day).year }; ended.heir = h.name; G.keepLife(ended);
+    for (const x of [...s.party.crew]) if (x.bond === 'wife' && !who(x.id).kin) who(x.id).role = `Widow of ${old.name}`;
     if (h.days) growUp(h.days, id); const c = { ...h, ...G.partyInfo().crew.find((x) => x.id === id) }, look = { ...DEFAULT_LOOK, ...(who(id).look || {}) };
     const loan = s.bank; for (const [o, k] of [[old, 'gold'], [loan, 'deposit']]) o[k] = Math.round(o[k] * share.gold);
-    const L = s.line; L.past.push({ name: old.name, avatar: old.avatar, ...before, kin: kin || 'mate' }); L.past = L.past.slice(-40); L.role = c.role || ''; L.kin = kin === 'child' ? 'parent' : kin === 'wife' ? 'spouse' : family(kin) ? 'family' : 'captain'; L.base = { voyages: s.flags.voyages, wins: s.flags.wins }; L.fresh = 1;
+    const L = s.line; L.past.push({ name: old.name, avatar: old.avatar, ...before, kin: kin || 'mate' }); L.past = L.past.slice(-40); L.id = id; L.role = c.role || ''; L.kin = kin === 'child' ? 'parent' : kin === 'wife' ? 'spouse' : family(kin) ? 'family' : 'captain'; L.base = { voyages: s.flags.voyages, wins: s.flags.wins }; L.fresh = 1;
     s.captain = person(c, m, p, share); standing(share);
     old.name = String(c.name).slice(0, 24); old.avatar = look; old.fame = Math.round(old.fame * share.fame); old.titleIdx = TITLES.filter((t) => t.fame <= old.fame).length - 1; old.title = TITLES[old.titleIdx].name;
     const won = Object.keys(s.honours.won).concat(s.honours.line || []); s.honours = { ...freshHonours(), line: [...new Set(won)] };
     G.leaveParty(id, true); s.party.form = null; s.party.gone[id] = { day: Math.floor(s.day), age: c.age, place: '', home: 1, captain: 1 }; L.from = s.day;
-    for (const x of s.party.crew) { const q = who(x.id), t = tie(x, q); if (!t || FOLK[x.id]) continue; const own = kin === 'wife' && q.mother === id; q.kin = own ? undefined : !family(kin) ? 'ward' : t === 'child' ? 'sibling' : t === 'wife' ? 'parent' : t; }   // the others are the same to the ship, and something else to the new captain
+    for (const x of s.party.crew) { const q = who(x.id), t = tie(x, q); if (!t || FOLK[x.id]) continue; q.kin = q.mother === id ? undefined : !family(kin) ? 'ward' : (kin === 'child' && t === 'child') || (kin === 'sibling' && t === 'sibling') ? 'sibling' : q.id === who(id).mother ? 'parent' : 'family'; }   // the others are the same to the ship, and something else to the new captain
     if (!FOLK[id]) who(id).kin = 'self'; s.hearts = freshHearts(); // whom the last captain courted, and married, is not this one's business
     // what was told of the last captain stays in the calendar, but it is not this captain's life
     const story = s.life.story.map((x) => ({ ...x, old: 1 })), day = Math.floor(s.day); s.life = { ...freshLife(), born, day, abed: s.day + TUNE.life.abed, story: [...story, { day: last, text: `${ended.name} died ${ended.cause}.`, icon: 'moonstar', old: 1 }] };
@@ -117,5 +118,7 @@ export function installHeirs(G) {
 
   // ---- in the journal, and on the next last page -----------------------------------------------------
   const infoElse = G.captainInfo; G.captainInfo = () => { const x = infoElse(), L = S().line; return L.from == null ? x : { ...x, pastName: L.role || x.pastName, pastText: `Took over from ${L.past.at(-1).name} in ${dateOf(L.from).year}.` }; };
-  const party = G.partyInfo; G.partyInfo = () => { const x = party(); return { ...x, gone: x.gone.filter((g) => !g.captain) }; };
+  /** What somebody of the family is to this captain, for those whom party.js has no word for. */
+  const word = (p) => (!p.kin ? null : p.kin === 'sibling' ? (p.girl ? 'Your sister' : 'Your brother') : p.kin === 'parent' ? 'Your mother' : p.kin === 'ward' ? 'The last captain\'s family' : 'Of your family');
+  const party = G.partyInfo; G.partyInfo = () => { const x = party(); return { ...x, crew: x.crew.map((c) => ({ ...c, tie: c.tie || word(who(c.id)) })), gone: x.gone.filter((g) => !g.captain) }; };
 }

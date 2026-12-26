@@ -139,7 +139,7 @@ export const TUNE = {
   rivers: { sweet: 120, low: 8, days: 16, head: 50, fame: 12, xp: 90 },
   /** Who goes on after the last page (heirs.js). share: the part of the money, the name, the trust and the learning that passes on, and whether the House does. */
   heirs: {
-    age: 16, share: { child: { gold: 1, fame: 0.6, trust: 0.7, learn: 0.5, house: true }, wife: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, sibling: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, parent: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, mate: { gold: 0.6, fame: 0.3, trust: 0.4, learn: 0.3, house: false } },
+    age: 16, share: { child: { gold: 1, fame: 0.6, trust: 0.7, learn: 0.5, house: true }, wife: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, sibling: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, parent: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, family: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, mate: { gold: 0.6, fame: 0.3, trust: 0.4, learn: 0.3, house: false } },
     stage: [0, 0.1, 0.2], points: 9, field: 2,  // more learning for whoever has sailed long with the captain; most skill points to place; the least rank in their own study, plus their grade
     hull: 0.4, morale: 45, stores: 8,           // the least that is left of the ship and the crew's temper, and days of food and water
   },

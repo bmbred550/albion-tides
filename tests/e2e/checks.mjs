@@ -523,6 +523,14 @@ for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) await check(`after t
   await p.step(1, false); const g = await p.st(() => { const G = window.__game, s = G.game.state; return { mode: G.mode, name: s.player.name, ended: !!s.life.ended, sheet: !!document.querySelector('.sheet') }; }); ok(g.mode === 'sea' && g.name === 'Ingrid Skaar' && !g.ended && !g.sheet, JSON.stringify(g)); await p.shot(n('sea'));
   await p.st(() => window.__game.ui.openJournal('captain')); await p.wait(500); await p.shot(n('journal'));
 });
+for (const [w, h] of [[390, 844], [1280, 800]]) await check(`a wife or a small child takes the ship, at ${w}x${h}`, async (go) => {
+  const n = (x) => `heirs-${x}-${w}`, party = async (p) => { await p.st(() => { window.__game.ui.closeAll(); window.__game.ui.openJournal('party'); }); await p.wait(600); return (await p.sheet()).text; };
+  for (const [id, port, tie] of [['casilda', 'sea', /Your daughter/], ['child3', 'city', /Your mother/]]) {
+    const p = await go({ w, h, query: '&rowen=heirs', start: false }); await p.page.waitForSelector('.sheet.rowen .tries', { timeout: 60000 }); await p.wait(450); await press(p, '[data-k="play"]'); await p.page.waitForSelector('.sheet.lifepage', { timeout: 9000 }); await p.wait(500); await press(p, '[data-k="heir"]'); await p.wait(500); await p.shot(n('list'));
+    await press(p, `[data-k="he-${id}"]`); await p.wait(400); await p.shot(n(`${id}-one`)); ok(await p.st(() => { const b = document.querySelector('.sheet-body'); return b.scrollWidth <= b.clientWidth + 1; }), 'wider than the sheet'); await press(p, '[data-k="take"]'); await p.wait(300); await p.settle(); await p.wait(500); await p.shot(n(`${id}-first`)); await press(p, '.sheet button:has-text("Take command")');
+    ok(await p.st(() => window.__game.mode) === port, `not in the ${port}`); const text = await party(p); await p.shot(n(`${id}-party`)); ok(tie.test(text) && !/Married to you/.test(text), text.slice(0, 300));
+  }
+});
 await check('the choice of an heir waits on the title screen', async (go) => {
   const t = rig(5); t.game.state.party.crew.push({ id: 'ingrid', post: null, joined: 0, days: 0, hp: 8 }); t.game.die('test'); const p = await go({ state: t.game.state, start: false }); await p.wait(400); await p.shot('heir-title'); await p.page.click('.t-item:has-text("Pass on the ship")'); await p.wait(500); await press(p, '[data-k="heir"]'); await press(p, '[data-k="he-ingrid"]'); await press(p, '[data-k="take"]'); await p.wait(300); await p.settle(); ok(await p.st(() => window.__game.mode === 'city' && window.__game.game.state.player.name === 'Ingrid Skaar'), 'she is not the captain');
 });

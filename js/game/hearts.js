@@ -34,11 +34,11 @@ export function installHearts(G) {
   const hearts = (id) => full(warm(id)), most = (g) => (wife() && !isWife(g) ? N.at[3] - 1 : H().wish[g.id] === 'done' ? 100 : N.at[4] - 1);
   const add = (g, n) => { const was = warm(g.id), cap = most(g); if (n > 0 && was >= cap) return 0; H().warm[g.id] = clamp(was + n, 0, Math.max(was, cap)); return H().warm[g.id] - was; };
   /** How much a find that only she talks about is known: ordinary talk in taverns leaves it out (see G.rumour in town.js). */
-  G.keptBy = (find) => (KEPT[find] && !H().page[KEPT[find]] ? girlById[KEPT[find]] : null);
+  G.keptBy = (find) => (KEPT[find] && !H().page[KEPT[find]] && !S().party.people?.[KEPT[find]] ? girlById[KEPT[find]] : null);
 
   const say = (g, text, choices, rewards, o = {}) => G.panel({ type: 'talk', person: g, hearts: isWife(g) ? 5 : hearts(g.id), text, rewards, choices, ...o });
   const on = (g, label = 'Go on') => ({ label, cancel: true, run: () => talk(g) }), bye = () => ({ label: 'Until next time', cancel: true, quiet: true, run() {} });
-  const here = (g) => S().mode === 'city' && G.port() === g.town, aboard = (g) => isWife(g) || H().was.some((x) => x.id === g.id);
+  const here = (g) => S().mode === 'city' && G.port() === g.town, aboard = (g) => isWife(g) || H().was.some((x) => x.id === g.id) || !!S().party.people?.[g.id];   // also whoever an earlier captain of this ship had married
   const ago = (map, id) => S().day - (map[id] ?? -999), temper = (g) => { const t = Object.values(S().captain.traits); return t.includes(g.temper) ? 1 : t.includes(N.against[g.temper]) ? -1 : 0; };
   const told = (g, n) => (n > 0 ? [`${first(g)} likes that`] : n < 0 ? [`${first(g)} looks away`] : []);
 

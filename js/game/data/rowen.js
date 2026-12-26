@@ -81,6 +81,8 @@ export const POINTS = [
     tries: ['Go to the inn.', 'There is room for one or two more, and everybody can count.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); s.party.heard.venice = { day: Math.floor(s.day), id: 'marietta' }; } },
   { id: 'heir', title: 'Pass on the ship', tests: 'The captain dies, and you choose who goes on', at: 'sea', pos: [1.6, 51.0], open: 'death', levels: 8, skills: 4, study: 5, fame: 700, ship: 'pinnace', upgrades: 2, days: 20, gold: 4000, pages: [{ stars: 2 }], tools: ['lead', 'staff'], party: ['ingrid', 'yusuf', 'griet'], service: { trust: { england: 55 } },
     tries: ['Tap "Play". His last page opens at once.', 'Read it, then tap "Pass on the ship" and choose somebody.', 'Look into the journal and the Rutter: what is still there, and what has to be earned again?', 'To do it again with the new captain, use the test button in the Settings.'], set: (G, s) => { s.party.crew[1].days = 320; s.captain.mates.griet = 5; } },
+  { id: 'heirs', title: 'Pass on the ship', tests: 'A wife, three children or a companion: you choose who goes on', at: 'sea', pos: [-9.9, 38.4], open: 'death', date: [1606, 6, 1, 10], age: 41, levels: 12, skills: 5, study: 6, fame: 900, ship: 'barque', upgrades: 2, days: 30, gold: 9000, speech: { spanish: 10 }, pages: [{ stars: 3 }], tools: ['lead', 'staff'], party: ['ingrid'], family: { wife: 'casilda', ages: [17, 10, 3] },
+    tries: ['Tap "Play". His last page opens at once.', 'Read it, then tap "Pass on the ship" and choose somebody.', 'Then open the journal, "Party": the others are still there, and are something else to the new captain.', 'To do it again with the new captain, use the test button in the Settings.'] },
   { id: 'tavern', title: 'The girl at the Mermaid\'s Elbow', tests: 'A first evening, a gift and a story', at: 'city', open: 'tavern', levels: 5, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 16, gold: 2500, pages: [{ stars: 1 }, 'puffin', 'scilly'], cargo: { lace: 3, honey: 2, coal: 3 },
     tries: ['Say good evening to somebody behind the bar.', 'There is lace, honey and coal in the hold.', 'Come back after a few days: "Change" can go on to another month.'] },
   { id: 'friend', title: 'A friend in Lisbon', tests: 'What a friend tells, and what she gives', at: 'city', open: 'sardine', pos: [-9.14, 38.7], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 20, gold: 2500, speech: { spanish: 6 }, pages: [{ stars: 1 }], without: ['benagil'], hearts: { filipa: 3 }, letters: ['puffing'],
@@ -115,7 +117,7 @@ export const POINTS = [
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
-  { title: 'New: the party, and who comes after', points: ['party', 'heir'] },
+  { title: 'New: the party, and who comes after', points: ['party', 'heirs'] },
   { title: 'New: lifelike animals', points: ['dolphin'] },
   { title: 'New: tavern girls and family', points: ['tavern', 'family'] },
   { title: 'New: the great rivers', points: ['amazon'] },

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { rig, memStore } from './helpers.mjs';
 import { POINTS } from '../js/game/data/rowen.js';
 import { setUp } from '../js/game/rowen.js';
-import { createGame } from '../js/game/game.js';
+import { createGame, repairState } from '../js/game/game.js';
 import { TUNE } from '../js/game/data/tuning.js';
+import { girlById } from '../js/game/data/hearts.js';
 
 const start = (id = 'heir') => { const t = rig(3, { storage: memStore() }); setUp(t.game, POINTS.find((x) => x.id === id)); t.panels.length = 0; return t; };
 const die = (t) => { t.game.die('storm'); t.panels.length = 0; return t.game.state; };
@@ -52,4 +53,30 @@ test('the House stays in the family, and a companion does not get it', () => {
 test('a captain lost in the middle of the ocean: the heir finishes the crossing', () => {
   const t = start('west-horn'), s = t.game.state; s.party.crew.push({ id: 'ingrid', post: null, joined: s.day, days: 0, hp: 8 }); s.west.voyage = { route: 'north', leg: 0, told: false, at: 'leg', scene: null, left: 0, used: [], tries: 0, from: s.day };
   die(t); t.game.succeed('ingrid'); assert.ok(s.pending.some((p) => p.type === 'west')); t.game.resume(); assert.ok(t.panels.length >= 2);
+});
+
+const tieOf = (t) => Object.fromEntries(t.game.partyInfo().crew.map((c) => [c.id, c.tie]));
+const back = (t) => JSON.parse(JSON.stringify(t.game.state));
+test('the wife takes over: the children are hers, and nobody calls her married to herself', () => {
+  const t = start('heirs'), s = die(t), list = t.game.heirs(); assert.deepEqual(list.map((x) => x.id), ['child1', 'child2', 'child3', 'casilda', 'ingrid']); const w = list[3]; assert.equal(w.bond, 'wife'); assert.equal(w.years, 0); assert.equal(w.gold, s.player.gold + s.bank.deposit);
+  assert.ok(t.game.succeed('casilda').ok); assert.equal(s.player.name, 'Casilda Vela'); assert.equal(s.mode, 'sea'); assert.equal(t.game.captainInfo().pastName, 'Widow of Rowen');
+  assert.deepEqual(tieOf(t), { ingrid: null, child1: 'Your daughter', child2: 'Your son', child3: 'Your daughter' }); assert.equal(t.game.G.family().children.length, 3); assert.equal(t.game.G.family().wife, null);
+  const r = t.game.die('storm'); assert.match(r.words, /^Casilda Vela, widow of Rowen, was born/); assert.match(r.words, /were born aboard/); assert.equal(t.game.heirs()[0].bond, 'child');
+});
+test('a small child takes over: the years pass until sixteen, the family waits and the companion does not', () => {
+  const t = start('heirs'), s = die(t), G = t.game.G, year = s.day, c = t.game.heirs().find((x) => x.id === 'child3'); assert.ok(c.years >= 12 && c.years <= 14);
+  assert.ok(t.game.succeed('child3').ok); assert.equal(G.age(), 16); assert.ok(s.day - year > 12 * 365); assert.equal(s.mode, 'city'); assert.ok(Object.values(s.captain.skills).some((n) => n > 0));
+  assert.deepEqual(tieOf(t), { casilda: 'Your mother', child1: 'Your sister', child2: 'Your brother' }); assert.equal(t.game.partyInfo().crew.find((x) => x.id === 'casilda').role, 'Widow of Rowen'); assert.equal(G.family().children.length, 0);
+  t.game.resume(); assert.match(t.panels[0].title, /^Captain /); t.drain(); t.panels.length = 0; s.day += 30; s.life.day = Math.floor(s.day); G.flushEdge(); assert.ok(!t.panels.some((p) => / is \d+$/.test(p.title || '')), 'a grown brother is taught like a child');
+  assert.equal(repairState(back(t)).party.people.casilda.kin, 'parent');
+});
+test('the next heir but one: brothers stay brothers, and everybody else is of the family', () => {
+  const t = start('heirs'), s = die(t); t.game.succeed('child1'); t.game.die('storm'); const h = t.game.heirs(); assert.ok(h.every((x) => x.id === 'ingrid' || x.gold === s.player.gold + s.bank.deposit)); assert.equal(h.find((x) => x.id === 'child2').tie, 'Your brother');
+  t.game.succeed('casilda'); assert.deepEqual(tieOf(t), { ingrid: null, child2: 'Your son', child3: 'Your daughter' }); t.game.die('storm'); t.game.succeed('child2'); assert.deepEqual(tieOf(t), { child3: 'Your sister' });
+});
+test('a companion takes over from a family: they stay, and are the last captain\'s', () => {
+  const t = start('heirs'); die(t); t.game.succeed('ingrid'); assert.ok(Object.values(tieOf(t)).every((x) => x === 'The last captain\'s family')); assert.equal(t.game.G.family().children.length, 0);
+});
+test('whoever is aboard, or was married to an earlier captain, does not stand behind the bar as well', () => {
+  const t = start('heirs'), s = die(t), G = t.game.G; t.game.succeed('child1'); s.story.step = 9; const g = girlById.casilda, port = G.port; s.mode = 'city'; G.port = () => g.town; try { assert.equal(G.girlDoor(g.house), null); s.party.crew = s.party.crew.filter((m) => m.id !== 'casilda'); assert.equal(G.girlDoor(g.house), null); delete s.party.people.casilda; assert.ok(G.girlDoor(g.house)); } finally { G.port = port; }
 });

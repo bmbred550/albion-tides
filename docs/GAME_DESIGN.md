@@ -353,11 +353,12 @@ of the field; one in ten lives twice as long. Fights kill about a third, ship's 
 **And the far places?** The New World is in the game since version 0.7 (see below). The rest is not. With the same rules a captain of middling skill would come home from the
 Antarctic ice or from a voyage round the world about once in 25 to 100: hard to do in one lifetime, and not impossible for one who prepares.
 
-## Passing on the ship (version 1.26)
+## Passing on the ship (version 1.26, the family since 1.28.1)
 
 After the last page the player may choose somebody of the party to go on as captain, or begin a new life. Rules: `js/game/heirs.js`. Numbers: `TUNE.heirs`.
 
 - **Who.** Everybody aboard who can stand. Children come first in the list. Somebody under 16 grows up first: the years pass, the ship waits in London, and whoever is not family leaves.
+- **The family.** Whoever stays aboard is somebody else to the new captain: `kin` on the person is *sibling*, *parent*, *family* for all others, or *ward* when a companion took over. No `kin` means the captain's own child, so a widow who takes over keeps her children. Whoever married an earlier captain of the ship is not in her tavern again.
 - **What stays with the ship.** The ship and her cargo, the Rutter, charts, tools, letters, the story, the company, debts, and the rest of the party. At sea the heir takes over where she lies, in the middle of an ocean too, with a little food, water and hull to go on with.
 - **What passes in part.** Money: all of it to the family, 60% to a companion. Fame, trust of governments and patrons, levels, studies and languages: more to a child than to a companion, and more to whoever has sailed long. A quarrel with a government is half forgotten.
 - **What ends.** The office, professions, honours of the nobles, achievements and the temper of the dead captain. The House goes on only in the family. An heir has their own age, skills, looks, languages and temper: what a companion liked in the captain is what they are.
