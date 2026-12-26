@@ -64,11 +64,20 @@ export function lifeSheet(ui, life, { past = false } = {}) {
         h('h3', null, 'Left undone'), h('ul.undone', null, life.undone.map((x) => h('li', null, x)))],
       foot: past ? h('button.btn.wide', { data: { k: 'back' }, onClick: () => ui.close() }, 'Close the book') : h('div.row', null, h('button.btn.primary.grow', { data: { k: 'again' }, onClick: fresh }, 'Begin a new life'), h('button.btn', { data: { k: 'title' }, onClick: () => ui.erase() }, 'Title')) }) };
 }
-/** The captains who came before. */
-export function livesSheet(ui) {
-  const list = ui.game.pastLives();
-  return { kind: 'menu', cls: 'lives narrow', icon: 'book', kicker: 'Kept in this browser', title: 'Past captains',
-    build: () => ({ body: h('div.menu-list', null, list.map((x, i) => h('button.choice', { data: { k: `li-${i}` }, onClick: () => ui.open(lifeSheet(ui, x, { past: true })) }, h('span.c-main', null, h('b', null, x.name), h('small', null, `${x.honour || x.title}. Died ${x.cause}, aged ${x.age}. ${x.found} of ${x.total} pages`)))))}) };
+/** The captains who came before. Each can be deleted, or all at once, and either is asked about first. */
+export function livesSheet(ui, { onClose } = {}) {
+  let ask = null; // the id of the captain who is asked about, or ALL
+  const ALL = '*';
+  return { kind: 'menu', cls: 'lives narrow', icon: 'book', kicker: 'Kept in this browser', title: 'Past captains', onClose,
+    build({ refresh }) {
+      const list = ui.game.pastLives(), put = (v) => { ask = v; refresh(); };
+      const remove = (id) => { ask = null; if (ui.game.forgetLives(id).length) refresh(); else ui.close(); };
+      const sure = (text, yes, id) => h('div.sure', { role: 'group' }, h('p', null, text), h('div.row', null, h('button.btn.primary', { data: { k: 'del-yes' }, onClick: () => remove(id) }, yes), h('button.btn', { data: { k: 'del-no' }, onClick: () => put(null) }, 'Keep')));
+      return { body: h('div.menu-list', null, list.map((x) => (ask === x.id ? sure(`Delete ${x.name}, died aged ${x.age}? This cannot be undone.`, 'Delete', x.id)
+        : h('div.life-row', null, h('button.choice', { data: { k: `li-${x.id}` }, onClick: () => ui.open(lifeSheet(ui, x, { past: true })) }, h('span.c-main', null, h('b', null, x.name), h('small', null, `${x.honour || x.title}. Died ${x.cause}, aged ${x.age}. ${x.found} of ${x.total} pages`))),
+          h('button.life-del', { 'aria-label': `Delete ${x.name}`, title: 'Delete', data: { k: `del-${x.id}` }, onClick: () => put(x.id) }, icon('bin')))))),
+      foot: list.length < 2 ? null : ask === ALL ? sure(`Delete all ${list.length} past captains? This cannot be undone.`, 'Delete all', null) : h('button.btn.wide', { data: { k: 'del-all' }, onClick: () => put(ALL) }, 'Delete all') };
+    } };
 }
 /** The way to Rowen, the test captain, from the Settings. Taken away by setting TUNE.rowen to false. */
 export const rowenLink = (ui) => (TUNE.rowen && !ui.sandbox ? h('div.danger', null, h('a.btn', { href: '?rowen', data: { k: 'rowen' } }, 'Test the game as Rowen')) : null);

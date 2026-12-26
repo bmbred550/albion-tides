@@ -278,7 +278,7 @@ game.siteView()  game.siteMove(node)  game.siteTouch(thing)  game.siteDial(id, b
 - State: `state.course`, `state.life` (see `freshLife`). `G.live()` lives through the days that have passed since it was last called; call it after every jump in time.
   `G.hurt(n, cause)` takes health; `G.panel` shows the rolls at the edge after the panel that tells how it happened.
 - `G.log(text, icon)`: with an icon the line is kept for the life story as well. `G.chronicle()` is the diary: finds and events in order of day. The last page leaves out the finds below five stars.
-- `localStorage['albion-tides-lives']` keeps the past captains. The saved voyage of a dead captain stays until the next one begins.
+- `localStorage['albion-tides-lives']` keeps the past captains; `game.forgetLives(id)` takes one off, without an id all. The saved voyage of a dead captain stays until the next one begins.
 
 ## Version 0.7 additions
 

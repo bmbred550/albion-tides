@@ -299,6 +299,8 @@ export function createGame({ bus, rng, storage } = {}) {
     save() { if (G.state && !erased) { try { G.beforeSave?.(); } catch (e) { console.warn('Achievements could not be checked:', e); /* the voyage is kept all the same */ } try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
     /** The last pages of the captains who came before, newest first. */
     pastLives() { try { const l = JSON.parse(store.getItem(LIVES_KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.name && Array.isArray(x.stats) && Array.isArray(x.years)) : []; } catch { return []; } },
+    /** Takes one past captain off that list by id, or all of them without one. What they achieved is kept elsewhere and stays. */
+    forgetLives(id = null) { try { const left = id === null ? [] : api.pastLives().filter((x) => x.id !== id); if (left.length) store.setItem(LIVES_KEY, JSON.stringify(left)); else store.removeItem(LIVES_KEY); } catch { /* blocked */ } return api.pastLives(); },
     /** Also stops the page from saving the old game again on its way out. */
     deleteSave() { store.removeItem(SAVE_KEY); erased = true; },
     ships: SHIPS, upgrades: UPGRADES, goods: GOODS,

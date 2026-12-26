@@ -499,4 +499,13 @@ for (const [w, h] of [[390, 844], [1280, 800]]) {
     p = await start(go, 'company', w, h); await p.shot(n('amsterdam')); await p.st(() => window.__game.ui.openJournal('standing')); await p.wait(500); await p.page.evaluate(() => { document.querySelector('.sheet-body').scrollTop = 9999; }); await p.shot(n('company')); await press(p, '[data-k="post"]'); await press(p, '[data-k="share"]'); ok(await p.st(() => window.__game.game.state.patrons.company.till) < 400, 'nothing was shared');
   });
 }
+for (const [w, h] of [[390, 844], [844, 390]]) await check(`past captains: delete one, then all, at ${w}x${h}`, async (go) => {
+  const t = rig(5), lives = ['Ann Vane', 'Tom Reed', 'Joan Pike'].map((name) => { t.game.newGame({ name }); return t.game.die('test'); }).reverse(), n = (x) => `lives-${x}-${w}`;
+  const p = await go({ w, h, start: false, init: `if (!sessionStorage.getItem('lv')) { sessionStorage.setItem('lv', '1'); localStorage.setItem('albion-tides-lives', ${JSON.stringify(JSON.stringify(lives))}); }` });
+  const kept = () => p.st(() => window.__game.game.pastLives().map((x) => x.name).join()), menu = () => p.st(() => document.querySelector('.title-menu').innerText), tap = (s) => press(p, `.sheet ${s}`);
+  await p.page.click('.t-item:has-text("Past captains")'); await p.wait(400); await p.shot(n('list')); await tap('[aria-label="Delete Tom Reed"]'); await p.shot(n('ask')); await tap('[data-k="del-no"]'); ok(await kept() === 'Joan Pike,Tom Reed,Ann Vane', 'deleted without a yes');
+  await tap('[aria-label="Delete Tom Reed"]'); await tap('[data-k="del-yes"]'); ok(await kept() === 'Joan Pike,Ann Vane', 'the wrong one went'); await tap('.choice'); ok(/Joan Pike/.test((await p.sheet()).title), 'no last page'); await tap('[data-k="back"]');
+  await tap('[data-k="x"]'); ok(/and 1 more/.test(await menu()), 'the title still counts three'); await p.page.click('.t-item:has-text("Past captains")'); await tap('[data-k="del-all"]'); await p.shot(n('all')); await tap('[data-k="del-yes"]');
+  await p.wait(200); ok(!await p.sheet() && !/Past captains/.test(await menu()), 'still on the title'); await p.reload(); ok(await kept() === '', 'back after a reload');
+});
 await browser.close(); const bad = out.filter((x) => !x).length; console.log(`${out.length - bad} of ${out.length} passed`); process.exit(bad ? 1 : 0);

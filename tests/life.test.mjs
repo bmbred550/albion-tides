@@ -97,6 +97,14 @@ test('saves from before captains could die are given a life, and damaged ones ar
   const st = memStore({ 'albion-tides-lives': '{"oops' }); assert.deepEqual(createGame({ bus: createBus(), storage: st }).pastLives(), []);
 });
 
+test('past captains can be deleted one at a time or all at once, and nothing else goes with them', () => {
+  const storage = memStore(), game = createGame({ bus: createBus(), storage }), names = () => game.pastLives().map((x) => x.name);
+  for (const name of ['One', 'Two', 'Three']) { game.newGame({ name }); game.die('test'); } game.G.keepHonours([{ id: 'gentle' }], 'One', 1589); game.newGame({ name: 'Alive' }); game.save();
+  assert.deepEqual(names(), ['Three', 'Two', 'One']); const two = game.pastLives()[1].id; game.forgetLives('nobody'); assert.equal(names().length, 3);
+  assert.equal(game.forgetLives(two).length, 2); assert.deepEqual(names(), ['Three', 'One']); assert.deepEqual(createGame({ bus: createBus(), storage }).pastLives().map((x) => x.name), ['Three', 'One']);
+  assert.deepEqual(game.forgetLives(), []); assert.equal(storage.getItem('albion-tides-lives'), null); assert.equal(game.G.everEarned().gentle.name, 'One'); assert.equal(game.peekSave().name, 'Alive');
+});
+
 test('time ashore abroad: a captain who never goes home grows older as well, and pays no wages for it', () => {
   const t = rig(12), { game } = t, s = game.state, G = game.G, h = harbourById.bergen; s.story.step = 6; s.player.gold = 5000; assert.ok(game.departLondon().ok); s.day += 6; s.life.day = Math.floor(s.day); G.rng = () => 0.5;
   Object.assign(s.pos, toWorld(h.lon, h.lat)); const d0 = s.day; game.arrivePort(); const n = Math.round(s.day - d0); assert.ok(n >= T.layUp.least && n <= T.layUp.most, `${n} days`); assert.equal(s.flags.laidUp, n);

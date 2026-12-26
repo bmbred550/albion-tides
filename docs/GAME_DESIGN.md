@@ -344,7 +344,7 @@ The game goes on until the captain dies. Rules: `js/game/life.js`. Everything th
 - **Between life and death.** At no health: a d20 against 10, three good rolls before three bad ones. A 20 is up at once, a 1 counts twice.
   Fortune can be spent once. A shipmate aboard gives +2. Who comes back keeps a scar, which changes a skill or two and takes a point of health.
 - **The last page.** Who the captain was, how the end came, eight numbers, the hardest find, the events year by year, and what was
-  left undone. Of the finds, only those with five stars are told again (`TUNE.life.lastPageStars`): a long life has too many. The calendar and the Rutter keep them all. It is kept in the browser under "Past captains" (the last twelve). A new captain starts from nothing.
+  left undone. Of the finds, only those with five stars are told again (`TUNE.life.lastPageStars`): a long life has too many. The calendar and the Rutter keep them all. It is kept in the browser under "Past captains" (the last twelve), where the player can delete one or all; achievements stay. A new captain starts from nothing.
 - Until the third chapter of the story nobody falls ill and nobody dies.
 - Settings has a button that ends the life at once, for testing. `TUNE.life.testEnd = false` takes it away.
 
