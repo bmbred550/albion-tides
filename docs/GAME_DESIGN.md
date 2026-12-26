@@ -675,7 +675,7 @@ Each gives an honour, a title that the captain may wear and that stands on the l
 - **Eighty Loads of Hay** asks for a Thames hoy: a balinger is not allowed out over an ocean, and a hoy only with a much improved hull.
 - **Eighty years old** was tried in Node with a captain of the highest levels who is nursed ashore and always has Fortune in hand: 49 of 120 got there. At sea, far fewer will.
 
-## The party (version 1.25)
+## The party (version 1.25, growth 1.27)
 
 After the adjutants of Uncharted Waters Online. It grew out of the single shipmate of 0.4: Pip, Old Cuttle, Kit and Griet are in it, with ten others.
 Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party`; the journal tab "Party": `js/ui/party.js`.
