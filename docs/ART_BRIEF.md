@@ -144,7 +144,9 @@ tints (cream, blush, straw and so on), so keep them light and moderately coloure
 
 Status: installed so far are `title-bg`, all 16 portraits and 16 plates (Cucu's packs 1 and 2, chosen by Bee: gouache for
 the title and the world, watercolour for portraits and charts). `tex-plaster` and `tex-brick` came with pack 4,
-`tex-roof` and `tex-planks` with pack 5. Two textures wait for a repaint, because the built-in ones still read better at phone size:
+`tex-roof` and `tex-planks` with pack 5. Pack 10 added 53 plates (Peru, Oceania, sealed
+pages); in 15 of them a sliver of the neighbouring picture along the top edge was trimmed off, and a bird that read as an
+aeroplane was taken out of `plate-desertlines`. Look at the edges of every new plate before it goes in. Two textures wait for a repaint, because the built-in ones still read better at phone size:
 `tex-cobble` (stones painted over each other at the left and right edge, and gaps so wide that it looks like crazy paving) and
 `tex-stone` (joints now too thick and dark, and blocks without a joint between them at the same edge). A painted plate is shown in full and half-known; a find known only by
 its outline keeps the drawn shape. The title picture replaces the living city as soon as it has

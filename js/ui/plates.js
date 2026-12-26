@@ -125,7 +125,7 @@ const shapeOf = (a) => (a.stroke === 'none' || BACK.includes(a.fill) ? { ...a, f
  */
 export function sightPlate(sight, how) {
   // a painting blurred to its outline is only a smudge, so what is known by its shape alone keeps the drawn one
-  const url = how !== 1 && how !== 'outline' && pictures?.url?.(`plate-${sight.id}`); if (url) return h('img.plate-svg.painted', { src: url, alt: '', loading: 'lazy', class: how ? `t-${how}` : '' });
+  const url = how !== 1 && how !== 'outline' && pictures?.url?.(`plate-${sight.id}`); if (url) return h('img.plate-svg.painted', { loading: 'lazy', decoding: 'async', src: url, alt: '', class: how ? `t-${how}` : '' });
   const g = svg('svg', { viewBox: '0 0 110 96', class: `plate-svg${how === 1 ? ' unknown' : how ? ` ${how}` : ''}`, 'aria-hidden': 'true' }), put = (list) => g.append(...list.map((a) => svg('path', how === 'outline' ? shapeOf(a) : a)));
   if (how === 1) { const t = svg('text', { x: 55, y: 66, 'text-anchor': 'middle', 'font-size': 44, fill: '#27333a', opacity: 0.4 }); t.textContent = '?'; g.append(t); return g; }
   put(drawingOf(sight)); if (!how) put(WAVES); return g;
