@@ -4,10 +4,11 @@
  */
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture, SIGNS } from '../gfx/textures.js';
-import { createWorks, house, gableRoof, lampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
+import { createWorks, house, gableRoof, lampPost as kitLampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
+import { furnished, quietly } from './pack.js';
 import { gull } from './dressing.js';
 import { BUILDINGS, sign, stPauls, palace, towerOfLondon, playhouse } from './landmarks.js';
-import * as K from './props.js';
+import * as props from './props.js';
 import { LONDON_FOLK } from './londoners.js';
 
 export const WATER_Y = -3.2, QUAY = 60;
@@ -18,6 +19,8 @@ export const WALK = [
   { x0: -47.5, x1: -42.5, z0: 50, z1: 99 },     // London Bridge
   { x0: -31.4, x1: -28.6, z0: 50, z1: 79.4 },   // the long jetty
 ];
+/** Oak, limewash and tiles for the houses made in Blender: multiplied with their colours, linear. */
+const OAK = [[1, 1, 1], [0.62, 0.55, 0.5], [0.8, 0.68, 0.56], [0.45, 0.4, 0.38], [1.12, 1.08, 1.02]], LIME = [[1, 0.97, 0.9], [1, 0.9, 0.72], [0.98, 0.84, 0.62], [0.96, 0.78, 0.66], [1.03, 1.02, 0.98], [0.86, 0.82, 0.72], [0.9, 0.93, 0.8]], TILES = [[1, 1, 1], [0.8, 0.78, 0.78], [1.1, 1.05, 0.95], [0.72, 0.8, 0.85], [0.95, 1.08, 1]];
 export const SPAWN = { x: 9, z: 52.5, yaw: Math.PI * 0.86 };
 export const SHIP_BERTH = { x: 27, z: 66.3 };
 
@@ -26,8 +29,9 @@ export const STREETS = [ // for ground, map and minimap: x0,z0,x1,z1,width
   [81, -74, 81, 60, 15], [-46, -69, 88, -69, 10.5], [16, -64, 16, -8, 56], [-82, -32, -82, -4, 6], [84, 55, 127, 55, 9],
 ];
 
-export function buildTown(ctx, high) {
-  const r = rng(1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high);
+/** pack: the houses, sights and street furniture made in Blender, if they could be loaded. */
+export function buildTown(ctx, high, pack = null) {
+  const r = rng(1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), K = pack ? furnished(W, pack, { ...props, lampPost: kitLampPost }) : props, lampPost = pack ? K.lampPost : kitLampPost;
   const P2 = Math.PI / 2;
   const swapped = {};
   W.plan = []; // map outlines: { x, z, w, d, rot, kind, id }
@@ -37,10 +41,11 @@ export function buildTown(ctx, high) {
   function place(id, x, z, ry, custom) {
     const D = BUILDINGS[id];
     const target = ctx.art.has(id) ? (swapped[id] = { batch: new Batch(0), x, z, ry, w: (custom || D).w, d: (custom || D).d, h: (custom || D).h }).batch : b;
+    const model = !ctx.art.has(id) && pack?.has(id), draw = (fn) => { if (!model) return fn(); pack.put(W.b, id); quietly(W, fn); };
     const doIt = (B, fn) => { const old = W.b; W.b = B; B.at(x, 0, z, ry, fn); W.b = old; };
-    if (custom) doIt(target, () => custom.build(W));
+    if (custom) doIt(target, () => draw(() => custom.build(W)));
     else doIt(target, () => {
-      D.build(W);
+      draw(() => D.build(W));
       if (D.solid !== 'posts') W.solid(0, D.open ? 0.65 : 0, D.w, D.d + (D.open ? 1.4 : 0), D.h, 0.9);
       else W.feet.push({ x, z, hw: D.w / 2, hd: D.d / 2, rot: ry, light: true });
       if (D.porch) W.solid(0, D.d / 2 + 0.4, D.porch[0], D.porch[1], D.h);
@@ -70,9 +75,19 @@ export function buildTown(ctx, high) {
       const w = k / sum * L, mid = a + w / 2, d = depth - r() * 0.5; a += w;
       let sides = ''; if (i === 0 && open.includes('s')) sides += startIsL ? 'l' : 'r'; if (i === n - 1 && open.includes('e')) sides += startIsL ? 'r' : 'l';
       const sgn = ry === 0 || ry === P2 ? -1 : 1, c = F + sgn * d / 2, x = alongX ? mid : c, z = alongX ? c : mid;
-      b.at(x, 0, z, ry, () => house(W, { w: w - 0.06, d, sides, ...o }));
+      b.at(x, 0, z, ry, () => (pack ? modelHouse(w - 0.06, d, sides) : house(W, { w: w - 0.06, d, sides, ...o })));
       W.plan.push({ x, z, w, d, rot: ry, kind: 'house' });
     });
+  }
+  /* a house from the pack: the shape nearest in width, never the same as next door, in its own plaster, oak and tiles */
+  let last = '';
+  function modelHouse(w, d, sides, kind = d < 7.5 ? 'bridge' : sides ? 'corner' : 'row') {
+    const fit = pack.names.filter((n) => pack.of(n).kind === kind).map((n) => ({ n, q: Math.abs(Math.log(w / pack.of(n).w)) + r() * 0.13 + (n === last ? 0.3 : 0) })).sort((p, q) => p.q - q.q)[0].n, m = pack.of(fit); last = fit;
+    const pick = (a) => a[(r() * a.length) | 0], sx = w / m.w, sz = d / m.d, mirror = sides.length === 1 ? sides === 'l' : r() < 0.5, mx = mirror ? -sx : sx, oak = pick(OAK), lime = pick(LIME);
+    pack.put(b, fit, { sx, sz, mirror, tint: { timber: oak, beam: oak, plaster: lime, roof: pick(TILES) } });
+    for (const [x, y, z] of m.smokes) if (r() < 0.8) W.smoke(x * mx, y, z * sz);
+    for (const [x, y, z, size, pool] of m.lamps) W.halo(x * mx, y, z * sz, size, pool);
+    W.solid(0, 0, w, d, m.top + 2, m.ext * sz + 0.3);
   }
   const N = Math.PI;
   row(42, -40, -22.2, 0, { open: 's' }); row(42, -6.8, 1, 0, { open: 'e' }); row(42, 9, 18.3, 0, { open: 's' });
@@ -83,7 +98,7 @@ export function buildTown(ctx, high) {
   row(44, -12.8, -8, -P2, { open: 'e' }); row(44, -33.4, -29.2, -P2); row(44, -64, -46.7, -P2, { open: 's' });
   row(74, -64, -8, P2, { open: 'se' }); row(-74, -34, 86, 0, { open: 'se' });
   // cottages in the north-west and the eastern fields
-  const cottage = (x, z, ry, w = 7.5) => { b.at(x, 0, z, ry, () => { house(W, { w, d: 5.6, floors: 1, sides: 'lr', gz: false, roofMat: 'thatch', roofC: '#fff', ground: 'plaster', shop: false, h0: 2.7, pitch: 1.5, jetty: 0, lamp: true }); if (r() < 0.8) ivy(W, w * 0.38, 0, 1.6, 2.6, 8); }); W.plan.push({ x, z, w, d: 5.6, rot: ry, kind: 'house' }); };
+  const cottage = (x, z, ry, w = 7.5) => { b.at(x, 0, z, ry, () => { if (pack) return modelHouse(w, 5.6, 'lr', 'cottage'); house(W, { w, d: 5.6, floors: 1, sides: 'lr', gz: false, roofMat: 'thatch', roofC: '#fff', ground: 'plaster', shop: false, h0: 2.7, pitch: 1.5, jetty: 0, lamp: true }); if (r() < 0.8) ivy(W, w * 0.38, 0, 1.6, 2.6, 8); }); W.plan.push({ x, z, w, d: 5.6, rot: ry, kind: 'house' }); };
   cottage(-64, -87, 0.12); cottage(-83, -88, -0.1); cottage(-104, -84, 0.25); cottage(98, -20, -1.2); cottage(100, -40, -1.5); cottage(119, -26, -1.7, 8.5); cottage(99, -86, 0.4); cottage(120, -84, -0.5);
   // closes between back walls
   K.gardenWall(W, -25, -8.4, -22, -8.4, 3); K.gardenWall(W, 55, -8.4, 63, -8.4, 3); K.gardenWall(W, 55, -63.6, 63, -63.6, 3); K.gardenWall(W, -25, -63.6, -22, -63.6, 3); K.gardenWall(W, -62.3, 4.4, -61, 4.4, 2.4);
@@ -111,10 +126,10 @@ export function buildTown(ctx, high) {
   for (const [x, z] of [[-49, -20], [-49, -27], [-49, -34]]) K.stall(W, x, z, P2, 1 + ((z * -1) % 4));
   K.gardenWall(W, -112, -8.6, -86.5, -8.6, 1.1, 'stone'); K.gardenWall(W, -77.5, -8.6, -56, -8.6, 1.1, 'stone'); for (const x of [-86.3, -77.7]) { b.box('stone', x, 0, -8.6, 1, 2.6, 1, '#fff1d4'); b.blob('stone', x, 3, -8.6, 0.5, 0.5, 0.5, '#fff1d4', '#fff1d4', r, 0, 9, 6); W.solid(x, -8.6, 1, 1, 3); }
   K.bench(W, -74, -13); K.bench(W, -90.5, -13); K.bench(W, -60, -12);
-  const hedge = (x, z, w, d, h = 0.7) => { b.box('flat', x, 0, z, w, h, d, '#5d7d38', { grad: 0.45, top: '#93ab4e' }); W.solid(x, z, w, d, h, 0, false); };
+  const hedge = (x, z, w, d, h = 0.7) => { b.box(pack ? 'hedge' : 'flat', x, 0, z, w, h, d, '#5d7d38', { grad: 0.45, top: '#93ab4e' }); W.solid(x, z, w, d, h, 0, false); };
   for (const [cx, cz] of [[-84.5, 14], [-73, 14], [-84.5, 36], [-73, 36]]) {
     for (const s of [-1, 1]) { hedge(cx + s * 3.7, cz, 0.6, 8); hedge(cx, cz + s * 3.7, 6.8, 0.6); }
-    b.at(cx, 0, cz, Math.PI / 4, () => { for (const s of [-1, 1]) { b.box('flat', s * 1.7, 0, 0, 0.45, 0.5, 3.8, '#6d8a3d', { grad: 0.45, top: '#a3b658' }); b.box('flat', 0, 0, s * 1.7, 2.95, 0.5, 0.45, '#6d8a3d', { grad: 0.45, top: '#a3b658' }); } });
+    b.at(cx, 0, cz, Math.PI / 4, () => { for (const s of [-1, 1]) { b.box(pack ? 'hedge' : 'flat', s * 1.7, 0, 0, 0.45, 0.5, 3.8, '#6d8a3d', { grad: 0.45, top: '#a3b658' }); b.box(pack ? 'hedge' : 'flat', 0, 0, s * 1.7, 2.95, 0.5, 0.45, '#6d8a3d', { grad: 0.45, top: '#a3b658' }); } });
     K.topiary(W, cx, cz, 1, true);
     for (let i = 0; i < (high ? 44 : 20); i++) { const a = r() * 6.28, q = 1.9 + r() * 1.3, c = ['#d6404a', '#f4d35e', '#f3ecdf', '#b45fa8'][(r() * 4) | 0]; b.blob('flat', cx + Math.sin(a) * q, 0.16, cz + Math.cos(a) * q, 0.2, 0.16, 0.2, '#4c6a2f', c, r, 0.2, 5, 3); }
   }
@@ -298,8 +313,8 @@ export const newMill = (b) => { for (let i = 0; i < 4; i++) b.at(0, 0, 0, 0, () 
 
 /** Everything that js/city/city.js needs to know about a town. js/city/santiago.js is another. */
 export const LONDON_PLAN = {
-  id: 'london', name: 'London', SIGNS, prompts: { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" },
-  build: buildTown, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill,
-  boats: [(b) => { K.rowBoat(b, 10, 62, 1.4, '#a5563c', 0); K.rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }, (b) => { K.rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); K.rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); K.rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); K.rowBoat(b, 6, 92, 2.2, '#a87245', 0); }],
+  id: 'london', name: 'London', pack: 'london', SIGNS, prompts: { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" },
+  build: buildTown, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: props.TREES, mill: newMill,
+  boats: [(b) => { props.rowBoat(b, 10, 62, 1.4, '#a5563c', 0); props.rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }, (b) => { props.rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); props.rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); props.rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); props.rowBoat(b, 6, 92, 2.2, '#a87245', 0); }],
   folk: LONDON_FOLK, // ground, water and scenery: only for towns that differ from the Thames
 };

@@ -100,6 +100,18 @@ the script and run it again, and never edit the .glb. `minke.py` is the pattern 
 `balinger.py` for a ship or a building (one painted map, shade in the corners of the mesh). To check a new one, look at it
 in the game's own light: a face that points inwards gives no error and only looks hollow or dark.
 
+**London** is made the same way, but as one file for the whole town: `art/london/city.bin` (`city-light.bin` for phones) and the surfaces
+beside it, each with its slopes in `<name>-n.webp`. Three steps, from the repository:
+
+1. `node tools/blender/record.mjs work/london.json` runs the game's own building code and notes every wall, beam, window and roof.
+   So a change to a house in `kit.js`, `landmarks.js` or `props.js` reaches Blender by itself.
+2. `python tools/blender/london.py work/london.json .` builds each piece again in detail, lets Blender work out the shade, and packs the result.
+3. `python tools/blender/london_textures.py . [name ...]` paints the surfaces.
+
+`js/city/pack.js` reads the file and says what is in it. The code still places every lamp, door and wall to bump into; the file only gives the looks,
+and without it London is built by code as before. A `.glb` in one of the slots above still wins over the file. Another town needs
+a record of its own houses, a `pack` in its plan and a `buildTown` that uses it.
+
 ### Wildlife (lifelike)
 
 **These are the one exception to the painted look.** The aim is an animal close to its true appearance: right proportions,

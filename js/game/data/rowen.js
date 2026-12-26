@@ -123,9 +123,10 @@ export const POINTS = [
 export const SHOWN = [
   { title: 'New: other continents have to be heard of', points: ['lands'] },
   { title: 'New: the party, and who comes after', points: ['party', 'heirs'] },
+  { title: 'New: London rebuilt', points: ['ready'] },
   { title: 'New: lifelike models', points: ['whale', 'dolphin'] },
   { title: 'New: tavern girls and family', points: ['tavern', 'family'] },
-  { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
+  { title: 'England and the North Sea', points: ['amsterdam'] },
   { title: 'The Baltic', points: ['copenhagen'] },
   { title: 'France, Spain and Portugal', points: ['paris'] },
   { title: 'The Mediterranean', points: ['venice'] },

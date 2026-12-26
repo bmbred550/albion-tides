@@ -5,11 +5,13 @@ import { AREA, WATER_Y, QUAY } from './town.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
 import { U as SEA, noiseTexture, rippleTexture } from '../world/shade.js';
 import { smooth } from '../world/noise.js';
+import { dressMaterials } from './pack.js';
 import { createStars, H, HEAVENS_GLSL, MOON } from '../world/stars.js';
 
 export const U = { time: { value: 0 }, night: { value: 0 } };
 
-export function makeMaterials(ctx, high) {
+/** pack: models and surfaces made in Blender for this town, see pack.js. */
+export function makeMaterials(ctx, high, pack = null) {
   const T = makeTextures(high ? 8 : 2), M = {};
   const lam = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   for (const k of ['plaster', 'lime', 'timber', 'brick', 'stone', 'roof', 'thatch', 'cobble', 'planks', 'lead', 'dirt']) M[k] = lam({ map: T[k] });
@@ -28,18 +30,18 @@ export function makeMaterials(ctx, high) {
   M.gothic = lam({ map: T.gothic, emissiveMap: T.gothicGlow, emissive: 0xffffff, alphaTest: 0.5 });
   M.sign = lam({ map: ctx.signs.texture, emissiveMap: ctx.signs.texture, emissive: 0xffffff, emissiveIntensity: 0.12 });
   M.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-  for (const k of ['cobble', 'plaster', 'brick', 'roof', 'stone', 'planks']) ctx.art.applyTexture(M[k], `tex-${k}`);
+  if (pack) { dressMaterials(M, pack.tex, high); Object.assign(T, { cobble: pack.tex.cobble, cobbleSlope: pack.tex['cobble-n'], dirt: pack.tex.dirt, grass: pack.tex.grass }); M.grassland.map = T.grass; } else for (const k of ['cobble', 'plaster', 'brick', 'roof', 'stone', 'planks']) ctx.art.applyTexture(M[k], `tex-${k}`);
   M._tex = T; return M;
 }
 
 /** tint: colour of the bare earth. */
 export function makeGround(ctx, T, mask, high, { tint = [1.02, 0.98, 0.9] } = {}) {
   const m = new THREE.MeshLambertMaterial({ map: T.cobble });
-  ctx.art.applyTexture(m, 'tex-cobble');
+  const slope = T.cobbleSlope; if (!slope) ctx.art.applyTexture(m, 'tex-cobble');
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uMask: { value: mask }, uGrass: { value: T.grass }, uDirt: { value: T.dirt } });
+    Object.assign(s.uniforms, { uMask: { value: mask }, uGrass: { value: T.grass }, uDirt: { value: T.dirt }, uSlope: { value: slope } });
     s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vXZ = position.xz;');
-    s.fragmentShader = 'varying vec2 vXZ; uniform sampler2D uMask, uGrass, uDirt;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = 'varying vec2 vXZ; uniform sampler2D uMask, uGrass, uDirt, uSlope;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 mu = (vXZ - vec2(${AREA.minX.toFixed(1)}, ${AREA.minZ.toFixed(1)})) / vec2(${(AREA.maxX - AREA.minX).toFixed(1)}, ${(AREA.maxZ - AREA.minZ).toFixed(1)});
       vec3 mk = texture2D(uMask, mu).rgb;
       vec3 cob = texture2D(map, vXZ / ${TILE.cobble.toFixed(2)}).rgb, gr = texture2D(uGrass, vXZ / ${TILE.grass.toFixed(2)}).rgb, di = texture2D(uDirt, vXZ / ${TILE.dirt.toFixed(2)}).rgb;
@@ -51,6 +53,7 @@ export function makeGround(ctx, T, mask, high, { tint = [1.02, 0.98, 0.9] } = {}
       g *= .74 + big.r * .8;
       g *= 1. - min(.62, mk.b * 1.05) * vec3(.88, .95, 1.);
       diffuseColor.rgb *= g;`);
+    if (slope) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `vec2 sl = texture2D(uSlope, vXZ / ${TILE.cobble.toFixed(2)}).xy * 2. - 1.; normal = normalize(mat3(viewMatrix) * normalize(vec3(sl.x * wc * 1.1, 1., sl.y * wc * -1.1 )));`);
   };
   const w = AREA.maxX - AREA.minX, d = QUAY - AREA.minZ, g = new THREE.PlaneGeometry(w, d, 1, 1); g.rotateX(-Math.PI / 2); g.translate((AREA.maxX + AREA.minX) / 2, 0, (QUAY + AREA.minZ) / 2);
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = ctx.quality.shadows; mesh.name = 'ground'; return mesh;

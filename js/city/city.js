@@ -13,6 +13,7 @@ import { heavens } from '../world/heavens.js';
 import { harbourById, LONDON } from '../core/geo.js';
 import { dayOf } from '../game/calendar.js';
 import { placeWord } from '../game/data/places.js';
+import { loadPack } from './pack.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
 const HULL_LENGTH = { balinger: 19, hoy: 19, pinnace: 22, flyboat: 26, barque: 27, race: 32, surveyor: 25, galleon: 34 }; // metres, by class
@@ -24,8 +25,8 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const t00 = performance.now(), high = ctx.quality.level === 'high';
   ctx.signs = signAtlas(SIGNS);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.25, 1600);
-  const M = makeMaterials(ctx, high), T = M._tex;
-  const { W, swapped } = plan.build(ctx, high);
+  const pack = plan.pack ? await loadPack(ctx, plan.pack, high) : null, M = makeMaterials(ctx, high, pack), T = M._tex;
+  const { W, swapped } = plan.build(ctx, high, pack);
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
   const ground = makeGround(ctx, T, plan.groundMask(W, high), high, plan.ground); scene.add(ground);
@@ -36,7 +37,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   /* trees */
   plan.TREES.forEach((paint, kind) => {
     const list = W.trees.filter((q) => q[0] === kind); if (!list.length) return;
-    const tb = new Batch(0), g = new THREE.Group(); paint(tb, rng(100 + kind), high); tb.build(M, g);
+    const tb = new Batch(0), g = new THREE.Group(); if (pack?.has(`tree-${kind}`)) pack.put(tb, `tree-${kind}`); else paint(tb, rng(100 + kind), high); tb.build(M, g);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), r = rng(7 + kind);
     const parts = [...g.children].map((src) => new THREE.InstancedMesh(src.geometry, src.material, list.length)); // solid wood, and leaves seen from both sides
     list.forEach(([, x, z, s, a], i) => { m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s * (0.92 + r() * 0.2), s)); c.setHSL(0.13 + r() * 0.08, 0.25, 0.82 + r() * 0.16); for (const im of parts) { im.setMatrixAt(i, m); im.setColorAt(i, c); } });
@@ -139,7 +140,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const HERE = harbourById[plan.id] || LONDON, SHOW = dayOf(1588, 9, 10) + 0.686; // the title: an evening in October
   function light(day) {
     sky.set(heavens(day, HERE.lat, HERE.lon), day); const n = sky.cur.n;
-    M.winLit.emissiveIntensity = 0.42 + n * 1.43; M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
+    M.winLit.emissiveIntensity = (M.winLit.userData.day ?? 0.42) * (1 - n) + n * (M.winLit.userData.night ?? 1.85); M.winDark.emissiveIntensity = n; M.gothic.emissiveIntensity = 0.12 + n * 1.25; M.sign.emissiveIntensity = 0.3 + n * 0.4;
     M.glow.color.setRGB(1.0 + n * 2.6, 0.78 + n * 1.0, 0.45 + n * 0.12); smoke.uniforms.uCol.value.copy(sky.cur.fog).lerp(sky.cur.sun, 0.35).multiplyScalar(1 - n * 0.6); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale;
     blobs.material.opacity = ctx.quality.people ? 0.42 : 0.6;
   }
