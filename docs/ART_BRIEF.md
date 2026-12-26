@@ -143,10 +143,10 @@ tints (cream, blush, straw and so on), so keep them light and moderately coloure
 | `portrait-<id>` | 512 x 640 | WebP or PNG, under 150 KB | Head and shoulders, three-quarter view, looking slightly towards the viewer, face in the upper middle, plain dark painterly background |
 
 Status: installed so far are `title-bg`, all 16 portraits and 16 plates (Cucu's packs 1 and 2, chosen by Bee: gouache for
-the title and the world, watercolour for portraits and charts). `tex-plaster` and `tex-brick` came with pack 4. Its other four
-textures wait for a repaint, because the built-in ones still read better at phone size: `tex-cobble` (no longer orange, but the gaps
-between the stones are too faint), `tex-stone` (joints vanish, walls look blank), `tex-planks` (darker and more orange, gaps too faint)
-and `tex-roof` (a dark line across the roof at every repeat, and tile edges too faint). A painted plate is shown in full and half-known; a find known only by
+the title and the world, watercolour for portraits and charts). `tex-plaster` and `tex-brick` came with pack 4,
+`tex-roof` and `tex-planks` with pack 5. Two textures wait for a repaint, because the built-in ones still read better at phone size:
+`tex-cobble` (stones painted over each other at the left and right edge, and gaps so wide that it looks like crazy paving) and
+`tex-stone` (joints now too thick and dark, and blocks without a joint between them at the same edge). A painted plate is shown in full and half-known; a find known only by
 its outline keeps the drawn shape. The title picture replaces the living city as soon as it has
 loaded; upright phones show the part from the ship to the cathedral, which `css/art.css` places above the buttons, so a new
 picture needs its ship and landmark at about the same spots or new numbers there. Portraits show at 4:5 in the talk and place
