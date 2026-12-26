@@ -8,7 +8,7 @@
  * To add a kind of discovery, add a line to KINDS.
  */
 import { JOURNAL } from './data/west.js';
-import { chartOf, toWorld } from '../core/geo.js';
+import { CHARTS, chartOf, toWorld } from '../core/geo.js';
 import { WORLD_SIGHTS } from './data/sights.js';
 import { WILDLIFE } from './data/wildlife.js';
 import { SECRETS } from './data/secrets.js';
@@ -52,7 +52,7 @@ export function installDiscoveries(G) {
   const under = (e, key) => !key || (SORTS[key] ? G.sortNow(e) === key : e.cat === key);
   G.countFound = (key) => ENTRIES.reduce((n, e) => n + (under(e, key) && G.isFound(e.id) ? 1 : 0), 0);
   /** Pages that nobody has heard of yet are not counted and not shown: the New World, Africa and India, each until its chapter opens. */
-  const heardOf = (side) => side == null || S()[JOURNAL[side]].open != null;
+  const heardOf = (side) => side == null || G.landKnown(CHARTS[side].world.id);
   const listed = (e) => heardOf(sideOf(e)) || G.isFound(e.id);
   G.total = (key) => ENTRIES.reduce((n, e) => n + (under(e, key) && listed(e) ? 1 : 0), 0);
 

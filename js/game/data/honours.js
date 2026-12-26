@@ -15,7 +15,7 @@ export const HONOURS = [
   { id: 'elcano', grade: 2, icon: 'globe', name: 'Primus Circumdedisti Me', goal: 'Sail right round the world, and come home to London.', title: 'Circumnavigator', is: (f) => f.trail.laps > 0 },
   { id: 'cavendish', grade: 3, icon: 'wind', name: 'Hold My Astrolabe', goal: `Go round the world, from London to London, in less than ${N.lap / 365} years.`, title: 'Swiftest Round the World', is: (f) => f.trail.best != null && f.trail.best < N.lap },
   { id: 'haybarge', grade: 3, icon: 'boat', name: 'Eighty Loads of Hay', goal: 'Go round the world in a Thames hoy, or something smaller, all the way.', title: 'Admiral of the Hay Barges', is: (f) => f.trail.barges > 0 },
-  { id: 'orbis', grade: 2, icon: 'chart', name: 'The World Is Not Enough', goal: `Sail the waters of all six maps within ${N.maps / 365} years of the first morning.`, title: 'Opener of the Seas', of: (f) => [f.maps, f.allMaps], by: N.maps },
+  { id: 'orbis', grade: 2, icon: 'chart', name: 'The World Is Not Enough', goal: `Sail the waters of every map that there is within ${N.maps / 365} years of the first morning.`, title: 'Opener of the Seas', of: (f) => [f.maps, f.allMaps], by: N.maps },
   { id: 'harbours', grade: 2, icon: 'anchor', name: 'A Tavern in Every Port', goal: 'Walk ashore in every harbour that there is.', title: 'Friend of Every Harbour', of: (f) => f.harbours },
   { id: 'rivers', grade: 2, icon: 'wave', name: 'As Far as the Water Goes', goal: 'Sail up every great river until no ship can go further.', title: 'Pilot of the Great Rivers', of: (f) => f.rivers },
   // ---- discovery

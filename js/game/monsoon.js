@@ -7,6 +7,7 @@ import { TOWARDS, VIOLENT, N, PILOTS, pilotById, CALLS, TALK } from './data/mons
 import { SPEECH } from './data/speech.js';
 import { ROUTES } from './data/west.js';
 import { monthOf, dateOf, MONTHS } from './calendar.js';
+import { WORLDS } from '../core/geo.js';
 
 export const freshMonsoon = () => ({ open: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [], pilot: null, heard: {} });
 export function repairMonsoon(s) {
@@ -54,12 +55,12 @@ export function installMonsoon(G) {
   /** Choices for a house of a town (town.js): who sits there, what is said about the wind, and waiting for it. to: where people cross to from here. */
   G.pilotBench = (T, house, to) => {
     const s = S(), w = M(), here = PILOTS.filter((p) => p.at.includes(T.town.id)), mine = G.pilot(), tongue = T.town.speech, l = tongue === 'spanish' ? Math.max(2, G.language(tongue).total) : G.language(tongue).total, word = G.windWord(to);
-    if (w.open == null) { w.open = s.day; G.log('Heard of a way over the sea to India.', 'globe'); }
     const talk = () => { G.practise(tongue); T.back(house, 'What they say about the wind', l >= N.hears.words ? TALK[to][word] : l >= N.hears.quay ? TALK.half[word === 'violent' ? 'bad' : word] : TALK.none); };
     const meet = (p) => () => {
       const lv = p.speech === 'spanish' ? 5 : level(p), fresh = s.day - (w.heard[p.id] ?? -9) >= 0.9; if (fresh) { w.heard[p.id] = s.day; if (p.speech !== 'spanish') G.practise(p.speech); }
+      const news = lv >= N.hears.quay && G.learnLand(to) ? [`${WORLDS[to].name}: a new mark on your chart`] : undefined;   // whoever is understood names the place that he comes from
       const said = lv >= N.hears.words ? p.says : lv >= N.hears.quay ? `He talks for a long time. You understand "${p.half.join('", "')}". He seems to be sure of it.` : 'You ask him whether he knows the way. He answers, for a long time, and with both hands. You do not understand one word. He sees that, and pats you on the arm, and goes back to what he was doing.';
-      T.event({ icon: p.icon, title: lv >= N.hears.quay ? p.name : 'A pilot, perhaps', text: `${p.look}\n\n${said}${lv >= N.hears.lie && p.lie ? `\n\n${p.lie}` : ''}`, choices: [
+      T.event({ icon: p.icon, rewards: news, title: lv >= N.hears.quay ? p.name : 'A pilot, perhaps', text: `${p.look}\n\n${said}${lv >= N.hears.lie && p.lie ? `\n\n${p.lie}` : ''}`, choices: [
         lv >= N.hears.quay && { label: `Take him on, for ${p.price} crowns`, icon: 'coin', hint: mine ? `${mine.name} would have to go ashore again` : 'He stays until you are across', disabled: T.poor(p.price), run() { T.pay(p.price); w.pilot = p.id; T.back(house, p.name, p.kind === 'poor' ? 'He spits into his hand, and gives it to you. Then he asks where the bunk is.' : 'He goes home and fetches a mat, a small brass pot, and a bag that nobody may touch. Then he sits down in the bow, and stays there.', [`-${p.price} crowns`, `${p.name} comes with you`]); } },
         { label: lv >= N.hears.quay ? 'Not this one' : 'Thank him, and go on', cancel: true, quiet: true, run: () => T.open(house) }].filter(Boolean) });
     };

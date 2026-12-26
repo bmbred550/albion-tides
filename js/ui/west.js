@@ -52,11 +52,13 @@ const needs = (w) => [h('h3', null, 'What it takes', h('span.h-note', null, w.ok
 const WAYS = [['west', 'New World', 'globe', (...a) => westPage(...a), (g) => g.westInfo()], ['south', 'Africa', 'sun', (...a) => southPage(...a), (g) => g.southInfo()], ['monsoon', 'Asia', 'wind', (...a) => monsoonPage(...a), (g) => g.monsoonInfo()], ['pacific', 'Pacific', 'wave', (...a) => pacificPage(...a), (g) => g.pacificInfo()]];
 export const isWay = (id) => WAYS.some(([w]) => w === id);
 export const openWays = (game) => WAYS.filter(([, , , , info]) => info(game));
+/** What people say about places that are on no chart yet. */
+const news = (game) => { const list = game.landNews(); return list.length ? [h('h3', null, 'What people say'), h('ul.ready.landnews', null, list.map((x) => h('li', { class: 'ok' }, icon(x.icon), h('span', null, x.text))))] : null; };
 /** The tab "Crossings". It opens at the crossing that she is on, or that is followed, or where she is. */
 export function crossingsPage(ui, st, refresh) {
-  const { game } = ui, list = openWays(game).map(([id, name, ic, page, info]) => ({ id, name, ic, page, w: info(game) })); if (!list.length) return [];
+  const { game } = ui, list = openWays(game).map(([id, name, ic, page, info]) => ({ id, name, ic, page, w: info(game) })); if (!list.length) return news(game);
   const on = list.find((x) => x.id === st.way) || list.find((x) => x.w.voyage) || list.find((x) => x.w.tracked) || list.find((x) => x.w.abroad || x.w.there) || list[0];
-  return [list.length > 1 ? h('div.cats.ways', { role: 'tablist', 'aria-label': 'Crossings' }, list.map((x) => h('button.cat', { role: 'tab', 'aria-selected': String(x === on), data: { k: `way-${x.id}` }, onClick: () => { st.way = x.id; ui.audio.play('page'); refresh(); } }, icon(x.ic), h('span', null, x.name)))) : null, on.page(ui, st, refresh)];
+  return [list.length > 1 ? h('div.cats.ways', { role: 'tablist', 'aria-label': 'Crossings' }, list.map((x) => h('button.cat', { role: 'tab', 'aria-selected': String(x === on), data: { k: `way-${x.id}` }, onClick: () => { st.way = x.id; ui.audio.play('page'); refresh(); } }, icon(x.ic), h('span', null, x.name)))) : null, on.page(ui, st, refresh), news(game)];
 }
 /** "Africa" on the tab "Crossings". */
 export function southPage(ui, st, refresh) {
@@ -71,8 +73,8 @@ export function southPage(ui, st, refresh) {
 export function monsoonPage(ui, st, refresh) {
   const { game } = ui, w = game.monsoonInfo(), P = w.pilot;
   return [oceanMap({ side: 'monsoon', seen: w.seen, voyage: w.voyage }),
-    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are in Asia' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : EAST.kicker), h('h3.plain', null, w.abroad ? 'The way back' : EAST.title), h('p', null, w.abroad ? EAST.away : `${EAST.goal}.`),
-      w.voyage ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-monsoon' }, onClick: () => { game.track(w.tracked ? null : 'monsoon'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
+    h('article.storycard', null, h('p.kicker', null, w.abroad ? 'You are in Asia' : w.crossings ? `You have been there${w.crossings > 1 ? ` ${w.crossings} times` : ''}` : EAST.kicker), h('h3.plain', null, !w.abroad ? EAST.title : w.back ? 'The way back' : 'Asia'), w.abroad && !w.back ? null : h('p', null, w.abroad ? EAST.away : `${EAST.goal}.`),
+      w.voyage || (w.abroad && !w.back) ? null : h('button.btn.small', { 'aria-pressed': String(w.tracked), data: { k: 'tr-monsoon' }, onClick: () => { game.track(w.tracked ? null : 'monsoon'); refresh(); } }, w.tracked ? 'Following' : 'Follow this')),
     P ? h('p.callout.pilotline', null, icon('moonstar'), h('span', null, `${P.name} is on board as your pilot.`)) : null,
     needs(w), leaves([...w.pages].reverse(), st, 'allMonsoon', refresh)];
 }

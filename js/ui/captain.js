@@ -48,8 +48,9 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
             h('ul.perks', null, PERKS[k].slice(2, Math.min(MAX_LEVEL + 1, l + 2)).map((p, i) => h('li', { class: i + 2 <= l ? '' : 'next' }, h('b', null, `${i + 2}. ${p.name}`), h('small', null, p.text))))); })],
         log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
       };
+      const ways = openWays(game).length || game.hasNews();
       const known = game.standing() || game.nations().length || game.hearts().length;
-      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(openWays(game).length ? [['crossings', 'Crossings']] : []), ...(known ? [['standing', 'Standing']] : []), ...(game.hasMet() ? [['party', 'Party']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'crossings' && !openWays(game).length) || (st.tab === 'standing' && !known) || (st.tab === 'party' && !game.hasMet()) ? 'tasks' : st.tab]()] };
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(ways ? [['crossings', 'Crossings']] : []), ...(known ? [['standing', 'Standing']] : []), ...(game.hasMet() ? [['party', 'Party']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'crossings' && !ways) || (st.tab === 'standing' && !known) || (st.tab === 'party' && !game.hasMet()) ? 'tasks' : st.tab]()] };
     } };
 }
 

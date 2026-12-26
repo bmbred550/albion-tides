@@ -120,6 +120,7 @@ export const TUNE = {
     dc: { seal: 14 }, station: { trust: 6, gold: 120, fame: 14, xp: 150 }, crown: { trust: 8, gold: 500, fame: 60 }, pay: { office: 70, great: 200, most: 180 },   // pay: crowns in 30 days, for so many days at most
   },
   /** Tavern girls, marriage and children (hearts.js). */
+  lands: { from: 3, whisper: 0.35, xp: 60 },   // hearing of another continent: the story step from which taverns talk of it, how often they do, and what a favour teaches
   hearts: {
     step: 3, at: [10, 30, 50, 70, 90],          // chapter of the story from which anybody looks up; affection at which each heart is won
     meet: 4, talk: [-3, 3, 5], evening: 2, give: [1, 4, 8], story: 3,   // affection: the first meeting; a wrong, a fair and the best answer; an evening without a question; a dull, a good and the best gift; a story, and one more for each star

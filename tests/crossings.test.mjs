@@ -25,8 +25,8 @@ test('crossings: each lies in open water on its own map, and the helmsman finds 
     }
   }
 });
-test('crossings: a captain who has never heard of the ocean finds it by sailing there', () => {
-  const t = rig(3), G = t.game; assert.equal(G.westInfo(), null); assert.equal(G.crossings().length, 2); assert.ok(G.crossings().every((c) => !c.ok && /Still needed/.test(c.lack)));
+test('crossings: once a captain has heard of the place, the mark is there, and says what is missing', () => {
+  const t = rig(3), G = t.game; assert.equal(G.crossings().length, 0); G.G.learnLand('indies'); G.G.learnLand('africa'); assert.equal(G.crossings().length, 2); assert.ok(G.crossings().every((c) => !c.ok && /Still needed/.test(c.lack)));
   put(t, CROSSINGS[0]); assert.equal(G.crossingAt(G.state.pos).id, 'atlantic'); assert.equal(G.oceanGate(G.state.pos), 'Cross to America'); t.panels.length = 0; G.openOcean(); assert.equal(t.panels.length, 1); assert.match(t.panels[0].text, /not ready/); assert.match(t.panels[0].choices[0].label, /what it takes/); assert.ok(G.westInfo(), 'nothing in the journal'); assert.equal(G.state.west.voyage, null);
   put(t, CROSSINGS[1]); assert.equal(G.oceanGate(G.state.pos), 'Cross to Africa'); t.panels.length = 0; G.openOcean(); assert.match(t.panels[0].choices.at(-1).label, /Turn back|Not today/); assert.ok(G.southInfo());
 });

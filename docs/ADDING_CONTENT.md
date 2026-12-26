@@ -92,6 +92,7 @@ It can then be opened with `?rowen=<id>`. The list on the screen stays short on 
 - **A find in North or South America:** `data/seas/norumbega.js` (north of the Caribbean and up the Pacific side from Nicaragua) and `data/seas/peru.js` (all the rest, to Cape Horn).
 - **A pilot, or a word that he shouts:** `PILOTS` and `CALLS` in `data/monsoon.js`. A pilot needs a language that is spoken on his quay; a false one needs a `lie`, which a captain who speaks well will notice.
 - **A crossing to another map:** a line in `CROSSINGS` (`data/crossings.js`) puts the mark on the chart and asks the question there. The gate must lie more than 100 units inside the rim of the map. Its panel is opened by `G.openOcean` (`js/game/west.js`), and what a ship needs on the way out comes from `G.<side>Ready()`.
+- **Hearing of a continent first:** a crossing stays off the chart until the captain knows its other side. In `js/game/data/lands.js`, every pair of maps needs a lead (a find that speaks of the place), a favour in an inn there, two whispers, and a text for the edge of the chart. `tests/lands.test.mjs` says what is missing.
 - **Something that happens on the ocean:** an entry in `SCENES` (`data/west.js`). Its `pool` says on which legs it can come.
 
 ## Another sea

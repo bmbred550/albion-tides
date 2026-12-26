@@ -97,7 +97,7 @@ export function installVoyage(G) {
       if (p.type === 'div' && S().mode === 'sea') G.openDiversion({ id: p.id });
       if (p.type === 'scene' && S().mode === 'sea') { const at = adventureById[p.id]?.place; G.openScene(p.id, at ? () => G.openLanding(at) : null, p); }
       if (p.type === 'west') { S().pending.push(p); G.resumeWest(); }
-      if (p.type === 'chapter') { S().pending.push(p); G.chapterPanel(() => { S().pending = S().pending.filter((x) => x !== p); }); }
+      if (p.type === 'land' || p.type === 'chapter') { S().pending.push(p); G.landPanel(p.id || 'landsend', () => { S().pending = S().pending.filter((x) => x !== p); }); }   // 'chapter': from before 1.30
       if (p.type === 'secret') { S().pending.push(p); G.findSecret(p.id); }
       if (p.type === 'link' && S().secrets[p.id]?.found == null) G.openLink(p.id);
       if (p.type === 'prize') G.openPrize(p);

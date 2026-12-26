@@ -484,6 +484,13 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **`G.mapsSeen()`** gives the worlds for "Look at": by crossings, and `state.flags.maps`, which Rowen's points beyond Europe fill with all of them.
 - **Journal.** All oceans share the tab `crossings`; a new one is a line in `WAYS` (`js/ui/west.js`). The bus event `west` still takes `south`, `monsoon` or `pacific`.
 
+## Hearing of a continent (version 1.30)
+
+- `js/game/lands.js` holds the rules, `js/game/data/lands.js` the finds, favours, whispers and words. `state.lands` is described at the top of the first.
+- `G.landKnown(world)` is the one question to ask: Europe, whatever she has been told of, and wherever she has been. `G.crossings()`, the chart, the corner map and the Rutter go by it. `G.learnLand(world)` opens one and its journal.
+- `G.openOcean()` at a gate to an unknown world shows `G.landEdge`, and starts nothing. A crossing back to Europe is never shut.
+- `G.settleLands()` runs after loading and after Rowen is set up. A save from before 1.30 (no `lands`) keeps every continent whose journal was open, and all that was on the charts of the far maps where she had been.
+
 ## Achievements (version 1.21)
 
 - **Files.** `js/game/data/honours.js` (the list; an entry is all that a new one takes), `js/game/honours.js` (facts and rules), `js/ui/honours.js` (the sheet, the card in the journal), `TUNE.honours`.

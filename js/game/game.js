@@ -43,6 +43,7 @@ import { SETS } from './data/lore.js';
 import { installHeirs, freshLine, repairLine } from './heirs.js';
 import { installParty, freshParty, repairParty } from './party.js';
 import { installHonours, freshHonours, repairHonours } from './honours.js';
+import { installLands, freshLands, repairLands } from './lands.js';
 import { installRivers, repairRivers } from './rivers.js';
 import { installHearts, freshHearts, repairHearts } from './hearts.js';
 import { installFamily } from './family.js';
@@ -88,7 +89,7 @@ export function freshState({ name, avatar, shipName } = {}) {
     discoveries: {}, wild: {}, known: {}, areas: {}, sets: {}, pending: [],
     quests: { active: [], done: [], board: {}, boardDay: -99, tracked: null, serial: 1 },
     story: { step: 0 }, market: {}, bank: { deposit: 0, loan: 0, insured: 0, debt: T.debt, advance: 0 },
-    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), patrons: freshPatrons(), service: freshService(), honours: freshHonours(), party: freshParty(), hearts: freshHearts(), line: freshLine(), rivers: {}, towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
+    west: freshWest(), south: freshSouth(), monsoon: freshMonsoon(), isthmus: freshIsthmus(), pacific: freshPacific(), antarctic: freshPacific(), low: freshLow(), patrons: freshPatrons(), service: freshService(), honours: freshHonours(), party: freshParty(), hearts: freshHearts(), line: freshLine(), rivers: {}, lands: freshLands(), towns: {}, // towns: what happened in each town of data/towns, by its id (town.js)
     log: [], flags: { voyages: 0, seaSales: 0, wins: 0, luck: 0 }, settings: { sound: 0.7, music: 0.5, quality: 'auto' },
   };
 }
@@ -122,7 +123,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (entryById[id]?.kind !== 'sight') delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service); repairHonours(s, !raw.honours); repairParty(s); repairHearts(s); repairLine(s); repairRivers(s);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service); repairHonours(s, !raw.honours); repairParty(s); repairHearts(s); repairLine(s); repairRivers(s); repairLands(s, !raw.lands);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -253,6 +254,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installSantiago(G);   // after installCity and installVoyage: it answers for them abroad
   installAmsterdam(G);
   installTowns(G);      // every other town, from data
+  installLands(G);      // after the crossings and the towns: what lies beyond them has to be heard of first
   installCareers(G);    // after everything that it listens to
   installCastle(G);     // whoever asks a stranger what he wants here
   installPatrons(G);    // after the towns: patrons answer for themselves wherever they live
@@ -301,7 +303,7 @@ export function createGame({ bus, rng, storage } = {}) {
       G.rt = { battle: null, lastEvent: s.day, warned: {}, spawned: {} };
       if (!s.market.goods) G.refreshMarket(true);
       if (!s.quests.board.adventurers) G.refreshBoards(true);
-      G.newSeeks(true); if (!s.west.voyage) G.openCoast();
+      G.newSeeks(true); if (!s.west.voyage) G.openCoast(); G.settleLands();
       try { Object.assign(s.settings, JSON.parse(store.getItem(SETTINGS_KEY) || '{}')); } catch { /* keep */ }
       s.ship.hull = clamp(s.ship.hull, 1, G.shipStats().maxHull);
       return true;

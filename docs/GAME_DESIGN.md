@@ -689,6 +689,33 @@ Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party
 - **What is real.** The people are invented. Real are cliff climbing for eggs in Norway, the chasqui runners, the gold weights of the Akan, the hidden finger prices of Gujarati brokers, and masterless samurai in Sakai.
 - The game says none of this. The review page has the rules.
 
+## Hearing of another continent (version 1.30)
+
+Asked for by the owner: a new captain does not know the other continents, and a quest or a discovery leads to each. A new captain has Europe on the chart and nothing else. Rules: `js/game/lands.js`. Everything that is said: `js/game/data/lands.js`.
+
+- **Before that**, there is no mark, no page in the journal and nothing in the Rutter. Whoever sails to the edge all the same is turned round by a crew that wants to know what is there.
+- **Any one of these is enough**, and each has to be understood, not only seen:
+
+| To | From | A find | A favour |
+|---|---|---|---|
+| Africa | Europe | The Rock of Gibraltar, the compass of Sagres, or the stone rhinoceros of Belém | Stockfish for an old pilot in Lisbon |
+| America | Europe | Land's End with Scilly, or the Vinland horn | Pewter for a clerk in Seville |
+| Asia | Africa | The pillar of Gama, the star string, or the island of salt | Coconut rope for a sailmender in Sofala, or a pilot on a quay whom the captain understands |
+| Africa | Asia | The fort of Diu, or the stone in three languages | Leather for a friar in Goa, or a pilot |
+| America | Asia | Mayon, or Matsushima | Rope for a bosun in Manila |
+| Oceania | Asia | The Banda Islands, or the bird of paradise | Rice for a rower in Ternate |
+| Asia | America | Nova Albion, or the grey whales | Hammocks for a sailor in Acapulco |
+| Oceania | America | Balboa's beach, or the Candelabra of Paracas | Maize for a sailor in Callao |
+| Antarctica | America | The Land of Fires, or Cape Horn | Tobacco for a cold man in Buenos Aires |
+| Asia | Oceania | The kangaroo, or the cassowary | Bark cloth for a gong in Hanuabada |
+| America | Oceania | The pillars of Tinian, or the sweet potato | Flax for a steerswoman on Tongatapu |
+
+- **Taverns hint** from the third chapter on, two whispers for each place. They stay in the journal, under Crossings, until the place is known.
+- **Afterwards nothing is new**: season, language and the ship decide how hard a crossing is, and never whether it is allowed. What the first Atlantic crossing takes has not changed.
+- **Nobody loses a continent**: older saves keep what they had, and an heir knows what the last captain knew.
+
+**Real:** the places and what they stand for, Gama's pilot at Malindi, the Manila galleon and her course, Mendaña's voyage to the Solomon Islands from Callao in 1567, the sweet potato in Polynesia, and the trade of gongs, bark cloth and feathers. The story of Tupac Yupanqui's voyage is told by Spanish chroniclers and is not proved. **Invented:** all the people who ask for something, and everything that they say. Nobody is known to have seen Antarctica before 1820.
+
 ## Tavern girls, marriage and children (version 1.28)
 
 Asked for by the owner: as in Uncharted Waters Online, a friendship in a tavern that is worth something, and that can end in a wedding. Rules: `js/game/hearts.js` (courting) and `js/game/family.js` (life aboard). People: `js/game/data/hearts.js`. Words: `js/game/data/family.js`. Numbers: `TUNE.hearts`, `TUNE.family`.
