@@ -3,7 +3,7 @@
  * own, so nobody's voyage is touched. js/game/rowen.js sets a point up, js/ui/rowen.js shows the list.
  *
  * A point: { id, title, tests: what it is for, at: 'city' | 'sea' }. All the rest may be left out:
- *   tries: what to do, a line each    pos: [lon, lat] at sea, on water    open: the id of a building to open, or 'chart' or 'party'
+ *   tries: what to do, a line each    pos: [lon, lat] at sea, on water    open: the id of a building to open, or 'chart', 'party' or 'death' (his last page)
  *   date: [year, month 1-12, day, hour]    age, past, levels, skills, study: a number for all, or { id: number }    speech: { french: 12 }
  *   party: [ids of data/party.js] who sail with him    tools: [ids] or 'all'    ship, upgrades (0-3 or { hull: 2 })    crew    days: of food and water    gold, fame, voyages
  *   pages: [id, [id, tier 0-2] or { stars: n } for all with up to n stars]    without: [ids] taken out again
@@ -78,6 +78,8 @@ export const POINTS = [
     tries: ['Go to the corner table. If it goes wrong, another comes in some weeks.', 'Sleep a few weeks at the inn, and look again.'], set: (G, s) => { s.party.heard.london = { day: Math.floor(s.day), id: 'ingrid' }; } },
   { id: 'party-company', title: 'Hiring for the company', tests: 'Merchants come to merchants', at: 'city', pos: [12.345, 45.43], date: [1590, 5, 20, 9.5], levels: 7, skills: 4, study: 5, speech: { italian: 13 }, fame: 300, ship: 'flyboat', gold: 2500, pages: [{ stars: 2 }], party: ['ama', 'virji'],
     tries: ['Go to the inn.', 'There is room for one or two more, and everybody can count.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); s.party.heard.venice = { day: Math.floor(s.day), id: 'marietta' }; } },
+  { id: 'heir', title: 'Pass on the ship', tests: 'The captain dies, and you choose who goes on', at: 'sea', pos: [1.6, 51.0], open: 'death', levels: 8, skills: 4, study: 5, fame: 700, ship: 'pinnace', upgrades: 2, days: 20, gold: 4000, pages: [{ stars: 2 }], tools: ['lead', 'staff'], party: ['ingrid', 'yusuf', 'griet'], service: { trust: { england: 55 } },
+    tries: ['Tap "Play". His last page opens at once.', 'Read it, then tap "Pass on the ship" and choose somebody.', 'Look into the journal and the Rutter: what is still there, and what has to be earned again?', 'To do it again with the new captain, use the test button in the Settings.'], set: (G, s) => { s.party.crew[1].days = 320; s.captain.mates.griet = 5; } },
   { id: 'party-edge', title: 'A friend is dying', tests: 'The roll for the life of a companion', at: 'sea', pos: [1.6, 51.0], levels: 6, skills: 2, study: 2, ship: 'pinnace', days: 20, pages: [{ stars: 1 }], party: ['ingrid', 'tome'],
     tries: ['It comes up as soon as he sails. Choose what to do.', 'If it goes wrong, look into the journal, under "Party".'], set: (G, s) => { s.party.crew[1].hp = 0; s.party.edge = { id: 'tome', why: 'ill' }; } },
   // ---- professions and governments
@@ -102,7 +104,7 @@ export const POINTS = [
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
-  { title: 'New: the party', points: ['party'] },
+  { title: 'New: the party, and who comes after', points: ['party', 'heir'] },
   { title: 'New: lifelike animals', points: ['dolphin'] },
   { title: 'New: the great rivers', points: ['amazon', 'yellowriver'] },
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
@@ -114,5 +116,5 @@ export const SHOWN = [
   { title: 'Africa', points: ['malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
   { title: 'Oceania and the Pacific', points: ['matavai'] },
-  { title: 'Not a place, but a part of the game', points: ['honours', 'story', 'fight', 'all'] },
+  { title: 'Not a place, but a part of the game', points: ['honours', 'story', 'all'] },
 ];

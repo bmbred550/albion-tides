@@ -3,7 +3,8 @@
  * Everything is looked at whenever the game saves itself: after every find, deal, fight, crossing and landfall. Nothing here changes the game.
  * state.honours = { won: { id: day }, worn: the one that is worn or null, saved: times back from the edge of death, sling: 1 when Sorley was beaten from a balinger,
  *   trail: the way since London. { at: longitude, counted on past 180, so that whoever comes home round the world is a whole turn off; null: begin again where she lies,
- *            left: day of the last time in London, small: 1 as long as she has been a hoy or a balinger, laps, best: days of the fastest lap, barges: laps in so small a ship } }
+ *            left: day of the last time in London, small: 1 as long as she has been a hoy or a balinger, laps, best: days of the fastest lap, barges: laps in so small a ship },
+ *   line: [ids] that captains before this one earned on the same ship: an heir does not earn them again (heirs.js) }
  * What any captain has ever earned is kept beside the past lives: { id: { name, year } }.
  */
 import { HONOURS, honourById } from './data/honours.js';
@@ -22,11 +23,11 @@ import { num } from './util.js';
 
 const N = TUNE.honours, WONDERS = ['colossus', 'mausoleum', 'ephesus', 'olympia', 'alexlight', 'pyramids', 'babylon'], SMALL = ['balinger', 'hoy'], HARBOURS = Object.keys(harbourById), GUILDS = PROFESSION_IDS.filter((id) => !PROFESSIONS[id].nation), GREAT = PROFESSION_IDS.filter((id) => PROFESSIONS[id].great), NOBLES = PATRONS.filter((p) => p.side === 'noble');
 const freshTrail = () => ({ at: null, left: null, small: 0, laps: 0, best: null, barges: 0 });
-export const freshHonours = () => ({ won: {}, worn: null, saved: 0, sling: 0, trail: freshTrail() });
+export const freshHonours = () => ({ won: {}, worn: null, saved: 0, sling: 0, trail: freshTrail(), line: [] });
 /** old: the save is from before there were honours. */
 export function repairHonours(s, old) {
   const o = s.honours, t = o.trail; for (const id of Object.keys(o.won)) if (!honourById[id] || !Number.isFinite(o.won[id])) delete o.won[id];
-  if (o.won[o.worn] == null) o.worn = null; if (old) o.saved = s.life.scars.length;
+  if (o.won[o.worn] == null) o.worn = null; o.line = (Array.isArray(o.line) ? o.line : []).filter((id) => honourById[id]); if (old) o.saved = s.life.scars.length;
   for (const k of ['at', 'left', 'best']) if (!Number.isFinite(t[k])) t[k] = null; for (const k of ['laps', 'barges']) t[k] = Math.max(0, Math.round(num(t[k])));
 }
 
@@ -53,13 +54,13 @@ export function installHonours(G) {
     return { trail: t, maps: G.mapsSeen().length, allMaps: Object.keys(WORLDS).length, day: s.day, harbours: part(HARBOURS, ashore), rivers: part(HEADS, (id) => s.rivers[id] != null), wonders: found(ENTRIES.filter((e) => WONDERS.includes(e.id))), riddles: found(ENTRIES.filter((e) => e.stars === 5)), creatures: found(ENTRIES.filter((e) => e.kind === 'wild')), pages: found(ENTRIES),
       strange: s.flags.strange != null, tongues: G.languages().filter((l) => l.level >= N.fluent).length, studies: part(G.studies(), (x) => x.rank >= MASTERY), levels: part(Object.values(s.player.lvl), (n) => n >= MAX_LEVEL), professions: part(GUILDS, (id) => v.mastered[id] != null),
       nobles: part(NOBLES, (p) => G.isHonoured(p.id)), dynasty: !!(h?.barony && h.seat && h.kin.length >= 3), friends: part(NATION_IDS, (n) => G.trust(n).n >= N.trust), turncoat: crowned.some((a) => crowned.some((b) => NATIONS[a].rivals.includes(b))),
-      tycoon: !!c && c.rank >= 3 && c.stake >= 0.999, gold: Math.floor(s.player.gold + s.bank.deposit), villains: part(Object.keys(VILLAINS), (id) => s.flags[`beat_${id}`]), sling: !!H().sling, fame: s.player.fame, wins: s.flags.wins, saved: H().saved, age: G.age(), won: Object.keys(H().won).filter((id) => id !== 'dozen').length };
+      tycoon: !!c && c.rank >= 3 && c.stake >= 0.999, gold: Math.floor(s.player.gold + s.bank.deposit), villains: part(Object.keys(VILLAINS), (id) => s.flags[`beat_${id}`]), sling: !!H().sling, fame: s.player.fame, wins: s.flags.wins - s.line.base.wins, saved: H().saved, age: G.age(), won: Object.keys(H().won).filter((id) => id !== 'dozen').length };
   }
   const earned = (x, f) => (x.by == null || f.day <= x.by) && (x.of ? x.of(f)[0] >= x.of(f)[1] : x.is(f));
   /** Looks whether anything has been earned. quiet: at the very end, when nobody can be told any more. */
   G.checkHonours = (quiet = false) => {
     const s = S(), o = H(); if (s.life.ended) return []; track(); const news = [], f = facts();
-    for (const x of HONOURS) if (o.won[x.id] == null && earned(x, f)) { f.won++; o.won[x.id] = Math.floor(s.day); o.worn = x.id; news.push(x); G.log(`Earned an honour: ${x.title}.`, 'fame'); }
+    for (const x of HONOURS) if (o.won[x.id] == null && !o.line?.includes(x.id) && earned(x, f)) { f.won++; o.won[x.id] = Math.floor(s.day); o.worn = x.id; news.push(x); G.log(`Earned an honour: ${x.title}.`, 'fame'); }
     if (news.length) { G.keepHonours(news, s.player.name, dateOf(s.day).year); if (!quiet) G.emit('honour', { list: news.map(({ id, name, title, icon }) => ({ id, name, title, icon })) }); } return news;
   };
   G.beforeSave = () => { if (G.playing) G.checkHonours(); };   // every save, also those of the menu, a new scene and the test captain

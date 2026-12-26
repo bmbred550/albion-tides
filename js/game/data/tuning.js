@@ -121,6 +121,12 @@ export const TUNE = {
   },
   /** The great rivers (../rivers.js). sweet: units from the mouth where the water is fresh; low, days: casks are filled below `low` days, up to `days`; head: units from the end that count as the end. */
   rivers: { sweet: 120, low: 8, days: 16, head: 50, fame: 12, xp: 90 },
+  /** Who goes on after the last page (heirs.js). share: the part of the money, the name, the trust and the learning that passes on, and whether the House does. */
+  heirs: {
+    age: 16, share: { child: { gold: 1, fame: 0.6, trust: 0.7, learn: 0.5, house: true }, wife: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, sibling: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, parent: { gold: 1, fame: 0.5, trust: 0.6, learn: 0.4, house: true }, mate: { gold: 0.6, fame: 0.3, trust: 0.4, learn: 0.3, house: false } },
+    stage: [0, 0.1, 0.2], points: 9, field: 2,  // more learning for whoever has sailed long with the captain; most skill points to place; the least rank in their own study, plus their grade
+    hull: 0.4, morale: 45, stores: 8,           // the least that is left of the ship and the crew's temper, and days of food and water
+  },
   /** The party (party.js, data/party.js). Lists by grade 1 to 3, or by form. */
   party: {
     most: 5, room: { alone: [1, 2], company: [3, 3, 4, 4], flag: 3, office: 4, great: 5 }, known: 150, charming: 4,   // berths: alone, and with a name or some charm; by the rank of the company; under a flag, with an office, with the highest one

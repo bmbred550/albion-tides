@@ -82,6 +82,8 @@ const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, 
 const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, { nature: 5, folk: 5, globe: 6, tongues: 4, relics: 5 }); s.service = freshService(); for (const b of ['adventure', 'trade', 'battle']) s.player.lvl[b] = 10; const v = s.service; for (const id of o.mastered || []) v.mastered[id] = 1; Object.assign(v.trust, o.trust); v.job = o.job || null; then(x); };
 
 export const STOPS = [
+  { id: 'heir', icon: 'ship', title: 'Pass on the ship', at: 'sea', pos: [1.36, 51.1],
+    ways: [{ label: 'The last page, with three aboard', note: 'Choose who goes on', run: ({ game, s, G }) => { sailing(s, ['yusuf', 'ingrid', 'griet']); reborn(s, G); game.die('storm'); } }] },
   { id: 'party', icon: 'crew', title: 'The party', at: 'city',
     ways: [{ label: 'Four aboard, under a flag', run: ({ s, ui }) => { sailing(s, ['yusuf', 'tome', 'jeanne', 'joost']); s.party.gone = { wayra: { day: Math.floor(s.day) - 90, age: 25, place: 'at sea' } }; ui.openJournal('party'); } },
       ...TEN_IDS.map((id) => ({ label: `${FOLK[id].name}, at the corner table`, run: ({ s, G }) => { sailing(s, []); s.party.heard[G.port()] = { day: Math.floor(s.day), id }; G.strangerAt().run(); } })),

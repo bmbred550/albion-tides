@@ -344,7 +344,7 @@ The game goes on until the captain dies. Rules: `js/game/life.js`. Everything th
 - **Between life and death.** At no health: a d20 against 10, three good rolls before three bad ones. A 20 is up at once, a 1 counts twice.
   Fortune can be spent once. A shipmate aboard gives +2. Who comes back keeps a scar, which changes a skill or two and takes a point of health.
 - **The last page.** Who the captain was, how the end came, eight numbers, the hardest find, the events year by year, and what was
-  left undone. Of the finds, only those with five stars are told again (`TUNE.life.lastPageStars`): a long life has too many. The calendar and the Rutter keep them all. It is kept in the browser under "Past captains" (the last twelve), where the player can delete one or all; achievements stay. A new captain starts from nothing.
+  left undone. Of the finds, only those with five stars are told again (`TUNE.life.lastPageStars`): a long life has too many. The calendar and the Rutter keep them all. It is kept in the browser under "Past captains" (the last twelve), where the player can delete one or all; achievements stay. A captain who begins a new life starts from nothing; an heir does not (next section).
 - Until the third chapter of the story nobody falls ill and nobody dies.
 - Settings has a button that ends the life at once, for testing. `TUNE.life.testEnd = false` takes it away.
 
@@ -352,6 +352,17 @@ The game goes on until the captain dies. Rules: `js/game/life.js`. Everything th
 of the field; one in ten lives twice as long. Fights kill about a third, ship's fever a third, old age 3 to 23%.
 **And the far places?** The New World is in the game since version 0.7 (see below). The rest is not. With the same rules a captain of middling skill would come home from the
 Antarctic ice or from a voyage round the world about once in 25 to 100: hard to do in one lifetime, and not impossible for one who prepares.
+
+## Passing on the ship (version 1.26)
+
+After the last page the player may choose somebody of the party to go on as captain, or begin a new life. Rules: `js/game/heirs.js`. Numbers: `TUNE.heirs`.
+
+- **Who.** Everybody aboard who can stand. Children come first in the list. Somebody under 16 grows up first: the years pass, the ship waits in London, and whoever is not family leaves.
+- **What stays with the ship.** The ship and her cargo, the Rutter, charts, tools, letters, the story, the company, debts, and the rest of the party. At sea the heir takes over where she lies, in the middle of an ocean too, with a little food, water and hull to go on with.
+- **What passes in part.** Money: all of it to the family, 60% to a companion. Fame, trust of governments and patrons, levels, studies and languages: more to a child than to a companion, and more to whoever has sailed long. A quarrel with a government is half forgotten.
+- **What ends.** The office, professions, honours of the nobles, achievements and the temper of the dead captain. The House goes on only in the family. An heir has their own age, skills, looks, languages and temper: what a companion liked in the captain is what they are.
+- **Achievements** that an earlier captain of the same ship has earned are not earned again by the heir.
+- **The next last page** tells only of the heir's own years. The calendar keeps everything.
 
 ## Tap and sail (version 0.6)
 
