@@ -37,6 +37,8 @@ export const STAGES = ['New aboard', 'Seasoned', 'Old hand'];
 export const GROWTH = {
   fresh: { pace: [[0, 1], [30, 0.7], [45, 0.4]], steps: [150, 500, 1200, 2400, 4200], top: 4 },
   seasoned: { pace: [[0, 0.5], [45, 0.35], [60, 0.2]], steps: [150, 500, 1200, 2400, 4200], top: 4 },
+  spouse: { pace: [[0, 0.9], [30, 0.65], [45, 0.35]], steps: [150, 500, 1200, 2400, 4200], top: 4 },
+  child: { pace: [[0, 0], [6, 0.2], [10, 0.6], [13, 1.1], [16, 1.3], [20, 1], [30, 0.65], [45, 0.35]], steps: [120, 400, 1000, 2000, 3600, 5600], top: 5 }, // slowly, then all at once, and then like anybody else
 };
 /** What one learns beside a captain who explores, trades or fights. */
 export const LEANING = { adventure: ['eyes', 'craft', 'wits'], trade: ['tongue', 'wits', 'hand'], battle: ['nerve', 'hand', 'eyes'] };

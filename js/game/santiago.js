@@ -138,7 +138,7 @@ export function installSantiago(G) {
   // ---- stories, instead of London gossip --------------------------------------------------------------
   const londonRumour = G.rumour;
   G.rumour = () => {
-    if (!here()) return londonRumour(); const s = S(), free = FAR_SIGHTS.filter((x) => TOLD[x.id] && !s.discoveries[x.id] && !s.areas[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    if (!here()) return londonRumour(); const s = S(), free = FAR_SIGHTS.filter((x) => TOLD[x.id] && !G.keptBy(x.id) && !s.discoveries[x.id] && !s.areas[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
     if (!free.length) return pick(G.rng, ['"You have seen more of these islands than the men who own them."', '"The wind that brought you will not take you home. Go north until it changes its mind."', '"In September, stay in the harbour. If the birds leave, ask no questions."']);
     const x = pick(G.rng, free); G.openArea(x.id, 'rumour'); return `"${TOLD[x.id]}. Look ${x.hint}." The water to search is ringed on your chart.`;
   };

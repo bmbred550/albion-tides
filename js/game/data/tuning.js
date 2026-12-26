@@ -119,6 +119,22 @@ export const TUNE = {
     fresh: 20, goodsWorth: 420, retry: 6, council: 60,       // days until other errands lie on the table; crowns; days until a station can be tried again, and between two councils
     dc: { seal: 14 }, station: { trust: 6, gold: 120, fame: 14, xp: 150 }, crown: { trust: 8, gold: 500, fame: 60 }, pay: { office: 70, great: 200, most: 180 },   // pay: crowns in 30 days, for so many days at most
   },
+  /** Tavern girls, marriage and children (hearts.js). */
+  hearts: {
+    step: 3, at: [10, 30, 50, 70, 90],          // chapter of the story from which anybody looks up; affection at which each heart is won
+    meet: 4, talk: [-3, 3, 5], evening: 2, give: [1, 4, 8], story: 3,   // affection: the first meeting; a wrong, a fair and the best answer; an evening without a question; a dull, a good and the best gift; a story, and one more for each star
+    again: 3, gift: 3, news: 6, fine: 40, dc: 11,   // days until the next talk, until the next gift or story, and until there is news again; crowns that a gift costs at least; telling a story well
+    against: { kind: 'hard', hard: 'kind', bold: 'careful', careful: 'bold', curious: 'shrewd', shrewd: 'curious' },
+    ring: 300, feast: 4,                        // crowns, and days
+  },
+  /** The family (family.js): days in a year of marriage; chance of a child in it, by how many there are; the most; the mother's age after which there are none; joy: morale. */
+  family: {
+    every: 365, chance: [0.75, 0.6, 0.45, 0.3], most: 4, until: 44, joy: 12,
+    wife: [2, 1], best: 3,                      // the skills she brings; and the most that a child can have
+    missed: 3,                                  // so many years later nobody asks any more
+    share: [[0, 0], [6, 0.34], [10, 0.5], [13, 0.7], [16, 1]],   // how much of its gifts a child has, from which age
+    useful: 6, grown: 16,                       // the age at which a child is of any help, and at which it is one of the crew
+  },
   /** The great rivers (../rivers.js). sweet: units from the mouth where the water is fresh; low, days: casks are filled below `low` days, up to `days`; head: units from the end that count as the end. */
   rivers: { sweet: 120, low: 8, days: 16, head: 50, fame: 12, xp: 90 },
   /** Who goes on after the last page (heirs.js). share: the part of the money, the name, the trust and the learning that passes on, and whether the House does. */

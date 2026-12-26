@@ -2,6 +2,7 @@
 import { h, svg, icon, fmt, pct, money, hex, dateText } from './dom.js';
 import { portrait, drawPortrait } from './portrait.js';
 import { jobTree } from './careers.js';
+import { girlCall } from './hearts.js';
 import { goodRow, trader } from './panels.js';
 import { workshop, fieldRows, languageRows } from './learning.js';
 import { letterCard } from './quest.js';
@@ -99,7 +100,7 @@ const B = {
   },
   tavern(ui, { refresh, st }) {
     const { game } = ui, s = game.state, stat = game.shipStats(), done = act(ui, refresh), sh = s.ship, room = stat.crewMax - sh.crew, want = Math.max(0, Math.ceil(stat.crewMin * 1.25) - sh.crew), guest = game.strangerAt();
-    return { body: [guest ? h('button.choice.guest', { data: { k: 'guest' }, onClick: () => ui.choose(guest.run) }, icon('crew'), h('span.c-main', null, h('b', null, guest.label), h('small', null, guest.hint))) : null, h('h3', null, 'Your crew', h('span.h-note', null, `${stat.crewMin} needed, ${stat.crewMax} at most`)), meter('Hands', sh.crew, stat.crewMax), meter('Morale', sh.morale, 100),
+    return { body: [girlCall(ui, 'tavern'), guest ? h('button.choice.guest', { data: { k: 'guest' }, onClick: () => ui.choose(guest.run) }, icon('crew'), h('span.c-main', null, h('b', null, guest.label), h('small', null, guest.hint))) : null, h('h3', null, 'Your crew', h('span.h-note', null, `${stat.crewMin} needed, ${stat.crewMax} at most`)), meter('Hands', sh.crew, stat.crewMax), meter('Morale', sh.morale, 100),
       want > 0 ? h('button.btn.primary.wide', { disabled: s.player.gold < PRICE.hire, data: { k: 'hands' }, onClick: () => { const n = Math.min(want, Math.floor(s.player.gold / PRICE.hire)); done(game.hire(n), `${n} hired`); } }, `Hire ${want} for a good watch`, money(want * PRICE.hire)) : h('p.note', null, 'You have a good watch.'),
       !st.more ? (room > 0 ? h('button.linky', { data: { k: 'more' }, onClick: () => { st.more = true; refresh(); } }, 'Choose how many hands') : null) : room > 0 ? trader({ max: Math.min(room, Math.floor(s.player.gold / PRICE.hire)), start: want || 1, key: 'hire', unit: 'hands', action: 'Hire', quote: (n) => ({ total: n * PRICE.hire, note: `${sh.crew + n} aboard. More hands tire less and board better, but eat more` }), onGo: (n) => done(game.hire(n), `${n} hired`) }) : h('p.note', null, 'Every hammock is taken.'),
       st.more && sh.crew > stat.crewMin ? h('button.btn.small', { data: { k: 'fire' }, onClick: () => done(game.dismiss(1), 'One hand paid off') }, 'Pay off one hand') : null,

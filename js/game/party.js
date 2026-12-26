@@ -51,7 +51,7 @@ export function installParty(G) {
   G.public.push('partyInfo', 'partyForms', 'setForm', 'canJoin', 'joinParty', 'leaveParty', 'setPost', 'strangerAt', 'hasMet', 'berthFree');
   const S = () => G.state, P = () => G.state.party, C = () => G.state.captain, crew = () => G.state.party.crew, feels = (id) => C().mates[id] || 0, who = (id) => folkOf(S(), id), face = (id) => personById[id] || { id, name: who(id).name, role: who(id).role, building: null, look: who(id).look, lines: [] };
   const say = (id, text, choices, rewards, narrated = false) => G.panel({ type: 'talk', person: face(id), text, narrated, rewards, choices }), bye = (label) => ({ label, cancel: true, run() {} });
-  const ageOf = (id, day = S().day) => dateOf(day).year - who(id).born;
+  const ageOf = (id, day = S().day) => (Number.isFinite(who(id).bornDay) ? Math.floor((day - who(id).bornDay) / 365.25) : dateOf(day).year - who(id).born);
   const friend = (id) => feels(id) >= D.friendAt, member = (id) => crew().find((m) => m.id === id) || null;
 
   // ---- what they are worth to the captain ---------------------------------------------------------
@@ -173,7 +173,9 @@ export function installParty(G) {
   }
 
   // ---- days, wounds and years --------------------------------------------------------------------------------------
-  const hurt = (m, n, why) => { if (G.tender() || !(n > 0) || P().edge) return 0; m.hp = Math.max(0, m.hp - n); if (m.hp <= 0) { m.hp = 0; P().edge = { id: m.id, why }; } return n; };
+  /** The captain's children are kept below when it gets rough, until they are grown. */
+  const safe = (m) => m.bond === 'child' && who(m.id).child;
+  const hurt = (m, n, why) => { if (safe(m) || G.tender() || !(n > 0) || P().edge) return 0; m.hp = Math.max(0, m.hp - n); if (m.hp <= 0) { m.hp = 0; P().edge = { id: m.id, why }; } return n; };
   function days(n, day, o) {
     for (let i = 1; i <= n; i++) {
       const sea = o.sea ?? S().mode === 'sea', sh = S().ship, bad = sea && (sh.food <= 0 || sh.water <= 0), t = dateOf(day + i), nurse = at('surgeon');
@@ -212,11 +214,11 @@ export function installParty(G) {
 
   // ---- for the screens and the last page ----------------------------------------------------------------------------
   const health = (hp) => (hp >= N.health - 1 ? 'Well' : hp >= N.health / 2 ? 'Bruised' : hp > 2 ? 'Weak' : 'Very weak');
-  const card = (id) => { const p = who(id), m = member(id); return { id, name: p.name, person: face(id), role: p.role, age: ageOf(id), from: p.home ? harbourById[p.home].short || harbourById[p.home].name : null, bond: m?.bond || null, free: !!m?.free, next: toNext(id), feels: feels(id), friend: friend(id), skills: Object.keys(SKILLS).filter((k) => able(id, k) > 0).sort((a, b) => able(id, b) - able(id, a)).map((k) => ({ id: k, name: SKILLS[k].name, icon: SKILLS[k].icon, n: able(id, k) })), speaks: Object.entries(p.speaks || {}).filter(([k, n]) => n >= 2 && SPEECH[k]).map(([k]) => SPEECH[k].name), posts: p.posts.map((k) => ({ id: k, name: POSTS[k].name, icon: POSTS[k].icon, text: POSTS[k].text, on: m?.post === k, taken: at(k) && at(k) !== m ? who(at(k).id).name : null })), post: m?.post || null, stage: m ? STAGES[stage(m)] : null, health: m ? health(m.hp) : null, low: !!m && m.hp <= 2, wage: p.london || m?.bond ? 0 : N.wage[p.grade - 1], why: m ? null : G.canJoin(id), london: !!p.london }; };
+  const card = (id) => { const p = who(id), m = member(id); return { id, name: p.name, person: face(id), role: p.role, age: ageOf(id), from: p.home ? harbourById[p.home].short || harbourById[p.home].name : null, bond: m?.bond || null, tie: m?.bond === 'child' && !p.kin ? (p.girl ? 'Your daughter' : 'Your son') : null, free: !!m?.free, next: toNext(id), feels: feels(id), friend: friend(id), skills: Object.keys(SKILLS).filter((k) => able(id, k) > 0).sort((a, b) => able(id, b) - able(id, a)).map((k) => ({ id: k, name: SKILLS[k].name, icon: SKILLS[k].icon, n: able(id, k) })), speaks: Object.entries(p.speaks || {}).filter(([k, n]) => n >= 2 && SPEECH[k]).map(([k]) => SPEECH[k].name), posts: p.posts.map((k) => ({ id: k, name: POSTS[k].name, icon: POSTS[k].icon, text: POSTS[k].text, on: m?.post === k, taken: at(k) && at(k) !== m ? who(at(k).id).name : null })), post: m?.post || null, stage: m ? STAGES[stage(m)] : null, health: m ? health(m.hp) : null, low: !!m && m.hp <= 2, wage: p.london || m?.bond ? 0 : N.wage[p.grade - 1], why: m ? null : G.canJoin(id), london: !!p.london }; };
   /** Has the captain ever had anybody aboard, or anything to choose? */
   G.hasMet = () => crew().length > 0 || Object.keys(P().known).length > 0 || G.partyForms().filter((x) => x.open).length > 1;
   G.partyInfo = () => ({ forms: G.partyForms(), room: form().room, taken: taken(), crew: crew().map((m) => card(m.id)), ashore: [...FOLK_IDS, ...Object.keys(P().people)].filter((id) => P().known[id] && !member(id) && !P().gone[id]).map(card), gone: Object.entries(P().gone).sort((a, b) => a[1].day - b[1].day).map(([id, x]) => ({ ...card(id), ...x, age: x.age, year: dateOf(x.day).year, born: who(id).born })) });
   /** One or two sentences for the last page. */
-  G.partyWords = () => { const and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), a = crew().map((m) => who(m.id).name), g = Object.keys(P().gone).filter((id) => !P().gone[id].home).map((id) => who(id).name); return [a.length ? `${and(a)} sailed with the captain to the end.` : '', g.length ? `${and(g)} had gone ahead.` : ''].filter(Boolean).join(' '); };
+  G.partyWords = () => { const and = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), a = crew().filter((m) => !m.bond).map((m) => who(m.id).name), g = Object.keys(P().gone).filter((id) => !P().gone[id].home).map((id) => who(id).name); return [a.length ? `${and(a)} sailed with the captain to the end.` : '', g.length ? `${and(g)} had gone ahead.` : ''].filter(Boolean).join(' '); };
   G.friends = () => Object.keys(C().mates).filter((id) => friend(id) && !P().gone[id]).map((id) => who(id).name);
 }

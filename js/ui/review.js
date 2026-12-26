@@ -23,6 +23,9 @@ import { NATIONS } from '../game/data/nations.js';
 import { freshService } from '../game/careers.js';
 import { freshParty } from '../game/party.js';
 import { FOLK, TEN_IDS } from '../game/data/party.js';
+import { GIRLS } from '../game/data/hearts.js';
+import { freshHearts } from '../game/hearts.js';
+import { harbourById } from '../core/geo.js';
 import { freshHonours } from '../game/honours.js';
 
 /** For createGame({ storage }): forgets everything when the page is closed. */
@@ -76,6 +79,8 @@ const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
 /** With these people aboard, trusted by England, and with a company. */
 const sailing = (s, ids) => { s.story.step = 6; s.player.gold = 3000; s.service = { ...freshService() }; s.service.trust.england = 60; s.service.job = 'seadog'; s.patrons.company = { name: 'Reed & Company', day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] }; s.party = { ...freshParty(), form: 'crown' }; if (s.ident.dover == null) know(s, ['dover', 'tilbury']);
   ids.forEach((id, i) => { s.party.crew.push({ id, post: FOLK[id].posts.find((k) => !s.party.crew.some((m) => m.post === k)) || null, joined: Math.floor(s.day) - 100 * (i + 1), days: 60 + 130 * i, hp: 8 - i }); s.party.grown[id] = { xp: 90 + 240 * i, level: i > 1 ? 2 : i, skills: i ? { hand: 1, ...(i > 1 ? { eyes: 1 } : {}) } : {}, by: {} }; s.captain.mates[id] = 5 - i; s.party.known[id] = 1; }); };
+/** In the tavern of a girl, with so many hearts. */
+const beside = (g, n) => ({ s, G, game }) => { s.story.step = 6; s.player.gold = 3000; s.party = { ...freshParty() }; const at = harbourById[g.town], p = toWorld(at.lon, at.lat), H = s.hearts = freshHearts(); s.pos.x = p.x; s.pos.z = p.z; if (n) { H.met[g.id] = 1; H.warm[g.id] = n > 4 ? 100 : TUNE.hearts.at[n - 1]; } if (n > 4) { H.wish[g.id] = 'done'; H.page[g.id] = H.keep[g.id] = 2; } G.addCargo(g.loves[0], 2); game.girlDoor(g.house).run(); };
 /** Four honours, one of them worn. */
 const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, wonders: 1900, elcano: 2900, babel: 3300 }, worn: 'elcano', saved: 2 }; };
 /** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
@@ -89,6 +94,10 @@ export const STOPS = [
       ...TEN_IDS.map((id) => ({ label: `${FOLK[id].name}, at the corner table`, run: ({ s, G }) => { sailing(s, []); s.party.heard[G.port()] = { day: Math.floor(s.day), id }; G.strangerAt().run(); } })),
       { label: 'The tavern, with somebody in the corner', run: ({ s, G }) => { sailing(s, []); s.party.heard[G.port()] = { day: Math.floor(s.day), id: 'ingrid' }; G.openBuilding('tavern'); } },
       { label: 'Tom\u00e9 Vaz is dying', run: ({ s, G }) => { sailing(s, ['tome', 'yusuf']); s.party.edge = { id: 'tome', why: 'ill' }; G.rt.partyEdge = null; G.flushEdge(); } }] },
+  { id: 'hearts', icon: 'heart', title: 'Tavern girls', at: 'city',
+    text: 'Twelve women in twelve taverns. A friendship is worth something, and may end in a wedding.',
+    ways: [...GIRLS.map((g) => ({ label: `${g.name}, ${harbourById[g.town].short || harbourById[g.town].name}`, run: beside(g, 0) })), { label: 'A friend, with a page and a keepsake', run: beside(GIRLS[0], 3) }, { label: 'What she wishes for', run: beside(GIRLS[1], 4) }, { label: 'The proposal', run: beside(GIRLS[6], 5) }],
+    answers: GIRLS.map((g) => `${g.first}: ${g.talks.map((x) => `"${x.answers.find((a) => a.n === 2).label}"`).join(', ')}.`) },
   { id: 'honours', icon: 'fame', title: 'Achievements', at: 'city',
     text: 'Twenty-six of them, and none is easy. Each gives an honour, which can be worn, and which stands on the last page.',
     ways: [{ label: 'The list, with four earned', run: ({ s, G, ui }) => { reborn(s, G); honoured(s); ui.openHonours(); } },

@@ -38,8 +38,8 @@ export function installTowns(G) {
       house: (id, choices, text) => G.panel({ type: 'event', icon: town.houses[id].icon, pic: `${town.id}-${id}`, theme: inside(id), place: true, title: town.houses[id].name, text: text || town.say[id], stats: true, choices: [...choices, { label: 'Back to the street', cancel: true, quiet: true, run() {} }] }),
       back: (id, title, text, rewards, good = true) => G.panel({ type: 'event', icon: town.houses[id].icon, theme: inside(id), title, text, rewards, good, outcome: true, choices: [go(() => T.open(id))] }),
       /** Rings the water round the first of these finds that is not known yet. Returns a line for the rewards. */
-      tip(ids = []) { for (const id of [...ids, ...tells(town).map((x) => x.id)]) if (entryById[id] && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; },
-      open(id) { const h = town.houses[id], own = [G.taleReport(id), G.taleOffer(id), G.patronDoor(id)].filter(Boolean).map((c) => ({ label: c.title, icon: 'star', hint: c.hint, run: c.run })).concat((town.choices?.[id]?.(T) || []).filter(Boolean), G.serviceChoices(town.id, id)); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
+      tip(ids = []) { for (const id of [...ids, ...tells(town).map((x) => x.id)]) if (entryById[id] && !G.keptBy(id) && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; },
+      open(id) { const h = town.houses[id], own = [G.taleReport(id), G.taleOffer(id), G.patronDoor(id)].filter(Boolean).map((c) => ({ label: c.title, icon: 'star', hint: c.hint, run: c.run })).concat(G.girlChoice(id), (town.choices?.[id]?.(T) || []).filter(Boolean), G.serviceChoices(town.id, id)); const text = town.text?.[id]?.(T); if (KIND[h.kind]) KIND[h.kind](T, id, h, own, text); else T.house(id, own, text); },
     };
     return T;
   }
@@ -156,7 +156,7 @@ export function installTowns(G) {
   const rumourElse = G.rumour;
   G.rumour = () => {
     const town = G.townIn(), id = G.chart().id; if (!town && !packOf(id)) return rumourElse(); const s = S();
-    const free = (town ? tells(town) : chartTells(id)).filter((x) => TOLD[x.id] && !s.discoveries[x.id] && !s.areas[x.id] && !s.known[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    const free = (town ? tells(town) : chartTells(id)).filter((x) => TOLD[x.id] && !G.keptBy(x.id) && !s.discoveries[x.id] && !s.areas[x.id] && !s.known[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
     if (free.length) { const x = pick(G.rng, free); G.openArea(x.id, 'rumour'); return `"${TOLD[x.id]}. Look ${x.hint}." The water to search is ringed on your chart.`; }
     const idle = town?.idle || packOf(id)?.idle || all('idle'); return idle.length ? pick(G.rng, idle) : rumourElse();
   };

@@ -1,5 +1,7 @@
 /** Sets up Rowen, the test captain, at one of the points of data/rowen.js, and changes him while he is played. No DOM. */
 import { ROWEN } from './data/rowen.js';
+import { girlById, girlIn } from './data/hearts.js';
+import { YEARS_OF } from './data/family.js';
 import { STORY } from './data/story.js';
 import { SHIPS } from './data/ships.js';
 import { TOOLS } from './data/workshop.js';
@@ -64,6 +66,13 @@ const set = {
     Object.assign(h, { crew: crew ?? Math.round(C.crewMin + (C.crewMax - C.crewMin) * 0.6), sails: 1, fatigue: 0, morale: 85, food: 0, water: 0 }); h.hull = G.shipStats().maxHull; set.stores(G, s, days);
   },
   stores(G, s, days) { const n = Math.floor(Math.min(days * G.dailyUse(), G.shipStats().cargo * 0.48)); s.ship.food = s.ship.water = Math.max(4, n); },
+  hearts(s, v) { const h = s.hearts; for (const [id, n] of Object.entries(v)) { h.met[id] = Math.floor(s.day) - 90; h.warm[id] = n ? (n > 4 ? 100 : TUNE.hearts.at[n - 1]) : TUNE.hearts.meet; if (n > 4) { h.wish[id] = 'done'; h.page[id] = h.keep[id] = h.met[id]; } } },
+  /** Married long enough for the children to be as old as they are said to be. */
+  family(G, s, { wife, ages, due }) {
+    const g = girlById[wife], h = s.hearts, day = Math.floor(s.day), names = { girl: [...g.girls], boy: [...g.boys] }; set.hearts(s, { [wife]: 5 }); h.wed = { id: wife, day: day - 400 - Math.max(0, ...ages) * 366, next: day + 200 }; s.life.dying = null; G.weds(g);
+    ages.forEach((n, i) => { const girl = i % 2 === 0, c = G.bear({ day: day - Math.ceil(n * 365.25) - 1, girl, mother: wife }, names[girl ? 'girl' : 'boy'].shift()); c.step = YEARS_OF.filter((y) => y.age < n).length; YEARS_OF.slice(0, c.step).forEach((y, j) => { if (y.teach) c.taught[['sire', 'dam', 'own'][(i + j) % 3]]++; }); });
+    G.keepFamily(); if (due) h.cradle = { day, girl: true, mother: wife };
+  },
   /** Moves the clock without living through the days between. */
   clock(G, s, day) { s.day = day; Object.assign(s.flags, { freshDay: day, departDay: day, outDay: day, laidUp: 0, month: dateOf(day).month }); s.life.day = Math.floor(day); G.rt.lastEvent = day; G.refreshMarket(true); G.refreshBoards(true); },
   age(G, s, n) { G.maxHealth(); s.life.born.y -= n - G.age(); },
@@ -79,14 +88,14 @@ export function setUp(game, P) {
     Object.assign(s.flags, { letterRead: P.step !== 0, voyages: P.voyages ?? 12 }); c.rolls = P.step === 0 ? 0 : 1; c.points = P.step === 0 ? c.points : 0; s.settings.hints = P.step === 0;
     const [y, m, d, hour] = P.date || (P.step === 0 ? [1588, 4, 1, 9] : [1589, 6, 1, 10]); set.clock(G, s, dayOf(y, m - 1, d) + hour / 24);
     if (P.step !== 0) { set.skills(s, P.skills ?? 2); set.study(s, P.study ?? 2); set.levels(s, P.levels ?? 4); set.age(G, s, P.age ?? 24); set.fame(s, P.fame ?? 200); }
-    if (P.service) set.service(s, P.service); Object.assign(c.speech, P.speech); for (const id of P.party || []) aboard(s, id); for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
+    if (P.service) set.service(s, P.service); Object.assign(c.speech, P.speech); for (const id of P.party || []) aboard(s, id); if (P.hearts) set.hearts(s, P.hearts); for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
     let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars, P) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
     if (P.step !== 0) { set.ship(G, s, P.ship || 'hoy', P.upgrades ?? 0, P.days ?? 14, P.crew); s.player.gold = P.gold ?? 1500; }
     G.checkLinks(true); if (s.discoveries.gibraltar != null) G.openSouth(true); // or its letter would interrupt whatever is to be tested
     for (const id of P.letters || []) { const r = game.takeSeek(id); if (!r.ok) throw new Error(`Rowen cannot have the letter ${id}: ${r.msg}`); if (P.tale) { r.quest.step = P.tale.step; r.quest.pages.push(...(P.tale.pages || [])); } s.quests.tracked = r.quest.id; }
     G.rt.pirateDay = s.day; /* no stranger spoils the first hours */
     s.life.hp = P.hp ?? G.maxHealth(); if (P.ill) s.life.ill = { id: P.ill, good: 0, days: 1, care: 'bunk' };
-    if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; if (P.at === 'city') ashore(s, portNear(s.pos.x, s.pos.z).id); for (const k of P.done || []) DONE[k](s); s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
+    if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; if (P.at === 'city') ashore(s, portNear(s.pos.x, s.pos.z).id); for (const k of P.done || []) DONE[k](s); for (const [id, n] of Object.entries(P.cargo || {})) G.addCargo(id, n); if (P.family) set.family(G, s, P.family); s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
   });
 }
 
@@ -109,6 +118,8 @@ export const CHANGES = [
   { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },
   { id: 'guest', label: 'At the corner table of the tavern', list: TEN_IDS.map((id) => [id, FOLK[id].name]), run: (G, s, v) => { delete s.party.gone[v]; delete s.party.tried[v]; s.party.crew = s.party.crew.filter((m) => m.id !== v); s.party.heard[G.port()] = { day: Math.floor(s.day), id: v }; } },
   { id: 'party', label: 'Party', list: [['learn', 'They live through a lot'], ['wound', 'One is dying of a wound'], ['age', 'One is dying of old age']], run: (G, s, v) => { if (!s.party.crew.length) aboard(s, 'ingrid'); if (v === 'learn') { for (const m of s.party.crew) G.partyXp(m.id, 500, 'adventure'); return null; } const m = s.party.crew[0]; m.hp = 0; s.party.edge = { id: m.id, why: v }; return () => G.flushEdge(); } },
+  { id: 'girl', label: 'The girl in this tavern', list: [0, 2, 3, 4, 5].map((n) => [n, n === 5 ? 'Her wish is done' : `${n} hearts`]), run: (G, s, v) => { const g = girlIn(G.port()); if (g && s.hearts.wed?.id !== g.id) { const h = s.hearts; for (const k of ['sat', 'gave', 'tale', 'news', 'page', 'keep', 'wish']) delete h[k][g.id]; set.hearts(s, { [g.id]: v }); } } },
+  { id: 'family', label: 'Family', list: [['wed', 'Married to Nan'], ['birth', 'A birth'], ['older', 'Children 3 years older']], run: (G, s, v) => { const h = s.hearts; if (!h.wed) set.family(G, s, { wife: 'nan', ages: v === 'older' ? [7] : [] }); if (v === 'birth') h.cradle ||= { day: Math.floor(s.day), girl: G.rng() < 0.5, mother: h.wed.id }; if (v === 'older') { for (const c of Object.values(s.party.people)) if (c.root) { c.bornDay -= 1096; c.born -= 3; } G.keepFamily(); } return v === 'wed' ? null : () => G.flushEdge(); } },
   { id: 'ship', label: 'Ship', list: Object.entries(SHIPS).map(([id, x]) => [id, x.name]), now: (G, s) => s.ship.classId, again: true, run: (G, s, v) => { s.ship.cargo = []; set.ship(G, s, v, null, 20); G.emit('shipchange', v); } },
   { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
   { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },

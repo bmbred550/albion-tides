@@ -688,6 +688,20 @@ Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party
 - **What is real.** The people are invented. Real are cliff climbing for eggs in Norway, the chasqui runners, the gold weights of the Akan, the hidden finger prices of Gujarati brokers, and masterless samurai in Sakai.
 - The game says none of this. The review page has the rules.
 
+## Tavern girls, marriage and children (version 1.28)
+
+Asked for by the owner: as in Uncharted Waters Online, a friendship in a tavern that is worth something, and that can end in a wedding. Rules: `js/game/hearts.js` (courting) and `js/game/family.js` (life aboard). People: `js/game/data/hearts.js`. Words: `js/game/data/family.js`. Numbers: `TUNE.hearts`, `TUNE.family`.
+
+- **Twelve women, in twelve taverns**: London, Amsterdam, Copenhagen, Paris, Lisbon, Seville, Venice, Constantinople, Havana, Goa, Malacca, Nagasaki. All are invented and grown up (23 to 29 in 1588). Each has a job that she is good at, a temper, a language, two favourite presents, and an opinion.
+- **How she comes to like the captain** (0 to 100, five hearts at 10, 30, 50, 70, 90): a talk every three days with a best, a fair and a wrong answer; one thing from the hold (a favourite 8, a good one 4, a dull one 1, the same again half); a story about something of two stars or more that the captain has found (a Charm roll, with her language). A captain of her own temper gets on better, one of the opposite temper worse. After the three talks, evenings are only pleasant.
+- **What a friend is good for**: 1 heart: she has read the captain's sealed letter, and knows the next line of it, or something about a sealed page, or what is said in port, every six days. 2 hearts: **a page of the Rutter that nobody else in any tavern speaks about**. 3 hearts: a keepsake (one Fortune). 4 hearts: what she wishes for most, a find or a thing from far away. When that is done, the fifth heart.
+- **The twelve pages** existed before and were told at random in taverns. They are listed in `KEPT`. They can still be found by sailing past with a good eye. Only the talk has moved.
+- **Marriage**: a ring for 300 crowns, a free berth, four days of feasting. She sails along, takes a berth and a post, draws no wage and never leaves. There is one marriage at a time; the others stay friends, up to three hearts. If she dies, the captain may one day court again.
+- **Children**: at the end of every year of the marriage there may be one (75%, 60%, 45%, 30% by how many there are; at most four, and none after her 44th year). The captain picks the name. They take no berth.
+- **What a child becomes**: three gifts, the captain's best skill, the mother's, and one of the child's own. At 6, 10 and 13 the captain decides who teaches it: that gift grows by one. Skin, hair, temper and languages come from both. A child is no help before six, some help from then on, and one of the crew at sixteen. Until sixteen no child can fall gravely ill or be hurt.
+- **Growing** is not a straight line: see "The party". A wife learns as a companion does; a child learns slowly at first, fastest between ten and sixteen, and then like anybody else.
+- The game does not say how many hearts do what, or which answer is the best. It shows the hearts, and that she liked it.
+
 ## Professions and governments (version 1.20)
 
 After Uncharted Waters Online: a captain wears one profession at a time, learns it by working in its branch, and a mastered

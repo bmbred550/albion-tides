@@ -491,6 +491,11 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **Round the world.** `trail.at` is the longitude counted on past 180. Crossings may jump, as long as each jump is less than half the world. Antarctica is not counted, or a walk round the pole would do. `G.towHome` breaks the lap.
 - **Kept.** `lifeRecord()` carries `honours` and `honour` (the worn one); older records have neither. `G.everEarned()` is what any captain in this browser has earned, for the title screen.
 
+## Tavern girls and family (version 1.28)
+- `state.hearts` (keys at the top of `js/game/hearts.js`) holds everything about courting, the marriage, and a birth that is not told yet. A new captain gets `freshHearts()`. Wife and children themselves are members of the party, `bond: 'wife' | 'child'`; the people made in play are in `state.party.people`.
+- `game.girlDoor(house)`, `game.hearts()`, `game.family()`. Inside: `G.girlChoice(house)` for inns, `G.keptBy(find)` for whoever tells about finds, `G.wifeOf()`, `G.weds(girl)`, `G.bear(birth, name)`, `G.keepFamily()`, `G.familyWords()`.
+- `family.js` tells one thing at a time (a birth, then birthdays), and only when `G.live` is not quiet, nobody is dying and no battle is on. What happens on a quiet voyage waits for `G.flushEdge`.
+
 ## Professions and governments (version 1.20)
 
 - **Files.** `js/game/careers.js` (rules), `js/game/data/professions.js`, `nations.js`, `service.js` (stations and councils), `js/ui/careers.js` (tree, card, section of the journal), `TUNE.careers`.

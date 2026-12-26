@@ -157,6 +157,9 @@ One entry in `TEN` (`js/game/data/party.js`, keys at its top; the name of the li
 
 Somebody made during play (a wife, a child) comes in with `G.enrol(person, { bond, free, growth, xp })`, lives in `state.party.people`, and is found with `folkOf(state, id)` like everybody else. When one dies, `partydied` is sent with `{ id, bond, home }`.
 
+## Another tavern girl
+One entry in `GIRLS` (`js/game/data/hearts.js`, keys at its top) and one in `ABOARD` (`js/game/data/family.js`). She has to be an adult, live in a town with an inn, and there is one to a town. `page.find` must be a sight that ordinary talk may lose: it is then left out of rumours, tips and leads until she has told it. `tests/hearts.test.mjs` courts and marries everybody on the list, and counts them.
+
 ## A profession, or a government
 
 - A profession is an entry in `js/game/data/professions.js`; its comment lists the keys. `after` puts it in the tree.

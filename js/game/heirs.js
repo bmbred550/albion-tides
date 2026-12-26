@@ -6,6 +6,7 @@
  * state.line = { past: [{ name, avatar, age, year, kin }] captains before this one, from: day on which this one took over, or null for the first,
  *   base: { voyages, wins } counted before that day, role: what they were called before, kin: what the last captain was to them, fresh: 1 until they have been greeted }
  */
+import { freshHearts } from './hearts.js';
 import { FOLK } from './data/party.js';
 import { NATIONS, NATION_IDS } from './data/nations.js';
 import { LEANS, SKILLS, SKILL_IDS, MAX_RANK, TRAIT_AT } from './data/skills.js';
@@ -95,6 +96,7 @@ export function installHeirs(G) {
     const won = Object.keys(s.honours.won).concat(s.honours.line || []); s.honours = { ...freshHonours(), line: [...new Set(won)] };
     G.leaveParty(id, true); s.party.form = null; s.party.gone[id] = { day: Math.floor(s.day), age: c.age, place: '', home: 1, captain: 1 }; L.from = s.day;
     for (const x of s.party.crew) { const q = who(x.id), t = tie(x, q); if (!t || FOLK[x.id]) continue; const own = kin === 'wife' && q.mother === id; q.kin = own ? undefined : !family(kin) ? 'ward' : t === 'child' ? 'sibling' : t === 'wife' ? 'parent' : t; }   // the others are the same to the ship, and something else to the new captain
+    if (!FOLK[id]) who(id).kin = 'self'; s.hearts = freshHearts(); // whom the last captain courted, and married, is not this one's business
     // what was told of the last captain stays in the calendar, but it is not this captain's life
     const story = s.life.story.map((x) => ({ ...x, old: 1 })), day = Math.floor(s.day); s.life = { ...freshLife(), born, day, abed: s.day + TUNE.life.abed, story: [...story, { day: last, text: `${ended.name} died ${ended.cause}.`, icon: 'moonstar', old: 1 }] };
     G.mark(`Took command of the ${s.ship.name}.`, 'ship'); s.life.hp = Math.max(Math.ceil(G.maxHealth() / 2), Math.round(G.maxHealth() * num(m.hp, TUNE.party.health) / TUNE.party.health)); if (c.days) s.life.hp = G.maxHealth();

@@ -91,7 +91,7 @@ export function installAmsterdam(G) {
     herberg() {
       const s = S(), w = low(), room = Math.ceil(s.ship.crew * 0.9 + 6), drink = 10;
       if (!w.plates && w.asked !== w.ashore && (Object.keys(w.sold).length || w.ashore > 1)) return meetMayken(() => open.herberg());
-      const guest = G.strangerAt(); house('herberg', [...(guest ? [guest] : []),
+      const guest = G.strangerAt(); house('herberg', [...G.girlChoice('herberg'), ...(guest ? [guest] : []),
         { label: 'Three nights in a cupboard', icon: 'crew', hint: `${room} crowns for everybody. Heals, and calms`, disabled: poor(room), run() { pay(room); for (let i = 0; i < 3 && !s.life.dying; i++) { s.day += 1; s.flags.freshDay = s.day; G.live({ nursed: true, quiet: true }); } G.calm(3); G.addMorale(12); if (s.captain.fortune < TUNE.dice.fortune) s.captain.fortune = TUNE.dice.fortune; const i = G.lifeInfo(); back('herberg', 'Three nights', NIGHTS[(w.ashore + Math.floor(s.day)) % NIGHTS.length], ['Morale +12', `Health ${i.hp} of ${i.max ?? G.maxHealth()}`, `-${room} crowns`]); G.flushEdge(); } },
         { label: 'Buy a round, and listen', icon: 'spyglass', hint: `${drink} crowns`, disabled: poor(drink), run() { pay(drink); G.practise('flemish'); back('herberg', 'What they say in the Dry Herring', G.rumour(), [`-${drink} crowns`]); } }]);
     },
@@ -117,7 +117,7 @@ export function installAmsterdam(G) {
     const w = low(), mine = ENTRIES.filter((e) => e.kind === 'sight' && G.isFound(e.id) && w.sold[e.id] == null), list = mine.filter((e) => G.tierOf(e.id) >= 2).map((e) => ({ id: e.id, name: G.nameOf(e.id), gold: price(e.id) }));
     return { list, gold: list.reduce((n, x) => n + x.gold, 0), sold: Object.keys(w.sold).length, dim: mine.length - list.length, next: RUNGS[w.rung] || null };
   };
-  const tip = (ids) => { for (const id of [...ids, ...LOW_SIGHTS.map((x) => x.id)]) if (G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; };
+  const tip = (ids) => { for (const id of [...ids, ...LOW_SIGHTS.map((x) => x.id)]) if (!G.keptBy(id) && G.openArea(id)) return [`On your chart: ${entryById[id].name}, ${entryById[id].def.hint}`]; return []; };
   function copy() {
     const s = S(), w = low(), shop = G.chartShop(); if (!shop.list.length) return; for (const x of shop.list) w.sold[x.id] = Math.floor(s.day);
     G.addGold(shop.gold); G.addXp('adventure', shop.list.length * T.xp); G.log(`${shop.list.length === 1 ? 'A page was' : `${shop.list.length} pages were`} copied at the Open Compass.`);
@@ -158,7 +158,7 @@ export function installAmsterdam(G) {
   // ---- stories: in Amsterdam they talk about their own coast first --------------------------------------------
   const rumourElse = G.rumour;
   G.rumour = () => {
-    const s = S(); if (!G.inHolland()) return rumourElse(); const free = LOW_SIGHTS.filter((x) => !s.discoveries[x.id] && !s.areas[x.id] && !s.known[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    const s = S(); if (!G.inHolland()) return rumourElse(); const free = LOW_SIGHTS.filter((x) => !G.keptBy(x.id) && !s.discoveries[x.id] && !s.areas[x.id] && !s.known[x.id]).sort((a, b) => a.rank - b.rank).slice(0, 3);
     if (!free.length) return rumourElse(); const x = pick(G.rng, free); G.openArea(x.id, 'rumour'); return `"${LOW_TOLD[x.id]}. Look ${x.hint}." The water to search is ringed on your chart.`;
   };
 }

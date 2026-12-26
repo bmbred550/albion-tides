@@ -18,6 +18,7 @@ import { GOODS } from '../js/game/data/goods.js';
 import { TUNE } from '../js/game/data/tuning.js';
 import { ENTRIES } from '../js/game/discoveries.js';
 import { ICONS } from '../js/ui/icons.js';
+import { KEPT } from '../js/game/data/hearts.js';
 
 const coast = async () => { await loadCoast(JSON.parse(readFileSync(new URL('../data/coast-europe.json', import.meta.url)))); await loadWays(readFileSync(new URL('../data/ways-europe.bin', import.meta.url)), 'europe'); };
 const at = (id, seed = 3) => { const t = rig(seed, { storage: memStore() }); setUp(t.game, POINTS.find((p) => p.id === id)); t.panels.length = 0; return t; };
@@ -84,7 +85,7 @@ test('trade: Dutch goods make a fair profit in London, and London goods in Amste
 });
 
 test('talk: every Dutch find is told of in Amsterdam, and London hears of the chart shop only after some pages', () => {
-  assert.deepEqual(Object.keys(LOW_TOLD).sort(), LOW_SIGHTS.map((x) => x.id).sort()); const t = at('amsterdam'), s = t.game.state; for (let i = 0; i < 8; i++) assert.ok(t.game.G.rumour().length > 20); assert.equal(Object.keys(s.areas).filter((id) => LOW_SIGHTS.some((x) => x.id === id)).length, 8 - LOW_SIGHTS.filter((x) => s.discoveries[x.id]).length);
+  assert.deepEqual(Object.keys(LOW_TOLD).sort(), LOW_SIGHTS.map((x) => x.id).sort()); const t = at('amsterdam'), s = t.game.state; for (let i = 0; i < 9; i++) assert.ok(t.game.G.rumour().length > 20); assert.equal(Object.keys(s.areas).filter((id) => LOW_SIGHTS.some((x) => x.id === id)).length, LOW_SIGHTS.filter((x) => !s.discoveries[x.id] && !KEPT[x.id]).length);
   const u = at('ready'), has = () => u.game.whereNext().cards.find((c) => c.id === 'port:amsterdam'); assert.ok(has()); u.game.takeNext(has()); assert.match(u.game.objective().text, /Texel/); u.game.state.discoveries = { dover: 1 }; for (const m of ['wild', 'secrets']) u.game.state[m] = {}; assert.ok(!has());
   assert.ok(ENTRIES.filter((e) => e.cat === 'low').length === 8);
 });

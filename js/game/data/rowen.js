@@ -8,6 +8,7 @@
  *   party: [ids of data/party.js] who sail with him    tools: [ids] or 'all'    ship, upgrades (0-3 or { hull: 2 })    crew    days: of food and water    gold, fame, voyages
  *   pages: [id, [id, tier 0-2] or { stars: n } for all with up to n stars]    without: [ids] taken out again
  *   letters: [ids of data/seeks.js]    tale: { step, pages } for a long quest    hp, ill: health, and an illness of data/life.js
+ *   hearts: { id of a girl of data/hearts.js: hearts 0-5 }; 5 means that her wish is done    family: { wife: id, ages: [of the children], due: true for a birth that is about to be told }
  *   service: { job, mastered: [ids] or 'all', trust: { nation: n }, stations: ['office:town'] } (careers.js)
  *   done: ['maps', 'ports', 'round', 'pirates', 'nobles', 'tongues', 'wonders'], what he has behind him already (DONE in ../rowen.js)
  *   step: 0 for a new captain as the game makes one (levels, skills, ship, gold are left alone); without it the story is over    set(G, s): anything else, runs last
@@ -80,6 +81,16 @@ export const POINTS = [
     tries: ['Go to the inn.', 'There is room for one or two more, and everybody can count.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); s.party.heard.venice = { day: Math.floor(s.day), id: 'marietta' }; } },
   { id: 'heir', title: 'Pass on the ship', tests: 'The captain dies, and you choose who goes on', at: 'sea', pos: [1.6, 51.0], open: 'death', levels: 8, skills: 4, study: 5, fame: 700, ship: 'pinnace', upgrades: 2, days: 20, gold: 4000, pages: [{ stars: 2 }], tools: ['lead', 'staff'], party: ['ingrid', 'yusuf', 'griet'], service: { trust: { england: 55 } },
     tries: ['Tap "Play". His last page opens at once.', 'Read it, then tap "Pass on the ship" and choose somebody.', 'Look into the journal and the Rutter: what is still there, and what has to be earned again?', 'To do it again with the new captain, use the test button in the Settings.'], set: (G, s) => { s.party.crew[1].days = 320; s.captain.mates.griet = 5; } },
+  { id: 'tavern', title: 'The girl at the Mermaid\'s Elbow', tests: 'A first evening, a gift and a story', at: 'city', open: 'tavern', levels: 5, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 16, gold: 2500, pages: [{ stars: 1 }, 'puffin', 'scilly'], cargo: { lace: 3, honey: 2, coal: 3 },
+    tries: ['Say good evening to somebody behind the bar.', 'There is lace, honey and coal in the hold.', 'Come back after a few days: "Change" can go on to another month.'] },
+  { id: 'friend', title: 'A friend in Lisbon', tests: 'What a friend tells, and what she gives', at: 'city', open: 'sardine', pos: [-9.14, 38.7], levels: 6, skills: 3, study: 4, ship: 'pinnace', upgrades: 1, days: 20, gold: 2500, speech: { spanish: 6 }, pages: [{ stars: 1 }], without: ['benagil'], hearts: { filipa: 3 }, letters: ['puffing'],
+    tries: ['Sit down with Filipa, and look at everything that she has to say.', 'Her page of the Rutter is then marked on the chart.'] },
+  { id: 'proposal', title: 'One question for Zanetta', tests: 'The proposal, the wedding, and a wife aboard', at: 'city', open: 'granchi', pos: [12.35, 45.43], levels: 7, skills: 4, study: 4, fame: 300, ship: 'barque', upgrades: 1, days: 20, gold: 4000, speech: { italian: 8 }, pages: [{ stars: 2 }], hearts: { zanetta: 5 },
+    tries: ['Sit down with Zanetta, and ask.', 'Then open the journal, "Party".', '"Change" has a dial for the years of a marriage.'] },
+  { id: 'cradle', title: 'Somebody new aboard', tests: 'A birth, and the name', at: 'sea', pos: [-9.9, 38.4], levels: 7, skills: 4, study: 4, ship: 'barque', upgrades: 1, days: 30, gold: 4000, speech: { spanish: 8 }, pages: [{ stars: 2 }], family: { wife: 'filipa', ages: [], due: true },
+    tries: ['Choose a name.', 'Then open the journal, "Party".'] },
+  { id: 'family', title: 'A ship full of children', tests: 'Four children, one of them sixteen today', at: 'sea', pos: [-9.9, 38.4], date: [1606, 6, 1, 10], age: 41, levels: 12, skills: 5, study: 6, fame: 900, ship: 'barque', upgrades: 2, days: 30, gold: 9000, speech: { spanish: 10 }, pages: [{ stars: 3 }], family: { wife: 'casilda', ages: [16, 13, 10, 3] },
+    tries: ['Three of the children want something from you, one after the other.', 'Then open the journal, "Party", and compare them with you and with Casilda.'] },
   { id: 'party-edge', title: 'A friend is dying', tests: 'The roll for the life of a companion', at: 'sea', pos: [1.6, 51.0], levels: 6, skills: 2, study: 2, ship: 'pinnace', days: 20, pages: [{ stars: 1 }], party: ['ingrid', 'tome'],
     tries: ['It comes up as soon as he sails. Choose what to do.', 'If it goes wrong, look into the journal, under "Party".'], set: (G, s) => { s.party.crew[1].hp = 0; s.party.edge = { id: 'tome', why: 'ill' }; } },
   // ---- professions and governments
@@ -106,10 +117,11 @@ export const POINTS = [
 export const SHOWN = [
   { title: 'New: the party, and who comes after', points: ['party', 'heir'] },
   { title: 'New: lifelike animals', points: ['dolphin'] },
-  { title: 'New: the great rivers', points: ['amazon', 'yellowriver'] },
+  { title: 'New: tavern girls and family', points: ['tavern', 'family'] },
+  { title: 'New: the great rivers', points: ['amazon'] },
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
   { title: 'The Baltic', points: ['copenhagen'] },
-  { title: 'France, Spain and Portugal', points: ['paris', 'lisbon'] },
+  { title: 'France, Spain and Portugal', points: ['paris'] },
   { title: 'The Mediterranean', points: ['venice'] },
   { title: 'The Black Sea', points: ['trebizond'] },
   { title: 'America', points: ['havana'] },

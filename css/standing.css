@@ -57,3 +57,18 @@
 @media (max-width: 480px) { .journal .tabs.rows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; } .journal .tabs.rows button { font-size: 16.5px; min-height: 44px; } }
 .gone { list-style: none; margin: 0 0 14px; padding: 0; } .gone li { display: flex; gap: 10px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--line); } .gone .ic { width: 20px; height: 20px; color: var(--ink-2); }
 .choice.guest { width: 100%; margin-bottom: 14px; }
+
+/* Tavern girls. */
+.hearts { display: inline-flex; gap: 3px; margin: 2px 0; }
+.hearts .ic { width: 17px; height: 17px; margin: 0; color: var(--ink-2); opacity: 0.55; }
+.hearts .ic.full { color: var(--verm); opacity: 1; }
+.hearts .ic.full path { fill: currentColor; }
+.patrons .hearts { display: inline-flex; }
+.patrons .hearts .ic { width: 15px; height: 15px; margin: 0; }
+.patrons .hearts .ic:not(.full) { color: var(--ink-2); }
+.patrons .wish { font-style: italic; }
+.patrons.girls li { align-items: start; }
+.patrons li.gone { opacity: 0.65; }
+.callout.girl { display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; align-items: center; }
+.callout.girl .portrait { width: 64px; }
+.callout.girl .btn { grid-column: 1 / -1; }

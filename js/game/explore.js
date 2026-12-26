@@ -83,7 +83,7 @@ export function installExplore(G) {
   /** Opens a fresh lead and says so. Used by rumours, bottles and odd strangers. */
   G.lead = (intro = '') => {
     if (G.chart().id !== 'home') return `${intro} ${G.rumour()}`.trim();
-    const s = S(), sea = G.seaRank(), free = SIGHTS.filter((x) => x.id !== 'halcyon' && !s.discoveries[x.id] && !s.known[x.id] && !s.areas[x.id]);
+    const s = S(), sea = G.seaRank(), free = SIGHTS.filter((x) => x.id !== 'halcyon' && !G.keptBy(x.id) && !s.discoveries[x.id] && !s.known[x.id] && !s.areas[x.id]);
     const p = (x) => toWorld(x.lon, x.lat), fit = free.filter((x) => { const q = p(x); return REGIONS[regionAt(q.x, q.z)].rough <= sea + 1 && x.rank <= 2 + Math.floor(s.player.lvl.adventure / 3); });
     const x = pick(G.rng, fit.length ? fit : free.length ? free : [null]);
     if (!x) { G.addGold(25); return `${intro} You have seen it all before, so you sell it to the purser for 25 crowns.`.trim(); }

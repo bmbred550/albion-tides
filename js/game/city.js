@@ -59,7 +59,7 @@ export function installCity(G) {
   /** Free or bought news. Puts something on the chart when it can. */
   G.rumour = () => {
     const s = S(), lvl = s.player.lvl.adventure;
-    const any = SIGHTS.filter((x) => !s.known[x.id] && !s.areas[x.id] && !s.discoveries[x.id] && x.id !== 'halcyon'), unknown = any.filter((x) => x.rank <= 1 + Math.ceil(lvl / 2));
+    const any = SIGHTS.filter((x) => !s.known[x.id] && !s.areas[x.id] && !s.discoveries[x.id] && x.id !== 'halcyon' && !G.keptBy(x.id)), unknown = any.filter((x) => x.rank <= 1 + Math.ceil(lvl / 2));
     const list = unknown.length ? unknown : any;
     if (list.length && G.rng() < 0.6) { const x = pick(G.rng, list); G.openArea(x.id); return `"Have you seen ${x.name.replace(/^The /, 'the ')}? Look ${x.hint}." The water to search is ringed on your chart.`; }
     const said = G.rng() < 0.6 && G.hearsay(); if (said) return `"${said}" It is written in your Rutter, on a blank page.`;
