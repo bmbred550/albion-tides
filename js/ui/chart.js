@@ -115,6 +115,8 @@ function mapView({ box: [x0, z0, x1, z1], max, label, first, paint, tap }) {
   m.life = { onOpen() { addEventListener('resize', m.redraw); if (document.fonts?.ready) document.fonts.ready.then(m.redraw); }, onClose() { removeEventListener('resize', m.redraw); watch.disconnect(); } };
   return m;
 }
+/** The corner under the zoom buttons: no name is written there. */
+const ZOOM = (w) => [w - 62, 0, w, 218];
 /** Writes names beside marks without letting them run into each other. */
 const labeller = (g, w, boxes, size = 13) => (t, x, y, col, bold) => {
   g.font = `${bold ? '700 ' : ''}${size}px Alegreya, Georgia, serif`; const tw = g.measureText(t).width;
@@ -139,7 +141,7 @@ export function townSheet(ui) {
   const M = mapView({ box: [b.minX, b.minZ, b.maxX, b.maxZ], max: 7, label: `Map of ${info.town || 'London'}`, first: (w, hh) => { const k = Math.max(Math.min(w / (b.maxX - b.minX), hh / (b.maxZ - b.minZ)), 1.75); return { x: (b.minX + b.maxX) / 2, z: hh / k < 200 ? info.z - 30 : (b.minZ + b.maxZ) / 2, k }; },
     paint(g, w, hh, X, Y, k) {
       g.fillStyle = '#cdb88a'; g.fillRect(0, 0, w, hh); g.imageSmoothingQuality = 'high'; g.drawImage(info.mapImage, X(b.minX), Y(b.minZ), (b.maxX - b.minX) * k, (b.maxZ - b.minZ) * k);
-      const boxes = list.map((q) => [X(q.x) - 6, Y(q.z) - 6, X(q.x) + 6, Y(q.z) + 6]), label = labeller(g, w, boxes, 14.5);
+      const boxes = [ZOOM(w), ...list.map((q) => [X(q.x) - 6, Y(q.z) - 6, X(q.x) + 6, Y(q.z) + 6])], label = labeller(g, w, boxes, 14.5);
       for (const q of [...list].sort((p, o) => (o === sel) - (p === sel) || (o.id === goal) - (p.id === goal))) {
         const x = X(q.x), y = Y(q.z), hot = q.id === goal; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fillStyle = hot ? C.verm : '#17465a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
         if (q === sel) { g.beginPath(); g.arc(x, y, 12, 0, 7); g.lineWidth = 2.5; g.strokeStyle = C.verm; g.stroke(); }
@@ -234,7 +236,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     if (CH.shut) { const c = toWorld(CH.shut.east, CH.shut.south, CH), x = X(c.x), y = Y(c.z), x0 = X(NW.x), y0 = Y(NW.z); g.save(); g.beginPath(); g.rect(x0, y0, x - x0, y - y0); g.clip(); g.fillStyle = C.land; g.fillRect(x0, y0, x - x0, y - y0); g.strokeStyle = 'rgba(120,96,48,.35)'; g.lineWidth = 1; g.beginPath(); for (let i = -40; i < 80; i++) { g.moveTo(x0 + i * 14, y0); g.lineTo(x0 + i * 14 + (y - y0), y); } g.stroke(); g.restore(); g.strokeStyle = C.ink; g.lineWidth = 1.5; g.strokeRect(x0, y0, x - x0, y - y0); const mx = (Math.max(x0, 0) + Math.min(x, w)) / 2, my = (Math.max(y0, 0) + Math.min(y, hh)) / 2; if (x > 50 && y > 24) { g.fillStyle = C.ink; g.font = 'italic 13px "IM Fell English", Georgia, serif'; g.textAlign = 'center'; CH.shut.says.forEach((t, i) => g.fillText(t, mx, my + (i - (CH.shut.says.length - 1) / 2) * 16)); } }
     for (const a of areas) { const on = tgt?.radius && Math.hypot(a.x - tgt.x, a.z - tgt.z) < 1; g.beginPath(); g.arc(X(a.x), Y(a.z), a.radius * k, 0, 7); g.fillStyle = on ? 'rgba(181,53,28,.13)' : 'rgba(168,122,34,.13)'; g.fill(); g.lineWidth = sel === a ? 3 : 1.7; g.strokeStyle = on || sel === a ? C.verm : C.gold; g.setLineDash([7, 5]); g.stroke(); g.setLineDash([]); }
     const go = pin?.line ? pin : !pin && was?.line ? was : null; if (go) drawCourse(g, go, X, Y);
-    const boxes = [];
+    const boxes = [ZOOM(w)];
     const label = labeller(g, w, boxes); paintGates(g, w, hh, X, Y, k, boxes);
     for (const L of [...docks].sort((a, b) => (b === sel || lies(b)) - (a === sel || lies(a)))) {
       if (X(L.x) < -30 || X(L.x) > w + 30 || Y(L.z) < -30 || Y(L.z) > hh + 30) continue;
@@ -255,7 +257,7 @@ export function chartSheet(ui, { local = false, chart = null } = {}) {
     for (const a of areas) { const x = X(a.x), y = Y(a.z); if (x < -20 || y < -20 || x > w + 20 || y > hh + 20) continue; g.fillStyle = C.gold; g.font = `700 ${Math.round(15 * S)}px Alegreya, Georgia, serif`; g.textAlign = 'center'; g.fillText('?', x, y + 5 * S); boxes.push([x - 6, y - 8, x + 6, y + 8]); if (k > 0.1 || a === sel) label(a.name, x, y, C.ink, a === sel); }
     // sea names fill the space that is left
     g.fillStyle = 'rgba(28,78,96,.85)'; g.textAlign = 'center';
-    const said = new Set(), seaName = (t, lon, lat, fs) => { if (said.has(t)) return; const p = toWorld(lon, lat, CH), at = X(p.x), y = Y(p.z); if (at < 0 || at > w || y < 0 || y > hh) return; g.font = `italic ${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, x = CH.polar ? Math.max(tw + 6, Math.min(w - tw - 6, at)) : at, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b); said.add(t); g.fillText(t, x, y); };
+    const said = new Set(), seaName = (t, lon, lat, fs) => { if (said.has(t)) return; const p = toWorld(lon, lat, CH), at = X(p.x), py = Y(p.z), y = Math.max(fs + 2, Math.min(hh - 24, py)); if (at < 0 || at > w || py < 0 || py > hh) return; g.font = `italic ${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, x = Math.max(tw + 6, Math.min(w - tw - 6, at)), b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b); said.add(t); g.fillText(t, x, y); };
     if (far) for (const [t, lon, lat] of GREAT[CH.id]) seaName(t, lon, lat, 15);
     for (const [t, lon, lat, small] of waters.flatMap((c) => landsOf(c.id))) { const p = toWorld(lon, lat, CH), fs = small ? Math.max(10, Math.min(15, 34 * k + 8)) : Math.max(9, Math.min(22, 70 * k + 6)), x = X(p.x), y = Y(p.z); g.font = `${fs}px "IM Fell English", Georgia, serif`; const tw = g.measureText(t).width / 2, b = [x - tw, y - fs, x + tw, y + 4]; if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b); g.save(); g.fillStyle = 'rgba(110,80,40,.8)'; g.fillText(t, x, y); g.restore(); }
     if (!far || CH.far) for (const r of Object.values(REGIONS)) if (waters.some((c) => c.id === (r.chart || 'home'))) seaName(r.name, ...r.at, Math.max(13, Math.min(24, 60 * k + 8)));

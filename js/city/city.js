@@ -142,7 +142,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     M.glow.color.setRGB(1.0 + n * 2.6, 0.78 + n * 1.0, 0.45 + n * 0.12); smoke.uniforms.uCol.value.copy(sky.cur.fog).lerp(sky.cur.sun, 0.35).multiplyScalar(1 - n * 0.6); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale;
     blobs.material.opacity = ctx.quality.people ? 0.42 : 0.6;
   }
-  let pxScale = 500;
+  let pxScale = 500, farT = -9; // farT: when the hand last reached for nothing
   function common(dt, t) {
     U.time.value = t % 3600; lendLight(sky); for (const [i, q] of shipping.entries()) { q.pose.night = sky.cur.n; q.s.update(dt, t, q.pose); q.s.object.position.y = WATER_Y + Math.sin(t * 0.7 + i * 1.7) * 0.07; q.s.object.rotation.x = Math.sin(t * 0.5 + i) * 0.01; } moored?.update(dt, t, { sail: 0, windRel: 0.35, windSpeed: 0.5, night: sky.cur.n }); if (mill) mill.rotation.z = -t * 0.45;
     boats.forEach((g, i) => { g.position.y = WATER_Y + Math.sin(t * 1.1 + i * 2) * 0.05; }); if (berth) { berth.position.y = WATER_Y + Math.sin(t * 0.8) * 0.06; moored.object.rotation.x = Math.sin(t * 0.55) * 0.012; berth.userData.quay.position.y = -berth.position.y; }
@@ -228,7 +228,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       trail.update(dt, t, player, goal); drawBlobs(); if ((gullT -= dt) < 0) { gullT = 14 + Math.random() * 26; if (player.z > 20) ctx.bus.emit('sfx', 'gull'); }
       if (prompt && inp.pressed('interact')) {
         if (prompt.kind === 'door') { lastDoor = prompt.id; if (prompt.id === way) way = null; ctx.game.openBuilding(prompt.id); } else { folk.greet(prompt.id); ctx.game.talkTo(prompt.id); }
-      }
+      } else if (!prompt && inp.pressed('interact') && !(t - farT < 4)) { farT = t; ctx.bus.emit('toast', { text: 'Nobody within reach, and no door. Walk closer first.', kind: 'info' }); }
     },
     titleUpdate(dt, t) {
       if (!inTitle) { inTitle = true; holder.visible = false; beacon.visible = false; trail.mesh.visible = false; folk.populate(); moorShip(); light(SHOW); api.titleT = 0; }

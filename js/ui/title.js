@@ -17,6 +17,8 @@ export function createTitle(ui) {
   // the painting takes its place only once it has loaded, so a missing file leaves the living city in view
   const art = ui.art?.url?.('title-bg');
   if (art) { const img = h('img.title-art', { src: art, alt: '', 'aria-hidden': 'true' }); img.onload = () => { el.prepend(img); el.classList.add('painted'); ui.titlePainted = true; if (globalThis.ResizeObserver) new ResizeObserver(() => el.style.setProperty('--menu', `${menu.offsetHeight}px`)).observe(menu); }; img.onerror = () => console.warn('[art] could not load title-bg'); }
+  // the one place that holds the number is package.json; without it the line stays empty
+  let version = ''; globalThis.fetch?.('./package.json').then((r) => r.json()).then((p) => { version = `Version ${p.version}`; const e = menu.querySelector('.t-ver'); if (e) e.textContent = version; }).catch(() => {});
   const start = () => {
     const a = { ...DEFAULT_LOOK }, form = { past: 'fisher', points: [], name: '', ship: 'Patient Griselda', sure: !game.hasSave() || !!game.peekSave()?.ended }, sug = NAMES[Math.floor(Math.random() * NAMES.length)];
     ui.open({ kind: 'menu', cls: 'newgame', icon: 'ship', title: 'A new voyage',
@@ -26,7 +28,7 @@ export function createTitle(ui) {
           body: [h('label.field', null, h('span', null, 'Captain\'s name'), h('input', { type: 'text', maxLength: 24, value: form.name, placeholder: sug, autocomplete: 'off', data: { k: 'name' }, onInput: (e) => { form.name = e.target.value; }, onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } } })),
             h('label.field', null, h('span', null, 'Ship\'s name'), h('input', { type: 'text', maxLength: 24, value: form.ship, autocomplete: 'off', data: { k: 'ship' }, onInput: (e) => { form.ship = e.target.value; } })),
             h('h3', null, 'Who were you, before the sea?'), pastPicker(form.past, (id) => { form.past = id; refresh(); }),
-            h('h3', null, 'Your skills', h('span.h-note', { class: form.points.length < 2 ? 'hot' : '' }, form.points.length < 2 ? `${2 - form.points.length} more to place` : h('button.linky', { data: { k: 'undo' }, onClick: () => { form.points = []; refresh(); } }, 'Place them again'))), skillBoard(draftSkills(form), 2 - form.points.length, (id) => { form.points.push(id); refresh(); }),
+            h('h3', null, 'Your skills', h('span.h-note', { class: form.points.length < 2 ? 'hot' : '' }, form.points.length < 2 ? `${2 - form.points.length} to place, now or later in the journal` : h('button.linky', { data: { k: 'undo' }, onClick: () => { form.points = []; refresh(); } }, 'Place them again'))), skillBoard(draftSkills(form), 2 - form.points.length, (id) => { form.points.push(id); refresh(); }),
             h('h3', null, 'Your looks'), avatarForm(a, refresh)],
           foot: form.sure ? h('button.btn.primary.wide', { data: { k: 'go' }, onClick: go }, 'Begin') : h('div.sure', null, h('p', null, 'You have a voyage under way. A new one replaces it.'), h('div.row', null, h('button.btn.primary', { data: { k: 'rep' }, onClick: go }, 'Replace it and begin'), h('button.btn', { data: { k: 'keep' }, onClick: () => ui.cancel() }, 'Keep the old one'))) };
       } });
@@ -41,6 +43,6 @@ export function createTitle(ui) {
     try { if (sessionStorage.getItem('albion-new-life')) { sessionStorage.removeItem('albion-new-life'); start(); } } catch { /* blocked */ }
     const T = { blocked: 'This browser will not let the game save. Your voyage lasts until you close the page.', old: 'Your last voyage was made with an older version of the game and cannot go on. Its log is kept in this browser.', unreadable: 'Your saved voyage is damaged and cannot be read. A copy is kept in this browser.' }[game.saveTrouble];
     if (T) menu.prepend(h('p.t-note', { role: 'status' }, T));
-    menu.append(h('div.t-row2', null, h('button.t-small', { onClick: () => ui.openSettings() }, icon('settings'), 'Settings'), h('button.t-small', { onClick: () => ui.openHelp() }, icon('help'), 'How to play')));
+    menu.append(h('div.t-row2', null, h('button.t-small', { onClick: () => ui.openSettings() }, icon('settings'), 'Settings'), h('button.t-small', { onClick: () => ui.openHelp() }, icon('help'), 'How to play')), h('p.t-ver', null, version));
   } };
 }

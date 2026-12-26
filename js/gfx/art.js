@@ -19,7 +19,7 @@ export async function loadArt() {
       if (!manifest[slot]) return;
       texLoader.load(`./art/${manifest[slot]}`, (t) => {
         t.colorSpace = THREE.SRGBColorSpace;
-        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = material.map?.anisotropy ?? 4; // as sharp as the tile it replaces, or ground seen aslant turns to a blur
         if (repeat) t.repeat.set(repeat[0], repeat[1]);
         material.map = t; material.needsUpdate = true;
       }, undefined, () => console.warn(`[art] could not load ${slot}`));

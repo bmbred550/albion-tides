@@ -226,6 +226,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 .talkline { margin: 0 0 14px; } .nextsheet .sheet-body > .linky { margin-top: 12px; }
 .facts { display: flex; gap: 8px; align-items: center; font-weight: 600; } .facts .ic { color: var(--sea); } .sellall { margin-bottom: 10px; } .status.rough { color: var(--verm-2); }
 .set { margin-bottom: 24px; } .set .note { margin: 0 0 10px; } .set.done h3 { color: var(--green); } .set .plates { grid-template-columns: repeat(auto-fill, minmax(130px, 170px)); } .plate-btn.marked .plate-svg { background: none; border-style: dashed; border-color: var(--ink-2); } .plate-svg.outline { opacity: .75; } .plates small { display: block; line-height: 1.25; margin: 3px 0 6px; text-align: center; } .plates .btn { width: 100%; }
+.t-ver { font-size: 14px; line-height: 1; text-align: center; opacity: .75; margin: 0; min-height: 14px; }
 .t-note { border-left: 4px solid var(--gold); background: rgba(11, 40, 53, .85); padding: 9px 14px 11px; line-height: 1.35; }
 
 @media (max-width: 640px) {
