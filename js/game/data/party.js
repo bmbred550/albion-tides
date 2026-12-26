@@ -30,6 +30,17 @@ export const FORMS = {
 /** By how long they have sailed with the captain. */
 export const STAGES = ['New aboard', 'Seasoned', 'Old hand'];
 
+/**
+ * How people learn from what the captain lives through. pace: [from which age, share of the captain's experience]; steps: experience for each step, one skill up a step,
+ * and every step takes longer than the one before; top: no skill grows beyond this. Who is good already, or no longer young, learns slowly.
+ */
+export const GROWTH = {
+  fresh: { pace: [[0, 1], [30, 0.7], [45, 0.4]], steps: [150, 500, 1200, 2400, 4200], top: 4 },
+  seasoned: { pace: [[0, 0.5], [45, 0.35], [60, 0.2]], steps: [150, 500, 1200, 2400, 4200], top: 4 },
+};
+/** What one learns beside a captain who explores, trades or fights. */
+export const LEANING = { adventure: ['eyes', 'craft', 'wits'], trade: ['tongue', 'wits', 'hand'], battle: ['nerve', 'hand', 'eyes'] };
+
 const L = (o) => ({ build: 'slim', skin: 0xe0b48c, hair: 0x4a3222, hairStyle: 'short', beard: 'none', coat: 0x6b4a2f, trim: 0xd9c08a, hose: 0x3a3230, dress: null, apron: null, cloak: null, hat: 0x2b2622, hatStyle: 'flat', ruff: false, ...o });
 
 const LONDON = {

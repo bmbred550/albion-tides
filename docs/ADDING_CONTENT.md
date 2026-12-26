@@ -155,6 +155,8 @@ One entry in `PATRONS` (`js/game/data/patrons.js`, keys at its top) and, for a t
 ## Another companion
 One entry in `TEN` (`js/game/data/party.js`, keys at its top; the name of the list is history once there are more). `tests/party.test.mjs` then meets, wins and loses them in several towns, and counts them, so change the 10 there.
 
+Somebody made during play (a wife, a child) comes in with `G.enrol(person, { bond, free, growth, xp })`, lives in `state.party.people`, and is found with `folkOf(state, id)` like everybody else. When one dies, `partydied` is sent with `{ id, bond, home }`.
+
 ## A profession, or a government
 
 - A profession is an entry in `js/game/data/professions.js`; its comment lists the keys. `after` puts it in the tree.

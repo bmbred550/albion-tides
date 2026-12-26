@@ -7,7 +7,6 @@
  * State lives in state.captain; see freshCaptain().
  */
 import { SKILLS, SKILL_IDS, PASTS, LEANS, TEMPERS, TRAIT_AT, MAX_RANK } from './data/skills.js';
-import { FOLK } from './data/party.js';
 import { DARK } from '../world/heavens.js';
 import { clamp, num, randInt, pick } from './util.js';
 import { TUNE } from './data/tuning.js';
@@ -25,7 +24,6 @@ export function repairCaptain(c, lvl, old) {
   c.points = clamp(Math.round(c.points), 0, 40); c.fortune = clamp(Math.round(c.fortune), 0, MAX_FORTUNE); c.uneasy = clamp(Math.round(c.uneasy), 0, MAX_UNEASY); c.bad = Math.max(0, Math.round(c.bad)); c.rolls = Math.max(0, Math.round(num(c.rolls)));
   for (const a of Object.keys(c.lean)) if (!TEMPERS[a]) delete c.lean[a]; else c.lean[a] = clamp(Math.round(num(c.lean[a])), -6, 6);
   for (const a of Object.keys(c.traits)) if (!TEMPERS[a]?.[c.traits[a]]) delete c.traits[a];
-  for (const m of Object.keys(c.mates)) if (!FOLK[m] || !Number.isFinite(c.mates[m])) delete c.mates[m];
   if (old) c.points += pointsFor(lvl);
   return c;
 }

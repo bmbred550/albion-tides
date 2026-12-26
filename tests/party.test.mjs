@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rig, memStore } from './helpers.mjs';
-import { FOLK, FOLK_IDS, TEN_IDS, POSTS, FORMS } from '../js/game/data/party.js';
+import { FOLK, FOLK_IDS, TEN_IDS, POSTS, FORMS, GROWTH, LEANING } from '../js/game/data/party.js';
 import { SKILLS, PASTS, LEANS } from '../js/game/data/skills.js';
 import { FIELDS } from '../js/game/data/fields.js';
 import { SPEECH } from '../js/game/data/speech.js';
@@ -84,6 +84,23 @@ test('years at sea: some die, most do not, hunger is worse, and a surgeon helps'
   const run = (o = {}) => { let dead = 0; for (let i = 0; i < 60; i++) { const t = at('london', 'crown', i + 1), { s, G } = t; board(t, 'wayra', ...(o.doc ? ['yusuf'] : [])); if (o.doc) s.party.crew[1].post = 'surgeon'; s.mode = 'sea'; for (let d = 0; d < 300; d += 10) { s.ship.food = s.ship.water = o.hungry ? 0 : 50; s.life.dying = null; s.life.ill = null; s.life.hp = 12; s.day += 10; G.live({ sea: true, quiet: true }); } if (s.party.gone.wayra || s.party.edge?.id === 'wayra') dead++; assert.ok(s.party.crew.every((m) => m.hp >= 0 && m.hp <= N.health)); } return dead / 60; };
   const plain = run(), hungry = run({ hungry: true }), doc = run({ doc: true }); assert.ok(plain < 0.2, `${plain}`); assert.ok(hungry > 0.25 && hungry > plain * 1.5, `${hungry}`); assert.ok(doc <= plain + 0.05);
   const t = at('london', 'crown'); board(t, 'yusuf'); let y = 0; for (; y < 60 && !t.s.party.edge; y++) { t.s.day += 365; t.s.life.day = Math.floor(t.s.day) - 365; t.s.life.dying = null; t.s.life.hp = 12; t.G.live({ quiet: true }); } assert.ok(y < 60, 'nobody lives for ever');
+});
+
+test('they learn beside the captain: quickly at first, then slowly, and the seasoned more slowly', () => {
+  for (const c of Object.values(GROWTH)) { assert.ok(c.steps.every((x, i) => !i || x - c.steps[i - 1] > (c.steps[i - 1] - (c.steps[i - 2] || 0)))); assert.equal(c.pace[0][0], 0); } for (const l of Object.values(LEANING)) for (const k of l) assert.ok(SKILLS[k]);
+  const t = at('london', 'crown'), { s, game, G } = t; board(t, 'ingrid', 'tome'); const lv = (id) => s.party.grown[id].level, seen = []; for (let i = 0; i < 40; i++) { G.addXp('trade', 30); if (lv('ingrid') > seen.length) seen.push(i); } t.drain(); assert.ok(lv('ingrid') > lv('tome') && lv('tome') >= 1, `${lv('ingrid')} ${lv('tome')}`); assert.ok(seen[1] - seen[0] > seen[0], seen.join());
+  G.partyXp('ingrid', 1e6); G.partyXp('tome', 1e6); const card = (id) => game.partyInfo().crew.find((m) => m.id === id); for (const id of ['ingrid', 'tome']) { assert.equal(card(id).next, null); assert.ok(card(id).skills.every((k) => k.n >= 1 && k.n <= 4), JSON.stringify(card(id).skills)); } assert.ok(G.skill('craft').parts.some((x) => /Ingrid/.test(x.label)));
+  const was = JSON.stringify(s.party.grown.ingrid); game.leaveParty('ingrid'); G.addXp('trade', 500); assert.equal(JSON.stringify(s.party.grown.ingrid), was, 'nobody learns ashore, and nobody forgets');
+  const mix = (branch) => { const n = {}; for (let i = 0; i < 60; i++) { const u = at('london', 'crown', i + 1); board(u, 'jeanne'); u.G.addXp(branch, 500); for (const k of Object.keys(u.s.party.grown.jeanne.skills)) n[k] = (n[k] || 0) + 1; } return n; }; const a = mix('trade'), b = mix('adventure'); assert.ok((a.tongue || 0) > (b.tongue || 0) && (b.craft || 0) > (a.craft || 0), JSON.stringify([a, b]));
+});
+
+test('somebody made in play: a wife takes a berth, a child does not, both stay, and both are saved', () => {
+  const t = at(), { s, game, G } = t, look = { coat: 0x334455 }, wife = { id: 'made-1', name: 'Ann Test', role: 'Of the tavern', born: 1565, home: 'london', skills: { tongue: 2 }, posts: ['purser'], speaks: { french: 3 }, look }, child = { id: 'made-2', name: 'Tom Test', born: 1589, child: true, look };
+  assert.ok(G.berthFree()); assert.equal(G.enrol(wife, { bond: 'wife', growth: 'fresh' }).post, 'purser'); assert.ok(!G.berthFree()); assert.ok(G.enrol(child, { bond: 'child', free: true, xp: 200 })); assert.equal(G.enrol(child), null, 'only once'); assert.equal(G.enrol({ id: 'x' }), null); assert.equal(G.enrol({ ...wife, id: 'pip' }), null);
+  const i = game.partyInfo(); assert.deepEqual([i.taken, i.room, i.crew.length], [1, 1, 2]); assert.equal(i.crew[1].from, null); assert.ok(i.crew.every((m) => m.person.look && m.wage === 0 && m.bond)); assert.equal(G.partyWages(100), 0); assert.equal(game.leaveParty('made-1'), false); s.captain.mates['made-1'] = -3; G.partyAshore(); assert.ok(G.aboard('made-1')); G.lean('kind'); G.live({ sea: true });
+  const g = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(s) }) }); assert.ok(g.load()); assert.deepEqual(g.state.party, JSON.parse(JSON.stringify(s.party))); assert.equal(g.partyInfo().crew[0].name, 'Ann Test'); assert.equal(g.state.captain.mates['made-1'], -2);
+  const dead = []; t.bus.on('partydied', (x) => dead.push(x)); s.captain.fortune = 0; G.rng = () => 0.999; for (const id of ['made-1', 'made-2']) { s.party.edge = { id, why: 'ill' }; G.flushEdge(); press(t, /can be done/); t.stand(); t.drain(); } assert.deepEqual(dead, [{ id: 'made-1', bond: 'wife', home: false }, { id: 'made-2', bond: 'child', home: true }]); assert.equal(game.partyInfo().gone.length, 2); assert.match(G.partyWords(), /Ann Test had gone ahead/);
+  const bad = JSON.parse(JSON.stringify(s)); bad.party.people = { a: null, b: { name: 3 }, 'made-3': { name: 'Half', born: 1570, skills: { magic: 4, eyes: 'x' }, posts: 'no' } }; bad.party.crew = [{ id: 'a' }, { id: 'made-3', bond: 'king', growth: 'weed' }]; bad.party.grown = { 'made-3': { xp: 'z', skills: { magic: 1 } }, zorro: {} }; const h = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(bad) }) }); assert.ok(h.load()); assert.equal(h.state.party.crew.length, 1); assert.deepEqual(h.state.party.grown['made-3'], { xp: 0, level: 0, skills: {}, by: {} }); h.partyInfo();
 });
 
 test('saves: the shipmate of before comes along, and nonsense is thrown out', () => {

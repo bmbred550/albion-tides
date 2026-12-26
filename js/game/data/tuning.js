@@ -130,7 +130,7 @@ export const TUNE = {
     dc: 9, dcGrade: 3, dcForm: 3, sign: [30, 90, 220], wage: [0.5, 1, 1.5],   // winning them: the least, more for each grade, less in the right company; crowns to sign on, and a day at sea
     stages: [0, 90, 300], grow: [1, 1.5, 2],    // days at sea that make an old hand, and what a post is worth then
     health: 8, mend: { sea: 0.08, shore: 0.2 }, ill: { sea: 0.0016, shore: 0.0003, hungry: 8, surgeon: 0.5, die: 8 }, beside: 0.07, wound: 6,   // health in a day; the chance to fall ill in a day, and the die; for each sailor lost the chance that one of them stood there, and the die
-    old: { from: 60, p: 0.02 }, edge: 14, edgeAge: 4, nurse: 1, grief: 14, notes: 4, talk: 6,   // from that age, each New Year; the roll that saves a life; what a surgeon adds for the captain; morale; notes in what they leave; days between two remarks
+    old: { from: 60, p: 0.02 }, edge: 14, edgeAge: 4, nurse: 1, grief: 14, notes: 4, like: 1.6, zeal: 1.25, talk: 6,   // from that age, each New Year; the roll that saves a life; what a surgeon adds for the captain; morale; notes in what they leave; how much of what they learn is the captain's kind of work; a true friend learns faster; days between two remarks
   },
   /** Achievements (data/honours.js): days for a lap of the world (Thomas Cavendish needed 780) and for all maps; fluent: the level of a language; trust: the last word of STANDING. */
   honours: { lap: 730, maps: 1825, tongues: 10, fluent: 4, trust: 70, gold: 100000, gentle: { fame: 2800, wins: 2 }, saved: 5, age: 80, dozen: 12 },

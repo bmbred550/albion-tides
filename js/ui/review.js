@@ -75,7 +75,7 @@ const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
 
 /** With these people aboard, trusted by England, and with a company. */
 const sailing = (s, ids) => { s.story.step = 6; s.player.gold = 3000; s.service = { ...freshService() }; s.service.trust.england = 60; s.service.job = 'seadog'; s.patrons.company = { name: 'Reed & Company', day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] }; s.party = { ...freshParty(), form: 'crown' }; if (s.ident.dover == null) know(s, ['dover', 'tilbury']);
-  ids.forEach((id, i) => { s.party.crew.push({ id, post: FOLK[id].posts.find((k) => !s.party.crew.some((m) => m.post === k)) || null, joined: Math.floor(s.day) - 100 * (i + 1), days: 60 + 130 * i, hp: 8 - i }); s.captain.mates[id] = 5 - i; s.party.known[id] = 1; }); };
+  ids.forEach((id, i) => { s.party.crew.push({ id, post: FOLK[id].posts.find((k) => !s.party.crew.some((m) => m.post === k)) || null, joined: Math.floor(s.day) - 100 * (i + 1), days: 60 + 130 * i, hp: 8 - i }); s.party.grown[id] = { xp: 90 + 240 * i, level: i > 1 ? 2 : i, skills: i ? { hand: 1, ...(i > 1 ? { eyes: 1 } : {}) } : {}, by: {} }; s.captain.mates[id] = 5 - i; s.party.known[id] = 1; }); };
 /** Four honours, one of them worn. */
 const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, wonders: 1900, elcano: 2900, babel: 3300 }, worn: 'elcano', saved: 2 }; };
 /** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
