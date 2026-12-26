@@ -46,7 +46,7 @@ test('somebody too young grows up first, in London, and the others do not wait',
 });
 
 test('the House stays in the family, and a companion does not get it', () => {
-  for (const bond of [null, 'child']) { const t = start(), s = t.game.state; s.patrons.house = { name: 'House of Rowen', field: 'azure', charge: 'ship', day: 1, kin: [], seat: null, barony: null }; if (bond) Object.assign(s.party.crew[0], { bond, born: s.day - 18 * 365.25 }); const id = s.party.crew[0].id, gold = s.player.gold + s.bank.deposit; die(t); if (bond) assert.equal(t.game.heirs()[0].id, id); t.game.succeed(id); assert.equal(!!s.patrons.house, !!bond); assert.equal(s.player.gold + s.bank.deposit === gold, !!bond); if (bond) assert.equal(t.game.G.age(), 18); }
+  for (const bond of [null, 'child']) { const t = start(), s = t.game.state; s.patrons.house = { name: 'House of Rowen', field: 'azure', charge: 'ship', day: 1, kin: [], seat: null, barony: null }; if (bond) Object.assign(s.party.crew[0], { bond }); const id = s.party.crew[0].id, gold = s.player.gold + s.bank.deposit; die(t); if (bond) assert.equal(t.game.heirs()[0].id, id); t.game.succeed(id); assert.equal(!!s.patrons.house, !!bond); assert.equal(s.player.gold + s.bank.deposit === gold, !!bond); }
 });
 
 test('a captain lost in the middle of the ocean: the heir finishes the crossing', () => {

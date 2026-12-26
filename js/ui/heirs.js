@@ -3,7 +3,7 @@ import { h, icon, fmt } from './dom.js';
 import { portrait } from './portrait.js';
 import { sign } from './dice.js';
 
-const BOND = { child: 'Your child', wife: 'Your wife' };
+const BOND = { child: 'Your child', wife: 'Your wife', sibling: 'Your family', parent: 'Your family', ward: 'The last captain\'s family' };
 const skills = (m) => h('p.can', null, m.skills.map((k) => h('span', null, icon(k.icon), `${k.name} ${sign(k.n)}`)), m.speaks.length ? h('span', null, icon('speech'), m.speaks.join(', ')) : null);
 const facts = (m) => h('small', null, [BOND[m.bond], m.role, `${m.age}`].filter(Boolean).join(', '));
 

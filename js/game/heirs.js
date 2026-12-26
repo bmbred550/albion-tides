@@ -22,7 +22,9 @@ import { freshHonours } from './honours.js';
 import { dateOf, dayOf } from './calendar.js';
 import { clamp, num, plural } from './util.js';
 
-const N = TUNE.heirs, KIN = { child: 'child', wife: 'wife' };
+const N = TUNE.heirs;
+/** What somebody aboard is to the captain: their own child or wife, or from the family that an heir has grown up in (kin, on the person), or null. ward: the family of a captain who was no relation. */
+const tie = (m, p) => p.kin || (m.bond === 'child' || m.bond === 'wife' ? m.bond : null), family = (t) => !!t && t !== 'ward';
 /** Where somebody comes from who has no past of the six: by what they do best. */
 const PAST_OF = { eyes: 'warrener', craft: 'warrener', wits: 'scholar', hand: 'fisher', tongue: 'merchant', nerve: 'privateer' };
 export const freshLine = () => ({ past: [], from: null, base: { voyages: 0, wins: 0 }, role: '', kin: '', fresh: 0 });
@@ -34,17 +36,17 @@ export function repairLine(s) {
 export function installHeirs(G) {
   G.public.push('heirs', 'succeed', 'line');
   const S = () => G.state, who = (id) => FOLK[id] || S().party.people?.[id] || null;
-  const shareOf = (m) => N.share[KIN[m.bond] || 'mate'], stage = (m) => TUNE.party.stages.filter((d) => m.days >= d).length - 1;
+  const shareOf = (m) => N.share[tie(m, who(m.id)) || 'mate'] || N.share.mate, stage = (m) => TUNE.party.stages.filter((d) => m.days >= d).length - 1;
   /** Days until somebody may command, 0 for all who are old enough. */
   const wait = (born) => { const now = dateOf(S().day), y = now.year - born.y - (now.month < born.m || (now.month === born.m && now.d < born.d) ? 1 : 0); return y >= N.age ? 0 : Math.max(1, dayOf(born.y + N.age, born.m, born.d) - Math.floor(S().day)); };
-  /** A birthday: of the captain's children the day is known (a day of the game), of the others only the year. */
-  const birth = (m, p) => { if (m.bond !== 'child') return { y: p.born, m: 0, d: 1 }; const t = dateOf(m.born ?? p.born); return { y: t.year, m: t.month, d: t.d }; };
+  /** A birthday: of those born during the game the day is known, of the others only the year. */
+  const birth = (p) => { if (!Number.isFinite(p.bornDay)) return { y: p.born, m: 0, d: 1 }; const t = dateOf(p.bornDay); return { y: t.year, m: t.month, d: t.d }; };
 
   /** Everybody who could go on: { id, name, person, role, age, bond, skills, years: that they need to grow up, ok, why, gold, house }. The family first. */
   G.heirs = () => {
     const s = S(); if (!s.life.ended || s.life.ended.heir) return []; const purse = s.player.gold + s.bank.deposit;
-    return G.partyInfo().crew.map((c) => { const m = s.party.crew.find((x) => x.id === c.id), p = who(c.id), days = wait(birth(m, p)), ill = s.party.edge?.id === c.id, share = shareOf(m); return { ...c, bond: KIN[m.bond] || null, years: Math.ceil(days / 365), days, ok: !ill, why: ill ? 'Too ill to stand' : null, gold: Math.round(purse * share.gold), house: share.house && s.patrons.house ? s.patrons.house.name : null }; })
-      .sort((a, b) => (b.bond === 'child') - (a.bond === 'child') || (b.bond === 'wife') - (a.bond === 'wife') || b.ok - a.ok);
+    return G.partyInfo().crew.map((c) => { const m = s.party.crew.find((x) => x.id === c.id), p = who(c.id), days = wait(birth(p)), ill = s.party.edge?.id === c.id, share = shareOf(m); return { ...c, bond: tie(m, p), years: Math.ceil(days / 365), days, ok: !ill, why: ill ? 'Too ill to stand' : null, gold: Math.round(purse * share.gold), house: share.house && s.patrons.house ? s.patrons.house.name : null }; })
+      .sort((a, b) => (b.bond === 'child') - (a.bond === 'child') || family(b.bond) - family(a.bond) || b.ok - a.ok);
   };
   G.line = () => S().line;
 
@@ -72,8 +74,8 @@ export function installHeirs(G) {
   /** The years until a child can command: the others go their own ways, and the ship lies in London. */
   function growUp(days, id) {
     const s = S(), sh = s.ship, st = SHIPS[sh.classId], w = toWorld(LONDON.lon, LONDON.lat); s.day = Math.floor(s.day + days) + TUNE.start.hour % 1;
-    for (const m of [...s.party.crew]) if (m.id !== id && !KIN[m.bond]) G.leaveParty(m.id, true); s.party.edge = null; s.west.voyage = null; s.mode = 'city'; s.pos = { x: w.x, z: w.z, heading: LONDON.heading ?? Math.PI / 2 }; s.flags.towed = null;
-    sh.hull = G.shipStats().maxHull; sh.sails = 1; sh.crew = Math.max(sh.crew, st.crewMin); s.party.heard = {};
+    for (const m of [...s.party.crew]) if (m.id !== id && !tie(m, who(m.id))) G.leaveParty(m.id, true); s.party.edge = null; s.west.voyage = null; s.mode = 'city'; s.pos = { x: w.x, z: w.z, heading: LONDON.heading ?? Math.PI / 2 }; s.flags.towed = null;
+    sh.hull = G.shipStats().maxHull; sh.sails = 1; sh.crew = Math.max(sh.crew, st.crewMin); s.party.heard = {}; G.keepFamily?.();
   }
   /** Nobody takes over a wreck without water: there is always a little more than the captain said. */
   function makeReady() {
@@ -83,16 +85,16 @@ export function installHeirs(G) {
 
   /** Puts one of them in the captain's place. The page of the dead captain has been kept already. */
   G.succeed = (id) => {
-    const s = S(), ended = s.life.ended, c = G.heirs().find((x) => x.id === id); if (!c?.ok) return { ok: false };
-    const m = s.party.crew.find((x) => x.id === id), p = who(id), share = shareOf(m), old = s.player, kin = c.bond, born = birth(m, p), look = { ...DEFAULT_LOOK, ...(p.look || {}) };
-    const last = s.day; ended.heir = c.name; G.keepLife(ended);
+    const s = S(), ended = s.life.ended, h = G.heirs().find((x) => x.id === id); if (!h?.ok) return { ok: false };
+    const m = s.party.crew.find((x) => x.id === id), p = who(id), share = shareOf(m), old = s.player, kin = h.bond, born = birth(p), last = s.day, before = { age: ended.age, year: dateOf(s.day).year }; ended.heir = h.name; G.keepLife(ended);
+    if (h.days) growUp(h.days, id); const c = { ...h, ...G.partyInfo().crew.find((x) => x.id === id) }, look = { ...DEFAULT_LOOK, ...(who(id).look || {}) };
     const loan = s.bank; for (const [o, k] of [[old, 'gold'], [loan, 'deposit']]) o[k] = Math.round(o[k] * share.gold);
-    const L = s.line; L.past.push({ name: old.name, avatar: old.avatar, age: ended.age, year: dateOf(s.day).year, kin: kin || 'mate' }); L.past = L.past.slice(-40); L.role = c.role || ''; L.kin = kin === 'child' ? 'parent' : kin === 'wife' ? 'husband or wife' : 'captain'; L.base = { voyages: s.flags.voyages, wins: s.flags.wins }; L.fresh = 1;
+    const L = s.line; L.past.push({ name: old.name, avatar: old.avatar, ...before, kin: kin || 'mate' }); L.past = L.past.slice(-40); L.role = c.role || ''; L.kin = kin === 'child' ? 'parent' : kin === 'wife' ? 'spouse' : family(kin) ? 'family' : 'captain'; L.base = { voyages: s.flags.voyages, wins: s.flags.wins }; L.fresh = 1;
     s.captain = person(c, m, p, share); standing(share);
     old.name = String(c.name).slice(0, 24); old.avatar = look; old.fame = Math.round(old.fame * share.fame); old.titleIdx = TITLES.filter((t) => t.fame <= old.fame).length - 1; old.title = TITLES[old.titleIdx].name;
-    const before = Object.keys(s.honours.won).concat(s.honours.line || []); s.honours = { ...freshHonours(), line: [...new Set(before)] };
-    G.leaveParty(id, true); s.party.form = null; s.party.gone[id] = { day: Math.floor(s.day), age: c.age, place: '', home: 1, captain: 1 };
-    if (c.days) growUp(c.days, id); L.from = s.day;
+    const won = Object.keys(s.honours.won).concat(s.honours.line || []); s.honours = { ...freshHonours(), line: [...new Set(won)] };
+    G.leaveParty(id, true); s.party.form = null; s.party.gone[id] = { day: Math.floor(s.day), age: c.age, place: '', home: 1, captain: 1 }; L.from = s.day;
+    for (const x of s.party.crew) { const q = who(x.id), t = tie(x, q); if (!t || FOLK[x.id]) continue; const own = kin === 'wife' && q.mother === id; q.kin = own ? undefined : !family(kin) ? 'ward' : t === 'child' ? 'sibling' : t === 'wife' ? 'parent' : t; }   // the others are the same to the ship, and something else to the new captain
     // what was told of the last captain stays in the calendar, but it is not this captain's life
     const story = s.life.story.map((x) => ({ ...x, old: 1 })), day = Math.floor(s.day); s.life = { ...freshLife(), born, day, abed: s.day + TUNE.life.abed, story: [...story, { day: last, text: `${ended.name} died ${ended.cause}.`, icon: 'moonstar', old: 1 }] };
     G.mark(`Took command of the ${s.ship.name}.`, 'ship'); s.life.hp = Math.max(Math.ceil(G.maxHealth() / 2), Math.round(G.maxHealth() * num(m.hp, TUNE.party.health) / TUNE.party.health)); if (c.days) s.life.hp = G.maxHealth();
