@@ -61,6 +61,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     if (berth) { scene.remove(berth); berth.userData.quay.traverse((o) => o.geometry?.dispose()); moored.dispose(); }
     // the same ship as at sea, at the size of a real one, with her sails furled. Bow to the east.
     moored = buildShip({ classId: id, flag: 'england', emblem: 'none', length: HULL_LENGTH[id] || 27, detail: 1, shadows: ctx.quality.shadows, fine: 2 });
+    { const ship = moored; ctx.art?.model?.(`hull-${id}`).then((m) => { if (m && ship === moored) ship.setHull(m); }); }
     const k = moored.scale, z = plan.anchored ? SHIP_BERTH.z : 60 + moored.beam + 1.1, X = SHIP_BERTH.x, at = (t) => { const p = moored.railAt(t, 1); return [X - p.z * k, WATER_Y + p.y * k, z - p.x * k]; };
     berth = new THREE.Group(); berth.position.set(X, WATER_Y, z); moored.object.rotation.y = -Math.PI / 2; moored.update(9, 0, { sail: 0, windRel: 0.35, windSpeed: 0.5 }); berth.add(moored.object); scene.add(berth);
     // gangplank and mooring ropes stay still, attached to the quay

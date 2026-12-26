@@ -107,7 +107,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     stats = game.shipStats(); const id = stats.classId;
     me = buildShip({ classId: id, flag: 'england', emblem: 'none', detail: 1, shadows: quality.shadows, fine: 2, heroDetail: true }); pl.half = me.half; scene.add(me.object);
     const token = ++artToken, ship = me;
-    (async () => { const m = (id === 'balinger' && await ctx.art?.model?.('ship-small')) || await ctx.art?.model?.(`ship-${id}`); if (m && token === artToken) ship.setVisual(m); })();
+    (async () => { const m = (id === 'balinger' && await ctx.art?.model?.('ship-small')) || await ctx.art?.model?.(`ship-${id}`); if (m && token === artToken) { ship.setVisual(m); return; } const h = await ctx.art?.model?.(`hull-${id}`); if (h && token === artToken) ship.setHull(h); })();
   }
   const fleet = createFleet({ scene, game, bus, quality, water, fx, player: pl, world }), aim = createAim(scene, water), spotting = createSpotting();
   const fun = createDiversions({ scene, game, bus, fx, material: terrain.material, quality, water, player: pl });

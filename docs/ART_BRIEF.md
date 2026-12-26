@@ -90,6 +90,16 @@ Size is width (X) x depth (Z) x height to the top. "Door" is its X position seen
 | `townsfolk` | 1.72 tall | 3k | One ordinary citizen, same rig rules, used for all passers-by and stallholders. Named people keep their own look |
 | `ship-small` | about 19 long, 6 wide | 8k | The player's first ship, shown **at sea** (the moored ship in the city stays built-in). Long side along Z with the **bow towards -Z**, the one exception to the front rule. Sails set. Scaled to length by the game. Later ships use the slots `ship-hoy`, `ship-pinnace`, `ship-flyboat`, `ship-barque`, `ship-race`, `ship-galleon` |
 
+| `hull-balinger` | 10 units long, bow towards -Z | 20k | The first ship's hull with decks, masts, gear and crew, **without sails, yards, flags and rigging**: the game keeps moving those. At sea and at the quay. The lines and the places of the masts must be those of `hullGeometry()` in `js/world/ship.js`; other classes take `hull-<class>` in the same way. `ship-small` replaces the whole ship and wins over it |
+
+### Models made in Blender by script
+
+`tools/blender/` makes `wild-minke` and `hull-balinger` with Blender's Python module: no window and no graphics card needed.
+The head of `common.py` says how to install it. The shapes, the painting and the swimming stroke are all in the script, so change
+the script and run it again, and never edit the .glb. `minke.py` is the pattern for an animal (a dense body is baked onto a light one),
+`balinger.py` for a ship or a building (one painted map, shade in the corners of the mesh). To check a new one, look at it
+in the game's own light: a face that points inwards gives no error and only looks hollow or dark.
+
 ### Wildlife (lifelike)
 
 **These are the one exception to the painted look.** The aim is an animal close to its true appearance: right proportions,
@@ -143,7 +153,7 @@ tints (cream, blush, straw and so on), so keep them light and moderately coloure
 | `portrait-<id>` | 512 x 640 | WebP or PNG, under 150 KB | Head and shoulders, three-quarter view, looking slightly towards the viewer, face in the upper middle, plain dark painterly background |
 
 Status: installed are `title-bg`, all 16 portraits, a plate for every page of the Rutter, all six textures, 16 pop-up
-pictures, four of the five clue pages and `wild-dolphin` (Cucu's packs 1, 2 and 4 to 10; Bee chose gouache for the title and
+pictures, four of the five clue pages, `wild-minke` and `hull-balinger` (made in Blender by script, see section 3) and `wild-dolphin` (Cucu's packs 1, 2 and 4 to 10; Bee chose gouache for the title and
 the world, watercolour for portraits and charts). `page-prints` still waits for a repaint: it must show boot prints, with a
 sole and a heel, going in beside the dog's, and only the dog's coming back. `tex-stone` was made less yellow, because the
 game's warm light adds its own. Before new art goes in, look at all four edges of every plate for a sliver of the

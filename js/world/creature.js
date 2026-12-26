@@ -7,13 +7,15 @@
 import * as THREE from 'three';
 import { seaMaterial } from './shade.js';
 
+// Wet skin: the sky lies on it like a thin sheet, more towards the edges.
+const WET = 'vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), wV = normalize(vToPoint), wR = reflect(wV, wN); float wF = 0.03 + 0.55 * pow(1.0 - max(0.0, -dot(wN, wV)), 4.0); totalEmissiveRadiance += wF * skyBase(vec3(wR.x, max(wR.y, 0.02), wR.z)) * mix(0.3, 1.0, smoothstep(-0.35, 0.2, wR.y)) * (1.0 - 0.6 * roughnessFactor);';
 const box = new THREE.Box3(), size = new THREE.Vector3(), mid = new THREE.Vector3();
 export function createCreatures(art) {
   const files = new Map(); let copyOf = null;
   async function load(id) {
     const m = await art.model(`wild-${id}`); if (!m) return null;
     copyOf ||= (await import('three/addons/utils/SkeletonUtils.js')).clone;
-    m.traverse((o) => { o.userData.art = true; if (o.isMesh) { o.frustumCulled = false; for (const q of [].concat(o.material)) seaMaterial(q, { key: `art${q.map ? 'm' : ''}${o.isSkinnedMesh ? 's' : ''}` }); } });
+    m.traverse((o) => { o.userData.art = true; if (o.isMesh) { o.frustumCulled = false; for (const q of [].concat(o.material)) seaMaterial(q, { fEmissive: q.isMeshStandardMaterial ? WET : '', key: `wild${q.map ? 'm' : ''}${o.isSkinnedMesh ? 's' : ''}` }); } });
     m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(size); box.getCenter(mid); return { m, clips: m.animations || [], x: size.x || 1, z: size.z || 1, cx: mid.x, cy: mid.y, cz: mid.z, low: box.min.y };
   }
   const clipOf = (f, names) => { for (const n of names) { const c = f.clips.find((q) => q.name.toLowerCase().includes(n)); if (c) return c; } return null; };

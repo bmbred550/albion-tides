@@ -499,9 +499,15 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
       const b = new THREE.Box3().setFromObject(model), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       const f = s.L * 1.15 / Math.max(sz.x, sz.z), g = new THREE.Group();
       model.position.set(-c.x, -b.min.y, -c.z); g.add(model); g.scale.setScalar(f); if (sz.x > sz.z) g.rotation.y = Math.PI / 2; g.position.y = -s.L * 0.07;
-      for (const o of [hull, cloth, rig]) if (o) o.visible = false;
+      for (const o of [hull, cloth, rig, this.hullArt]) if (o) o.visible = false;
       g.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; for (const m of [].concat(o.material)) seaMaterial(m, { key: 'art' }); } });
       body.add(g); this.art = g;
+    },
+    /** Art swap for the hull alone (slot hull-<class>): decks, masts, gear and crew come from the file, sails, flags and rigging stay the game's own. Same axes and size as hullGeometry(). */
+    setHull(model) {
+      model.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = shadows; o.frustumCulled = false; seaMaterial(o.material, { key: 'hull-art', fHead: 'const vec4 PANE = vec4(1176.0, 1784.0, 1304.0, 1912.0) / 2048.0;', // tools/blender/balinger.py, GLASS
+        fEmissive: 'if (vMapUv.x > PANE.x && vMapUv.x < PANE.z && vMapUv.y > PANE.y && vMapUv.y < PANE.w) totalEmissiveRadiance += uNight * vec3(1.7, 0.8, 0.22) * smoothstep(0.02, 0.10, diffuseColor.r);' }); });
+      hull.visible = false; body.add(model); this.hullArt = model;
     },
     update(dt, t, { sail = 4, windRel = 0, windSpeed = 0.6, night = 0 }) {
       const e = 1 - Math.exp(-dt * 2.2); set = lerp(set, sail <= 0 ? -0.2 : sail / 4 * 1.05, e); cu.uSet.value = set;
@@ -514,6 +520,6 @@ export function buildShip({ classId = 'balinger', flag = 'england', colors, scal
       cu.uFlagA.value = Math.PI - w; cu.uFlap.value = clamp(windSpeed * 1.1, 0.3, 1);
       const on = night > 0.25; lamp.visible = on && !this.art; halo.visible = on; halo.material.opacity = clamp((night - 0.2) * 1.4, 0, 1) * (0.85 + 0.15 * Math.sin(t * 11 + cu.uPhase.value));
     },
-    dispose() { clothMat.dispose(); cloth.customDepthMaterial?.dispose(); halo.material.dispose(); },
+    dispose() { this.hullArt?.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap']) o.material[k]?.dispose(); o.material.dispose(); }); clothMat.dispose(); cloth.customDepthMaterial?.dispose(); halo.material.dispose(); },
   };
 }
