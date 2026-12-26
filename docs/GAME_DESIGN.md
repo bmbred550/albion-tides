@@ -85,7 +85,7 @@ and the DC. The card then shows the die and every part of the sum.
 |---|---|
 | Skills | Lookout, Fieldcraft, Learning, Seamanship, Charm, Daring. Rank 0 to 6. Two points at the start, then one for every two career levels |
 | Past | One of six. Gives ranks, and **two dice, keep the better** on choices that suit it |
-| Shipmate | One of Pip, Old Cuttle, Kit, Griet, after two finds. +2 to a skill, +3 as a true friend. They like some choices and not others, and an unhappy one stays ashore |
+| Companions | One to five people with names, see "The party". For each skill only the best of them counts, +1 in their own skill as a true friend. They like some choices and not others, and an unhappy one stays ashore |
 | Conditions | Fog -4, storm -3, rain -2, darkness -2, calm sea +1 (Lookout and Fieldcraft at sea); storm -2 for Seamanship |
 | Natural 20 and 1 | Always succeeds, always fails |
 
@@ -663,6 +663,18 @@ Each gives an honour, a title that the captain may wear and that stands on the l
 - **Two years round the world:** Thomas Cavendish came home in September 1588 after 780 days, the fastest until then; Drake had needed 1,018. "The World Is Not Enough" is Philip II's motto, *Non sufficit orbis*; *Primus circumdedisti me* stood in the arms of Elcano.
 - **Eighty Loads of Hay** asks for a Thames hoy: a balinger is not allowed out over an ocean, and a hoy only with a much improved hull.
 - **Eighty years old** was tried in Node with a captain of the highest levels who is nursed ashore and always has Fortune in hand: 49 of 120 got there. At sea, far fewer will.
+
+## The party (version 1.25)
+
+After the adjutants of Uncharted Waters Online. It grew out of the single shipmate of 0.4: Pip, Old Cuttle, Kit and Griet are in it, with ten others.
+Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party`; the journal tab "Party": `js/ui/party.js`.
+
+- **For whom one sails** decides how many come and who. Alone: one berth, two with some fame or charm; who turns up is chance, and the captain's temper, past, skills, studies and languages. A company: three or four, mostly people of trade. A flag (a government that relies on the captain, an office, or a noble): three to five, and the better ones. The player chooses among those that are open, in harbour.
+- **Meeting.** Now and then somebody sits in an inn, and stays two weeks. One roll wins them, and signing on costs money. After a bad talk they are seen again some weeks later. Who has sailed before comes back without a roll. The four of London stand in its streets as they always have, and take no wages.
+- **Aboard** each may hold one post out of their own (lookout, pilot, purser, surgeon, master gunner), which is worth more after 90 and 300 days at sea. They interpret, and stand in for the London four where a scene asks for one.
+- **Death.** They have a health of their own. Illness, hunger, fights that cost sailors, and age wear it down. At nothing there is one roll, with a surgeon and friendship to help, and Fortune can be spent. Who dies is gone for good, leaves a notebook, and stands on the last page. Pip is a child, and is sent home.
+- **What is real.** The people are invented. Real are cliff climbing for eggs in Norway, the chasqui runners, the gold weights of the Akan, the hidden finger prices of Gujarati brokers, and masterless samurai in Sakai.
+- The game says none of this. The review page has the rules.
 
 ## Professions and governments (version 1.20)
 

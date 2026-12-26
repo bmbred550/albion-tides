@@ -1,8 +1,6 @@
-/** Everything the player sees of the dice: the tag on a choice, the roll itself, skills, tempers, shipmates and pasts. */
+/** Everything the player sees of the dice: the tag on a choice, the roll itself, skills, tempers and pasts. */
 import { h, svg, icon, pct } from './dom.js';
-import { portrait } from './portrait.js';
 import { SKILLS, SKILL_IDS, PASTS, LEANS, MAX_RANK } from '../game/data/skills.js';
-import { SPEECH } from '../game/data/speech.js';
 import { lifeCard } from './life.js';
 
 export const sign = (n) => (n >= 0 ? `+${n}` : `\u2212${-n}`);
@@ -38,7 +36,7 @@ export function rollSheet(ui, p, { choices, rewardList }) {
 export const traitSheet = (ui, p) => ({ kind: 'event', cls: 'event good narrow', icon: p.icon, kicker: 'What people say of you', title: p.name, closable: false, cancel: () => ui.choose(p.done), onOpen: () => ui.audio.play('fanfare'),
   build: () => ({ body: [h('p.story', null, `You have chosen this way so often that it has a name. ${p.text}`), h('p.note', null, `${p.bonus}.`)], foot: h('button.btn.primary.wide', { data: { k: 'go' }, onClick: () => ui.choose(p.done) }, 'So they do') }) });
 
-const dots = (n, of, cls = '') => h('span.pips', { class: cls, 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
+export const dots = (n, of, cls = '') => h('span.pips', { class: cls, 'aria-hidden': 'true' }, Array.from({ length: of }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 /** rows: from game.captainInfo().skills, or a plain draft. add(id) places a point. */
 export function skillBoard(rows, points, add) {
   return h('ul.skills', null, rows.map((s) => h('li', null, icon(s.icon), h('div', null, h('b', null, s.name), h('small', null, s.text), s.parts?.length > 1 ? h('small.parts', null, s.parts.map((q) => `${q.label} ${sign(q.n)}`).join(', ')) : null), dots(s.rank, MAX_RANK), h('b.mod', null, sign(s.total)), points > 0 ? h('button.step', { 'aria-label': `Add a point to ${s.name}`, disabled: s.rank >= MAX_RANK, data: { k: `sk-${s.id}` }, onClick: () => add(s.id) }, icon('plus')) : null)));
@@ -57,15 +55,13 @@ export function pastSheet(ui) {
 }
 /** The captain's page of the journal, above the careers. */
 export function captainPage(ui, refresh) {
-  const { game } = ui, c = game.captainInfo(), aboard = game.mateInfo().filter((m) => m.met || m.aboard);
+  const { game } = ui, c = game.captainInfo();
   const slider = (t) => h('li', null, h('span', { class: t.trait === t.ends[0].id ? 'on' : '' }, t.ends[0].name), h('span.track', { 'aria-hidden': 'true' }, h('i', { style: { left: `${50 - (t.at / 6) * 50}%` } })), h('span', { class: t.trait === t.ends[1].id ? 'on' : '' }, t.ends[1].name));
   const held = c.tempers.filter((t) => t.trait).map((t) => LEANS[t.trait]);
   return [lifeCard(ui), h('div.fortune', null, icon('coin'), h('div', null, h('b', null, 'Fortune'), h('small', null, 'Each one rolls a failed die again')), dots(c.fortune, c.maxFortune, 'big')),
     c.uneasy ? h('p.callout.uneasy', null, h('b', null, `Uneasy: ${sign(-c.uneasy)} on every roll`), h('span', null, 'You acted against your own nature.')) : null,
     h('h3', null, 'Skills', h('span.h-note', { class: c.points ? 'hot' : '' }, c.points ? `${c.points} ${c.points === 1 ? 'point' : 'points'} to place` : 'A point for every two levels')), skillBoard(c.skills, c.points, (id) => { game.spendPoint(id); ui.audio.play('page'); refresh(); }),
     h('h3', null, 'Temper'), h('ul.tempers', null, c.tempers.map(slider)), h('p.note', null, held.length ? held.map((t) => `${t.name}: ${SKILLS[t.skill].name} +${t.n}.`).join(' ') : 'Nobody has a word for you yet.'),
-    h('h3', null, 'Shipmate', h('span.h-note', null, 'One sails with you')), aboard.length ? h('ul.mates', null, aboard.map((m) => h('li', { class: m.aboard ? 'on' : '' }, portrait(m.person, ui.art), h('div', null, h('b', null, m.name), h('small', null, `${m.skillName} +${m.bonus}.${m.speaks ? ` Interprets ${Object.keys(m.speaks).map((k) => SPEECH[k].name).join(', ')}.` : ''}`), dots(Math.max(0, m.feels), 5)),
-      ui.mode === 'city' ? h('button.btn.small', { 'aria-pressed': String(m.aboard), data: { k: `ma-${m.id}` }, onClick: () => { game.takeMate(m.aboard ? null : m.id); refresh(); } }, m.aboard ? 'Aboard' : 'Take aboard') : m.aboard ? h('span.status', null, icon('check'), 'Aboard') : null))) : h('p.note', null, 'Nobody yet.'),
     h('h3', null, 'Careers')];
 }
 export const pastLine = (game) => { const c = game.captainInfo(); return c.pastName; };

@@ -21,6 +21,8 @@ import { TUNE } from '../game/data/tuning.js';
 import { toWorld } from '../core/geo.js';
 import { NATIONS } from '../game/data/nations.js';
 import { freshService } from '../game/careers.js';
+import { freshParty } from '../game/party.js';
+import { FOLK, TEN_IDS } from '../game/data/party.js';
 import { freshHonours } from '../game/honours.js';
 
 /** For createGame({ storage }): forgets everything when the page is closed. */
@@ -56,9 +58,9 @@ const sunk = (step, pages, at, done = [], dial = {}) => ({ G, s, game }) => {
 };
 /** In a place to solve: at a node, with stages done and dials set. */
 const inside = (at, done = {}, got = {}, dial = {}, open = {}) => (q, { G }) => { const D = SITES[G.taleStep(q.id).site]; q.site = { at, got, open, dial: { ...Object.fromEntries(Object.entries(D.things).filter(([, t]) => t.kind === 'dial').map(([k, t]) => [k, t.start])), ...dial }, rung: [], think: {}, bad: 0, done }; G.enterSite(q.id); };
-const deck = (flag, name, speech) => ({ game, G, s }) => { s.captain.speech = { ...speech }; s.captain.mate = null; game.hailShip(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'merchant', flag, name, hostile: false, mood: 'calm', heard: false })); };
+const deck = (flag, name, speech) => ({ game, G, s }) => { s.captain.speech = { ...speech }; s.party.crew = []; game.hailShip(Object.assign(quietly(G, () => game.spawnNpc(Math.random, { x: 0, z: 0 })), { kind: 'merchant', flag, name, hostile: false, mood: 'calm', heard: false })); };
 const letter = (tier) => ({ G, s }) => { ranks(s, { nature: 3 }); forget(s, 'garefowl'); s.quests.active = []; s.quests.done = SEEKS.filter((x) => x.id !== 'elder').map((x) => `seek:${x.id}`); know(s, ['puffin'], tier); G.openBuilding('adventurers'); };
-const scene = (id, node, study, speech, mate = null) => ({ G, s }) => { ranks(s, study); s.captain.speech = { ...speech }; s.captain.mate = mate; if (mate) s.captain.mates[mate] = 1; delete s.captain.scenes[id]; s.pending = []; G.openScene(id, null, { node, marks: [] }); };
+const scene = (id, node, study, speech, mate = null) => ({ G, s }) => { ranks(s, study); s.captain.speech = { ...speech }; s.party.crew = mate ? [{ id: mate, post: null, joined: s.day, days: 0, hp: 8 }] : []; delete s.captain.scenes[id]; s.pending = []; G.openScene(id, null, { node, marks: [] }); };
 
 /** A captain in good health, with an empty past. */
 const reborn = (s, G, hp) => { s.life = { ...freshLife(), day: Math.floor(s.day) }; s.pending = []; s.captain.fortune = 2; G.maxHealth(); G.childhood(); if (hp) s.life.hp = hp; };
@@ -71,12 +73,20 @@ const lived = (years, pages, cause, more) => ({ game, G, s, ui }) => {
   const was = { player: { fame: s.player.fame, gold: s.player.gold, title: s.player.title }, voyages: s.flags.voyages, wins: s.flags.wins }; s.life.day = Math.floor(s.day); more(s, G); s.player.title = TITLES.filter((t) => t.fame <= s.player.fame).at(-1).name; game.die(cause); Object.assign(s.player, was.player); s.flags.voyages = was.voyages; s.flags.wins = was.wins; s.day = day; for (const e of ENTRIES) forget(s, e.id); ui.rebirth = () => reborn(s, G);
 };
 
+/** With these people aboard, trusted by England, and with a company. */
+const sailing = (s, ids) => { s.story.step = 6; s.player.gold = 3000; s.service = { ...freshService() }; s.service.trust.england = 60; s.service.job = 'seadog'; s.patrons.company = { name: 'Reed & Company', day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] }; s.party = { ...freshParty(), form: 'crown' }; if (s.ident.dover == null) know(s, ['dover', 'tilbury']);
+  ids.forEach((id, i) => { s.party.crew.push({ id, post: FOLK[id].posts.find((k) => !s.party.crew.some((m) => m.post === k)) || null, joined: Math.floor(s.day) - 100 * (i + 1), days: 60 + 130 * i, hp: 8 - i }); s.captain.mates[id] = 5 - i; s.party.known[id] = 1; }); };
 /** Four honours, one of them worn. */
 const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, wonders: 1900, elcano: 2900, babel: 3300 }, worn: 'elcano', saved: 2 }; };
 /** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
 const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, { nature: 5, folk: 5, globe: 6, tongues: 4, relics: 5 }); s.service = freshService(); for (const b of ['adventure', 'trade', 'battle']) s.player.lvl[b] = 10; const v = s.service; for (const id of o.mastered || []) v.mastered[id] = 1; Object.assign(v.trust, o.trust); v.job = o.job || null; then(x); };
 
 export const STOPS = [
+  { id: 'party', icon: 'crew', title: 'The party', at: 'city',
+    ways: [{ label: 'Four aboard, under a flag', run: ({ s, ui }) => { sailing(s, ['yusuf', 'tome', 'jeanne', 'joost']); s.party.gone = { wayra: { day: Math.floor(s.day) - 90, age: 25, place: 'at sea' } }; ui.openJournal('party'); } },
+      ...TEN_IDS.map((id) => ({ label: `${FOLK[id].name}, at the corner table`, run: ({ s, G }) => { sailing(s, []); s.party.heard[G.port()] = { day: Math.floor(s.day), id }; G.strangerAt().run(); } })),
+      { label: 'The tavern, with somebody in the corner', run: ({ s, G }) => { sailing(s, []); s.party.heard[G.port()] = { day: Math.floor(s.day), id: 'ingrid' }; G.openBuilding('tavern'); } },
+      { label: 'Tom\u00e9 Vaz is dying', run: ({ s, G }) => { sailing(s, ['tome', 'yusuf']); s.party.edge = { id: 'tome', why: 'ill' }; G.rt.partyEdge = null; G.flushEdge(); } }] },
   { id: 'honours', icon: 'fame', title: 'Achievements', at: 'city',
     text: 'Twenty-six of them, and none is easy. Each gives an honour, which can be worn, and which stands on the last page.',
     ways: [{ label: 'The list, with four earned', run: ({ s, G, ui }) => { reborn(s, G); honoured(s); ui.openHonours(); } },

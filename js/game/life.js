@@ -9,7 +9,7 @@ import { harbourById } from '../core/geo.js';
 import { BODY, YEARS, ILLS, ILL_IDS, CARE, SCARS, CAUSES, REMEMBERED, FAR, SEASONS_ASHORE, BIRTHDAYS } from './data/life.js';
 import { TUNE } from './data/tuning.js';
 import { MONTHS, dateOf } from './calendar.js';
-import { MATES, PASTS, LEANS, SKILLS } from './data/skills.js';
+import { PASTS, LEANS, SKILLS } from './data/skills.js';
 import { FIELDS } from './data/fields.js';
 import { REGIONS, VILLAINS, regionAt } from './data/seas.js';
 import { ENTRIES } from './discoveries.js';
@@ -63,7 +63,7 @@ export function installLife(G) {
   /** The body, as the dice see it: for saves against sickness and years. */
   G.body = () => {
     const parts = [], add = (label, n) => { if (n) parts.push({ label, n }); }, a = G.age(), sh = S().ship, c = S().captain, sea = S().mode === 'sea';
-    add('Hardy', hardy()); add('Years', -Math.max(0, Math.floor((a - 40) / 8))); if (sea) { add('Worn out', sh.fatigue > 60 ? -2 : 0); add('Hungry', sh.food <= 0 || sh.water <= 0 ? -3 : 0); if (c.mate) add(`${MATES[c.mate].name} looks after you`, 1); }
+    add('Hardy', hardy()); add('Years', -Math.max(0, Math.floor((a - 40) / 8))); if (sea) { add('Worn out', sh.fatigue > 60 ? -2 : 0); add('Hungry', sh.food <= 0 || sh.water <= 0 ? -3 : 0); const w = G.partyNurse(); if (w) add(`${w.name} looks after you`, 1 + w.n); }
     return { name: 'Health', icon: 'health', parts };
   };
   const save = (dc, mods = [], body = true) => G.throwDie({ body, dc, mods });
@@ -146,7 +146,7 @@ export function installLife(G) {
   const why = (d) => (d.ill ? ILLS[d.ill] : CAUSES[d.cause] || CAUSES.mishap);
   /** Opens the rolls at the edge, or goes on with them after a reload. */
   G.edge = () => {
-    const l = L(), d = l.dying; if (!d) return; const mate = MATES[S().captain.mate], W = why(d), mods = S().mode === 'sea' && mate ? [{ label: `${mate.name} holds your hand`, n: T.mateHelps }] : [], check = { body: 'edge', dc: T.save, mods };
+    const l = L(), d = l.dying; if (!d) return; const mate = G.partyNurse(), W = why(d), mods = S().mode === 'sea' && mate ? [{ label: `${mate.name} holds your hand`, n: T.mateHelps + mate.n }] : [], check = { body: 'edge', dc: T.save, mods };
     const card = (roll, text, choices) => G.panel({ type: 'dying', icon: W.icon, pic: d.ill ? `ill-${d.ill}` : `edge-${d.cause}`, title: 'Between life and death', good: d.good, bad: d.bad, turns: T.turns, roll, odds: G.odds(check), text, choices });
     const spare = () => { const g = G.reprieve(); return g && { text: g.text, choices: [{ label: 'Open your eyes', cancel: true, run() { g.spend(); wake(true); } }] }; };
     const end = (roll) => { const g = d.good < T.turns && spare(); return g ? card(roll, g.text, g.choices) : (d.good >= T.turns ? card(roll, 'There is a light, and somebody swearing at it. It is a lantern, and the ship\'s cook.', [{ label: 'Open your eyes', cancel: true, run: () => wake(roll?.crit === 'high') }]) : card(roll, 'It stops hurting. It is very quiet, and there is a smell of tar and oranges.', [...again(roll), { label: 'Let go', cancel: true, run: () => G.die(d.cause, d.ill, d.place) }])); };
@@ -182,12 +182,12 @@ export function installLife(G) {
     const s = S(), l = L(), p = s.player, c = s.captain, day = Math.min(s.day, l.day + 1), age = ageAt(day), W = ill ? ILLS[ill] : CAUSES[cause] || CAUSES.test, sea = s.mode === 'sea';
     const pages = G.rutter().filter((e) => e.status === 'found'), total = G.total(), years = new Map();
     for (const x of G.chronicle()) { const y = dateOf(x.day).year; if (x.day > day + 1 || !onLastPage(x)) continue; if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
-    const best = G.studies().reduce((a, b) => (b.notes > a.notes ? b : a)), tongues = G.languages().filter((x) => x.level > 0), known = Object.values(c.traits).map((t) => LEANS[t].name.toLowerCase()), friend = Object.entries(c.mates).filter(([, n]) => n >= TUNE.dice.friendAt).map(([id]) => MATES[id].name);
+    const best = G.studies().reduce((a, b) => (b.notes > a.notes ? b : a)), tongues = G.languages().filter((x) => x.level > 0), known = Object.values(c.traits).map((t) => LEANS[t].name.toLowerCase()), friend = G.friends();
     const b = l.born, born = `${b.d} ${MONTHS[b.m]} ${b.y}`, fame = p.fame, last = REMEMBERED.filter(([n]) => fame >= n).at(-1)[1], loose = Object.entries(VILLAINS).find(([id, v]) => !v.story && !s.flags[`beat_${id}`]);
     const hard = pages.filter((e) => e.stars > 1).sort((a, b) => b.stars - a.stars || b.tier - a.tier)[0];
     const words = [`${p.name}${PASTS[c.past] ? `, ${PASTS[c.past].name.toLowerCase()}` : ''}, was born on ${born}, and died ${W.of}, ${place}, on ${long(day)}, at the age of ${age}.`,
       known.length ? `People said that this was a ${known.join(' and ')} captain.` : 'People could not agree what kind of captain this was, and had enjoyed trying.',
-      best.rank > 0 ? `Nobody aboard knew more about ${FIELDS[best.id].name.toLowerCase()}, and everybody aboard had been told.` : '', G.houseWords?.() || '', G.serviceWords?.() || '', hard ? `The hardest page has ${hard.stars} stars: ${G.nameOf(hard.id)}.` : '', tongues.length ? `The captain could be rude in ${tongues.map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '', friend.length ? `${friend.join(' and ')} kept the captain's hat.` : ''].filter(Boolean).join(' ');
+      best.rank > 0 ? `Nobody aboard knew more about ${FIELDS[best.id].name.toLowerCase()}, and everybody aboard had been told.` : '', G.houseWords?.() || '', G.serviceWords?.() || '', G.partyWords(), hard ? `The hardest page has ${hard.stars} stars: ${G.nameOf(hard.id)}.` : '', tongues.length ? `The captain could be rude in ${tongues.map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '', friend.length ? `${friend.join(' and ')} kept the captain's hat.` : ''].filter(Boolean).join(' ');
     const maps = G.mapsSeen(), far = Object.keys(FAR).filter((k) => (k === 'round' ? !s.honours.trail.laps : !maps.includes(k))).map((k) => FAR[k]);
     const undone = [s.flags.ending ? null : 'The Albion Rutter, which Barnaby had wanted finished.', pages.length < total ? `${plural(total - pages.length, 'blank page')} in the Rutter.` : null, loose ? `${loose[1].name}, who is still at large.` : null, far.length ? far[hash(p.name + s.flags.voyages) % far.length] : null].filter(Boolean);
     return { id: `${hash(p.name)}-${Math.round(day * 100)}`, name: p.name, avatar: { ...p.avatar }, title: G.styling?.() || p.title, ship: s.ship.name, born, died: long(day), age, cause: W.of, place, words, last, fame, found: pages.length, total,

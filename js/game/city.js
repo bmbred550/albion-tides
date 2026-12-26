@@ -6,7 +6,7 @@ import { SIGHTS } from './data/sights.js';
 import { REGIONS, isHome } from './data/seas.js';
 import { GOODS } from './data/goods.js';
 import { pick } from './util.js';
-import { MATES, SKILLS } from './data/skills.js';
+import { FOLK } from './data/party.js';
 
 export const PRICE = { food: 2, water: 1, hire: 6, round: 1.5, candle: 5, room: 2 };
 export function installCity(G) {
@@ -24,7 +24,7 @@ export function installCity(G) {
 
   // ---- talk ----------------------------------------------------------------
   G.talkTo = (id) => {
-    const p = personById[id]; if (!p) return;
+    const p = personById[id]; if (!p || S().party.gone[id]) return;
     const scene = p.building && G.sceneFor(p.building);
     if (scene) return G.openBuilding(p.building);
     const s = S(), seen = (s.flags.said ||= {});
@@ -37,7 +37,7 @@ export function installCity(G) {
     for (const o of PEOPLE) if (o.favour?.to === id && s.flags.favours?.[o.id] === 'asked') choices.push({ label: o.favour.give, run() {
       s.flags.favours[o.id] = 'done'; const r = G.giveReward(o.favour.reward); if (o.favour.lead) { const t = G.lead(''); r.push(/ringed/.test(t) ? 'water to search on your chart' : '25 crowns'); } G.log(`Ran an errand for ${o.name}.`);
       G.panel({ type: 'talk', person: p, text: o.favour.done, rewards: r, choices: [{ label: 'You are welcome', cancel: true, run() {} }] }); } });
-    if (f && state !== 'done') {
+    if (f && state !== 'done' && !(f.to && s.party.gone[f.to])) {
       if (!state) { text = f.ask; s.flags.favours[id] = 'asked'; }
       else if (f.to) text = f.wait;
       else {
@@ -50,11 +50,11 @@ export function installCity(G) {
       }
     }
     if (p.rumour) { const free = !(s.day - (s.flags[`news_${id}`] ?? -99) < 3); choices.push({ label: 'Any news from the sea?', hint: free ? null : 'Come back in a few days', disabled: !free, run() { s.flags[`news_${id}`] = s.day; G.panel({ type: 'talk', person: p, text: G.rumour(), choices: [{ label: 'Much obliged', cancel: true, run() {} }] }); } }); }
-    if (MATES[id]) { const on = s.captain.mate === id, why = on ? null : G.canMate(id); choices.push({ label: on ? 'Stay ashore for now' : 'Sail with me', hint: on ? null : why || `${SKILLS[MATES[id].skill].name} +${(s.captain.mates[id] || 0) >= 5 ? 3 : 2} while aboard${s.captain.mate ? `. ${MATES[s.captain.mate].name} would stay ashore` : ''}`, disabled: !!why, run() { G.takeMate(on ? null : id); G.panel({ type: 'talk', person: p, text: on ? 'As you like, Captain. You know where to find me.' : MATES[id].join, choices: [{ label: on ? 'I do' : 'Welcome aboard', cancel: true, run() {} }] }); } }); }
+    if (FOLK[id]?.london) { const on = G.aboard(id), why = on ? null : G.canJoin(id); choices.push({ label: on ? 'Stay ashore for now' : 'Sail with me', hint: why, disabled: !!why, run() { if (on) G.leaveParty(id); else G.joinParty(id); G.panel({ type: 'talk', person: p, text: on ? 'As you like, Captain. You know where to find me.' : FOLK[id].join, choices: [{ label: on ? 'I do' : 'Welcome aboard', cancel: true, run() {} }] }); } }); }
     if (p.building) choices.push({ label: 'Go inside', run() { G.openBuilding(p.building); } });
     choices.push({ label: 'Tell me more', run() { G.talkTo(id); } }, { label: 'Good day', cancel: true, quiet: true, run() {} });
     G.panel({ type: 'talk', person: p, text, choices });
-    if (!s.flags.knowsAll && PEOPLE.every((o) => o.patron || seen[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.', 'crew'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
+    if (!s.flags.knowsAll && PEOPLE.every((o) => o.patron || seen[o.id] || s.party.gone[o.id])) { s.flags.knowsAll = true; G.addFame(20); G.addGold(40); G.log('Spoke to everybody in London worth speaking to.', 'crew'); G.toast('You have met everybody. A pie is named after you. Fame +20, 40 crowns', 'good'); }
   };
   /** Free or bought news. Puts something on the chart when it can. */
   G.rumour = () => {

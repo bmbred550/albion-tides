@@ -1,6 +1,5 @@
 /** Languages (data/speech.js): how well the captain speaks, who can interpret, and how it grows with use. State: captain.speech[id] = points; no entry means never heard. */
 import { SPEECH, SPEECH_IDS, FLUENCY, PAST_SPEECH, SPEECH_LESSONS } from './data/speech.js';
-import { MATES } from './data/skills.js';
 import { TUNE } from './data/tuning.js';
 import { toGeo } from '../core/geo.js';
 import { clamp, num, pick } from './util.js';
@@ -19,7 +18,7 @@ export function installSpeech(G) {
   const S = () => G.state, C = () => G.state.captain;
   /** { id, name, text, met, level, word, total, helper, from, to, points }. total: the captain's level, or the interpreter's if that is better. */
   G.language = (id) => {
-    const points = C().speech[id], level = levelOf(points || 0), m = MATES[C().mate], theirs = m?.speaks?.[id] || 0;
+    const points = C().speech[id], level = levelOf(points || 0), m = G.interpreter(id), theirs = m?.level || 0;
     return { id, ...SPEECH[id], met: points != null, points: points || 0, level, word: FLUENCY[level], total: Math.max(level, theirs), helper: theirs > level ? m.name : null, from: LEVELS[level], to: LEVELS[level + 1] ?? null };
   };
   /** Only those that the captain has met. */

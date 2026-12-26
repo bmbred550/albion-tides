@@ -3,9 +3,9 @@
  * own, so nobody's voyage is touched. js/game/rowen.js sets a point up, js/ui/rowen.js shows the list.
  *
  * A point: { id, title, tests: what it is for, at: 'city' | 'sea' }. All the rest may be left out:
- *   tries: what to do, a line each    pos: [lon, lat] at sea, on water    open: the id of a building to open, or 'chart'
+ *   tries: what to do, a line each    pos: [lon, lat] at sea, on water    open: the id of a building to open, or 'chart' or 'party'
  *   date: [year, month 1-12, day, hour]    age, past, levels, skills, study: a number for all, or { id: number }    speech: { french: 12 }
- *   mate, tools: [ids] or 'all'    ship, upgrades (0-3 or { hull: 2 })    crew    days: of food and water    gold, fame, voyages
+ *   party: [ids of data/party.js] who sail with him    tools: [ids] or 'all'    ship, upgrades (0-3 or { hull: 2 })    crew    days: of food and water    gold, fame, voyages
  *   pages: [id, [id, tier 0-2] or { stars: n } for all with up to n stars]    without: [ids] taken out again
  *   letters: [ids of data/seeks.js]    tale: { step, pages } for a long quest    hp, ill: health, and an illness of data/life.js
  *   service: { job, mastered: [ids] or 'all', trust: { nation: n }, stations: ['office:town'] } (careers.js)
@@ -71,6 +71,15 @@ export const POINTS = [
   { id: 'company', title: 'A company with a full till', tests: 'Agents, a second partner, and sharing out', at: 'city', pos: [4.905, 52.396], date: [1590, 5, 20, 9.5], levels: 8, skills: 4, study: 5, speech: { flemish: 13 }, ship: 'flyboat', days: 14, gold: 2500, fame: 300, voyages: 30, pages: [{ stars: 2 }], tools: ['lead', 'staff'],
     tries: ['Open the journal, under Standing. Open a house in Amsterdam, then share out the till.', 'Talk to Reynier Pauw near the Dam. He may put money in as well.'], set: (G, s) => { s.low.ashore = 1; Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 4 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 640, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, venice: 1, danzig: 1 }, seen: s.day - 65, shared: s.day - 200, best: 1, news: [] } }); } },
   ...all('rowen'),
+  // ---- the party (party.js)
+  { id: 'party', title: 'A party of companions', tests: 'Who sails with you, their posts, and for whom you sail', at: 'city', open: 'party', levels: 8, skills: 4, study: 5, fame: 500, ship: 'pinnace', upgrades: 2, days: 20, gold: 4000, pages: [{ stars: 2 }], tools: ['lead', 'staff'], party: ['ingrid', 'yusuf'], service: { mastered: ['novexplorer', 'explorer'], trust: { england: 55 }, job: 'explorer' },
+    tries: ['Give everybody a post, and read what it does.', 'He may sail alone, for his company, or under a flag. Change it, then look into the tavern.', 'Somebody sits at the corner table. Win her over.', 'Under "Change" you can put any of the ten into the tavern, or see how one of them dies.'], set: (G, s) => { s.party.form = 'crown'; Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); s.party.heard.london = { day: Math.floor(s.day), id: 'jeanne' }; } },
+  { id: 'party-alone', title: 'One captain, one berth', tests: 'Somebody meets a captain who sails alone', at: 'city', open: 'tavern', levels: 3, skills: 2, study: 2, fame: 40, gold: 300, pages: [{ stars: 1 }],
+    tries: ['Go to the corner table. If it goes wrong, another comes in some weeks.', 'Sleep a few weeks at the inn, and look again.'], set: (G, s) => { s.party.heard.london = { day: Math.floor(s.day), id: 'ingrid' }; } },
+  { id: 'party-company', title: 'Hiring for the company', tests: 'Merchants come to merchants', at: 'city', pos: [12.345, 45.43], date: [1590, 5, 20, 9.5], levels: 7, skills: 4, study: 5, speech: { italian: 13 }, fame: 300, ship: 'flyboat', gold: 2500, pages: [{ stars: 2 }], party: ['ama', 'virji'],
+    tries: ['Go to the inn.', 'There is room for one or two more, and everybody can count.'], set: (G, s) => { Object.assign(s.patrons, { met: { sanderson: 90 }, trust: { sanderson: 6 }, done: { sanderson: 2 }, company: { name: `${s.player.name.split(' ').at(-1)} & Company`, day: 90, till: 400, ripe: 380, stakes: { sanderson: 0.25 }, posts: { london: 2, amsterdam: 1 }, seen: s.day - 5, shared: s.day - 200, best: 1, news: [] } }); s.party.heard.venice = { day: Math.floor(s.day), id: 'marietta' }; } },
+  { id: 'party-edge', title: 'A friend is dying', tests: 'The roll for the life of a companion', at: 'sea', pos: [1.6, 51.0], levels: 6, skills: 2, study: 2, ship: 'pinnace', days: 20, pages: [{ stars: 1 }], party: ['ingrid', 'tome'],
+    tries: ['It comes up as soon as he sails. Choose what to do.', 'If it goes wrong, look into the journal, under "Party".'], set: (G, s) => { s.party.crew[1].hp = 0; s.party.edge = { id: 'tome', why: 'ill' }; } },
   // ---- professions and governments
   { id: 'careers', title: 'Choosing a profession', tests: 'The career tree at the Adventurers\' Guild', at: 'city', open: 'adventurers', levels: { adventure: 7, trade: 4, battle: 4 }, skills: 3, study: 5, ship: 'pinnace', upgrades: 1, gold: 4000, pages: [{ stars: 1 }, 'reculver', 'goodwin'],
     tries: ['Open "Professions" and take up Novice Explorer. He has done enough at sea to master it at once.', 'Go on up the tree. The other two guilds have their own.', 'The journal, under "Captain", shows what he is.'] },
@@ -93,6 +102,7 @@ export const POINTS = [
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
+  { title: 'New: the party', points: ['party'] },
   { title: 'New: lifelike animals', points: ['dolphin'] },
   { title: 'New: the great rivers', points: ['amazon', 'yellowriver'] },
   { title: 'England and the North Sea', points: ['ready', 'amsterdam'] },
@@ -104,5 +114,5 @@ export const SHOWN = [
   { title: 'Africa', points: ['malindi'] },
   { title: 'Asia', points: ['malacca', 'nagasaki'] },
   { title: 'Oceania and the Pacific', points: ['matavai'] },
-  { title: 'Not a place, but a part of the game', points: ['honours', 'careers', 'story', 'fight', 'all'] },
+  { title: 'Not a place, but a part of the game', points: ['honours', 'story', 'fight', 'all'] },
 ];

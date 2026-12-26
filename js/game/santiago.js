@@ -73,7 +73,7 @@ export function installSantiago(G) {
     },
     taberna() {
       const s = S(), room = Math.ceil(s.ship.crew * 0.8 + 6), fruit = Math.ceil(s.ship.crew * 0.5 + 2), drink = 12;
-      house('taberna', [
+      const guest = G.strangerAt(); house('taberna', [...(guest ? [guest] : []),
         { label: 'Three nights in a hammock', icon: 'crew', hint: `${room} crowns for everybody. Heals, and calms`, disabled: poor(room), run() { pay(room); for (let i = 0; i < 3 && !s.life.dying; i++) { s.day += 1; s.flags.freshDay = s.day; G.live({ nursed: true, quiet: true }); } G.calm(3); G.addMorale(12); if (s.captain.fortune < TUNE.dice.fortune) s.captain.fortune = TUNE.dice.fortune; const i = G.lifeInfo(); back('taberna', 'Three nights', NIGHTS[(w0() + Math.floor(s.day)) % NIGHTS.length], ['Morale +12', `Health ${i.hp} of ${i.max ?? G.maxHealth()}`, `-${room} crowns`]); G.flushEdge(); } },
         { label: 'Buy every lime in the heap', icon: 'food', hint: `${fruit} crowns. Good against scurvy`, disabled: poor(fruit), run() { pay(fruit); s.flags.freshDay = s.day + T.limes; if (s.life.ill?.id === 'scurvy') s.life.ill = null; G.addMorale(4); back('taberna', 'Limes', 'The crew eat them like men who have been told to. Then they eat them like men who have not. There are enough left for the first week at sea.', ['Morale +4', `Fresh food for ${T.limes} days at sea`, `-${fruit} crowns`]); } },
         { label: 'Buy Mateo a drink, and listen', icon: 'spyglass', hint: `${drink} crowns`, disabled: poor(drink), run() { pay(drink); G.practise('spanish'); back('taberna', 'What Mateo knows', G.rumour(), [`-${drink} crowns`]); } }]);

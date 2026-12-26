@@ -398,8 +398,8 @@ test('a past, skill points and shipmates', () => {
   for (const id of Object.keys(PASTS)) { const t = rig(1), { game } = t; assert.ok(game.setPast(id)); assert.equal(game.setPast(id), false); assert.equal(Object.values(game.state.captain.skills).reduce((a, b) => a + b, 0), 3, id); }
   const t = rig(1), { game } = t, c = game.state.captain, G = game.G; assert.equal(c.points, 2); assert.ok(game.spendPoint('eyes')); assert.ok(game.spendPoint('eyes')); assert.equal(game.spendPoint('eyes'), false);
   G.addXp('trade', 1e6); t.drain(); assert.equal(c.points, 7, 'fourteen levels give seven points');
-  assert.ok(game.canMate('pip')); game.discoverAt('dover'); game.discoverAt('tilbury'); t.drain(); game.talkTo('pip'); t.drain(); assert.equal(game.canMate('pip'), null); assert.ok(game.takeMate('pip')); assert.equal(G.skill('eyes').total, 4);
-  for (let i = 0; i < 5; i++) { G.lean('curious'); G.lean('shrewd'); } t.drain(); assert.equal(c.mates.pip, 5); assert.equal(G.mateBonus(), 3); for (let i = 0; i < 9; i++) G.lean('hard'); t.drain(); G.matesAshore(); assert.equal(c.mate, null); t.drain();
+  assert.ok(game.canJoin('pip')); game.discoverAt('dover'); game.discoverAt('tilbury'); t.drain(); game.talkTo('pip'); t.drain(); assert.equal(game.canJoin('pip'), null); assert.ok(game.joinParty('pip')); assert.equal(G.skill('eyes').total, 4);
+  for (let i = 0; i < 5; i++) { G.lean('curious'); G.lean('shrewd'); } t.drain(); assert.equal(c.mates.pip, 5); assert.equal(G.partyParts('eyes')[0].n, 3); for (let i = 0; i < 9; i++) G.lean('hard'); t.drain(); G.partyAshore(); assert.ok(!G.aboard('pip')); t.drain();
   for (const m of Object.values(MATES)) { assert.ok(LEANS[m.likes] && LEANS[m.dislikes] && SKILLS[m.skill]); }
 });
 
@@ -407,7 +407,7 @@ test('a save from before there were dice goes on, with points for its levels', (
   const t = rig(8), { game, storage } = t; game.state.player.lvl = { adventure: 6, trade: 4, battle: 3 }; game.save(); const raw = JSON.parse(storage.getItem(SAVE_KEY)); delete raw.captain; delete raw.secrets;
   const g = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(raw) }) }); assert.ok(g.load()); assert.equal(g.state.captain.points, 2 + 5); assert.equal(g.state.captain.past, null); assert.equal(g.captainInfo().skills.length, SKILL_IDS.length);
   raw.captain = { past: 'wizard', skills: { eyes: 99, magic: 3 }, points: -4, fortune: 1e9, lean: { daring: 'x' }, traits: { daring: 'purple' }, mate: 'dragon', mates: { dragon: 2 }, scenes: {} }; raw.secrets = { ring: { clues: 44 }, moon: {} };
-  const b = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(raw) }) }); assert.ok(b.load()); const c = b.state.captain; assert.deepEqual([c.past, c.skills.eyes, c.skills.magic, c.points, c.fortune, c.lean.daring, c.mate], [null, 6, undefined, 0, 5, 0, null]); assert.deepEqual(Object.keys(b.state.secrets), ['ring']); assert.equal(b.state.secrets.ring.clues, 3);
+  const b = createGame({ storage: memStore({ [SAVE_KEY]: JSON.stringify(raw) }) }); assert.ok(b.load()); const c = b.state.captain; assert.deepEqual([c.past, c.skills.eyes, c.skills.magic, c.points, c.fortune, c.lean.daring, b.state.party.crew.length], [null, 6, undefined, 0, 5, 0, 0]); assert.deepEqual(Object.keys(b.state.secrets), ['ring']); assert.equal(b.state.secrets.ring.clues, 3);
 });
 
 test('adventures: every node can be reached, every choice leads on, and none is a dead end or a gold mine', () => {
@@ -419,7 +419,7 @@ test('adventures: every node can be reached, every choice leads on, and none is 
       for (const c of n.choices) { assert.ok(c.out || (c.win && c.lose && SKILLS[c.skill] && c.dc >= 8 && c.dc <= 16), `${a.id}: ${c.label}`); if (c.lean) assert.ok(LEANS[c.lean]); if (c.past) assert.ok(PASTS[c.past]); if (c.mate) assert.ok(MATES[c.mate]); } }
     if (a.place) assert.ok(WORLD_LANDINGS.some((l) => l.id === a.place), a.place);
   }
-  for (let seed = 0; seed < 90; seed++) { const a = ADVENTURES[seed % ADVENTURES.length], t = rig(seed), { game } = t, s = game.state; s.mode = 'sea'; s.player.gold = 200; s.captain.mate = [null, 'pip', 'ned', 'kit', 'griet'][seed % 5]; let back = 0; game.openScene(a.id, () => back++);
+  for (let seed = 0; seed < 90; seed++) { const a = ADVENTURES[seed % ADVENTURES.length], t = rig(seed), { game } = t, s = game.state; s.mode = 'sea'; s.player.gold = 200; { const id = [null, 'pip', 'ned', 'kit', 'griet'][seed % 5]; s.party.crew = id ? [{ id, post: null, joined: 0, days: 0, hp: 8 }] : []; if (id) s.party.known[id] = 1; } let back = 0; game.openScene(a.id, () => back++);
     t.drain((p) => { paths++; assert.ok(!/undefined|NaN|object/.test(JSON.stringify([p.title, p.text, p.rewards])), JSON.stringify(p)); const ok = p.choices.map((c, i) => (c.disabled ? -1 : i)).filter((i) => i >= 0); return ok[Math.floor(t.rng() * ok.length)]; });
     assert.equal(back, 1, a.id); assert.ok(s.captain.scenes[a.id] != null); assert.equal(s.pending.length, 0); assert.ok(s.player.gold <= 400 && s.player.gold >= 100, `${a.id} ${s.player.gold}`); assert.equal(game.sceneAt(a.place || 'x'), null); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }
   assert.ok(paths > 200);

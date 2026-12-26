@@ -182,6 +182,8 @@ export function installPatrons(G) {
   /** How the captain is styled at court, or ''. */
   G.styling = () => { const h = house(), last = PATRONS.filter((p) => G.isHonoured(p.id)).sort((a, b) => P().honours[b.id] - P().honours[a.id])[0]; return h?.barony ? `Holder of the Barony of ${h.barony}` : last ? last.honour.name : ''; };
 
+  /** The noble in whose name the captain sails: one who has honoured them, or who pays for this voyage. */
+  G.patronName = () => { const v = P().venture && patronById[P().venture.patron], p = v?.side === 'noble' ? v : PATRONS.find((x) => G.isHonoured(x.id)); return p?.name || null; };
   /** One sentence for the last page of the captain's life. */
   G.houseWords = () => { const h = house(), c = co(), own = c && Object.keys(c.posts).length; return [h ? `The arms of the ${h.name} hang over the door.` : '', own ? `${c.name} has ${plural(own, 'agent')}, and they all say that they are sorry.` : ''].filter(Boolean).join(' '); };
 

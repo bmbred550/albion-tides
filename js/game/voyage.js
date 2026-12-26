@@ -260,7 +260,7 @@ export function installVoyage(G) {
     const s = S(), away = Math.max(0, s.day - (s.flags.departDay ?? s.day)), days = Math.max(0, away - (s.flags.laidUp || 0));   // no wages for weeks in dock abroad
     G.rt.battle = null; G.rt.region = null; if (!s.flags.towed) G.live({ sea: true, quiet: true });   // the last days, or all of them when a pilot brought her
     s.mode = 'city'; s.course = null; s.flags.voyages++;
-    const bill = Math.round(s.ship.crew * days * TUNE.sea.wage * (1 - G.fx('wage'))), paid = Math.min(bill, s.player.gold);
+    const bill = Math.round(s.ship.crew * days * TUNE.sea.wage * (1 - G.fx('wage')) + G.partyWages(days)), paid = Math.min(bill, s.player.gold);
     if (paid) s.player.gold -= paid;
     if (paid < bill) G.addMorale(-15);
     s.ship.fatigue = 0; G.addMorale(12);
@@ -271,7 +271,7 @@ export function installVoyage(G) {
     G.log(`Came home to London after ${plural(n, 'day')}.`);
     const a = { type: 'arrival', days: n, wages: paid, short: paid < bill, found: Math.max(0, G.countFound() - (s.flags.departFound || 0)), towed: s.flags.towed || null, dock: dock.days, spell: dock.text };
     s.flags.towed = null; s.pending = [a];
-    G.panel(G.arrivalPanel(a)); G.matesAshore(); G.seeksHome();
+    G.panel(G.arrivalPanel(a)); G.seeksHome();
     G.storyEvent('arrive', {});
   };
   G.arrivalPanel = (a) => ({ ...a, news: G.marketNews(), done() { S().pending = (S().pending || []).filter((x) => x.type !== 'arrival'); G.openNext(); } });

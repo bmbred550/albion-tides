@@ -121,6 +121,17 @@ export const TUNE = {
   },
   /** The great rivers (../rivers.js). sweet: units from the mouth where the water is fresh; low, days: casks are filled below `low` days, up to `days`; head: units from the end that count as the end. */
   rivers: { sweet: 120, low: 8, days: 16, head: 50, fame: 12, xp: 90 },
+  /** The party (party.js, data/party.js). Lists by grade 1 to 3, or by form. */
+  party: {
+    most: 5, room: { alone: [1, 2], company: [3, 3, 4, 4], flag: 3, office: 4, great: 5 }, known: 150, charming: 4,   // berths: alone, and with a name or some charm; by the rank of the company; under a flag, with an office, with the highest one
+    chance: { alone: 0.5, company: 0.65, crown: 0.75 }, stay: 14, sulk: 40, later: 5,   // is anybody in this tavern; days that they stay, that they remember a bad talk, and a change of mind
+    weigh: { alone: { grade: [1, 0.55, 0.15], side: { adventure: 1.3, trade: 0.8, crown: 0.7 } }, company: { grade: [1, 0.9, 0.55], side: { adventure: 0.5, trade: 4, crown: 0.4 } }, crown: { grade: [0.35, 1, 1.4], side: { adventure: 1, trade: 0.5, crown: 2.5 } } },
+    near: [3, 1.4, 0.4], own: 2, fame: 120,     // on the waters of their home, in the same part of the world, far away; in the service of their own country; the name that each grade has to have heard
+    dc: 9, dcGrade: 3, dcForm: 3, sign: [30, 90, 220], wage: [0.5, 1, 1.5],   // winning them: the least, more for each grade, less in the right company; crowns to sign on, and a day at sea
+    stages: [0, 90, 300], grow: [1, 1.5, 2],    // days at sea that make an old hand, and what a post is worth then
+    health: 8, mend: { sea: 0.08, shore: 0.2 }, ill: { sea: 0.0016, shore: 0.0003, hungry: 8, surgeon: 0.5, die: 8 }, beside: 0.07, wound: 6,   // health in a day; the chance to fall ill in a day, and the die; for each sailor lost the chance that one of them stood there, and the die
+    old: { from: 60, p: 0.02 }, edge: 14, edgeAge: 4, nurse: 1, grief: 14, notes: 4, talk: 6,   // from that age, each New Year; the roll that saves a life; what a surgeon adds for the captain; morale; notes in what they leave; days between two remarks
+  },
   /** Achievements (data/honours.js): days for a lap of the world (Thomas Cavendish needed 780) and for all maps; fluent: the level of a language; trust: the last word of STANDING. */
   honours: { lap: 730, maps: 1825, tongues: 10, fluent: 4, trust: 70, gold: 100000, gentle: { fame: 2800, wins: 2 }, saved: 5, age: 80, dozen: 12 },
   gunner: { dc: 11, hull: 0.24, crew: 0.12 },   // a fight left to the master gunner: one roll, and what losing it costs

@@ -74,7 +74,7 @@ export function installDiscoveries(G) {
     fame: (n) => [{ ok: S().player.fame >= n, icon: 'fame', text: `${n} fame` }],
     /** A thing that has not happened yet: days since the first of April 1588. */
     since: (n) => [{ ok: S().day >= n, icon: 'sun', text: 'News that has not come yet' }],
-    mate: (id) => [{ ok: S().captain.mate === id, icon: 'crew', text: 'The right shipmate' }],
+    mate: (id) => [{ ok: !!G.standIn(id), icon: 'crew', text: 'The right shipmate' }],
     past: (id) => [{ ok: S().captain.past === id, icon: 'crew', text: 'The right past' }],
     quest: (id) => [{ ok: S().quests.done.includes(`seek:${id}`), icon: 'letter', text: 'A quest' }],
   };

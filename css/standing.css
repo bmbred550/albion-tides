@@ -36,3 +36,24 @@
 .honours.last { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .honours.last li { grid-template-columns: 46px 1fr; } .honours.last b { font: 400 20px/1.15 var(--head); color: var(--verm-2); }
 .lifepage .honour { color: var(--verm-2); } .toast.banner.honour .seal { background: var(--verm); color: #fff8e6; }
 @media (max-width: 640px) { .honours, .honours.last { grid-template-columns: 1fr; } }
+/* The party (ui/party.js) */
+.forms { display: grid; gap: 8px; margin-bottom: 14px; }
+.formcard { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; text-align: left; border: 1.5px solid var(--line); background: var(--paper-3); }
+.formcard .ic { width: 26px; height: 26px; color: var(--sea); }
+.formcard.on { border-color: var(--green); box-shadow: inset 4px 0 0 var(--green); }
+.formcard b, .formcard small { display: block; line-height: 1.25; }
+.formcard small { color: var(--ink-2); font-size: 16px; }
+.berths { display: flex; align-items: center; gap: 4px; font-weight: 700; } .berths .ic { width: 20px; height: 20px; }
+.mates .can, .mates .state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 2px 0; font-size: 16px; line-height: 1.3; }
+.mates .can .ic { width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; color: var(--sea); }
+.mates .state { color: var(--ink-2); } .mates .state .bad { color: var(--verm-2); font-weight: 700; }
+.mates.party li { align-items: start; row-gap: 6px; grid-template-columns: 58px 1fr; }
+.mates.party li.low { border-color: var(--verm-2); box-shadow: inset 4px 0 0 var(--verm-2); }
+.mates .posts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.mates .posts button { min-height: 44px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); background: var(--paper-3); font-size: 16.5px; }
+.mates .posts button[aria-pressed=true] { background: var(--ink); color: var(--paper-3); border-color: var(--ink); }
+.mates .posts .ic { width: 18px; height: 18px; } .mates .posts .off { margin-left: auto; border-color: transparent; background: none; color: var(--ink-2); text-decoration: underline; }
+.mates .posts button, .mates .posts { margin: 0; } .mates .does { grid-column: 1 / -1; margin: 0 0 2px; }
+@media (max-width: 480px) { .journal .tabs.rows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; } .journal .tabs.rows button { font-size: 16.5px; min-height: 44px; } }
+.gone { list-style: none; margin: 0 0 14px; padding: 0; } .gone li { display: flex; gap: 10px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--line); } .gone .ic { width: 20px; height: 20px; color: var(--ink-2); }
+.choice.guest { width: 100%; margin-bottom: 14px; }

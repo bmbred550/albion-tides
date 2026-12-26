@@ -102,7 +102,7 @@ export function installTowns(G) {
     /** Three nights, and a round for the house. h.nights: what is told of them. */
     inn(T, id, h, own, text) {
       const s = S(), room = Math.ceil(s.ship.crew * N.room + 6), drink = N.round;
-      T.house(id, [...own,
+      const guest = G.strangerAt(); T.house(id, [...own, ...(guest ? [guest] : []),
         { label: h.sleep || 'Three nights in a bed', icon: 'crew', hint: `${room} crowns for everybody. Heals, and calms`, disabled: poor(room), run() { pay(room); for (let i = 0; i < 3 && !s.life.dying; i++) { s.day += 1; s.flags.freshDay = s.day; G.live({ nursed: true, quiet: true }); } G.calm(3); G.addMorale(12); if (s.captain.fortune < TUNE.dice.fortune) s.captain.fortune = TUNE.dice.fortune; const i = G.lifeInfo(); T.back(id, 'Three nights', h.nights[(T.w.ashore + Math.floor(s.day)) % h.nights.length], ['Morale +12', `Health ${i.hp} of ${i.max ?? G.maxHealth()}`, `-${room} crowns`]); G.flushEdge(); } },
         { label: 'Buy a round, and listen', icon: 'spyglass', hint: `${drink} crowns`, disabled: poor(drink), run() { pay(drink); if (T.town.speech) G.practise(T.town.speech); T.back(id, h.listen || 'What they say', G.rumour(), [`-${drink} crowns`]); } }], text);
     },

@@ -1,6 +1,6 @@
 /** Runs the adventures in data/adventures.js. Where the player stands is kept in state.pending, so a reload goes on from there. */
 import { ADVENTURES, adventureById } from './data/adventures.js';
-import { MATES } from './data/skills.js';
+import { FOLK } from './data/party.js';
 
 export function installScenes(G) {
   G.public.push('openScene', 'sceneAt', 'adventures');
@@ -14,12 +14,12 @@ export function installScenes(G) {
     const a = adventureById[id]; if (!a || C().scenes[id] != null) return after?.();
     const at = from || { node: 'start', marks: [] };
     const step = (node, marks) => {
-      const n = a.nodes[node], done = G.pend({ type: 'scene', id, node, marks }), mate = C().mate;
+      const n = a.nodes[node], done = G.pend({ type: 'scene', id, node, marks }), mate = Object.keys(n.say || {}).find((id) => G.aboard(id));
       const end = (out) => () => { if (out.go) return step(out.go, out.mark ? [...marks, out.mark] : marks); after?.(); };
       const close = (out) => { if (out.go) return; C().scenes[id] = S().day; G.log(`${a.title}.`, a.icon); };
       const pay = (c) => { const k = c.cost || 0; if (k) G.addGold(-k); return k ? [`-${k} crowns`] : []; };
       const look = { pic: `tale-${a.id}`, theme: a.place ? 'shore' : 'sea' };
-      G.panel({ type: 'event', icon: a.icon, ...look, title: a.title, story: true, text: n.text, say: mate && n.say?.[mate] ? { who: mate, name: MATES[mate].name, text: n.say[mate] } : null, choices: n.choices.filter((c) => !c.needs || G.meets(c.needs).ok).map((c) => {
+      G.panel({ type: 'event', icon: a.icon, ...look, title: a.title, story: true, text: n.text, say: mate ? { who: mate, name: FOLK[mate].name, text: n.say[mate] } : null, choices: n.choices.filter((c) => !c.needs || G.meets(c.needs).ok).map((c) => {
         const check = c.skill ? { skill: c.skill, study: c.study, speech: c.speech, dc: c.dc, past: c.past, mate: c.mate, mods: marks, ashore: !!a.place } : null;
         return { label: c.label, hint: c.cost ? `Costs ${c.cost} crowns` : c.hint, opened: G.openedBy(c.needs), lean: c.lean, check: check && G.odds(check), risk: check ? G.riskOf(c) : 0, disabled: (c.cost || 0) > S().player.gold, run() {
           if (c.lean) G.lean(c.lean); const cost = pay(c);

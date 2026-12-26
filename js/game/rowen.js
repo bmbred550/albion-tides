@@ -16,6 +16,7 @@ import { REGIONS, VILLAINS } from './data/seas.js';
 import { SEVEN } from './data/strange.js';
 import { SPEECH_IDS } from './data/speech.js';
 import { JOURNAL } from './data/west.js';
+import { FOLK, TEN_IDS } from './data/party.js';
 import { WORLDS, chartOf, portNear, toWorld, worldAt, harbourById } from '../core/geo.js';
 import { HEADS } from '../core/rivers.js';
 import { clamp } from './util.js';
@@ -78,7 +79,7 @@ export function setUp(game, P) {
     Object.assign(s.flags, { letterRead: P.step !== 0, voyages: P.voyages ?? 12 }); c.rolls = P.step === 0 ? 0 : 1; c.points = P.step === 0 ? c.points : 0; s.settings.hints = P.step === 0;
     const [y, m, d, hour] = P.date || (P.step === 0 ? [1588, 4, 1, 9] : [1589, 6, 1, 10]); set.clock(G, s, dayOf(y, m - 1, d) + hour / 24);
     if (P.step !== 0) { set.skills(s, P.skills ?? 2); set.study(s, P.study ?? 2); set.levels(s, P.levels ?? 4); set.age(G, s, P.age ?? 24); set.fame(s, P.fame ?? 200); }
-    if (P.service) set.service(s, P.service); Object.assign(c.speech, P.speech); if (P.mate) { c.mate = P.mate; c.mates[P.mate] = 3; } for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
+    if (P.service) set.service(s, P.service); Object.assign(c.speech, P.speech); for (const id of P.party || []) aboard(s, id); for (const t of P.tools === 'all' ? Object.keys(TOOLS) : P.tools || []) s.tools[t] = s.day;
     let n = 0; for (const x of P.pages || []) for (const id of x.stars ? upTo(x.stars, P) : [[].concat(x)[0]]) givePage(s, id, Array.isArray(x) ? x[1] : 2, Math.max(1, s.day * (0.2 + 0.7 * ((n++ * 0.618) % 1)))); for (const id of P.without || []) takePage(s, id);
     if (P.step !== 0) { set.ship(G, s, P.ship || 'hoy', P.upgrades ?? 0, P.days ?? 14, P.crew); s.player.gold = P.gold ?? 1500; }
     G.checkLinks(true); if (s.discoveries.gibraltar != null) G.openSouth(true); // or its letter would interrupt whatever is to be tested
@@ -88,6 +89,9 @@ export function setUp(game, P) {
     if (P.pos) { set.place(s, P.pos); if (chartOf(...P.pos).far) s.flags.maps = Object.keys(WORLDS); /* out there he has been everywhere, so every map can be unrolled */ } s.mode = P.at; if (P.at === 'city') ashore(s, portNear(s.pos.x, s.pos.z).id); for (const k of P.done || []) DONE[k](s); s.pending = []; s.log = []; P.set?.(G, s); game.save(); return s;
   });
 }
+
+/** Somebody has been aboard for two months. */
+function aboard(s, id) { s.party.crew.push({ id, post: FOLK[id].posts.find((k) => !s.party.crew.some((m) => m.post === k)) || null, joined: Math.floor(s.day) - 60, days: 60, hp: TUNE.party.health }); s.captain.mates[id] = 3; s.party.known[id] = 1; }
 
 const next = (s, month) => { const t = dateOf(s.day), d = dayOf(t.year + (month < t.month || (month === t.month && t.d > 10) ? 1 : 0), month, 10) + 0.45; return d > s.day ? d : d + 365; };
 const hourTo = (s, h) => { const n = Math.floor(s.day) + h / 24; return n > s.day ? n : n + 1; };
@@ -103,6 +107,8 @@ export const CHANGES = [
   { id: 'done', label: 'Already done', list: [['round', 'Round the world'], ['maps', 'Every map'], ['ports', 'Every harbour'], ['rivers', 'Every river'], ['pirates', 'Every pirate'], ['nobles', 'Every noble'], ['tongues', 'Every language'], ['wonders', 'Seven wonders, seven things']], run: (G, s, v) => { DONE[v](s); G.checkLinks(true); } },
   { id: 'health', label: 'Health', list: [['full', 'Full'], ['low', '1 left'], ['ill', 'Ship\'s fever'], ['cut', 'Dying']], run: (G, s, v) => { const l = s.life; l.dying = l.ill = null; l.hp = v === 'full' ? G.maxHealth() : v === 'low' ? 1 : Math.max(1, l.hp || 1); return v === 'ill' ? () => G.fallIll('fever') : v === 'cut' ? () => { s.story.step = Math.max(s.story.step, TUNE.life.from); G.hurt(999, 'mishap'); G.flushEdge(); } : null; } },
   { id: 'age', label: 'Age', list: [25, 45, 65, 80].map((n) => [n, String(n)]), now: (G) => G.age(), run: (G, s, v) => { set.age(G, s, v); s.life.hp = Math.min(s.life.hp, G.maxHealth()); } },
+  { id: 'guest', label: 'At the corner table of the tavern', list: TEN_IDS.map((id) => [id, FOLK[id].name]), run: (G, s, v) => { delete s.party.gone[v]; delete s.party.tried[v]; s.party.crew = s.party.crew.filter((m) => m.id !== v); s.party.heard[G.port()] = { day: Math.floor(s.day), id: v }; } },
+  { id: 'party', label: 'Party', list: [['wound', 'One is dying of a wound'], ['age', 'One is dying of old age']], run: (G, s, v) => { if (!s.party.crew.length) aboard(s, 'ingrid'); const m = s.party.crew[0]; m.hp = 0; s.party.edge = { id: m.id, why: v }; return () => G.flushEdge(); } },
   { id: 'ship', label: 'Ship', list: Object.entries(SHIPS).map(([id, x]) => [id, x.name]), now: (G, s) => s.ship.classId, again: true, run: (G, s, v) => { s.ship.cargo = []; set.ship(G, s, v, null, 20); G.emit('shipchange', v); } },
   { id: 'stores', label: 'Food and water', list: [[30, 'Full'], [2, '2 days']], run: (G, s, v) => { set.stores(G, s, v); s.flags.freshDay = s.day; } },
   { id: 'month', label: 'Go on to', list: [[0, 'January'], [3, 'April'], [6, 'July'], [9, 'October']], now: (G, s) => dateOf(s.day).month, again: true, run: (G, s, v) => set.clock(G, s, next(s, v)) },

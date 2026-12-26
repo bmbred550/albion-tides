@@ -57,7 +57,7 @@ The same words work for relics, letters, tools and options:
 |---|---|
 | `found: ['lyme', ['mount', 2]]` | These pages, understood by half at least; `2` asks for rightly known; `0` is content with any drawing |
 | `study: { nature: 3 }` | Rank in a field |
-| `speech: { welsh: 2 }` | A language spoken by the captain, or interpreted by the shipmate. A roll uses one with `speech: 'welsh'`. New languages go in `data/speech.js` |
+| `speech: { welsh: 2 }` | A language spoken by the captain, or interpreted by a companion. A roll uses one with `speech: 'welsh'`. New languages go in `data/speech.js` |
 | `tool: ['spades']`, `scene: ['mound']`, `count: 14`, `lvl: { adventure: 5 }` | A tool, an adventure lived through, a number of finds, a career level |
 | `skill`, `mate`, `past`, `fame`, `quest`, `any` | See `NEED` in `discoveries.js` |
 
@@ -151,6 +151,9 @@ A thing must not have the same key as a node, or a tap on the one is taken for t
 
 ## Another patron
 One entry in `PATRONS` (`js/game/data/patrons.js`, keys at its top) and, for a town that has none yet, `...patronsIn('<town>')` at the end of its list of people, which puts them beside the door of `house`. `tests/patrons.test.mjs` then plays a whole venture with them. More to join the House, more seats, arms and lines about agents are lists in the same file. Another kind of standing in the journal is one more entry of `SECTIONS` in `js/ui/standing.js`.
+
+## Another companion
+One entry in `TEN` (`js/game/data/party.js`, keys at its top; the name of the list is history once there are more). `tests/party.test.mjs` then meets, wins and loses them in several towns, and counts them, so change the 10 there.
 
 ## A profession, or a government
 

@@ -202,7 +202,7 @@ radians relative to the camera's view direction (clockwise), `escape` 0..1 while
 
 ## Version 0.4 additions
 
-Rules (`js/game/`): `dice.js` (checks, skills, temper, shipmates, Fortune), `scenes.js` (adventures), `secrets.js` (sealed pages);
+Rules (`js/game/`): `dice.js` (checks, skills, temper, Fortune), `scenes.js` (adventures), `secrets.js` (sealed pages);
 data in `data/skills.js`, `data/adventures.js`, `data/secrets.js`. Saves gained `state.captain` and `state.secrets`; older saves
 are repaired on load, get their skill points, and `captain.past` stays null until the player has answered `pastSheet`.
 
@@ -210,10 +210,11 @@ are repaired on load, get their skill points, and `captain.past` stays null unti
 // for the rules
 G.odds({ skill, dc | p, mods, past, mate, adv, outdoors, glow })   // what a choice shows: { p, dc, word, mod, parts, adv }
 G.attempt({ title, icon, check, settle: (r) => ({ text, rewards, choices | then }), done })  // rolls, offers Fortune, prints the card
-G.skill(id)  G.passive(id, more)  G.lean('bold')  G.mateFeels(id, n)  G.addFortune(n)  G.calm(n)  G.secretClue(id?)
+G.skill(id)  G.passive(id, more)  G.lean('bold')  G.addFortune(n)  G.calm(n)  G.secretClue(id?)
 // public
 game.newGame({ past, points: [skillIds], ... })  game.captainInfo()  game.spendPoint(id)  game.setPast(id)
-game.mateInfo()  game.takeMate(id | null)  game.openScene(id)
+game.partyInfo()  game.joinParty(id)  game.leaveParty(id)  game.setPost(id, post | null)  game.setForm(id)  game.strangerAt()  game.openScene(id)   // the party: party.js
+// G.aboard(id)  G.standIn('pip' | 'gunner')  G.interpreter(lang)  G.partyFeels('bold')
 game.secretsNow({ x, z })     // [{ id, key, name, model, x, z, noticed, look, ready, anywhere }]
 game.openSecret(id)  game.findSecret(id)  game.secretPages()  game.weatherWish({ x, z })
 game.searchHidden({ key, id, wild })  game.canSearch(key)

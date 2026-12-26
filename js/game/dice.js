@@ -1,13 +1,13 @@
 /**
- * Dice, skills, temper and shipmates. A check: d20 + skill + field of study + tools + ship + what helps or hinders, against a difficulty.
+ * Dice, skills and temper. Who sails with the captain, and what they add: party.js. A check: d20 + skill + field of study + tools + ship + what helps or hinders, against a difficulty.
  * The player sees every number before choosing. What keeps chance fair, and not cruel:
  *  - Fortune: a few tokens that roll a failed die again. Earned by finds, by a natural 1 and by staying in character.
  *  - After two failures in a row the next roll gets +3. The very first roll of a voyage has two dice.
  *  - A failure within 2 of the difficulty is a near miss, which adventures treat kindly.
  * State lives in state.captain; see freshCaptain().
  */
-import { SKILLS, SKILL_IDS, PASTS, LEANS, TEMPERS, TRAIT_AT, MATES, MATE_IDS, MAX_RANK } from './data/skills.js';
-import { personById } from './data/people.js';
+import { SKILLS, SKILL_IDS, PASTS, LEANS, TEMPERS, TRAIT_AT, MAX_RANK } from './data/skills.js';
+import { FOLK } from './data/party.js';
 import { DARK } from '../world/heavens.js';
 import { clamp, num, randInt, pick } from './util.js';
 import { TUNE } from './data/tuning.js';
@@ -15,7 +15,7 @@ import { FIELDS } from './data/fields.js';
 import { freshNotes } from './studies.js';
 
 const D = TUNE.dice; export const MAX_FORTUNE = D.maxFortune, MAX_UNEASY = D.maxUneasy, START_POINTS = D.points;
-export const freshCaptain = () => ({ past: null, skills: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), study: freshNotes(), speech: {}, points: START_POINTS, fortune: D.fortune, uneasy: 0, bad: 0, rolls: 0, lean: { daring: 0, heart: 0, mind: 0 }, traits: {}, mate: null, mates: {}, scenes: {} });
+export const freshCaptain = () => ({ past: null, skills: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), study: freshNotes(), speech: {}, points: START_POINTS, fortune: D.fortune, uneasy: 0, bad: 0, rolls: 0, lean: { daring: 0, heart: 0, mind: 0 }, traits: {}, mates: {}, scenes: {} });
 /** Skill points that levels have given: one for every two levels gained in any career. */
 export const pointsFor = (lvl) => Math.floor((Object.values(lvl).reduce((n, l) => n + l, 0) - 3) / 2);
 /** Makes a loaded captain safe. `old`: the save is from before there were skills. */
@@ -25,8 +25,8 @@ export function repairCaptain(c, lvl, old) {
   c.points = clamp(Math.round(c.points), 0, 40); c.fortune = clamp(Math.round(c.fortune), 0, MAX_FORTUNE); c.uneasy = clamp(Math.round(c.uneasy), 0, MAX_UNEASY); c.bad = Math.max(0, Math.round(c.bad)); c.rolls = Math.max(0, Math.round(num(c.rolls)));
   for (const a of Object.keys(c.lean)) if (!TEMPERS[a]) delete c.lean[a]; else c.lean[a] = clamp(Math.round(num(c.lean[a])), -6, 6);
   for (const a of Object.keys(c.traits)) if (!TEMPERS[a]?.[c.traits[a]]) delete c.traits[a];
-  for (const m of Object.keys(c.mates)) if (!MATES[m] || !Number.isFinite(c.mates[m])) delete c.mates[m];
-  if (!MATES[c.mate]) c.mate = null; if (old) c.points += pointsFor(lvl);
+  for (const m of Object.keys(c.mates)) if (!FOLK[m] || !Number.isFinite(c.mates[m])) delete c.mates[m];
+  if (old) c.points += pointsFor(lvl);
   return c;
 }
 /** Older choices give a plain chance. This is the difficulty that means the same for a captain of modest skill. */
@@ -34,7 +34,7 @@ export const dcFor = (p) => clamp(Math.round(22 - 20 * p), 2, 25);
 export const dcWord = (dc) => (dc <= 6 ? 'Easy' : dc <= 10 ? 'Fair' : dc <= 14 ? 'Hard' : dc <= 18 ? 'Very hard' : 'Heroic');
 
 export function installDice(G) {
-  G.public.push('skill', 'odds', 'setPast', 'spendPoint', 'mateInfo', 'takeMate', 'canMate', 'captainInfo');
+  G.public.push('skill', 'odds', 'setPast', 'spendPoint', 'captainInfo');
   const C = () => G.state.captain, S = () => G.state;
 
   // ---- skills ---------------------------------------------------------------------
@@ -43,7 +43,7 @@ export function installDice(G) {
     const c = C(), parts = [], add = (label, n) => { if (n) parts.push({ label, n }); };
     add(SKILLS[k].name, c.skills[k] || 0);
     for (const t of Object.values(c.traits)) if (LEANS[t].skill === k) add(LEANS[t].name, LEANS[t].n);
-    if (c.mate && MATES[c.mate].skill === k) add(MATES[c.mate].name, G.mateBonus()); parts.push(...G.lifeParts(k));
+    parts.push(...G.partyParts(k), ...G.lifeParts(k));
     return { id: k, ...SKILLS[k], rank: c.skills[k] || 0, total: parts.reduce((n, p) => n + p.n, 0), parts };
   };
   /** Weather and hour as they bear on eyes, ears and small boats. `glow`: the dark helps. */
@@ -64,7 +64,7 @@ export function installDice(G) {
     add('Luck', Math.round((G.fx('luck') + (S().flags.luck || 0)) * 20)); if (S().flags.blessed > S().day) add('Candle at St Paul\'s', 2);
     if (!c.body) { if (cap.uneasy) add('Uneasy', -cap.uneasy); if (cap.bad >= D.pityAfter) add('Due some luck', D.pity); const ill = G.illPart(); if (ill) add(ill.label, ill.n); }
     for (const m of c.mods || []) add(m.label, m.n);
-    const why = c.past && c.past === cap.past ? PASTS[c.past].name : c.mate && c.mate === cap.mate ? MATES[c.mate].name : c.adv || (cap.rolls || c.body ? null : 'Beginner\'s luck');
+    const why = c.past && c.past === cap.past ? PASTS[c.past].name : (c.mate && G.standIn(c.mate)) || c.adv || (cap.rolls || c.body ? null : 'Beginner\'s luck');
     const mod = parts.reduce((n, p) => n + p.n, 0), one = clamp((21 - (dc - mod)) / 20, 0.05, 0.95);
     return { skill: c.skill || null, study: st ? c.study : null, studyName: st?.name || null, studyIcon: st ? FIELDS[c.study].icon : null, speech: sp ? c.speech : null, speechName: sp?.name || null, skillName: sk?.name || 'Luck', icon: sk?.icon || 'coin', dc, word: dcWord(dc), mod, parts, adv: why, p: why ? 1 - (1 - one) ** 2 : one };
   };
@@ -105,23 +105,8 @@ export function installDice(G) {
     c.lean[L.axis] = clamp(c.lean[L.axis] + L.sign, -6, 6); const at = c.lean[L.axis] * L.sign;
     if (had && had !== word && c.lean[L.axis] === 0) { delete c.traits[L.axis]; G.log(`No longer known as ${LEANS[had].name.toLowerCase()}.`); G.toast(`Nobody calls you ${LEANS[had].name.toLowerCase()} now.`, 'info'); }
     if (!c.traits[L.axis] && at >= TRAIT_AT) { c.traits[L.axis] = word; G.log(`Became known as ${L.name.toLowerCase()}.`, SKILLS[L.skill].icon); G.panel({ type: 'trait', word, name: L.name, text: L.text, bonus: `${SKILLS[L.skill].name} +${L.n}`, icon: SKILLS[L.skill].icon }); }
-    if (c.mate) { const m = MATES[c.mate]; if (m.likes === word) G.mateFeels(1); else if (m.dislikes === word) G.mateFeels(-1); }
+    G.partyFeels(word);
   };
-
-  // ---- shipmates --------------------------------------------------------------------
-  const FULL = D.friendAt, LEAVE = D.leaveAt;
-  G.mateBonus = () => { const c = C(); return c.mate ? ((c.mates[c.mate] || 0) >= FULL ? D.friend : D.mate) : 0; };
-  G.mateFeels = (n) => {
-    const c = C(), id = c.mate, m = MATES[id]; if (!m) return; const was = c.mates[id] || 0, now = c.mates[id] = clamp(was + n, LEAVE, FULL);
-    if (now === was) return; G.toast(`${m.name} ${n > 0 ? 'likes' : 'does not like'} that.`, n > 0 ? 'good' : 'bad');
-    if (now === FULL) { G.addFortune(1); G.log(`${m.name} has become a true friend.`, 'crew'); G.panel({ type: 'talk', person: personById[id], text: m.full, rewards: [`${SKILLS[m.skill].name} +3 with ${m.name} aboard`, 'Fortune +1'], choices: [{ label: 'You too', cancel: true, run() {} }] }); }
-  };
-  /** Said when the ship comes home: a shipmate who has had enough goes ashore. */
-  G.matesAshore = () => { const c = C(), id = c.mate; if (!id || (c.mates[id] || 0) > LEAVE) return; c.mate = null; c.mates[id] = 0; G.log(`${MATES[id].name} left the ship.`); G.panel({ type: 'talk', person: personById[id], text: MATES[id].leave, choices: [{ label: 'So be it', cancel: true, run() {} }] }); };
-  /** null when they would come, else the reason. */
-  G.canMate = (id) => (Object.keys(S().discoveries).length < 2 ? 'Come back when you have found two sights' : (S().flags.said?.[id] || 0) < 1 ? 'You have only just met' : null);
-  G.takeMate = (id) => { const c = C(); if (id && (!MATES[id] || G.canMate(id))) return false; c.mate = id || null; if (id) { c.mates[id] ??= 0; G.log(`${MATES[id].name} joined the ship.`); } return true; };
-  G.mateInfo = () => MATE_IDS.map((id) => ({ id, ...MATES[id], person: personById[id], skillName: SKILLS[MATES[id].skill].name, aboard: C().mate === id, met: C().mates[id] != null, feels: C().mates[id] || 0, bonus: (C().mates[id] || 0) >= FULL ? D.friend : D.mate }));
 
   // ---- the captain's past, and points ---------------------------------------------------
   G.setPast = (id) => { const c = C(), p = PASTS[id]; if (!p || c.past) return false; c.past = id; for (const [k, n] of Object.entries(p.skills)) c.skills[k] = Math.min(MAX_RANK, (c.skills[k] || 0) + n); if (p.fortune) G.addFortune(p.fortune); G.childhood(); G.pastNotes(id); G.pastSpeech(); return true; };
