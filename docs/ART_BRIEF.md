@@ -142,13 +142,14 @@ tints (cream, blush, straw and so on), so keep them light and moderately coloure
 | `harbour-concept` | 1600 x 900 | WebP or JPEG | Mood painting of the quay. Reference and store art, not shown in play |
 | `portrait-<id>` | 512 x 640 | WebP or PNG, under 150 KB | Head and shoulders, three-quarter view, looking slightly towards the viewer, face in the upper middle, plain dark painterly background |
 
-Status: installed so far are `title-bg`, all 16 portraits and 16 plates (Cucu's packs 1 and 2, chosen by Bee: gouache for
-the title and the world, watercolour for portraits and charts). `tex-plaster` and `tex-brick` came with pack 4,
-`tex-roof` and `tex-planks` with pack 5. Pack 10 added 53 plates (Peru, Oceania, sealed
-pages); in 15 of them a sliver of the neighbouring picture along the top edge was trimmed off, and a bird that read as an
-aeroplane was taken out of `plate-desertlines`. Look at the edges of every new plate before it goes in. Two textures wait for a repaint, because the built-in ones still read better at phone size:
-`tex-cobble` (stones painted over each other at the left and right edge, and gaps so wide that it looks like crazy paving) and
-`tex-stone` (joints now too thick and dark, and blocks without a joint between them at the same edge). A painted plate is shown in full and half-known; a find known only by
+Status: installed are `title-bg`, all 16 portraits, a plate for every page of the Rutter, all six textures, 16 pop-up
+pictures, four of the five clue pages and `wild-dolphin` (Cucu's packs 1, 2 and 4 to 10; Bee chose gouache for the title and
+the world, watercolour for portraits and charts). `page-prints` still waits for a repaint: it must show boot prints, with a
+sole and a heel, going in beside the dog's, and only the dog's coming back. `tex-stone` was made less yellow, because the
+game's warm light adds its own. Before new art goes in, look at all four edges of every plate for a sliver of the
+neighbouring picture (packs 6 to 10 had many), and check that a model's faces point outwards: `wild-dolphin` came inside out,
+which shows as a dark animal looking pale.
+A painted plate is shown in full and half-known; a find known only by
 its outline keeps the drawn shape. The title picture replaces the living city as soon as it has
 loaded; upright phones show the part from the ship to the cathedral, which `css/art.css` places above the buttons, so a new
 picture needs its ship and landmark at about the same spots or new numbers there. Portraits show at 4:5 in the talk and place
