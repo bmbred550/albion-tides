@@ -51,7 +51,7 @@ class Geo:
         prof = np.asarray(prof, float); a = np.linspace(a0, a1, n + 1); R, H = prof[:, 0], prof[:, 1]
         V = np.stack([x + R[:, None] * np.cos(a), y + R[:, None] * np.sin(a), z + np.repeat(H[:, None], n + 1, 1)], -1).reshape(-1, 3)
         k = len(prof); i, j = np.meshgrid(np.arange(k - 1), np.arange(n), indexing='ij'); q = (i * (n + 1) + j).ravel(); F = np.stack([q, q + 1, q + n + 2, q + n + 1], 1)
-        s = np.r_[0, np.cumsum(np.hypot(np.diff(R), np.diff(H)))]; U = np.stack([np.tile(a * max(R.max(), .05), k), np.repeat(s, n + 1)], -1); self.add(mat, V, F, U[F], rnd, smooth)
+        s = np.r_[0, np.cumsum(np.hypot(np.diff(R), np.diff(H)))]; U = np.stack([np.tile(a * max(R.max(), .05), k), np.repeat(s, n + 1)], -1); U = U[:, ::-1] if SURF.get(mat, ' ')[0] == 'wood' else U; self.add(mat, V, F, U[F], rnd, smooth)
     def tube(self, mat, pts, r, n=7, rnd=None):
         P = np.asarray(pts, float); r = np.broadcast_to(r, len(P)); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9
         s = np.cross(T, (0, 0, 1.)); l = np.linalg.norm(s, axis=1); s[l < .05] = np.cross(T[l < .05], (1., 0, 0)); s /= np.linalg.norm(s, axis=1)[:, None]; u = np.cross(s, T); a = np.linspace(0, 2 * math.pi, n + 1)
@@ -103,7 +103,7 @@ class Nodes:
 lin = lambda h: tuple((c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
 #: kind, then colours light to dark, then numbers of the kind
 SURF = {
-    'oak-dark': ('wood', '#453222', '#1d130c', .62), 'oak-grey': ('wood', '#6d5f4e', '#372d23', .7), 'oak-door': ('wood', '#6a4526', '#341e10', .5), 'deal': ('wood', '#86693f', '#4e3920', .7), 'paint-red': ('wood', '#84322a', '#4c1a16', .5), 'paint-green': ('wood', '#4a5f48', '#28382b', .5), 'tarred': ('wood', '#33291f', '#130e0a', .55),
+    'oak-dark': ('wood', '#3d2b1c', '#180f09', .62), 'oak-grey': ('wood', '#6d5f4e', '#372d23', .7), 'oak-door': ('wood', '#6a4526', '#341e10', .5), 'deal': ('wood', '#86693f', '#4e3920', .7), 'paint-red': ('wood', '#84322a', '#4c1a16', .5), 'paint-green': ('wood', '#4a5f48', '#28382b', .5), 'tarred': ('wood', '#33291f', '#130e0a', .55),
     'plaster-london': ('plaster', '#cdb68c', '#8a6e48', .9), 'plaster-ochre': ('plaster', '#c0935a', '#855c34', .9), 'limewash': ('plaster', '#e6dac4', '#ab9777', .7), 'plaster-pale': ('plaster', '#d5c19c', '#957a55', .8),
     'brick-dutch': ('brick', '#7d5140', '#4c3027', .19, .05, '#c3b69c'), 'brick-hanse': ('brick', '#8f4531', '#57291f', .27, .085, '#cbb79b'), 'brick-london': ('brick', '#95523a', '#68382a', .22, .06, '#b9a88c'), 'brick-pale': ('brick', '#c89a6c', '#a4744c', .28, .055, '#d8c6a4'),
     'stone': ('stone', '#c8b896', '#8d7c61', .75, .34), 'stone-grey': ('stone', '#a49a88', '#6b6356', .8, .36), 'sandstone': ('stone', '#d9c08f', '#a98c5d', 1.6, .9), 'coping': ('stone', '#9c9282', '#655c4e', 30, 30),

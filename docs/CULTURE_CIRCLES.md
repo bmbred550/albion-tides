@@ -1,0 +1,44 @@
+# Culture circles, puffin and people: the Blender tests
+
+Look-development only. Nothing here is loaded by the game yet. Bee judges the pictures first.
+
+| Test | Script | Makes |
+|---|---|---|
+| City styles | `tools/blender/culture_circles.py <out> [city] [--count]` | One harbour street in four traditions, as `.png` and `.exr` (HDR) |
+| Puffin | `tools/blender/puffin.py <out> [pose] [--glb]` | Pictures, `puffin.blend`, `wild-puffin-{hero,game,far}.glb` |
+| People | `tools/blender/people_hd.py <MakeHuman data> <out> [sheet]` | Clay, shadow, movement, colour and face sheets of three figures |
+
+`hd.py` holds what the city test uses: geometry collector, surfaces, sky, camera. All surfaces are made in code, so there is nothing to license.
+The human bodies are the MakeHuman base mesh and targets, CC0 (`pip download anny`, folder `anny/data/mpfb2`). Reference photographs are not in the repository.
+
+## City styles: what is shared
+
+Street, quay, water, camera, sun, air, and the places of all props are the same in every city.
+
+| | London | Amsterdam | Danzig | Seville |
+|---|---|---|---|---|
+| Used as it is | walls with openings, windows, doors, deep roof, chimney, lantern, awning, stall, barrel, crate, sack, basket, cart, bollard, boats | walls, windows, doors, deep roof, chimney, props, boats | walls, windows, doors, deep roof, chimney, lantern, props, boats | walls, doors, arches, awning, stall, props, boats |
+| Same part, other numbers | plot 4.8 to 6.4 m, cobbles, timber quay | plot 4.1 to 5 m, small brick paving, stone quay | plot 6.2 to 7.6 m, field stones, timber quay | plot 7.4 to 10.4 m, pebbles, stone quay |
+| Same part, other surface | plaster, oak, red plain tile | small dark brick, pale stone, dark pantile | big red brick, hollow red tile | limewash, ochre, pale hollow tile |
+| New for this circle | jettied frame with braces, oriel | stepped gable, wooden shop front, folding shutters, hoist beam | pointed bays, pier gable, stone terrace, granary | roof along the street, iron cages and balconies, lookout, orange trees, palms |
+| Never shared | Old St Paul's without its spire | the Old Church with its tower of 1565 | St Mary's, the Crane | the Giralda, cathedral, Tower of Gold |
+
+## City styles: the light version for phones
+
+Counted with `--count`, in triangles. Limits in the brief: 3,000 a house, 8,000 a landmark, 120,000 a scene, textures up to 1024 px.
+
+| | House, average | House, largest | Whole scene |
+|---|---|---|---|
+| London | 2,436 | 3,820 | 195,137 |
+| Amsterdam | 2,265 | 2,265 | 219,862 |
+| Danzig | 3,856 | 4,591 | 237,850 |
+| Seville | 2,430 | 4,174 | 125,090 |
+
+Too heavy still: all four scenes, and Danzig's houses. Most of a scene is the far bank, which uses full houses; in the game it has to be flat fronts.
+Memory for textures and the frame rate are not measured: the surfaces are not baked to files yet.
+
+## Uncertain
+
+- Danzig's turned balusters and Amsterdam's rows of like houses are tidier than 1588 was.
+- Glazed tiles beside a Seville street door are Cucu's reference, kept small; most were indoors or in courtyards.
+- The skylines are placed for the picture, not surveyed.

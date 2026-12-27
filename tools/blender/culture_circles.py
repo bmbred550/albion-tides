@@ -73,6 +73,7 @@ def ring(g, mat, a, b, top, r, y, w=.2, out=.05, n=13):
 def slope(g, kind, mat, o, u, v, L, S):
     if FAR: g.tiles(mat, o, u, v, L, S, FLAT, .45, .4, .03, .02); return
     if LIGHT: o, u, v = map(np.asarray, (o, u, v)); g.add(mat, [o, o + u * L, o + u * L + v * S, o + v * S], [[0, 1, 2, 3]]); return
+    o, u, v = (np.asarray(q, float) for q in (o, u, v)); q = o - np.cross(u, v) * .035; g.add('oak-dark', [q, q + u * L, q + u * L + v * S, q + v * S], [[0, 1, 2, 3]])   # boards under the tiles
     prof, w, e = dict(plain=(PLAIN, .18, .13), pan=(PANTILE, .24, .27), barrel=(BARREL, .25, .32), slate=(FLAT, .24, .15), monk=(BARREL, .23, .34), sheet=(FLAT, .6, 2.2))[kind]; g.tiles(mat, o, u, v, L, S, prof, w, e, .022 if kind != 'sheet' else .01, .02 if kind == 'plain' else .012)
 def roof_deep(g, kind, mat, w, depth, z, rise, y0=0, over=.25):
     """Ridge runs back from the street: the gable faces the water."""
@@ -99,7 +100,7 @@ def body(g, mat, w, depth, z, rise=0, y0=.02):
 # ---------------------------------------------------------------- shared props
 def barrel(g, x, y, s=1.):
     with g.push(x, y, 0, g.rng.random() * 6):
-        n = 9 if LIGHT else 28; P = [(.0, .84), (.25, .84), (.255, .88), (.285, .88), (.31, .74), (.335, .56), (.34, .44), (.335, .32), (.31, .14), (.285, 0)]; g.lathe('oak-grey', [(r * s, z * s) for r, z in P], n)
+        n = 9 if LIGHT else 28; P = [(.0, .84), (.25, .84), (.255, .88), (.285, .88), (.31, .74), (.335, .56), (.34, .44), (.335, .32), (.31, .14), (.285, 0)]; g.lathe('oak-grey', [(r * s, z * s) for r, z in P], n, smooth=False)
         for z, r in ((.05, .297), (.2, .323), (.64, .328), (.8, .302)): g.lathe('iron', [(r * s, z * s), ((r + .008) * s, z * s), ((r + .006) * s, (z + .05) * s), (r * s, (z + .05) * s)], n)
 def crate(g, x, y, s=.7, fill=None):
     with g.push(x, y, 0, g.rng.normal(0, .2)):
@@ -185,14 +186,14 @@ def palm(g, x, y, h):
         for q in (-1, 1): l = (.46 * np.sin(PI * (t * .9 + .08)) ** .6)[:, None]; tip = C + (sd * q * .8 + T * .6 - np.array([0, 0, .35])) * l; w = T * (.3 if LIGHT else .024); g.add('leaf-palm', np.stack([C - w, C + w, tip], 1).reshape(-1, 3), np.arange(3 * len(t)).reshape(-1, 3))
 def boat(g, x, y, L=7., rot=0, load=True, mast=False):
     with g.push(x, y, WATER, rot):
-        n, k = (9, 6) if LIGHT else (40, 17); t = np.linspace(0, 1, n); a = np.linspace(-PI / 2, PI / 2, k); W = 1.05 * np.sin(PI * (t * .86 + .07)) ** .55; sheer = .62 + .5 * (2 * t - 1) ** 2
+        n, k = (9, 6) if LIGHT else (40, 17); t = np.linspace(0, 1, n); a = np.linspace(-PI / 2, PI / 2, k); W = 1.05 * np.sin(PI * (t * .985 + .0075)) ** .6; sheer = .62 + .5 * (2 * t - 1) ** 2
         def shell(q, lo): return np.stack([W[:, None] * q * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .6, np.repeat(((t - .5) * L)[:, None], k, 1), -.32 + lo + (sheer[:, None] + .32 - lo) * (1 - np.abs(np.cos(a)) ** .8)], -1)
         i = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.stack([i, i + k, i + k + 1, i + 1], 1); UV = np.stack([np.repeat(((t - .5) * L)[:, None], k, 1), np.repeat((a * 1.3)[None], n, 0)], -1).reshape(-1, 2)
         for q, lo, f in ((1, 0, F[:, ::-1]), (.93, .06, F)): g.add('tarred' if q == 1 else 'oak-grey', shell(q, lo).reshape(-1, 3), f, UV[f], None, True)
         for s in (0, -1):
             P = shell(.965, 0)[:, s]
             for u, v in zip(P[:-1], P[1:]): g.beam('oak-grey', u, v, .12, .06, wob=0, rnd=.4)
-        for p in (-.28, -.05, .2): w = 1.0 * math.sin(PI * ((p + .5) * .86 + .07)) ** .55; g.box('oak-grey', -w * .92, p * L - .12, .38, w * .92, p * L + .12, .43, .003, grain=True)
+        for p in (-.28, -.05, .2): w = math.sin(PI * ((p + .5) * .985 + .0075)) ** .6; g.box('oak-grey', -w * .92, p * L - .12, .38, w * .92, p * L + .12, .43, .003, grain=True)
         if load:
             for _ in range(7): sack(g, g.rng.uniform(-.4, .4), g.rng.uniform(-.22, .32) * L, .08 + g.rng.uniform(0, .25), True)
         if mast: g.tube('deal', [(0, .1 * L, 0), (0, .1 * L, 4), (0, .1 * L, 8)], [.09, .075, .04], 10); g.tube('deal', [(0, .12 * L, 5.6), (0, -.15 * L, 7.4)], .05, 8); furled(g, L)
@@ -463,7 +464,7 @@ def stones(g, sx, sy, jit, mat, y0=-9, y1=66, x0=-.4, x1=QUAY - .55):
     """Every stone of the street is a small dome of its own near the eye."""
     for a, b, k in ((y0, 22, 5), (22, y1, 3)):
         i, j = (q.ravel() for q in np.meshgrid(np.arange(round((x1 - x0) / sx)), np.arange(round((b - a) / sy)), indexing='ij')); N = len(i); r = g.rng; cx = x0 + (i + .5 + (j % 2) * .5) * sx + r.normal(0, jit, N); cy = a + (j + .5) * sy + r.normal(0, jit, N)
-        t = np.linspace(-1, 1, k); u, v = np.meshgrid(t, t, indexing='ij'); rr = np.maximum(np.abs(u), np.abs(v)); f = np.where(rr > 0, rr / np.maximum(np.hypot(u, v), 1e-6), 1) ** .62; h = (1 - rr ** 3.2) * (.034 if sx > .12 else .014) - .03 * (rr > .99); an = r.normal(0, min(.35, jit * 4), N); s = r.uniform(.47, .525, (N, 2))
+        t = np.linspace(-1, 1, k); u, v = np.meshgrid(t, t, indexing='ij'); rr = np.maximum(np.abs(u), np.abs(v)); f = np.where(rr > 0, rr / np.maximum(np.hypot(u, v), 1e-6), 1) ** .62; h = (1 - rr ** 4.6) * (.027 if sx > .12 else .013) - .03 * (rr > .99); an = r.normal(0, min(.35, jit * 4), N); s = r.uniform(.47, .525, (N, 2))
         U, W = u * f * sx, v * f * sy; X = cx[:, None] + (U.ravel() * s[:, :1] * 1.0 * np.cos(an)[:, None] - W.ravel() * s[:, 1:] * np.sin(an)[:, None]) ; Y = cy[:, None] + U.ravel() * s[:, :1] * np.sin(an)[:, None] + W.ravel() * s[:, 1:] * np.cos(an)[:, None]; Z = h.ravel()[None] + r.normal(0, .006, N)[:, None] - .035 + .03 * np.sin(X * .6) * np.sin(Y * .35)
         q = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.stack([q, q + k, q + k + 1, q + 1], 1)[None] + (np.arange(N) * k * k)[:, None, None]; g.add(mat, np.stack([X, Y, Z], -1).reshape(-1, 3), F.reshape(-1, 4), None, np.repeat(r.random(N), k * k), True)
 def plane(g, mat, x0, y0, x1, y1, z, n=1): 
@@ -491,7 +492,7 @@ def scene(name):
     while x < 120:
         w = C['widths'][(k * 3 + 1) % 4]
         with g.push(x, 118 + 3 * math.sin(k), 0): HOUSE[name](g, w - .04, (k * 5 + 3) % 11 + 5, True)
-        x += w + (0 if k % 6 else 3); k += 1
+        x += w; k += 1
     x, k = -34., 0
     while x < 120:   # and a second row behind it, higher up
         w = C['widths'][(k + 2) % 4] * 1.05
@@ -506,7 +507,7 @@ def scene(name):
         if p == 'barrel': barrel(g, x, y)
         elif p == 'jar': jar(g, x, y, r.uniform(.8, 1.15))
         elif p == 'sack': sack(g, x, y); sack(g, x + .1, y + .55); sack(g, x - .1, y + .3, .52, True)
-        elif p == 'crate': crate(g, x, y, .7, (None, 'apple', 'cabbage', 'orange')[(n + (name == 'seville') * 2) % 4] if n % 2 else None)
+        elif p == 'crate': crate(g, x, y, .7, (None, 'apple', 'cabbage', 'orange' if name == 'seville' else 'apple')[(n + (name == 'seville') * 2) % 4] if n % 2 else None)
         else: basket(g, x, y, 'orange' if name == 'seville' else 'apple', 1.2); basket(g, x + .62, y + .1, 'cabbage', 1.)
     cart(g, 5.6, 10.5, .35)
     for y in (2.2, 11, 20, 30, 41, 53): bollard(g, 8.35, y, C['edge'] == 'stone')
