@@ -145,6 +145,8 @@ A thing must not have the same key as a node, or a tap on the one is taken for t
    `style.house(W, S, o)` replaces the ordinary houses. A village without a quay has `beach: colour`, `berth: { x, z }` (the ship lies at anchor), `bare: true` and `ground.yards: false`: see `js/city/kalinago.js`.
    `js/city/caribbean.js` holds the Spanish houses of the Caribbean. In a look, `tunic: true` is a plain wrap with bare arms and feet, `robe: true` a long gown with a sash and wide sleeves; the hats `cone` (straw) and `gat` (black horsehair) go with it.
    `js/city/guinea.js` holds houses of earth, leaves and mats for Africa. `js/city/monsoon.js` holds coral houses, wind towers and temples for East Africa, Arabia and India, `js/city/spice.js` shop houses, teak houses and many-roofed mosques for Southeast Asia, `js/city/cathay.js` town houses with grey tiles, storehouses and courtyards for China, Korea and Japan, `js/city/america.js` lodges, mat houses, stages and adobe for North and South America, `js/city/moana.js` houses on posts and on stones, meeting houses, canoes and gardens for Oceania.
+   `pack: ['street', 'harbour', 'walls', ...]` in the plan takes models made in Blender: the list of kits is in `docs/ART_BRIEF.md`. Start with `street` and `harbour`, which fit any port,
+   and add the town to `PLANS` in `tests/kits.test.mjs`. Look at it in the game: the surfaces change too.
    For something special, give a site its own `draw`, or build it in `extras`. `js/city/santiago.js` and `js/city/amsterdam.js` are plans written by hand.
 4. Its look from the sea in `TOWNS` of `js/world/seas/<sea>.js`, with `townView` from `js/world/harbour.js`.
 

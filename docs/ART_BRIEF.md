@@ -100,17 +100,34 @@ the script and run it again, and never edit the .glb. `minke.py` is the pattern 
 `balinger.py` for a ship or a building (one painted map, shade in the corners of the mesh). To check a new one, look at it
 in the game's own light: a face that points inwards gives no error and only looks hollow or dark.
 
-**London** is made the same way, but as one file for the whole town: `art/london/city.bin` (`city-light.bin` for phones) and the surfaces
-beside it, each with its slopes in `<name>-n.webp`. Three steps, from the repository:
+**Towns** are put together from kits. Each kit is made once and serves every town that names it in its plan (`pack: [...]`):
 
-1. `node tools/blender/record.mjs work/london.json` runs the game's own building code and notes every wall, beam, window and roof.
-   So a change to a house in `kit.js`, `landmarks.js` or `props.js` reaches Blender by itself.
-2. `python tools/blender/london.py work/london.json .` builds each piece again in detail, lets Blender work out the shade, and packs the result.
-3. `python tools/blender/london_textures.py . [name ...]` paints the surfaces.
+| Kit | What it holds | For |
+|---|---|---|
+| `street` | barrel, crate, sack, bench, table, stalls, lamp post, conduit, carts, haystack, trees | any town |
+| `harbour` | crane, bollard, rope, nets, anchor, cannon, quay wall, ship on the slip | any port |
+| `walls` | a length of town wall, tower, gate | any walled town |
+| `stone-bridge` | an arch with its pier, a house across the road, the gate | any wide river |
+| `timber-houses` | nine houses for a row, five for a corner, two for a bridge, a cottage | the north of Europe |
+| `london` | London's own sights | London |
 
-`js/city/pack.js` reads the file and says what is in it. The code still places every lamp, door and wall to bump into; the file only gives the looks,
-and without it London is built by code as before. A `.glb` in one of the slots above still wins over the file. Another town needs
-a record of its own houses, a `pack` in its plan and a `buildTown` that uses it.
+Each is `art/kit/<kit>.bin`, with `<kit>-light.bin` for phones, both listed in `art/manifest.json` as `kit-<kit>` and `kit-<kit>-light`.
+All share the surfaces in `art/kit/surfaces/`, each with its slopes in `<name>-n.webp`. From the repository:
+
+1. `node tools/blender/record.mjs work/kits.json` runs the game's own building code and notes every wall, beam, window and roof, piece by piece.
+   So a change to a piece in `kit.js`, `landmarks.js`, `props.js` or `works.js` reaches Blender by itself.
+2. `python tools/blender/town_kits.py work/kits.json . [kit ...]` builds each piece again in detail, lets Blender work out the shade, and packs the kit.
+3. `python tools/blender/surfaces.py . [name ...]` paints the surfaces.
+
+A new kit, for example for Oceania: write its pieces in code as ever, add `start('<kit>')` and a `rec(...)` line for each piece to `record.mjs`,
+two lines to the manifest, and wrap the pieces in `modelled()` (`js/city/pack.js`), which takes the model wherever there is one.
+The code still places every lamp, door and wall to bump into; a kit only gives the looks, and without it the town is built by code as before.
+A `.glb` in one of the slots above still wins. `tests/kits.test.mjs` checks every kit and every town in its `PLANS`.
+
+**People** come from one wardrobe, `art/people/`: five heads, hair, beards, hats, clothes, things to carry. `python tools/blender/people.py work/people [piece ...]`
+models the pieces, `--pack .` writes the files. The texture holds shade and amounts of tint, no colours, so one doublet serves every colour of cloth.
+A new garment is an entry in `LIST` there and a line in `outfit()` of `js/gfx/people.js`. A thin cloth needs a net (`net_apron`, `net_cloak`), or it is torn when it is made light,
+and a box that is wider than its folds.
 
 ### Wildlife (lifelike)
 

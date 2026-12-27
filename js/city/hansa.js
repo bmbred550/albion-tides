@@ -110,7 +110,7 @@ export function jetty(W, x, len = 21) { const { b } = W; b.at(x, 0, 60 + len / 2
 
 /** The frame of a town: its batch, works, trees, and the calls that put houses along streets. */
 export function begin(ctx, high, seed, { styles = ['steps'], wood = 0, faces = RED, tiles = CLAY, shop = 0.2, stoop = 0, mat } = {}) {
-  const r = rng(seed), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; const atlas = W.atlas = ctx.signs;
+  const r = rng(seed), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = []; W.plan = []; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, 0.4, 4, false); };
   /** A house with a door that opens. draw(w, d) works in the house's own frame, front at +d/2. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s }, draw) => {

@@ -1,11 +1,12 @@
 """
-London in Blender: takes the pieces noted by record.mjs and builds each again as a carpenter, mason or tiler would have:
+The town kits in Blender: takes the pieces noted by record.mjs and builds each again as a carpenter, mason or tiler would have:
 beams hewn by hand, chamfered stones, casements with mullions, clay tiles that sag with their rafters, leaves instead of green balls.
 Blender (Cycles) then works out how much sky each corner sees, which gives the soft dirt and shade under jetties, sills and eaves.
-  python london.py work/london.json <repository>      writes art/london/city.bin and city-light.bin (the light one for phones)
+  python town_kits.py work/kits.json <repository> [kit ...]      writes art/kit/<kit>.bin and <kit>-light.bin (the light one for phones); no name: every kit
+  KEEP=quay,wall ...                                             builds only pieces whose names begin so, to look at them (do not publish that file)
 The game reads the files in js/city/pack.js, where the layout is written down.
 """
-import sys, os, json, gzip, struct, math, numpy as np, bpy
+import sys, os, json, gzip, zlib, struct, math, numpy as np, bpy
 SRC, REPO = sys.argv[1], sys.argv[2]; ONLY = sys.argv[3:]
 TILE = dict(plaster=3, lime=3, timber=1.6, beam=1.6, brick=2.4, stone=4, roof=3.6, thatch=2.4, cobble=3.1, planks=2.4, lead=3, dirt=8)
 A = np.array; rng = np.random.default_rng(1588)
@@ -292,24 +293,25 @@ def run(m, ops):
 
 # ------------------------------------------------------------------ the shade
 SHADED = lambda k: k not in ('leaf', 'flag', 'glow', 'sign', 'winLit', 'winDark', 'gothic')
-def shade(m, name):
+def shade(m, name, water=False):
     """How much of the sky each corner sees (Cycles), with the street underneath."""
-    keys = [k for k in m.parts if SHADED(k)]; thin = [k for k in keys if k != 'beam']; full = sky(m, keys, name) if keys else {}
-    return {**full, **(sky(m, thin, name) if 'beam' in keys and thin else {})}   # the thin beams on a wall do not put the whole wall in the shade
-def sky(m, keys, name):
+    keys = [k for k in m.parts if SHADED(k)]; thin = [k for k in keys if k != 'beam']; full = sky(m, keys, name, water) if keys else {}
+    return {**full, **(sky(m, thin, name, water) if 'beam' in keys and thin else {})}   # the thin beams on a wall do not put the whole wall in the shade
+def sky(m, keys, name, water=False):
     V, F, off, n = [], [], {}, 0
     for k in keys: q = m.parts[k]; v = np.concatenate(q[0]); off[k] = (n, len(v)); V.append(v); F.append(np.concatenate(q[4]) + n); n += len(v)
     V = np.concatenate(V); F = np.concatenate(F); bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = 40; S.world = bpy.data.worlds.new('w'); S.world.light_settings.distance = 3.2
     def make(nm, v, f): me = bpy.data.meshes.new(nm); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.tolist()); o = bpy.data.objects.new(nm, me); S.collection.objects.link(o); return o
-    ob = make('town', V, F); lo, hi = V.min(0) - 6, V.max(0) + 6; make('street', A([[lo[0], -.03, hi[2]], [hi[0], -.03, hi[2]], [hi[0], -.03, lo[2]], [lo[0], -.03, lo[2]]]), A([[0, 1, 2], [0, 2, 3]])); me = ob.data; at = me.color_attributes.new('ao', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = at
+    ob = make('town', V, F); lo, hi = V.min(0) - 6, V.max(0) + 6; g = -7 if water else -.03; make('street', A([[lo[0], g, hi[2]], [hi[0], g, hi[2]], [hi[0], g, lo[2]], [lo[0], g, lo[2]]]), A([[0, 1, 2], [0, 2, 3]])); me = ob.data; at = me.color_attributes.new('ao', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = at
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); c = np.empty(len(me.loops) * 4, np.float32); at.data.foreach_get('color', c); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); assert len(vi) == F.size, f'{name}: Blender dropped faces'
     a = np.bincount(vi, c.reshape(-1, 4)[:, 0], n) / np.maximum(np.bincount(vi, minlength=n), 1); return {k: a[o:o + l] for k, (o, l) in off.items()}
 
-def wear(k, P, N, ao, C):
+def wear(k, P, N, ao, C, water=False):
     """Shade, and what the weather leaves: splashed mud at the foot, soot in the corners, uneven bleaching."""
     a = np.clip(ao, 0, 1)[:, None]; C = C * (.26 + .74 * a)
     if k in ('plaster', 'brick', 'stone', 'timber', 'beam', 'planks', 'lime'):
-        y = P[:, 1:2]; w = np.sin(P[:, :1] * 1.7 + P[:, 2:] * 2.1) * .5 + np.sin(P[:, :1] * 4.3 - P[:, 2:] * 3.7 + 1.3) * .5; mud = np.clip(1 - y / (.75 + .3 * w), 0, 1) * (np.abs(N[:, 1:2]) < .6) * .5; C = C * (1 - mud) + C * hx('#a08a6a') * 1.1 * mud; C = C * (1 + .05 * w)
+        y = P[:, 1:2]; w = np.sin(P[:, :1] * 1.7 + P[:, 2:] * 2.1) * .5 + np.sin(P[:, :1] * 4.3 - P[:, 2:] * 3.7 + 1.3) * .5; mud = (np.clip((-1.9 + .25 * w - y) / .8, 0, 1) * .8 if water else np.clip(1 - y / (.75 + .3 * w), 0, 1) * (np.abs(N[:, 1:2]) < .6) * .5); C = C * (1 - mud) + C * hx('#7d8a55' if water else '#a08a6a') * 1.1 * mud;   # in water: weed below high tide
+        C = C * (1 + .05 * w)
     return C
 
 def pack(models, path):
@@ -317,10 +319,10 @@ def pack(models, path):
     def put(a):
         nonlocal pos; b = a.tobytes(); b += b'\0' * (-len(b) % 4); blobs.append(b); pos += len(b); return pos - len(b)
     tot = 0
-    for name, (m, meta, ao) in models.items():
+    for name, (m, meta, ao, water) in models.items():
         parts = []
         for k, q in m.parts.items():
-            P, N, UV, C = (np.concatenate(q[i]) for i in range(4)); F = np.concatenate(q[4]); C = wear(k, P, N, ao[k], C) if k in ao else C
+            P, N, UV, C = (np.concatenate(q[i]) for i in range(4)); F = np.concatenate(q[4]); C = wear(k, P, N, ao[k], C, water) if k in ao else C
             key = np.concatenate([np.round(P * 400), np.round(N * 60), np.round(UV * 512), np.round(np.sqrt(np.clip(C, 0, 1.6) / 1.6) * 255)], 1).astype(int); _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); order = np.argsort(ix); rank = np.empty_like(order); rank[order] = np.arange(len(order)); F = rank[inv.ravel()][F]; key = key[ix[order]]
             F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; UVq = key[:, 6:8]; UVq = UVq - (np.floor(UVq.min(0) / 512) * 512).astype(int); assert np.abs(key[:, :3]).max() < 32767 and UVq.max() < 32767, f'{name} {k} is too large to pack'
             wide = len(key) > 65535; tot += len(F)
@@ -331,12 +333,13 @@ def pack(models, path):
     print(path, f'{tot} triangles, {len(raw) / 1e6:.1f} MB, packed {os.path.getsize(path) / 1e6:.2f} MB')
 
 if __name__ == '__main__':
-    src = json.load(open(SRC)); os.makedirs(f'{REPO}/art/london', exist_ok=True)
-    for hi, file in ((True, 'city'), (False, 'city-light')):
-        if os.environ.get('ONE') and os.environ['ONE'] != file: continue
-        rng = np.random.default_rng(1588); models = {}
-        for name, d in src.items():
-            if ONLY and not any(name.startswith(o) for o in ONLY): continue
-            m = Model(hi); run(m, d['ops']); models[name] = (m, d['meta'], shade(m, name)); n = sum(len(f) for q in m.parts.values() for f in q[4])
-            print(f'{name:14} {n:6}', {k: sum(len(f) for f in q[4]) for k, q in m.parts.items()}, flush=True)
-        pack(models, f'{REPO}/art/london/{file}.bin')
+    src = json.load(open(SRC)); os.makedirs(f'{REPO}/art/kit', exist_ok=True); keep = tuple(filter(None, os.environ.get('KEEP', '').split(',')))
+    for kit in ONLY or dict.fromkeys(d['kit'] for d in src.values()):
+        for hi in (True, False):
+            models = {}
+            for name, d in src.items():
+                if d['kit'] != kit or (keep and not name.startswith(keep)): continue
+                rng = np.random.default_rng(zlib.crc32(name.encode()))   # every piece has its own dice, so a new piece does not change the others
+                m = Model(hi); run(m, json.loads(json.dumps(d['ops'] if hi or 'light' not in d else d['light']))); water = d['meta'].get('water', False); models[name] = (m, d['meta'], shade(m, name, water), water); n = sum(len(f) for q in m.parts.values() for f in q[4])
+                print(f'{name:14} {n:6}', {k: sum(len(f) for f in q[4]) for k, q in m.parts.items()}, flush=True)
+            assert models, f'no kit called {kit}'; pack(models, f"{REPO}/art/kit/{kit}{'' if hi else '-light'}.bin")

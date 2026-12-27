@@ -71,8 +71,8 @@ function prince(W, x, y, z, h, L = 2.8, H = 1.7) {
 const lancet = (b, x, y, w, h) => { b.quad('gothic', [x - w / 2, y, 0.05], [x + w / 2, y, 0.05], [x + w / 2, y + h, 0.05], [x - w / 2, y + h, 0.05], '#e8eef0', '#fff', [0, 0, 1, 1]); };
 
 /* ------------------------------------------------------------------ the town */
-function build(ctx, high) {
-  const r = rng(1578), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; const atlas = W.atlas = ctx.signs;
+function build(ctx, high, pack = null) {
+  const r = rng(1578), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = []; W.plan = []; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, 0.4, 4, false); };
   /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s }, draw) => {
@@ -241,7 +241,7 @@ const FOLK = {
 
 export const PLAN = {
   id: 'amsterdam', name: 'Amsterdam', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
-  build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill, scenery, folk: FOLK,
+  pack: ['street', 'harbour'], build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill, scenery, folk: FOLK,
   ground: { tint: [1.12, 0.98, 0.9] }, water: { far: 460, deep: [0.030, 0.085, 0.080], shallow: [0.085, 0.165, 0.140], lamps: 0.8, bank: [0.34, 0.27, 0.22] },
   boats: [(b) => { K.rowBoat(b, 13, 63, 1.4, '#a5563c', 0); K.rowBoat(b, 42.6, 68, 0.2, '#4f7a86', 0); }, (b) => { K.rowBoat(b, -36, 63.4, 1.5, '#a87245', 0); K.rowBoat(b, 33.6, 74, 0.1, '#7f8a4c', 0); K.rowBoat(b, -14, 92, 2.9, '#a87245', 0); K.rowBoat(b, 6, 82, 2.2, '#8a3b2c', 0); }],
 };

@@ -214,7 +214,7 @@ export const TREES = [
 /* ------------------------------------------------------------------ the parts of a plan */
 /** Starts a town: the batch, the list of what was built, and the helpers that put houses down. */
 export function begin(ctx, high, seed) {
-  const r = rng(seed), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
+  const r = rng(seed), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
   const tree = (kind, x, z, s = 1, solid = true) => { trees.push([TREE[kind], x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, kind === 'plane' ? 0.9 : kind === 'bush' ? 0.7 : 0.35, 4, false); };
   /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. s: where the sign hangs. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s = {} }, draw) => {

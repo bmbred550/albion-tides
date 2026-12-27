@@ -10,6 +10,7 @@
  *   square: 'cross' | 'well' | 'pump' | null, jetty: bool, ground: { tint, paved: 0..1, grass: bool, yards: false (green up to the paths) }, water, trees: { list: TREES, town: [[kind, x, z, size], ...], wild: [kinds], n, bushes },
  *   ridges: [[angle0, angle1, distance, height, depth, seed, foot]], hills: [low, middle, high colours], labels: [[text, x, z, size, colour]],
  *   flag: [colour, ...] (stripes) | { ground, cross }, look(r, i), people, barks, guard, at, cannons: n, extras(W, K, help), boats,
+ *   pack: ['street', 'harbour', ...] (kits of models made in Blender, see docs/ART_BRIEF.md),
  *   beach: colour (sand instead of a quay), berth: { x, z } (where the ship lies at anchor), bare: true (no benches, carts, barrels or cranes that the plan would set),
  * }
  * help: { place, home, row, tree, r, b, flagOn, free }, the tools of ./santiago.js and ./amsterdam.js, for whatever a town has that no other has.
@@ -132,8 +133,8 @@ export function makeTown(spec) {
   const S = { mat: 'plaster', walls: ['#f3e2c4'], roofs: ['#e4c8b0'], frame: '#efe6d2', gable: 'plain', face: 'gable', floors: [2, 3], trim: STONE, shop: 0.2, ...spec.style }, G = { tint: [1, 1, 1], paved: 0.7, grass: true, ...spec.ground }, T = { list: K.TREES, town: [], wild: [0, 1], n: 120, bushes: 60, ...spec.trees }, streets = [...(spec.streets || STREETS), ...(spec.lanes || [])];
   const walk = spec.walk || [{ x0: -66, x1: 66, z0: -62, z1: 59.1 }, ...(spec.jetty === false ? [] : [{ x0: -20.4, x1: -17.6, z0: 50, z1: 83.4 }])], nodes = { ...NODES, ...spec.nodes }, ways = [...WAYS, ...(spec.ways || [])]; if (spec.jetty !== false) { nodes.ac = [-19, 64]; nodes.ad = [-19, 78]; ways.push(['c', 'ac'], ['ac', 'ad']); }
 
-  function build(ctx, high) {
-    const r = rng(spec.seed || 1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = [], atlas = W.atlas = ctx.signs; W.plan = []; W.mill = null;
+  function build(ctx, high, pack = null) {
+    const r = rng(spec.seed || 1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = [], atlas = W.atlas = ctx.signs; W.plan = []; W.mill = null;
     const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, 0.4, 4, false); };
     const free = (x, z, q) => !W.solids.some((s) => { const c = Math.cos(s.rot || 0), n = Math.sin(s.rot || 0), dx = x - s.x, dz = z - s.z; return s.r ? Math.hypot(dx, dz) < s.r + q : Math.abs(dx * c - dz * n) < s.hw + q && Math.abs(dx * n + dz * c) < s.hd + q; });
     /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. */
@@ -215,6 +216,7 @@ export function makeTown(spec) {
   const folk = { nodes, ways, barks: spec.barks, look: spec.look, guard: spec.guard || { coat: 0x4a4f5c, trim: 0x8a2f2a, hose: 0x3a3a40, hatStyle: 'helmet', beard: 'short', hair: 0x6a4a2c, skin: 0xe8c0a0, item: 'halberd', boots: true, build: 'broad' }, people: spec.people, street: spec.street || [[-8, 53.4], [-4, -13], [8, 12], [-10, 4]], at: spec.at || {}, guards: spec.guards || [[4.4, -24.6, 0], [57.6, 54.4, 0]], chat: spec.chat || [[-6.6, -4.4, 0.6], [-5.4, -3.4, -2.4], [9.4, 47.6, 1], [10.6, 48.2, -2.2]],
     place: spec.placeOf || ((w) => (w.z > 40 ? 'quay' : w.kind === 'stall' ? 'square' : w.z < -14 && Math.abs(w.x) < 22 ? 'church' : 'any')), walkers: spec.walkers || 30, pigeons: [[6, -12], [-12, 4]], hens: spec.hens || [-14, -14], dog: [6, 51] };
   return {
+    pack: spec.pack,
     id: spec.id, name: spec.name, SIGNS: spec.signs, prompts: Object.fromEntries(Object.entries(spec.houses).map(([k, v]) => [k, v.prompt])), build, groundMask, townMap, WALK: walk, SPAWN: spec.spawn || { x: 5, z: 51, yaw: Math.PI }, GATE: !!spec.spawn, STREETS: streets, SHIP_BERTH: spec.berth || { x: 22, z: 66.3 }, anchored: !!spec.berth, TREES: T.list, mill: null, scenery, folk,
     ground: { tint: G.tint }, water: { far: 420, deep: [0.03, 0.12, 0.17], shallow: [0.10, 0.27, 0.30], lamps: 0.25, ...spec.water }, boats: spec.boats || [(b) => { K.rowBoat(b, -23.4, 68, 0.2, '#8a5a3a', 0); K.rowBoat(b, -14.4, 76, -0.3, '#4a6a78', 0); }, (b) => { K.rowBoat(b, -46, 64, 1.5, '#a87245', 0); K.rowBoat(b, 48, 66, 1.2, '#5f7a5a', 0); K.rowBoat(b, 8, 96, 2.2, '#8a4a32', 0); }],
   };

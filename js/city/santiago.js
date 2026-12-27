@@ -119,8 +119,8 @@ const TREES = [
 ];
 
 /* ------------------------------------------------------------------ the town */
-function build(ctx, high) {
-  const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
+function build(ctx, high, pack = null) {
+  const r = rng(1515), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = []; W.plan = []; W.mill = null; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, k === 2 ? 1.5 : 0.35, 4, false); };
   /** A house with a door that opens. draw(w, d) in its own frame, front at +d/2. */
   const place = (id, x, z, ry, { w, d, doorX = 0, trigger = 1.6, doorZ = 0, top = 6, s }, draw) => {

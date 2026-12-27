@@ -1,12 +1,12 @@
 """
-The surfaces of London: brick, ragstone, limewash, oak, clay tiles, boards, cobbles, thatch, lead, grass, earth, windows and leaves.
+The surfaces that all town kits share: brick, ragstone, limewash, oak, clay tiles, boards, cobbles, thatch, lead, grass, earth, windows and leaves.
 Every surface is a relief first (a height in metres that repeats without a seam). Its colour, dirt and slopes are all taken from that relief.
-  python london_textures.py <repository> [name ...]      writes art/london/<name>.webp and <name>-n.webp (slopes)
+  python surfaces.py <repository> [name ...]      writes art/kit/surfaces/<name>.webp and <name>-n.webp (slopes)
 """
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-OUT = os.path.join(sys.argv[1], 'art/london'); ONLY = sys.argv[2:]; os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(sys.argv[1], 'art/kit/surfaces'); ONLY = sys.argv[2:]; os.makedirs(OUT, exist_ok=True)
 N = 1024
 lin = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2.2
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))

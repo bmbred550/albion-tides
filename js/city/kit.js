@@ -2,6 +2,7 @@
  * The town builder's kit: timber-framed walls, windows, roofs, chimneys, houses.
  * Local frames: origin on the ground at the centre of the footprint, +Z is the street front.
  */
+import { modelled } from './pack.js';
 import * as THREE from 'three';
 import { mul, mix, col } from '../gfx/batch.js';
 
@@ -11,9 +12,10 @@ export const TIMBER = ['#7d583a', '#6b4b34', '#8a6240', '#5d483b', '#93704c'];
 export const ROOF = ['#fff4ea', '#dcc9ba', '#e6d6b8', '#bfb0a6', '#cdbfae', '#f0cdb0', '#b3aca6', '#d2bd98'];
 
 /** Everything the scene needs to know about what was built. */
-export function createWorks(b, r, high) {
+/** pack: the models of the kits (pack.js), or null. */
+export function createWorks(b, r, high, pack = null) {
   const W = {
-    b, r, high, solids: [], feet: [], lamps: [], smokes: [], doors: {}, folkSpots: [],
+    b, r, high, pack, solids: [], feet: [], lamps: [], smokes: [], doors: {}, folkSpots: [],
     world(x, y, z) { P.set(x, y, z).applyMatrix4(b.m); return [P.x, P.y, P.z]; },
     yaw() { const e = b.m.elements; return Math.atan2(e[8], e[10]); },
     /** Solid box in local coordinates. over: extra width higher up that only the camera avoids. */
@@ -98,7 +100,7 @@ export function lantern(W, x, y, z, bracket = false, size = 1) {
   b.lathe('flat', x, y - 0.12, z, [[0.06, 0], [0.12 * size, 0.07]], 6, i, { cap: false });
   W.halo(x, y + 0.12, z, size, bracket ? 0.8 : 1);
 }
-export function lampPost(W, x, z, h = 3.1) {
+export const lampPost = modelled((W, x, z, h = 3.1) => {
   W.b.at(x, 0, z, W.r() * 0.3, (b) => {
     b.box('stone', 0, 0, 0, 0.5, 0.35, 0.5, '#d9cbb2');
     b.box('timber', 0, 0.3, 0, 0.16, h, 0.16, '#674d38');
@@ -106,7 +108,7 @@ export function lampPost(W, x, z, h = 3.1) {
     lantern(W, 0.6, h - 0.36, 0);
     W.round(0, 0, 0.24, 3.2);
   });
-}
+}, (x, z, h = 3.1) => (Math.abs(h - 3.1) < 0.5 ? 'lamp' : ''), (x, z, h = 3.1) => [x, z, h - 3.1 < 0 ? h - 3.1 : 0, 0]);
 
 /** Timber-framed wall in the current wall frame. Windows sit centred in the bays. */
 export function framed(W, w, h, o = {}) {

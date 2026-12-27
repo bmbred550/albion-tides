@@ -4,11 +4,12 @@
  */
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture, SIGNS } from '../gfx/textures.js';
-import { createWorks, house, gableRoof, lampPost as kitLampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
-import { furnished, quietly } from './pack.js';
+import { createWorks, house, gableRoof, lampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
+import { quietly } from './pack.js';
+import { townWall as wallRun, drum, townGate, quayWall, bridgeSpan, overHouse, bridgeGate, slipway, SPAN } from './works.js';
 import { gull } from './dressing.js';
 import { BUILDINGS, sign, stPauls, palace, towerOfLondon, playhouse } from './landmarks.js';
-import * as props from './props.js';
+import * as K from './props.js';
 import { LONDON_FOLK } from './londoners.js';
 
 export const WATER_Y = -3.2, QUAY = 60;
@@ -31,7 +32,7 @@ export const STREETS = [ // for ground, map and minimap: x0,z0,x1,z1,width
 
 /** pack: the houses, sights and street furniture made in Blender, if they could be loaded. */
 export function buildTown(ctx, high, pack = null) {
-  const r = rng(1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high), K = pack ? furnished(W, pack, { ...props, lampPost: kitLampPost }) : props, lampPost = pack ? K.lampPost : kitLampPost;
+  const r = rng(1588), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack);
   const P2 = Math.PI / 2;
   const swapped = {};
   W.plan = []; // map outlines: { x, z, w, d, rot, kind, id }
@@ -152,11 +153,7 @@ export function buildTown(ctx, high, pack = null) {
   /* ============================================================ pieces */
   function quayside() {
     // river wall, coping stones, stairs, fenders
-    for (let x = -140; x < 140; x += 20) b.at(x + 10, 0, QUAY, 0, () => {
-      b.quad('stone', [-10, -6, 0], [10, -6, 0], [10, -2.6, 0], [-10, -2.6, 0], '#5f6a4c', '#8d8c6c'); b.quad('stone', [-10, -2.6, 0], [10, -2.6, 0], [10, 0, 0], [-10, 0, 0], '#8d8c6c', '#eadcbf');
-      for (let i = 0; i < 10; i++) b.box('stone', -9 + i * 2, -0.16, -0.22, 1.95, 0.24, 0.9, mul('#f6e9d0', 0.9 + r() * 0.15), { skip: 'b' });
-      for (let i = 0; i < 4; i++) b.box('timber', -7.5 + i * 5, -4.4, 0.14, 0.32, 4.1, 0.3, '#836245');
-    });
+    for (let x = -140; x < 140; x += 20) quayWall(W, x + 10, QUAY);
     for (const x of [-66, -58, -36.2, -22, -14, 1, 14, 21, 33, 41, 57, 76, 96, 108, 120]) K.bollard(W, x, 58.9);
     // the long jetty
     const j = WALK[2], cx = (j.x0 + j.x1) / 2, w = j.x1 - j.x0 + 0.9; b.at(cx, 0, 70.2, 0, () => { b.box('planks', 0, -0.2, 0, w, 0.24, 20.2, '#c79f6c', { skip: '' }); for (let z = -8; z <= 10; z += 3) for (const s of [-1, 1]) { b.cyl('timber', s * (w / 2 - 0.05), -6, z, 0.19, 0.17, 7, 7, '#836245'); } for (let z = -8; z < 9; z += 3) b.box('timber', 0, -0.5, z, w, 0.3, 0.24, '#836245', { skip: 't' }); });
@@ -172,58 +169,27 @@ export function buildTown(ctx, high, pack = null) {
     // fish-wife table by the bridge foot
     K.stall(W, -33.5, 48.2, -0.4, 3); K.stall(W, 11.6, 45.6, 0.35, 2);
     // the slip: a hull in frame
-    b.at(67, 0, 47.5, 0, () => stocks()); W.solid(67, 47.5, 9, 23, 6); W.plan.push({ x: 67, z: 47.5, w: 6, d: 22, rot: 0, kind: 'slip' });
+    slipway(W, 67, 47.5); W.plan.push({ x: 67, z: 47.5, w: 6, d: 22, rot: 0, kind: 'slip' });
     for (let i = 0; i < 5; i++) b.at(48, 0.32 * i, 42.5, 0, () => { for (let k = 0; k < 7 - i; k++) b.at(0, 0.18, (k - (6 - i) / 2) * 0.34, 0, () => b.cyl('timber', 0, -2.6, 0, 0.16, 0.16, 5.2, 7, '#b08358'), 0, P2); }); W.solid(48, 42.5, 5.4, 2.6, 1.6);
     K.crate(W, 57.8, 39.5, 1, 0, 0.3); K.barrel(W, 61.6, 37.4); K.barrel(W, 60.8, 37.1);
     b.at(60.5, 0, 25, 0.2, () => { for (const s of [-1.3, 1.3]) { b.beam('timber', s, 0, s + 0.5, 1.1, 0.14, 0.14, '#7a5535'); b.beam('timber', s + 0.5, 0, s, 1.1, 0.14, 0.14, '#7a5535'); } b.box('timber', 0.2, 1, 0.05, 4.4, 0.3, 0.32, '#cfa06a', { turn: true, skip: '' }); W.solid(0.2, 0, 4.6, 0.8, 1.2); });
   }
-  function stocks() {
-    const L = 21, B = 3.6, n = 13, rib = '#c99a63', keel = '#8d6238';
-    b.box('timber', 0, 0.9, 0, 0.5, 0.5, L, keel, { skip: '' }); for (let i = 0; i < 6; i++) b.box('timber', 0, 0, -L / 2 + 2 + i * 3.4, 1.3, 0.9, 0.5, '#7a5535');
-    const half = (t) => B * Math.pow(Math.sin(Math.PI * (0.14 + t * 0.8)), 0.55), pr = (t) => { const w = half(t); return [[0.2, 1.2], [w * 0.55, 1.5], [w * 0.92, 2.5], [w, 3.9], [w * 0.94, 5.4 + (2 * t - 1) ** 2 * 0.8]]; };
-    for (let i = 0; i <= n; i++) { const t = i / n, p = pr(t); b.at(0, 0, -L / 2 + 0.8 + (L - 1.6) * t, 0, () => { for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const a = [s * p[k][0], p[k][1]], e = [s * p[k + 1][0], p[k + 1][1]]; b.beam('timber', a[0], a[1], e[0], e[1], 0.3, 0.26, rib, -0.13); b.at(0, 0, 0, N, () => b.beam('timber', -a[0], a[1], -e[0], e[1], 0.3, 0.13, rib, 0)); } }); }
-    // planking up to the turn of the bilge and a wale
-    for (let i = 0; i < n; i++) { const p = pr(i / n), q = pr((i + 1) / n), z0 = -L / 2 + 0.8 + (L - 1.6) * i / n, z1 = z0 + (L - 1.6) / n; for (const s of [-1, 1]) for (const k of [0, 1, 3]) { const A = [s * (p[k][0] + 0.17), p[k][1], z0], C = [s * (q[k][0] + 0.17), q[k][1], z1], D = [s * (q[k + 1][0] + 0.17), k === 3 ? q[k][1] + 0.7 : q[k + 1][1], z1], E = [s * (p[k + 1][0] + 0.17), k === 3 ? p[k][1] + 0.7 : p[k + 1][1], z0]; const c = k === 3 ? '#a87443' : '#d8ad78'; if (s > 0) { b.quad('planks', C, A, E, D, c); b.quad('planks', A, C, D, E, mul(c, 0.5)); } else { b.quad('planks', A, C, D, E, c); b.quad('planks', C, A, E, D, mul(c, 0.5)); } } }
-    b.pole('timber', [0, 1.2, L / 2 - 0.6], [0, 6.8, L / 2 + 1.4], 0.26, 0.2, 6, keel); b.pole('timber', [0, 1.2, -L / 2 + 0.8], [0, 6.4, -L / 2 - 0.4], 0.26, 0.24, 6, keel);
-    for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) { const z = -8 + i * 4; b.pole('timber', [s * 4.3, 0, z], [s * 4.3, 6.4, z], 0.1, 0.09, 5, '#a87a4a'); b.pole('timber', [s * 4.3, 0, z + 0.6], [s * 3.2, 3.2, z], 0.11, 0.09, 5, '#8a6238'); } b.box('planks', s * 4.05, 3.7, 0, 0.75, 0.08, 17, '#cda36f', { skip: '' }); b.pole('timber', [s * 4.3, 4.7, -8.2], [s * 4.3, 4.7, 8.2], 0.05, 0.05, 4, '#a87a4a'); }
-    b.at(-4.5, 0, 8.6, 0, () => { b.pole('timber', [-0.25, 0, 1.4], [-0.25, 3.8, 0], 0.05, 0.05, 4, '#a87a4a'); b.pole('timber', [0.25, 0, 1.4], [0.25, 3.8, 0], 0.05, 0.05, 4, '#a87a4a'); for (let i = 1; i < 9; i++) b.pole('timber', [-0.25, i * 0.42, 1.4 - i * 0.155], [0.25, i * 0.42, 1.4 - i * 0.155], 0.03, 0.03, 4, '#a87a4a'); });
-  }
   function bridge() {
-    const cx = -45, w = 16, z1 = 150, top = 0.02, soffit = -0.75, nA = 9, span = (z1 - QUAY) / nA, c = '#efe0c2';
-    // deck and parapets in lengths so that chunks cull well
-    for (let i = 0; i < nA; i++) {
-      const zc = QUAY + span * (i + 0.5), R = (span - 4) / 2;
-      b.at(cx, 0, zc, 0, () => {
-        b.quad('cobble', [-w / 2, top, span / 2], [w / 2, top, span / 2], [w / 2, top, -span / 2], [-w / 2, top, -span / 2], '#fff');
-        for (const s of [-1, 1]) b.at(s * w / 2, 0, 0, s * P2, () => { // arch face
-          const k = 10; for (let q = 0; q < k; q++) { const a = Math.PI - q / k * Math.PI, a2 = Math.PI - (q + 1) / k * Math.PI, rise = -soffit * 0 + (WATER_Y * -1 + soffit), y = (g) => WATER_Y + Math.sin(g) * rise, A = [Math.cos(a) * R, y(a), 0], D = [Math.cos(a2) * R, y(a2), 0]; b.quad('stone', A, D, [D[0], 0, 0], [A[0], 0, 0], mul(c, 0.85), c); b.quad('stone', [A[0], A[1], -w / 2], [D[0], D[1], -w / 2], D, A, mul(c, 0.42)); b.beam('stone', A[0], A[1] + 0.12, D[0], D[1] + 0.12, 0.34, 0.12, '#fff5e0'); }
-          for (const e of [-1, 1]) b.quad('stone', e < 0 ? [-span / 2, -6, 0] : [R, -6, 0], e < 0 ? [-R, -6, 0] : [span / 2, -6, 0], e < 0 ? [-R, 0, 0] : [span / 2, 0, 0], e < 0 ? [-span / 2, 0, 0] : [R, 0, 0], '#6f7455', c);
-          b.box('stone', 0, -0.05, 0.05, span, 0.2, 0.3, '#fff5e0', { skip: '' });
-        });
-        // starling: a boat-shaped timber and rubble island round the pier
-        b.at(0, WATER_Y - 2.4, span / 2, 0, () => { const l = w / 2 + 3.5, h = 3.1; const pts = [[-l, 0], [-w / 2, 2.6], [w / 2, 2.6], [l, 0], [w / 2, -2.6], [-w / 2, -2.6]]; for (let i2 = 0; i2 < 6; i2++) { const p = pts[i2], q = pts[(i2 + 1) % 6]; b.quad('timber', [p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], h, q[1]], [p[0], h, p[1]], '#4f4a35', '#8f7a56'); } b.quad('dirt', [-w / 2, h, 2.6], [w / 2, h, 2.6], [w / 2, h, -2.6], [-w / 2, h, -2.6], '#d8cba8'); b.tri('dirt', [w / 2, h, 2.6], [l, h, 0], [w / 2, h, -2.6], '#d8cba8'); b.tri('dirt', [-w / 2, h, -2.6], [-l, h, 0], [-w / 2, h, 2.6], '#d8cba8'); });
-      });
-    }
+    const cx = -45, c = '#efe0c2'; for (let i = 0; i < 9; i++) bridgeSpan(W, cx, QUAY + SPAN * (i + 0.5), c);
     // houses over the water, with gaps to look out
     const gaps = [[60, 65], [79, 84]]; let z = 65;
     for (const [a, e] of [[65, 79], [84, 98]]) for (const s of [-1, 1]) { row(cx + s * 3, a, e, s < 0 ? P2 : -P2, { depth: 6.2, open: 'se', shop: true, jetty: 0.3 }); }
     for (const s of [-1, 1]) for (const [a, e] of gaps) { b.box('stone', cx + s * 7.7, 0, (a + e) / 2, 0.5, 1.05, e - a, c, { skip: '' }); lampPost(W, cx + s * 3.6, (a + e) / 2); }
     W.solid(cx - 5.7, 62.5, 5, 0.6, 1.1, 0, false); W.solid(cx + 5.7, 62.5, 5, 0.6, 1.1, 0, false); void z;
-    // an arched house over the roadway
-    b.at(cx, 0, 81.5, 0, () => { b.at(0, 4.6, 0, 0, () => { for (const s of 'fb') wall(b, s, 7.4, 3.4, () => framed(W, 7.4, 2.9, { plaster: '#f7dfae', timber: '#4b3526', bays: 4, pattern: 'diamond' })); b.quad('planks', [-3.7, 0, -1.7], [3.7, 0, -1.7], [3.7, 0, 1.7], [-3.7, 0, 1.7], '#5a4029'); gableRoof(W, 7.4, 3.4, 2.9, 2, { eave: 0.4 }); }); for (const s of [-1, 1]) b.box('stone', s * 3.5, 0, 0, 0.6, 4.6, 3.2, c, { skip: 'd' }); W.solid(-3.5, 0, 0.6, 3.2, 8, 0, false); W.solid(3.5, 0, 0.6, 3.2, 8, 0, false); });
-    // the great stone gate, shut
-    b.at(cx, 0, 102.5, 0, () => { b.box('stone', 0, 0, 0, 15, 11, 6, c, { grad: 0.75 }); battlements(b, 15.3, 6.3, 11, c); for (const s of [-1, 1]) { b.lathe('stone', s * 7, 0, -3, [[1.9, 0], [1.7, 1], [1.7, 13], [2, 13.3], [2, 13.9]], 12, c); b.lathe('lead', s * 7, 13.9, -3, [[2.1, 0], [0.06, 3.4]], 12, '#a9bcc6'); } b.at(0, 0, -3, N, () => { door(W, 0, 3.6, 2.9, { arch: true, stone: true, c: '#5d3c25', lamp: false, z: 0.05 }); lantern(W, -3, 2.8, 0.5, true, 1.3); lantern(W, 3, 2.8, 0.5, true, 1.3); b.box('flat', 0, 6, 0.06, 1.6, 1.9, 0.1, '#b3272d', { skip: 'b' }); b.box('flat', 0, 6, 0.1, 0.4, 1.9, 0.1, '#f7f0e0', { skip: 'b' }); b.box('flat', 0, 6.8, 0.1, 1.6, 0.4, 0.1, '#f7f0e0', { skip: 'b' }); }); flagPole(W, 0, 11, 0, 6, '#f7f0e0', '#b3272d', { len: 3, tall: 1.9 }); W.solid(0, 0, 16, 7, 12); });
+    overHouse(W, cx, 81.5, c); bridgeGate(W, cx, 102.5, c);
     for (const s of [-1, 1]) for (const [a, e] of [[107, 122], [127, 148]]) b.at(cx + s * 5.6, 0, (a + e) / 2, s < 0 ? P2 : -P2, () => { const n = Math.round((e - a) / 7); for (let i = 0; i < n; i++) b.at(-(e - a) / 2 + (i + 0.5) * (e - a) / n, 0, 0, 0, () => house(W, { w: (e - a) / n - 0.05, d: 6, simple: true, collide: false, sides: 'lr', shop: false })); });
     W.plan.push({ x: cx, z: 105, w: 14, d: 90, rot: 0, kind: 'bridge' });
   }
   function townWall() {
-    const c = '#e6d8b8', H = 5.4;
-    const run = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), n = Math.ceil(L / 45); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; b.at(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, a, () => { b.box('stone', 0, 0, 0, L / n, H, 1.6, c, { grad: 0.7 }); battlements(b, L / n, 1.7, H, c, 'stone', 1.1, 0.9, 0.35); W.solid(0, 0, L / n, 1.6, H); }); } W.plan.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: L, d: 2, rot: a, kind: 'wall' }); };
+    const run = (...a) => wallRun(W, ...a);
     run(-129, -100, -46, -100); run(-36, -100, 129, -100); run(-128, -100, -128, -8); run(-128, 4, -128, 60); run(128, -100, 128, 2);
-    const drum = (x, z, R = 3) => { b.lathe('stone', x, 0, z, [[R * 1.12, 0], [R, 1.2], [R, 8], [R + 0.3, 8.4], [R + 0.3, 9.2]], 12, c); b.lathe('roof', x, 9.2, z, [[R + 0.4, 0], [0.06, 4.2]], 12, '#e8d0c0'); W.round(x, z, R * 1.12, 9); };
-    for (const [x, z] of [[-128, -100], [-88, -100], [0, -100], [44, -100], [88, -100], [128, -100], [-128, -52], [128, -52], [-128, 58]]) drum(x, z);
-    const gate = (x, z, ry) => { b.at(x, 0, z, ry, () => { b.box('stone', 0, 0, 0, 10, 10, 4.4, c, { grad: 0.75 }); battlements(b, 10.3, 4.7, 10, c); for (const s of [-1, 1]) { b.lathe('stone', s * 5, 0, 1.6, [[2.2, 0], [2, 1], [2, 11.6], [2.3, 12], [2.3, 12.6]], 12, c); b.lathe('roof', s * 5, 12.6, 1.6, [[2.4, 0], [0.06, 3.6]], 12, '#e8d0c0'); } b.at(0, 0, 2.2, 0, () => { door(W, 0, 3.4, 2.7, { arch: true, stone: true, c: '#5d3c25', lamp: false }); for (const s of [-1, 1]) lantern(W, s * 2.4, 2.7, 0.5, true, 1.2); windowAt(W, 0, 6.2, 2, 1.8, { frame: '#efe2c6' }); }); W.solid(0, 0.4, 14, 5.4, 12); }); };
-    gate(-41, -100, 0); gate(-127, -2, P2);
+    for (const [x, z] of [[-128, -100], [-88, -100], [0, -100], [44, -100], [88, -100], [128, -100], [-128, -52], [128, -52], [-128, 58]]) drum(W, x, z);
+    townGate(W, -41, -100, 0); townGate(W, -127, -2, P2);
   }
   function farBank() {
     // Southwark, low and hazy
@@ -313,8 +279,8 @@ export const newMill = (b) => { for (let i = 0; i < 4; i++) b.at(0, 0, 0, 0, () 
 
 /** Everything that js/city/city.js needs to know about a town. js/city/santiago.js is another. */
 export const LONDON_PLAN = {
-  id: 'london', name: 'London', pack: 'london', SIGNS, prompts: { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" },
-  build: buildTown, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: props.TREES, mill: newMill,
-  boats: [(b) => { props.rowBoat(b, 10, 62, 1.4, '#a5563c', 0); props.rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }, (b) => { props.rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); props.rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); props.rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); props.rowBoat(b, 6, 92, 2.2, '#a87245', 0); }],
+  id: 'london', name: 'London', pack: ['street', 'harbour', 'walls', 'stone-bridge', 'timber-houses', 'london'], SIGNS, prompts: { harbour: 'Enter the Harbour Office', market: 'Enter the Market', shipyard: 'Enter the Shipyard', tavern: "Enter the Mermaid's Elbow", adventurers: "Enter the Adventurers' Guild", merchants: "Enter the Merchants' Guild", admiralty: 'Enter the Admiralty', bank: 'Enter the Bank', church: "Enter St Paul's", library: 'Enter the Library', palace: 'Enter the Royal Palace', tailor: "Enter the Tailor's shop" },
+  build: buildTown, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill,
+  boats: [(b) => { K.rowBoat(b, 10, 62, 1.4, '#a5563c', 0); K.rowBoat(b, 13.2, 64.6, 1.8, '#a87245', 0); }, (b) => { K.rowBoat(b, -34.4, 63.5, 0.2, '#4f7a86', 0); K.rowBoat(b, -56, 62.3, 1.6, '#a87245', 0); K.rowBoat(b, 74, 100, 0.8, '#7f8a4c', 0); K.rowBoat(b, 6, 92, 2.2, '#a87245', 0); }],
   folk: LONDON_FOLK, // ground, water and scenery: only for towns that differ from the Thames
 };

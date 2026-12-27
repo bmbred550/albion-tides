@@ -458,6 +458,18 @@
   "plate-niches": "plate-niches.webp",
   "plate-whalehouse": "plate-whalehouse.webp",
   "plate-snakeday": "plate-snakeday.webp",
-  "london-city": "london/city.bin",
-  "london-city-light": "london/city-light.bin"
+  "kit-street": "kit/street.bin",
+  "kit-street-light": "kit/street-light.bin",
+  "kit-harbour": "kit/harbour.bin",
+  "kit-harbour-light": "kit/harbour-light.bin",
+  "kit-walls": "kit/walls.bin",
+  "kit-walls-light": "kit/walls-light.bin",
+  "kit-stone-bridge": "kit/stone-bridge.bin",
+  "kit-stone-bridge-light": "kit/stone-bridge-light.bin",
+  "kit-timber-houses": "kit/timber-houses.bin",
+  "kit-timber-houses-light": "kit/timber-houses-light.bin",
+  "kit-london": "kit/london.bin",
+  "kit-london-light": "kit/london-light.bin",
+  "people": "people/people.bin",
+  "people-light": "people/people-light.bin"
 }

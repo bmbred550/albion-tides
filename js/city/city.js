@@ -14,6 +14,8 @@ import { harbourById, LONDON } from '../core/geo.js';
 import { dayOf } from '../game/calendar.js';
 import { placeWord } from '../game/data/places.js';
 import { loadPack } from './pack.js';
+import { TREES } from './props.js';
+import { loadPeople } from '../gfx/people.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
 const HULL_LENGTH = { balinger: 19, hoy: 19, pinnace: 22, flyboat: 26, barque: 27, race: 32, surveyor: 25, galleon: 34 }; // metres, by class
@@ -25,7 +27,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const t00 = performance.now(), high = ctx.quality.level === 'high';
   ctx.signs = signAtlas(SIGNS);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.25, 1600);
-  const pack = plan.pack ? await loadPack(ctx, plan.pack, high) : null, M = makeMaterials(ctx, high, pack), T = M._tex;
+  const [pack, kit] = plan.pack ? await Promise.all([loadPack(ctx, plan.pack, high), loadPeople(ctx, high)]) : [null, null], M = makeMaterials(ctx, high, pack), T = M._tex;
   const { W, swapped } = plan.build(ctx, high, pack);
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
@@ -37,7 +39,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   /* trees */
   plan.TREES.forEach((paint, kind) => {
     const list = W.trees.filter((q) => q[0] === kind); if (!list.length) return;
-    const tb = new Batch(0), g = new THREE.Group(); if (pack?.has(`tree-${kind}`)) pack.put(tb, `tree-${kind}`); else paint(tb, rng(100 + kind), high); tb.build(M, g);
+    const tb = new Batch(0), g = new THREE.Group(); const model = `tree-${TREES.indexOf(paint)}`; if (pack?.has(model)) pack.put(tb, model); else paint(tb, rng(100 + kind), high); tb.build(M, g);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), r = rng(7 + kind);
     const parts = [...g.children].map((src) => new THREE.InstancedMesh(src.geometry, src.material, list.length)); // solid wood, and leaves seen from both sides
     list.forEach(([, x, z, s, a], i) => { m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s * (0.92 + r() * 0.2), s)); c.setHSL(0.13 + r() * 0.08, 0.25, 0.82 + r() * 0.16); for (const im of parts) { im.setMatrixAt(i, m); im.setColorAt(i, c); } });
@@ -81,10 +83,10 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   function dress() {
     if (playerGlb) return; const key = JSON.stringify(ctx.state?.player?.avatar || 0); if (key === worn) return; worn = key;
     if (player.actor) { holder.remove(player.actor.object); player.actor.mesh?.skeleton.dispose(); player.actor.mesh?.geometry.dispose(); }
-    player.actor = createCharacter({ boots: true, ...ctx.state?.player?.avatar, captain: true }, { detail: 1, shadow: ctx.quality.people }); holder.add(player.actor.object);
+    player.actor = createCharacter({ boots: true, ...ctx.state?.player?.avatar, captain: true }, { detail: 1, shadow: ctx.quality.people, kit }); holder.add(player.actor.object);
   }
   dress();
-  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.people, player });
+  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.people, player, kit });
   const trail = createTrail(scene, hit), blobTex = T.glow;
 
   /* soft contact shadows, one draw call */

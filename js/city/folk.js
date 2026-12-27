@@ -19,19 +19,19 @@ function bubble() {
   return q;
 }
 
-export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player }) {
+export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player, kit = null }) {
   const root = new THREE.Group(); root.name = 'folk'; scene.add(root); const r = rng(2024), named = [], walkers = [], still = []; let model = null, made = false, namedKey = '';
   const { nodes: NODES, ways: WAYS, barks: BARKS, look: randomLook } = plan, links = {}; for (const [a, b] of WAYS) { (links[a] ||= []).push(b); (links[b] ||= []).push(a); }
   const bubbles = [bubble(), bubble()].map((q) => { q.s.visible = false; root.add(q.s); return { ...q, who: null, t: 0 }; }); let barkT = 5;
 
-  function makeActor(look, detail) { return model ? createActor(clone(model), 1.72, shadows) : createCharacter(look, { detail, shadow: shadows }); }
+  function makeActor(look, detail) { return model ? createActor(clone(model), 1.72, shadows) : createCharacter(look, { detail, shadow: shadows, kit }); }
   function placeNamed() {
     const list = plan.people || ctx.game.cityFolk || [], key = list.map((p) => p.id).join(); if (key === namedKey) return; namedKey = key; for (const p of named) { root.remove(p.actor.object, p.tag); p.actor.mesh?.skeleton.dispose(); p.tag.material.map?.dispose(); p.tag.material.dispose(); } named.length = 0;
     const street = plan.street; let si = 0; const taken = [];
     for (const p of list) {
       const d = p.building && W.doors[p.building]; let spots = d ? d.spots : [[street[si % street.length][0], 0, street[si++ % street.length][1]]]; if (plan.at?.[p.id]) spots = [plan.at[p.id]];
       const ok = (x, z) => !hit.blocked(x, z, 0.5) && !taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 1.6); let s = spots.find((q) => ok(q[0], q[2])); let x, z; if (s) [x, , z] = s; else [x, z] = hit.free(spots[0][0], spots[0][2], 0.5); taken.push([x, z]);
-      const a = createCharacter(p.look, { detail: 1, shadow: shadows }), yaw = d ? d.yaw + (Math.atan2(d.x - x, d.z - z) - d.yaw > 0 ? 0.35 : -0.35) : Math.atan2(-10 - x, 40 - z) * 0.5; a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object);
+      const a = createCharacter(p.look, { detail: 1, shadow: shadows, kit }), yaw = d ? d.yaw + (Math.atan2(d.x - x, d.z - z) - d.yaw > 0 ? 0.35 : -0.35) : Math.atan2(-10 - x, 40 - z) * 0.5; a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object);
       const tag = nameTag(p.name || p.id, p.role || ''); tag.position.set(x, a.look.build === 'child' ? 1.6 : 2.12, z); tag.visible = false; root.add(tag); named.push({ id: p.id, name: p.name || p.id, role: p.role, actor: a, x, z, yaw, home: yaw, tag, greeted: false, building: p.building });
     }
   }
@@ -44,7 +44,7 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player }) 
     for (const [x, z, yaw] of plan.guards) stand(plan.guard, x, z, yaw, 'guard');
     if (high) for (const [x, z, yaw] of plan.chat) stand(randomLook(r, 1), x, z, yaw, 'chat');
   }
-  function stand(look, x, z, yaw, kind) { const a = kind === 'guard' ? createCharacter(look, { detail: 0.6, shadow: shadows }) : makeActor(look, 0.6); a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object); still.push({ actor: a, x, z, yaw, kind, next: r() * 6 }); }
+  function stand(look, x, z, yaw, kind) { const a = kind === 'guard' ? createCharacter(look, { detail: 0.6, shadow: shadows, kit }) : makeActor(look, 0.6); a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object); still.push({ actor: a, x, z, yaw, kind, next: r() * 6 }); }
 
   /* pigeons, hens and a dog: cheap instanced or tiny meshes */
   const animalGeo = (parts) => { const p = [], c = [], ix = []; for (const [x, y, z, rx, ry, rz, hex] of parts) { const g = new THREE.IcosahedronGeometry(1, 1), v = g.attributes.position, k = new THREE.Color(hex), o = p.length / 3; for (let i = 0; i < v.count; i++) { p.push(v.getX(i) * rx + x, v.getY(i) * ry + y, v.getZ(i) * rz + z); const s = 0.7 + 0.3 * (v.getY(i) + 1) / 2; c.push(k.r * s, k.g * s, k.b * s); ix.push(o + i); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };

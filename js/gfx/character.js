@@ -8,14 +8,15 @@
  */
 import * as THREE from 'three';
 import { col, mul, mix } from './batch.js';
+import { tailor, jointsOf, stature } from './people.js';
 
-const BONES = [ // name, parent, rest position
+const PLAIN = [ // name, parent, rest position
   ['hips', -1, 0, 0.92, 0], ['chest', 0, 0, 1.12, 0], ['head', 1, 0, 1.45, 0],
   ['armL', 1, 0.205, 1.37, 0], ['foreL', 3, 0.245, 1.1, 0.0], ['armR', 1, -0.205, 1.37, 0], ['foreR', 5, -0.245, 1.1, 0.0],
   ['thighL', 0, 0.095, 0.9, 0], ['shinL', 7, 0.1, 0.48, 0], ['thighR', 0, -0.095, 0.9, 0], ['shinR', 9, -0.1, 0.48, 0],
   ['cloak', 1, 0, 1.38, -0.1], ['item', 6, -0.25, 0.84, 0.03],
 ];
-const B = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
+const B = Object.fromEntries(PLAIN.map((b, i) => [b[0], i]));
 
 class Skin { // vertex accumulator with bone weights
   constructor() { this.p = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.g = []; this.n = 0; this.part = 0; }
@@ -232,17 +233,19 @@ export function characterMaterial() {
   return material;
 }
 
-export function createCharacter(look, { detail = 1, shadow = false } = {}) {
-  const key = JSON.stringify(look || {}) + detail;
-  let geo = cache.get(key); if (!geo) cache.set(key, geo = buildGeometry(look, detail >= 1));
+/** kit: the pieces made in Blender (loadPeople in people.js). Without them, or for clothes that they lack, the person is built here. */
+export function createCharacter(look, { detail = 1, shadow = false, kit = null } = {}) {
+  const L = readLook(look), piece = kit && (detail >= 1 ? kit.near : kit.far), key = JSON.stringify(look || {}) + detail + (piece ? piece.material.uuid : '');
+  let geo = cache.get(key); if (!geo) cache.set(key, geo = (piece && tailor(piece.head, L)) || buildGeometry(look, detail >= 1));
+  const sewn = !!geo.attributes.trim, BONES = sewn ? jointsOf(L) : PLAIN;
   if (cache.size > 160) cache.delete(cache.keys().next().value);
   const bones = BONES.map(() => new THREE.Bone());
   BONES.forEach(([name, par, x, y, z], i) => { const q = par < 0 ? [0, 0, 0] : BONES[par].slice(2); bones[i].name = name; bones[i].position.set(x - q[0], y - q[1], z - q[2]); if (par >= 0) bones[par].add(bones[i]); });
-  const mesh = new THREE.SkinnedMesh(geo, characterMaterial()); mesh.castShadow = mesh.receiveShadow = shadow;
+  const mesh = new THREE.SkinnedMesh(geo, sewn ? piece.material : characterMaterial()); mesh.castShadow = mesh.receiveShadow = shadow;
   mesh.add(bones[0]); bones[0].updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7);
   const object = new THREE.Group(); object.add(mesh);
-  const L = readLook(look), child = L.build === 'child', scale = child ? 0.7 : L.build === 'broad' ? 1.03 : 1;
+  const child = L.build === 'child', scale = (child ? 0.7 : L.build === 'broad' ? 1.03 : 1) * (sewn ? stature(L) : 1);
   object.scale.setScalar(scale); if (child) bones[B.head].scale.setScalar(1.25);
   const b = Object.fromEntries(BONES.map((q, i) => [q[0], bones[i]])), seed = Math.random() * 10, hipY = b.hips.position.y;
   let phase = seed, move = 0, runK = 0, gest = null, gestT = 0, gestK = 0, headYaw = 0, headPitch = 0;
