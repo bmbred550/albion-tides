@@ -3,6 +3,7 @@ Atlantic puffin (Fratercula arctica) in summer dress, measured from Cucu's side 
 
     python tools/blender/puffin.py <out dir> [pose ...] [--size=1200x950] [--samples=96]      pictures: side front quarter flight rock back
     python tools/blender/puffin.py <out dir> --glb                                              wild-puffin-{hero,game,far}.glb and puffin.blend
+    python tools/blender/puffin.py art --rig                                                    art/wild-puffin.glb, the one in the game: clips fly and sit
 
 Everything is drawn in the pixels of that photograph: Z to the right (the bill), Y down, x to the side; K metres to a pixel.
 The body is one smooth solid; plumage is about half a million fine hairs, wings and tail are single feathers laid on it.
@@ -194,16 +195,17 @@ def hairs(name, V, F, n, pose=lambda P: P, seed=1, skip=None):
 def rot(P, c, ax, a): c = np.array(c, float); q = P - c; s, k = math.sin(a), math.cos(a); i, j = [(1, 2), (2, 0), (0, 1)][ax]; o = q.copy(); o[..., i] = q[..., i] * k - q[..., j] * s; o[..., j] = q[..., i] * s + q[..., j] * k; return o + c
 
 
+def tip(P):
+    """In the air and on the water the body tips forward and the head is lifted a little."""
+    a = .12 * step(470, 380, P[..., 1]); c = np.array([0, 430, 560.]); q = P - c; s, k = np.sin(a), np.cos(a); return rot(np.stack([q[..., 0], q[..., 1] * k - q[..., 2] * s, q[..., 1] * s + q[..., 2] * k], -1) + c, (0, 600, 480), 0, -.72)
+
 SOFT = None
 def bird(pose='stand', hair=620000, fine=1.6):
     """Everything of one bird. Returns the parts by name, and puts hairs into the scene when hair > 0."""
     global SOFT
     SOFT = SOFT or Soft(); V, F, _ = solid(SOFT, (-205, 200, 215), (205, 818, 690), fine); W, G, _ = solid(lambda P: np.minimum(SOFT(P), wing_core(P)), (-4, 440, 170), (190, 760, 640), 1.6); base = Skin(V, F); wing = Skin(W, G); wing.H = gaussian_filter(wing.H, 7); out = {}
     fly = pose == 'fly'
-    def turn(P):
-        """In the air the body tips forward and the head is lifted a little."""
-        if not fly: return P
-        h = step(470, 380, P[..., 1]); Q = rot(P, (0, 430, 560), 0, .0); a = .12 * h; c = np.array([0, 430, 560.]); q = Q - c; s, k = np.sin(a), np.cos(a); Q = np.stack([q[..., 0], q[..., 1] * k - q[..., 2] * s, q[..., 1] * s + q[..., 2] * k], -1) + c; return rot(Q, (0, 600, 480), 0, -.72)
+    turn = tip if fly else (lambda P: P)
     out['body'] = [Part('body', turn(V), F, paint(V), 'skin')]; out['bill'] = [bill().turned(turn)]; out['face'] = [p.turned(turn) for p in face(base)]; out['tail'] = [p.turned(turn) for p in tail()]
     for s, n in ((1, 'wing-l'), (-1, 'wing-r')):
         if fly:
@@ -255,4 +257,5 @@ def picture(name):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     if 'glb' in O: from puffin_glb import make; make(OUT)
+    elif 'rig' in O: from puffin_rig import make; make(OUT)
     else: [picture(n) for n in (A[1:] or SHOTS)]

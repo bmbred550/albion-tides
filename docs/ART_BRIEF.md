@@ -94,7 +94,7 @@ Size is width (X) x depth (Z) x height to the top. "Door" is its X position seen
 
 ### Models made in Blender by script
 
-`tools/blender/` makes `wild-minke` and `hull-balinger` with Blender's Python module: no window and no graphics card needed.
+`tools/blender/` makes `wild-minke`, `wild-puffin` and `hull-balinger` with Blender's Python module: no window and no graphics card needed.
 The head of `common.py` says how to install it. The shapes, the painting and the swimming stroke are all in the script, so change
 the script and run it again, and never edit the .glb. `minke.py` is the pattern for an animal (a dense body is baked onto a light one),
 `balinger.py` for a ship or a building (one painted map, shade in the corners of the mesh). To check a new one, look at it

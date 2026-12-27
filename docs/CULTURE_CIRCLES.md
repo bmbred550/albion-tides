@@ -1,6 +1,6 @@
 # Culture circles, puffin and people: the Blender tests
 
-Look-development only. Nothing here is loaded by the game yet. Bee judges the pictures first.
+Look-development only, except the puffin, which is in the game. Bee judges the pictures first.
 
 | Test | Script | Makes |
 |---|---|---|
@@ -53,7 +53,9 @@ Measured from the side photograph; real scale, bill to +Z, origin on the ground 
 | `wild-puffin-game.glb` | 4,997 | 5,000 | 1024 px |
 | `wild-puffin-far.glb` | 1,478 | 1,500 | 512 px |
 
-Not in the game: the slot `wild-puffin` needs the clips `fly` and `sit`, which these files do not have. The open wings exist only in the pictures so far.
+In the game (slot `wild-puffin`): `python tools/blender/puffin.py art --rig` (`puffin_rig.py`) makes a fourth file, 4,962 triangles, one mesh on 13 bones,
+with the clips `fly` (0.4 s) and `sit` (7 s, afloat). It carries folded and open wings; each clip shrinks the pair that it does not need to nothing.
+The bill, wings and tail of the three files above were inside out until `outward()` in `puffin_glb.py`; they have not been made again.
 The plumage in the pictures is about 600,000 single hairs; the .glb files carry it as relief and colour, so they look smoother.
 
 ## People
