@@ -109,7 +109,7 @@ export function wharf(W, { c = '#e4d6b8', timber = false, bollards = [] } = {}) 
 export function jetty(W, x, len = 21) { const { b } = W; b.at(x, 0, 60 + len / 2, 0, () => { b.box('planks', 0, -0.2, 0, 3.6, 0.24, len, '#b98f5e', { skip: '' }); for (let z = -len / 2 + 1.5; z <= len / 2; z += 3.2) for (const s of [-1, 1]) b.cyl('timber', s * 1.75, -6, z, 0.24, 0.2, 7.2, 7, TAR); }); K.crate(W, x + 1, 59 + len, 0.8, 0, 0.2); lampPost(W, x - 1.2, 60 + len * 0.55, 2.7); K.barrel(W, x - 1, 59.4 + len); }
 
 /** The frame of a town: its batch, works, trees, and the calls that put houses along streets. */
-export function begin(ctx, high, seed, { styles = ['steps'], wood = 0, faces = RED, tiles = CLAY, shop = 0.2, stoop = 0, mat } = {}) {
+export function begin(ctx, high, seed, { styles = ['steps'], wood = 0, faces = RED, tiles = CLAY, shop = 0.2, stoop = 0, mat, pack = null } = {}) {
   const r = rng(seed), b = new Batch(high ? 92 : 140), W = createWorks(b, r, high, pack), trees = W.trees = []; W.plan = []; const atlas = W.atlas = ctx.signs;
   const tree = (k, x, z, s = 1, solid = true) => { trees.push([k, x, z, s * (0.85 + r() * 0.3), r() * 6.28]); if (solid) W.round(x, z, 0.4, 4, false); };
   /** A house with a door that opens. draw(w, d) works in the house's own frame, front at +d/2. */

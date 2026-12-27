@@ -42,3 +42,8 @@ for (const slot of ['people', 'people-light']) test(`${slot}: everybody in Londo
   for (const L of looks) { if (!outfit(L)) continue; dressed++; const g = tailor(head, L); assert.ok(g, JSON.stringify(outfit(L).map((o) => o[0]))); const p = g.attributes.position, k = g.index.count / 3; assert.ok(p.array.every(Number.isFinite)); assert.ok(k < (slot === 'people' ? 17e3 : 4600), `${k} triangles`); }
   assert.ok(dressed > looks.length * 0.8, `${dressed} of ${looks.length}`); assert.equal(outfit({ ...DEFAULT_LOOK, robe: true }), null);
 });
+const plans = fs.readdirSync('js/city').filter((f) => /^export const PLAN\b/m.test(fs.readFileSync(`js/city/${f}`, 'utf8')));
+test('every town can be built, with and without fine detail', async () => {
+  assert.ok(plans.length > 40, `${plans.length} towns`);
+  for (const f of plans) { const { PLAN } = await import(`../js/city/${f}`); for (const high of [true, false]) { let W; assert.doesNotThrow(() => { ({ W } = PLAN.build(ctx(high ? 'high' : 'low'), high, null)); }, f); assert.ok(Object.keys(W.doors).length, f); } }
+});
