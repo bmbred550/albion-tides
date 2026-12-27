@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { SKY_GLSL } from './shade.js';
-import { WAVE_GLSL } from './water.js';
+import { WAVE_GLSL } from './waves.js';
 
 export const ARC = 0.9; // half angle; the guns can be trained this far off the beam
 export function createAim(scene, water) {
@@ -16,7 +16,7 @@ export function createAim(scene, water) {
     uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60,
     vertexShader: `uniform float uTime; uniform vec3 uAt; uniform vec3 uDim; varying vec3 vK; varying float vSide; ${WAVE_GLSL}
       void main(){ float a = uAt.z + position.x * 1.5708 + position.y * uDim.z; float r = mix(uDim.x, uDim.y, position.z); vK = vec3(position.y, position.z, r); vSide = position.x;
-        vec3 w = vec3(uAt.x + sin(a) * r, 0.0, uAt.y - cos(a) * r); w += waveOffset(w.xz, uAmp * waveDamp(shoreAt(w.xz)), 0.0); w.y += 0.35; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+        vec3 w = vec3(uAt.x + sin(a) * r, 0.0, uAt.y - cos(a) * r); vec2 p = w.xz - uOrg; w += waveOffset(p, waveAmp(p, shoreAt(w.xz)), 0.0); w.y += 0.35; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
     fragmentShader: `uniform vec2 uLoad; uniform vec2 uHot; uniform vec2 uShow; uniform vec3 uDim; varying vec3 vK; varying float vSide; ${SKY_GLSL}
       void main(){ bool st = vSide > 0.0; float load = st ? uLoad.y : uLoad.x, hot = st ? uHot.y : uHot.x, show = st ? uShow.y : uShow.x; if (show < 0.01) discard;
         float ed = (1.0 - abs(vK.x)) * uDim.z * vK.z, rim = max(smoothstep(1.1, 0.35, (1.0 - vK.y) * (uDim.y - uDim.x)), smoothstep(0.8, 0.2, ed) * smoothstep(0.1, 0.5, vK.y));

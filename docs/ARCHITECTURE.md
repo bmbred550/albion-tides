@@ -522,3 +522,20 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **Game API.** `job()`, `jobTree(branch)`, `takeJob(id)`, `nations()`, `trust(id)`, `seatAt(port, house)`, `openSeat(id)`, `errandLine(id)`; inside the rules also `G.addTrust(id, n, quiet)` and `G.serviceChoices(port, house)`, which a house adds to its own choices.
 - **Hooks.** It wraps `G.fx`, `G.gear`, `G.quickEar`, `G.addXp`, `G.questEvent` and `G.arrivePort`, so it is installed after the towns. It reads `G.company()` and `G.isHonoured(id)` of the patrons, and writes nothing there.
 - **Panels.** A talk panel with `narrated: true` shows its text without quotation marks around it.
+
+## The water (version 1.34)
+
+One system for every sea and harbour. To change how a sea looks, change numbers in `js/world/water-numbers.js`, not shaders.
+
+| File | What it holds |
+|---|---|
+| `js/world/waves.js` | Four trains of Gerstner waves. The same sum in JavaScript (`waveHeight`, on which ships float) and in GLSL (`WAVE_GLSL`): change both, `tests/water.test.mjs` compares them |
+| `js/world/water-numbers.js` | `PALETTES` (home, tropic, cathay, polar), `SEA_STATES` (calm, breeze, rough, storm, mist, harbour), `STATE_OF` (weather to state), `TIERS` (full, light, plain), the drifting layers of small waves |
+| `js/world/water-look.js` | The baked maps, and the GLSL for small waves, sky mirror, glitter and foam, shared by sea and harbours |
+| `js/world/water.js` | The sea: colour by depth, surf, foam at the hull, bow wave, wake. `js/city/env.js` `makeRiver` is the harbour |
+
+- `water.set(weather)` names a state, and the numbers ease over to it; `water.set(weather, true)` jumps, for a new scene only.
+- The layers' offsets wrap at 1. A second sample of a layer must use a whole multiple of its coordinates, or it jumps when the offset wraps.
+- Slow machines: `js/gfx/pace.js` lowers sharpness first, and `js/main.js` then calls `setTier('light' | 'plain')`: fewer waves and fewer layers.
+- The maps in `art/water/` come from `python tools/blender/water_lookdev.py -- --bake=art/water`; `-- --render=dir` draws the four reference pictures. If a map is missing, one is made in code.
+- `node tools/water-shots.mjs --out=/tmp/w` takes the fixed views; `--time` measures drawing, `--frames` writes a strip to look for flicker.

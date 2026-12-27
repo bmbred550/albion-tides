@@ -115,6 +115,7 @@ async function start() {
   const pace = createPace({
     store: manual || params.has('q') ? null : browserStore(), floor: 0.7 / sharp,
     apply({ scale, shadows }) {
+      quality.water = !shadows || scale < 0.8 ? 'plain' : scale < 1 ? 'light' : null; for (const s of Object.values(scenes ?? {})) s.debug?.water?.setTier?.(quality.water || (quality.level === 'low' ? 'light' : 'full')); // lighter water along with a softer picture
       quality.pixelRatio = sharp * scale; renderer.setPixelRatio(quality.pixelRatio);
       if (shade && !shadows) { shade = quality.shadows = false; for (const s of Object.values(scenes)) dropShadows(s.scene); }
       resize();

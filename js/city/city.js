@@ -6,6 +6,7 @@ import { createCharacter } from '../gfx/character.js';
 import { LONDON_PLAN, WATER_Y } from './town.js';
 import { buildShip } from '../world/ship.js';
 import { U, makeMaterials, makeGround, makeSky, makeRiver, makeSmoke, makeLamps, makeGulls, lendLight } from './env.js';
+import { waterMaps } from '../world/water-look.js';
 import { createCollider } from './collide.js';
 import { createTrail } from './trail.js';
 import { createFolk } from './folk.js';
@@ -32,7 +33,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
   const ground = makeGround(ctx, T, plan.groundMask(W, high), high, plan.ground); scene.add(ground);
-  const sky = makeSky(scene, high, ctx.quality.shadows); makeRiver(scene, sky, high, { ...plan.water, lights: W.lamps }); plan.scenery?.(scene, high);
+  await waterMaps().ready; const sky = makeSky(scene, high, ctx.quality.shadows), water = makeRiver(scene, sky, high, { ...plan.water, lights: W.lamps }); plan.scenery?.(scene, high);
   const smoke = makeSmoke(scene, high ? W.smokes : W.smokes.filter((_, i) => i % 2 === 0), T.puff, high), lamps = makeLamps(scene, W.lamps, T.glow, high); makeGulls(scene, high ? 16 : 8, sky);
   const map = plan.townMap(W);
 
@@ -59,6 +60,8 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
 
   /* the player's own ship */
   let berth = null, berthKey = '', moored = null;
+  /** The water mirrors the hulls: hers first, then the largest of the others. */
+  const mirror = () => water.userData.ships([...(berth ? [{ x: berth.position.x, z: berth.position.z, ry: Math.PI / 2, half: moored.half, beam: moored.beam, high: moored.beam * 1.5 }] : []), ...shipping.map(({ s }) => ({ x: s.object.position.x, z: s.object.position.z, ry: s.object.rotation.y, half: s.half, beam: s.beam, high: s.beam * 1.5 })).sort((a, b) => b.half - a.half)]);
   function moorShip() {
     const id = ctx.state?.ship?.classId || 'balinger'; if (id === berthKey) return; berthKey = id;
     if (berth) { scene.remove(berth); berth.userData.quay.traverse((o) => o.geometry?.dispose()); moored.dispose(); }
@@ -72,7 +75,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     if (!plan.anchored) { pb.quad('planks', [gx - 0.6, 0.06, 59.2], [gx - 0.6, deck, edge + 0.3], [gx + 0.6, deck, edge + 0.3], [gx + 0.6, 0.06, 59.2], '#d8b07c'); pb.quad('planks', [gx + 0.6, -0.02, 59.2], [gx + 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, deck - 0.1, edge + 0.3], [gx - 0.6, -0.02, 59.2], '#6b4c30');
     for (let i = 0; i < 7; i++) { const u = (i + 0.7) / 7.4, y = 0.09 + (deck - 0.06) * u, q = 59.2 + (edge + 0.3 - 59.2) * u; pb.box('timber', gx, y, q, 1.1, 0.05, 0.07, '#8a6238', { skip: '' }); }
     for (const [t, bx] of [[0.03, -6], [0.95, 6]]) { const [rx, ry, rz] = at(t); pb.rope([rx, ry - 0.1, rz], [X + bx * k * moored.spec.L / 22, 0.7, 58.9], 0.35, '#b99a66', 0.035, 6); } } else { const s = moored.spec.L * k / 2; pb.rope([X + s * 0.98, 1.6, z], [X + s * 2.2, WATER_Y - 1, z + 3], 0.4, '#b99a66', 0.035, 6); } // a beach has no quay: she lies at anchor
-    pb.build(M, g, buildOpts); berth.userData.quay = g; berth.add(g); g.position.set(-berth.position.x, -berth.position.y, -berth.position.z);
+    pb.build(M, g, buildOpts); berth.userData.quay = g; berth.add(g); g.position.set(-berth.position.x, -berth.position.y, -berth.position.z); mirror();
   }
 
   /* actors */

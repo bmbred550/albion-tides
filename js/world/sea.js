@@ -16,6 +16,7 @@ import { groundHeight, setCoves } from './land.js';
 import { loadWays, haste, hullSpeed } from './ways.js';
 import { createSky } from './sky.js';
 import { createWater, wave, waveHeight } from './water.js';
+import { waterMaps } from './water-look.js';
 import { createTerrain } from './terrain.js';
 import { buildShip } from './ship.js';
 import { createFx } from './fx.js';
@@ -52,7 +53,7 @@ export const TUNING = {
 /** world: one of WORLDS (../core/geo.js). Each has a scene of its own; inside it a ship sails from one sea to the next without a break. */
 export async function createSea(ctx, world = WORLDS.europe) {
   const { game, input, bus, quality } = ctx;
-  await Promise.all([loadCoast(null, world.id), loadWays(null, world.id)]); const europe = world.id === 'europe', port = world.port, knot = knotsOf(world, TUNE.day.sea);   // against the calendar; a fight is sailed in slower time, and the log line knows it
+  await Promise.all([loadCoast(null, world.id), loadWays(null, world.id), waterMaps().ready]); const europe = world.id === 'europe', port = world.port, knot = knotsOf(world, TUNE.day.sea);   // against the calendar; a fight is sailed in slower time, and the log line knows it
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.6, 6500);
   const sky = createSky(scene, { quality, bus }), water = createWater(scene, { quality }), fx = createFx(scene, { quality });
 
@@ -512,7 +513,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     const day = ctx.state?.day ?? 0.4; time += dt;
     focus.set(pl.x, 2, pl.z);
     sky.update(dt, time, day, focus, camera, !moving, toGeo(pl.x, pl.z), northAt(pl.x, pl.z));
-    wind.dir = sky.windDir; wind.speed = sky.windSpeed; wave.amp = lerp(wave.amp, sky.weather.amp, 1 - Math.exp(-dt * 0.5));
+    wind.dir = sky.windDir; wind.speed = sky.windSpeed; water.set(sky.weather.name); water.advance(dt, time, wind, pl.x, pl.z);
     fx.wx = Math.sin(wind.dir) * wind.speed * 3.4; fx.wz = -Math.cos(wind.dir) * wind.speed * 3.4;
     const rel = wrapAngle(wind.dir - pl.heading); pl.kick = (pl.kick || 0) * Math.exp(-dt * 3);
     const heel = clamp(-Math.sin(rel) * 0.2 * pl.sail / 4 * wind.speed * (1 + strain * 0.75 + gustK * 0.3), -0.36, 0.36) + pl.rudder * pl.speed * 0.0065 + pl.kick;
@@ -527,7 +528,15 @@ export async function createSea(ctx, world = WORLDS.europe) {
     for (const s of sights) if (s.built?.update && s.mesh?.visible && Math.hypot(s.x - pl.x, s.z - pl.z) < 700) s.built.update(dt, time, fx);
     ambience(dt); moveCamera(dt);
     terrain.update(pl.x, pl.z, false);
-    water.update(pl.x, pl.z, { x: pl.x, z: pl.z, heading: pl.heading, speed01: clamp(pl.speed / fast / 22, 0, 1), half: me.half, beam: me.beam });
+    water.update(pl.x, pl.z, { x: pl.x, z: pl.z, heading: pl.heading, speed01: clamp(pl.speed / fast / 22, 0, 1), half: me.half, beam: me.beam }, lights());
+  }
+  /** The two lights nearest to the ship that run down the water at night: lanterns of other ships, windows of a harbour. */
+  const lit = [];
+  function lights() {
+    lit.length = 0; if (night < 0.03) return lit;
+    for (const n of fleet.ships) if (n.rt.dist < 260) lit.push({ x: n.rt.x, y: 4.5, z: n.rt.z, w: 0.8, d: n.rt.dist });
+    for (const d of docks) { const far = Math.hypot(d.x - pl.x, d.z - pl.z); if (far < 420) lit.push({ x: d.x, y: 7, z: d.z, w: 3, d: far * 0.6 }); }
+    return lit.sort((a, b) => a.d - b.d);
   }
 
   function settle() {                                                    // everything around the ship is built behind the loading veil
@@ -549,7 +558,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
       if (params.resume && p && Number.isFinite(p.x)) { putShip(p.x, p.z, Number.isFinite(p.heading) ? p.heading : 0); pl.sail = params.crossed ? 3 : 1; pl.speed = params.crossed ? 6 : 0; if (params.crossed) { const n = shoreDist(pl.x, pl.z); if (n < 20) { const w = snapToShore(pl.x, pl.z, 24); pl.x = w.x; pl.z = w.z; } setTimeout(() => active && toast(chartAt(pl.x, pl.z).name, 'place'), 400); } } else {
         const from = docks.find((d) => p && d.id === portNear(p.x, p.z).id) || docks[0] || home; putShip(from.x, from.z, world.harbours[docks.indexOf(from)]?.heading ?? (world.far ? Math.PI : 1.75)); pl.sail = 1; pl.speed = 4; sky.setWeather('clear', true); sky.weather.left = 75; sky.windDir = 1.15;            // a fair wind to start with
       }
-      wave.amp = sky.weather.amp; fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12; overAt = undefined;
+      water.set(sky.weather.name, true); fleet.reset(); fun.clear(); wild.clear(); secrets.clear(); met.clear(); wishIn = 12; overAt = undefined;
       game.G.rt.reveal = (id) => { const e = secrets.get(id); if (!active || !e) return false; startSpy(e); return true; }; /* the game tells, the spyglass shows, then findSecret */
       pilot = null; offer = 0; quiet = 0; askIn = 0; wantIn = 0; pending = null; gustK = strain = 0; cam.fight = cam.swing = 0; spy.k = 0; spy.sight = null; cam.dist = 28; cam.pitch = 0.27; settle();
       const c = ctx.state.course; if (c && (!params.resume || params.onward) && !reached(c)) setTimeout(() => { if (active && !pilot && ctx.state.course === c) bus.emit('course', { to: c }); }, 1200); else if (c) offer = 75;   // a course that was set on the quay
@@ -578,7 +587,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     debug: {
       player: pl, cam, spy, spotting, fun, aim, gusts, get cue() { return cue; }, get quiet() { return quiet; }, set quiet(v) { quiet = v; }, get gustK() { return gustK; }, startSpy: (id) => startSpy(known.sights.find((q) => q.o.id === id)?.at), sky, fleet, fx, terrain, water, sights, landings, fishing, ports, wild, secrets, helm, get steering() { return pilot; }, wind, TUNING, shoreDist, groundHeight, toWorld, toGeo,
       teleport(x, z, heading) { putShip(x, z, heading); settle(); }, teleportGeo(lon, lat, heading) { const p = toWorld(lon, lat); api.debug.teleport(p.x, p.z, heading); },
-      setSail, setWeather: (n) => { sky.setWeather(n, true); wave.amp = sky.weather.amp; }, setDay: (f) => { ctx.state.day = Math.floor(ctx.state.day) + f; },
+      setSail, setWeather: (n) => { sky.setWeather(n, true); water.set(n, true); }, setDay: (f) => { ctx.state.day = Math.floor(ctx.state.day) + f; },
       spawn(npc, dx = 60, dz = 0, heading = 0) { return fleet.add(npc, pl.x + dx, pl.z + dz, heading); }, get act() { return act; }, get pace() { return pace; }, get fast() { return fast; }, known, get me() { return me; },
     },
   };

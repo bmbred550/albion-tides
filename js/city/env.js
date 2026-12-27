@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { makeTextures, TILE, rng } from '../gfx/textures.js';
 import { AREA, WATER_Y, QUAY } from './town.js';
 import { CLOUD_GLSL } from '../gfx/style.js';
-import { U as SEA, noiseTexture, rippleTexture } from '../world/shade.js';
+import { U as SEA, noiseTexture } from '../world/shade.js';
+import { WATER_GLSL, waterMaps } from '../world/water-look.js';
+import { createLayers, SEA_STATES } from '../world/water-numbers.js';
 import { smooth } from '../world/noise.js';
 import { dressMaterials } from './pack.js';
 import { createStars, H, HEAVENS_GLSL, MOON } from '../world/stars.js';
@@ -146,44 +148,58 @@ export function makeSky(scene, high, shadows = high) {
 /* ------------------------------------------------------------------ river */
 /** far: z of the other bank. deep, shallow: colours of the water. lights: lamps whose light runs down the water at night. */
 export function makeRiver(scene, sky, high, { far = 150, deep = [0.030, 0.075, 0.066], shallow = [0.075, 0.135, 0.100], lamps = 1, bank = [0.36, 0.27, 0.18], lights = [] } = {}) {
-  const v3 = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`, n = high ? 14 : 8, last = far.toFixed(1);
+  const v3 = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`, n = high ? 18 : 10, last = far.toFixed(1);
   // lamps along the water, spread out: always take the one furthest from those already taken
   const near = lights.filter((l) => l.y > -1 && l.y < 9 && l.z > 50 && l.z < far + 14), L = []; let from = { x: 20, z: 60 };
   while (L.length < n && near.length) { let bi = 0, bd = -1; near.forEach((l, i) => { const d = L.length ? Math.min(...L.map((o) => Math.hypot(o.x - l.x, o.z - l.z))) : -Math.hypot(l.x - from.x, l.z - from.z) + 1e4; if (d > bd) { bd = d; bi = i; } }); L.push(...near.splice(bi, 1)); }
   const at = Array.from({ length: n }, (_, i) => (L[i] ? new THREE.Vector4(L[i].x, L[i].y, L[i].z, 1) : new THREE.Vector4(0, 5, 60, 0)));
-  const f = scene.fog, un = { uTime: U.time, uNight: U.night, uFog: { value: f.color }, uZen: { value: sky.cur.zen }, uSun: { value: sky.cur.sun }, uDir: { value: sky.cur.dir }, uNear: { value: f.near }, uFar: { value: f.far }, uRip: { value: rippleTexture() }, uNoise: SEA.uNoise, uLamp: { value: at } };
+  // the same water as at sea (world/water-look.js), in its state of rest: only the mirror is another one, with the banks and the ships in it
+  const f = scene.fog, maps = waterMaps(), layers = createLayers(THREE.Vector4, 1.2), calm = SEA_STATES.harbour, K = high ? 4 : 2, hulls = Array.from({ length: K }, () => [new THREE.Vector4(), new THREE.Vector4()]);
+  const un = { uTime: U.time, uNight: U.night, uFog: { value: f.color }, uZen: { value: sky.cur.zen }, uSun: { value: sky.cur.sun }, uDir: { value: sky.cur.dir }, uSunK: { value: 1 }, uNear: { value: f.near }, uFar: { value: f.far }, uNoise: SEA.uNoise, uLamp: { value: at },
+    uRipple: maps.uRipple, uShort: maps.uShort, uFoamMap: maps.uFoamMap, uLayer: { value: layers.value }, uPix: { value: 0.0016 }, uRippleK: { value: calm.ripple }, uShortK: { value: calm.short }, uWaterDeep: { value: new THREE.Vector3(...deep) }, uWaterShallow: { value: new THREE.Vector3(...shallow) }, uHullA: { value: hulls.map((h) => h[0]) }, uHullB: { value: hulls.map((h) => h[1]) } };
   const g = new THREE.PlaneGeometry(1400, far - 50); g.rotateX(-Math.PI / 2); g.translate(0, WATER_Y, 58 + (far - 50) / 2);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: un, vertexShader: 'varying vec3 vP; varying float vZ; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `varying vec3 vP; varying float vZ; uniform float uTime, uNight, uNear, uFar; uniform vec3 uFog, uZen, uSun, uDir; uniform sampler2D uRip, uNoise; uniform vec4 uLamp[${n}];
+    uniforms: un, defines: { MAPS: high ? 4 : 3 }, vertexShader: 'varying vec3 vP; varying float vZ; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */`varying vec3 vP; varying float vZ; uniform float uTime, uNight, uNear, uFar, uSunK; uniform vec3 uFog, uZen, uSun, uDir, uWaterDeep, uWaterShallow; uniform sampler2D uNoise; uniform vec4 uLamp[${n}], uHullA[${K}], uHullB[${K}];
+      ${WATER_GLSL}
       void main(){
-        vec2 p = vP.xz;
-        vec2 a = texture2D(uRip, p * vec2(.045, .062) + uTime * vec2(.014, .007)).xy - .5, b = texture2D(uRip, p.yx * vec2(.019, .016) - uTime * vec2(.004, .006)).xy - .5;
-        ${high ? 'a += (texture2D(uRip, p * vec2(.15, .21) + uTime * vec2(-.02, .025)).xy - .5) * .55;' : ''}
-        vec2 s = (a * .30 + b * .26) * mix(1., .35, smoothstep(30., 260., vZ)); vec3 n = normalize(vec3(s.x, 1., s.y));
-        vec3 v = normalize(cameraPosition - vP); float fr = .03 + .97 * pow(1. - max(dot(n, v), 0.), 4.);
-        vec3 r = reflect(-v, n); r.y = abs(r.y) + .01; r = normalize(r); float day = 1. - uNight * .82;
-        vec3 sky = mix(uFog, uZen, pow(smoothstep(0., .75, r.y), .55)); sky = mix(sky, vec3(dot(sky, vec3(.3, .5, .2))), .38);
+        vec2 p = vP.xz; vec3 v = cameraPosition - vP; float dist = length(v); v /= dist; float foot = dist * uPix / (.22 + .78 * max(v.y, 0.)), rough = .0009, bump, day = 1. - uNight * .82;
+        vec4 big = texture2D(uNoise, p * .0061 + uTime * .0006);
+        vec2 s = smallWaves(p, foot, .62 + .7 * big.g, rough, bump); vec3 n = normalize(vec3(s.x, 1., s.y));
+        float fr = waterMirror(max(dot(n, v), .004), rough);
+        vec3 r = reflect(-v, n); r.y = abs(r.y) + .9 * sqrt(rough) * (1. - max(dot(n, v), 0.)); r = normalize(r);
+        vec3 sky = mix(uFog, uZen, pow(smoothstep(0., .75, r.y), .55)); sky = mix(sky, vec3(dot(sky, vec3(.3, .5, .2))), .3);
         // the two banks stand mirrored in the water: a stone foot, then walls and roofs of uneven height
         float side = r.z < 0. ? p.y - 60. : ${last} - p.y, t = max(side, 0.) / max(abs(r.z), .04), top = ${WATER_Y.toFixed(2)} + r.y * t, x = p.x + r.x * t;
         vec4 q = texture2D(uNoise, vec2(x * .011, .37)); float roof = 3.5 + q.r * 9.;
         vec3 wall = mix(${v3(bank)}, ${v3(bank)} * 2.0, smoothstep(.3, .7, texture2D(uNoise, vec2(x * .035, .71)).r)); wall = mix(vec3(.30, .28, .22), wall, smoothstep(-1.2, 1., top));
         sky = mix(sky, wall * (uFog * .75 + uSun * .22) * day, smoothstep(roof + 2.5, roof - 2.5, top) * .7 * smoothstep(420., 120., vZ));
-        float big = texture2D(uNoise, p * .006 + uTime * .0008).r;
-        vec3 body = mix(${v3(deep)}, ${v3(shallow)}, clamp(big * 1.1 - .1 + (a.x + a.y) * .5, 0., 1.)) * (uFog * 1.1 + .12) * (.2 + day * .8);
-        vec3 c = mix(body, sky, clamp(fr, 0., 1.));
-        float hi = max(dot(r, uDir), 0.); c += uSun * (pow(hi, 420.) * 5. + pow(hi, 40.) * .22) * (.35 + day * .65);
+        // ships: each hull is a long box, dark in the water beside it
+        float shade = 0.; for (int i = 0; i < ${K}; i++) if (uHullA[i].z > 0.) {
+          vec2 d = p - uHullA[i].xy, ax = uHullB[i].xy, o = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x))), k = vec2(dot(r.xz, ax), dot(r.xz, vec2(-ax.y, ax.x))); vec2 h = uHullA[i].zw;
+          vec2 inv = 1. / (k + vec2(.0001)), a1 = (-h - o) * inv, a2 = (h - o) * inv, lo = min(a1, a2), hi = max(a1, a2); float t0 = max(max(lo.x, lo.y), 0.), t1 = min(hi.x, hi.y), y = r.y * t0;
+          if (t1 > t0) { float in_ = smoothstep(uHullB[i].z + .5, uHullB[i].z - .5, y) * smoothstep(0., h.y * 1.5, t1 - t0); sky = mix(sky, mix(vec3(.10, .062, .036), vec3(.30, .21, .10), smoothstep(.45, .75, y / uHullB[i].z)) * (uFog * .8 + uSun * .15) * day, in_ * .82); }
+          shade = max(shade, exp(-length(max(abs(o) - h * vec2(.94, .86), 0.)) * .9));
+        }
+        vec3 body = mix(uWaterDeep, uWaterShallow, clamp(big.r * 1.1 - .1 + bump * .12, 0., 1.)) * (uFog * 1.05 + .10) * (.16 + day * .84) * clamp(1. + dot(s, normalize(uDir.xz + .0001)) * 2.4 * day, .5, 1.7) + uZen * vec3(.8, 1.05, .9) * uNight * (.2 + bump * .1 + s.x);
+        vec3 c = mix(body, sky, fr);
+        c += uSun * min(glint(s, v, uDir, rough + .0006) * .5, 6.) * (.12 + day * .5);
         float ed = min(p.y - 60., ${last} - p.y); // foam and the dark of the walls
-        c *= .55 + .45 * smoothstep(-1., 8., ed); float fo = texture2D(uNoise, p * .11 + uTime * .006).r; c += smoothstep(1.1, .1, ed + (fo - .5) * 1.8) * .22 * day * uFog;
+        c *= .5 + .5 * smoothstep(-1., 7., ed); c *= 1. - .6 * shade;
+        float much = max(smoothstep(2.2, -.4, ed + (big.g - .5) * 3.) * .55, smoothstep(.86, 1., shade) * .22); if (much > .01) c = mix(c, (uFog * .7 + uSun * .1) * (.1 + day * .9), foamAt(p, much, foot) * .7);
         if (uNight > .05) { vec3 lit = vec3(0.);
-          for (int i = 0; i < ${n}; i++) { vec3 to = uLamp[i].xyz - vP; float d = length(to); float k = max(dot(r, to / d), 0.); lit += uLamp[i].w * (pow(k, 260.) * 1.9 + pow(k, 36.) * .10) / (1. + d * .012); }
-          c += lit * vec3(1., .55, .2) * uNight * ${(1.5 * lamps).toFixed(2)}; }
+          for (int i = 0; i < ${n}; i++) if (uLamp[i].w > 0.) { vec3 to = uLamp[i].xyz - vP; float d = length(to); lit += min(glint(s, v, to / d, rough + .0018) * .55, 4.) * (.3 + .7 * fract(float(i) * .618 + .35)) / (1. + d * .02 + d * d * .0004); }
+          c += lit * vec3(1., .52, .18) * uNight * ${(1.0 * lamps).toFixed(2)}; }
         c = mix(c, uFog, smoothstep(uNear, uFar, vZ));
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
+  let was = 0, px = new THREE.Vector2(), first = true;
+  m.onBeforeRender = (r, s, c) => { const t = U.time.value; layers.advance(THREE.MathUtils.clamp(t - was, 0, 0.2), 1.2, 0, 0, first); first = false; was = t; r.getDrawingBufferSize(px); un.uPix.value = 2 / (c.projectionMatrix.elements[5] * px.y); };
+  /** Ships that lie here stand in the water with their heads down: [{ x, z, ry, half, beam, high }]. */
+  m.userData.ships = (list) => hulls.forEach(([a, b], i) => { const s = list[i]; if (!s) { a.z = 0; return; } a.set(s.x, s.z, s.half, s.beam); b.set(Math.sin(s.ry), Math.cos(s.ry), s.high, 0); });
   m.name = 'river'; scene.add(m); return m;
 }
 
