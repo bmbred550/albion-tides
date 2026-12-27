@@ -21,9 +21,28 @@ const tabs = (st, refresh, list) => h('div.tabs', { class: list.length > 7 ? 'ma
 export function menuSheet(ui) {
   const { game } = ui, s = game.state;
   return { kind: 'menu', cls: 'menu narrow', icon: 'menu', kicker: `${dateText(s.day).date} ${dateText(s.day).year}`, title: s.player.name,
-    build: () => ({ body: h('div.menu-list', null, [['chart', 'Chart', 'openMap', 'M'], ['book', 'The Albion Rutter', 'openRutter', 'B'], ['journal', 'Captain\'s journal', 'openJournal', 'J'], ['ship', 'Ship and hold', 'openShip', 'I'], ['fame', 'Achievements', 'openHonours'], ['sun', 'Calendar', 'openCalendar'], ['settings', 'Settings', 'openSettings'], ['help', 'How to play', 'openHelp']].map(([ic, t, fn, key]) => h('button.choice', { data: { k: fn }, onClick: () => ui.choose(() => ui[fn]()) }, icon(ic), h('span.c-main', null, h('b', null, t)), key ? h('span.key', null, key) : null)),
+    build: () => ({ body: h('div.menu-list', null, [['chart', 'Chart', 'openMap', 'M'], ['book', 'The Albion Rutter', 'openRutter', 'B'], ['journal', 'Captain\'s journal', 'openJournal', 'J'], ['crew', 'Party', 'openParty'], ['ship', 'Ship and hold', 'openShip', 'I'], ['fame', 'Achievements', 'openHonours'], ['sun', 'Calendar', 'openCalendar'], ['settings', 'Settings', 'openSettings'], ['help', 'How to play', 'openHelp']].map(([ic, t, fn, key]) => h('button.choice', { data: { k: fn }, onClick: () => ui.choose(() => ui[fn]()) }, icon(ic), h('span.c-main', null, h('b', null, t)), key ? h('span.key', null, key) : null)),
       h('button.choice.quiet', { data: { k: 'save' }, onClick: () => { const ok = game.save(); ui.toast(ok ? 'Saved. The game also saves in every port and when you leave' : 'This browser will not let the game save', ok ? 'good' : 'bad'); } }, icon('check'), h('span.c-main', null, h('b', null, 'Save now')))),
       foot: h('button.btn.primary.wide', { data: { k: 'back' }, onClick: () => ui.choose() }, 'Back to the game') }) };
+}
+
+/** The Albion Rutter on its own sheet: it has a menu entry of its own, so it is not a journal tab. */
+export function rutterSheet(ui, cat) {
+  const st = { cat };
+  return { kind: 'place', cls: 'journal rutter', icon: 'book', kicker: ui.game.state.player.title, title: 'The Albion Rutter',
+    build: ({ refresh }) => ({ body: rutter(ui, st, refresh) }) };
+}
+
+/** The Party on its own sheet, with Standing as a tab inside it. Standing shows once somebody is known. */
+export function partySheet(ui, tab = 'party', more = {}) {
+  const { game } = ui, st = { tab: tab === 'standing' ? 'standing' : 'party', ...more };
+  return { kind: 'place', cls: 'journal party', icon: 'crew', kicker: game.state.player.title, title: 'Party',
+    build({ refresh }) {
+      const known = game.standing() || game.nations().length || game.hearts().length;
+      if (st.tab === 'standing' && !known) st.tab = 'party';
+      return { body: [known ? tabs(st, refresh, [['party', 'Party'], ['standing', 'Standing']]) : null,
+        st.tab === 'standing' ? standingPage(ui, st, refresh) : partyPage(ui, refresh)] };
+    } };
 }
 
 export function journalSheet(ui, tab = 'tasks', more = {}) {
@@ -37,10 +56,7 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
           h('h3', null, 'Commissions', h('span.h-note', null, `${Q.active.length} of 4`)),
           Q.active.length ? h('ul.quests', null, Q.active.map((q) => h('li.quest', { class: `${q.ready ? 'ready' : ''} ${q.type === 'seek' ? 'seek' : ''}` }, h('div.q-top', null, h('b', null, q.title), money(q.reward.gold)), h('p', null, q.villain ? `${q.text} Last seen near ${({ dover: 'the Narrow Seas', northsea: 'the German Ocean', channel: 'the Channel', bristol: 'the Severn Sea', irish: 'the Irish Sea', north: 'the far north' })[VILLAINS[q.villain].region] || 'Essex'}.` : q.text), h('div.q-foot', null, h('span.status', null, game.questLine(q)), q.type === 'seek' ? h('button.btn.small', { data: { k: `nb-${q.id}` }, onClick: () => ui.openQuest(q.id) }, icon('letter'), 'Open') : null, h('button.btn.small', { 'aria-pressed': String(Q.tracked === q.id), data: { k: `tr-${q.id}` }, onClick: () => { game.track(Q.tracked === q.id ? null : q.id); refresh(); } }, Q.tracked === q.id ? 'Following' : 'Follow this'))))) : h('p.empty', null, 'None. The three guilds in London always have work.'),
           leads.length ? [h('h3', null, 'Leads', h('span.h-note', null, 'Ringed on your chart')), h('ul.quests', null, leads.map((g) => h('li.quest', null, h('div.q-top', null, h('b', null, g.title), money(g.pay)), h('p', null, g.text), h('div.q-foot', null, h('span.status', { class: g.rough > 0 ? 'rough' : '' }, g.rough > 0 ? 'Too rough for this ship' : `About ${g.days} days there and back`), h('button.btn.small', { 'aria-pressed': String(Q.tracked === g.track), data: { k: `tr-${g.track}` }, onClick: () => { game.track(Q.tracked === g.track ? null : g.track); refresh(); } }, Q.tracked === g.track ? 'Following' : 'Follow this')))))] : null],
-        sights: () => rutter(ui, st, refresh),
         crossings: () => crossingsPage(ui, st, refresh),
-        standing: () => standingPage(ui, st, refresh),
-        party: () => partyPage(ui, refresh),
         learn: () => learningPage(ui),
         captain: () => [h('div.capt', null, portrait({ id: 'player', name: s.player.name, look: s.player.avatar }, null), h('div', null, h('h3.plain', null, s.player.name), h('p.note', null, `${pastLine(game) ? `${pastLine(game)}. ` : ''}${s.player.title}${game.G.styling() ? `. ${game.G.styling()}` : ''}${game.honourTitle() ? `. ${game.honourTitle()}` : ''}`), chips([['coin', `${fmt(s.player.gold)} crowns`], ['fame', `${s.player.fame} fame`], ['swords', `${s.flags.wins - s.line.base.wins || 0} fights won`], ['anchor', `${s.flags.voyages - s.line.base.voyages || 0} voyages`]]))),
           captainPage(ui, refresh), jobCard(ui), h('button.btn.wide', { data: { k: 'jobs' }, onClick: () => ui.openCareers({ at: false }) }, icon('quill'), 'All professions'), honourCard(ui),
@@ -49,8 +65,8 @@ export function journalSheet(ui, tab = 'tasks', more = {}) {
         log: () => (s.log.length ? h('ol.log', null, s.log.map((l) => h('li', null, h('small', null, dateText(l.day).date), h('span', null, l.text)))) : h('p.empty', null, 'Nothing has happened yet. Go and fix that.')),
       };
       const ways = openWays(game).length || game.hasNews();
-      const known = game.standing() || game.nations().length || game.hearts().length;
-      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ['sights', 'Rutter'], ...(ways ? [['crossings', 'Crossings']] : []), ...(known ? [['standing', 'Standing']] : []), ...(game.hasMet() ? [['party', 'Party']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[(st.tab === 'crossings' && !ways) || (st.tab === 'standing' && !known) || (st.tab === 'party' && !game.hasMet()) ? 'tasks' : st.tab]()] };
+      if (!body[st.tab] || (st.tab === 'crossings' && !ways)) st.tab = 'tasks';
+      return { body: [tabs(st, refresh, [['tasks', 'Tasks'], ...(ways ? [['crossings', 'Crossings']] : []), ['learn', 'Studies'], ['captain', game.state.captain.points ? 'Captain \u25cf' : 'Captain'], ['log', 'Log']]), body[st.tab]()] };
     } };
 }
 

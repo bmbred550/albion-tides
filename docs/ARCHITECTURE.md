@@ -486,6 +486,7 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - **Chart.** The lower part folds away (`folded`, kept while the page is open); its size is watched, so the canvas is measured anew. Crossings are chosen by their mark or their name on the map: `paintGates` notes where it drew them (`c.at`, `c.sign`).
 - **`G.mapsSeen()`** gives the worlds for "Look at": by crossings, and `state.flags.maps`, which Rowen's points beyond Europe fill with all of them.
 - **Journal.** All oceans share the tab `crossings`; a new one is a line in `WAYS` (`js/ui/west.js`). The bus event `west` still takes `south`, `monsoon` or `pacific`.
+- **Sheets of their own.** The Rutter (`ui.openRutter(cat)`) and the Party with its tab Standing (`ui.openParty(tab, more)`) are not in the journal. `ui.openJournal('sights' | 'party' | 'standing')` still leads there.
 
 ## Hearing of a continent (version 1.30)
 

@@ -1,5 +1,5 @@
 /**
- * The journal tab "Standing": who pays, who trusts the captain, the House and the company. Rules in game/patrons.js.
+ * The Standing tab inside the Party sheet: who pays, who trusts the captain, the House and the company. Rules in game/patrons.js.
  * SECTIONS is the whole page, in order: { id, build(ui, x: game.standing(), st, refresh) -> nodes or null }. Another kind of standing is one more entry.
  * x is null until a patron has been met; an entry with alone: true is shown without one.
  */

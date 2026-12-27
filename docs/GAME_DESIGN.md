@@ -610,7 +610,7 @@ Everything is in `js/game/data/seas/med-wonders.js` (words and answers) and `js/
 **Invented:** that anything of these rooms was left in 1589, all the locks, the notes on the walls, the seven things and their beads, and Tamsin Vane. No one has found the Hanging Gardens; here a part of them was carried west, to the Gulf of Alexandretta. The colours of the seven steps differ from source to source.
 
 ## Patrons (version 1.19)
-Hard discoveries cost money and ships. Four nobles and four merchants pay for them. Rules: `js/game/patrons.js`; people: `js/game/data/patrons.js`; numbers: `TUNE.patrons`; the journal tab "Standing": `js/ui/standing.js`.
+Hard discoveries cost money and ships. Four nobles and four merchants pay for them. Rules: `js/game/patrons.js`; people: `js/game/data/patrons.js`; numbers: `TUNE.patrons`; the tab "Standing" of the Party sheet: `js/ui/standing.js`.
 
 - **Who.** Nobles: George Clifford, Earl of Cumberland (London), Diane de France, Duchess of Angoulême (Paris), Dona Catarina, Duchess of Braganza (Lisbon), Ferdinando I de' Medici (Livorno). Merchants: William Sanderson (London), Reynier Pauw (Amsterdam), Giacomo Ragazzoni (Venice), Naya Sukezaemon (Sakai). They pay from chapter 5 of the story on.
 - **The first talk.** A noble receives a captain with enough fame, or with an honour from another noble. Anybody else rolls. A merchant hears one of three pitches; each merchant has one that suits, and the result decides how large a share the merchant wants for the money (15, 25 or 35 parts in a hundred).
@@ -682,7 +682,7 @@ Each gives an honour, a title that the captain may wear and that stands on the l
 ## The party (version 1.25, growth 1.27)
 
 After the adjutants of Uncharted Waters Online. It grew out of the single shipmate of 0.4: Pip, Old Cuttle, Kit and Griet are in it, with ten others.
-Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party`; the journal tab "Party": `js/ui/party.js`.
+Rules: `js/game/party.js`; people: `js/game/data/party.js`; numbers: `TUNE.party`; the Party sheet: `js/ui/party.js`.
 
 - **For whom one sails** decides how many come and who. Alone: one berth, two with some fame or charm; who turns up is chance, and the captain's temper, past, skills, studies and languages. A company: three or four, mostly people of trade. A flag (a government that relies on the captain, an office, or a noble): three to five, and the better ones. The player chooses among those that are open, in harbour.
 - **Meeting.** Now and then somebody sits in an inn, and stays two weeks. One roll wins them, and signing on costs money. After a bad talk they are seen again some weeks later. Who has sailed before comes back without a roll. The four of London stand in its streets as they always have, and take no wages.

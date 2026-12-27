@@ -1,4 +1,4 @@
-/** The journal tab "Party": for whom the captain sails, who is aboard, who waits ashore, and who is gone. Rules in game/party.js. */
+/** The Party sheet: for whom the captain sails, who is aboard, who waits ashore, and who is gone. Rules in game/party.js. */
 import { h, icon } from './dom.js';
 import { portrait } from './portrait.js';
 import { dots, sign } from './dice.js';

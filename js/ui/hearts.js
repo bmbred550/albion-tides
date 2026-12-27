@@ -10,7 +10,7 @@ export function girlCall(ui, house) {
   return h('div.callout.girl', { class: d.met ? '' : 'star' }, portrait(d.person, ui.art), h('div', null, h('b', null, d.met ? d.name : 'Somebody behind the bar'), h('p', null, `${d.role}.`), d.met ? heartRow(d.hearts) : null), h('button.btn', { data: { k: 'girl' }, onClick: () => ui.choose(d.run) }, d.met ? d.title : 'Say good evening'));
 }
 
-/** In the journal, under Standing: everybody whom the captain has met. */
+/** In the Party sheet, under Standing: everybody whom the captain has met. */
 export function heartsPage(ui) {
   const list = ui.game.hearts(); if (!list.length) return null;
   return [h('h3', null, 'Friends in the taverns'), h('ul.patrons.girls', null, list.map((g) => h('li', { class: g.gone ? 'gone' : '' }, portrait(g, ui.art), h('div', null, h('b', null, g.name), h('small', null, g.gone ? 'Remembered' : g.wife ? 'Aboard' : g.where), g.gone ? null : heartRow(g.hearts), h('span', null, g.word), g.wish ? h('span.wish', null, `"${g.wish}"`) : null, g.keep ? h('span', null, icon('gift'), g.keep) : null))))];

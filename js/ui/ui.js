@@ -18,7 +18,7 @@ import { questSheet } from './quest.js';
 import { createSiteUi } from './site.js';
 import { pastSheet } from './dice.js';
 import { buildingSheet } from './buildings.js';
-import { menuSheet, journalSheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
+import { menuSheet, journalSheet, rutterSheet, partySheet, shipSheet, settingsSheet, helpSheet } from './captain.js';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap';
 
@@ -238,11 +238,13 @@ export function createUI({ bus, game, input, art, ctx }) {
   ui.openHere = () => (mode === 'city' && ui.info?.mapImage ? ui.openTown() : ui.open(chartSheet(ui, { local: mode === 'sea' })));
   ui.openCalendar = () => ui.open(calendarSheet(ui));
   ui.openSky = () => ui.open(skySheet(ui));
-  ui.openJournal = (tab, more) => ui.open(journalSheet(ui, tab, more));
-  ui.openRutter = (cat) => ui.openJournal('sights', { cat });
+  // The Rutter and the Party have sheets of their own; old journal-tab names land there.
+  ui.openJournal = (tab, more) => (tab === 'sights' ? ui.openRutter(more?.cat) : tab === 'party' || tab === 'standing' ? ui.openParty(tab, more) : ui.open(journalSheet(ui, tab, more)));
+  ui.openRutter = (cat) => ui.open(rutterSheet(ui, cat));
+  ui.openParty = (tab, more) => ui.open(partySheet(ui, tab, more));
   /** The notebook of a sealed letter or a long quest. */
   ui.openQuest = (id) => ui.open(questSheet(ui, id));
-  bus.on('open', ({ sheet, id, tab }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openJournal('standing', { part: id }); if (sheet === 'careers') ui.openCareers({ tab }); });
+  bus.on('open', ({ sheet, id, tab }) => { if (sheet === 'quest') ui.openQuest(id); if (sheet === 'standing') ui.openParty('standing', { part: id }); if (sheet === 'careers') ui.openCareers({ tab }); });
   /** The professions. at: papers can be signed here. */
   ui.openCareers = (o) => ui.open(careersSheet(ui, o));
   /** The achievements. With no captain at sea: those that any captain in this browser has earned. */
