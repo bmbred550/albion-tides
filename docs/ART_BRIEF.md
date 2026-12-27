@@ -132,7 +132,7 @@ two lines to the manifest, and wrap the pieces in `modelled()` (`js/city/pack.js
 The code still places every lamp, door and wall to bump into; a kit only gives the looks, and without it the town is built by code as before.
 A `.glb` in one of the slots above still wins. `tests/kits.test.mjs` checks every kit and every town in its `PLANS`.
 
-**People** come from one wardrobe, `art/people/`: five heads, hair, beards, hats, clothes, things to carry. `python tools/blender/people.py work/people [piece ...]`
+**People** come from one wardrobe, `art/people/`, which every town loads, with or without kits: five heads, hair, beards, hats, clothes, things to carry. `python tools/blender/people.py work/people [piece ...]`
 models the pieces, `--pack .` writes the files. The texture holds shade and amounts of tint, no colours, so one doublet serves every colour of cloth.
 A new garment is an entry in `LIST` there and a line in `outfit()` of `js/gfx/people.js`. A thin cloth needs a net (`net_apron`, `net_cloak`), or it is torn when it is made light,
 and a box that is wider than its folds.

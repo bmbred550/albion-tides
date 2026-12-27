@@ -28,7 +28,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const t00 = performance.now(), high = ctx.quality.level === 'high';
   ctx.signs = signAtlas(SIGNS);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.25, 1600);
-  const [pack, kit] = plan.pack ? await Promise.all([loadPack(ctx, plan.pack, high), loadPeople(ctx, high)]) : [null, null], M = makeMaterials(ctx, high, pack), T = M._tex;
+  const [pack, kit] = await Promise.all([plan.pack ? loadPack(ctx, plan.pack, high) : null, loadPeople(ctx, high)]), M = makeMaterials(ctx, high, pack), T = M._tex;
   const { W, swapped } = plan.build(ctx, high, pack);
   const buildOpts = { shadows: ctx.quality.shadows, noCast: ['beam', 'glow', 'sign', 'grassland', 'cobble', 'winLit', 'winDark', 'gothic'] };
   const stat = new THREE.Group(); stat.name = 'town'; scene.add(stat); W.b.build(M, stat, buildOpts);
