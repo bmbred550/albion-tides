@@ -97,7 +97,7 @@ export const LANDINGS = [
   { id: 'lokrum', name: 'Lokrum', lon: 18.09, lat: 42.6, radius: 30, flavour: 'King Richard the Lionheart was thrown up here by a storm in 1192, and promised to build a church on the spot. The monks have peacocks, a garden, and the promise in writing. They show it to every Englishman.' },
 ];
 /** Where they come from: regions of ./med.js. */
-export const GOODS = { marble: { name: 'Carrara marble', cat: 'stores', base: 80, depth: 26, from: ['tyrrhene', 'lions'], icon: 'chest' }, silver: { name: 'Bosnian silver', cat: 'metal', base: 150, depth: 16, from: ['adriatic'], icon: 'coin', lvl: 6 } };
+export const GOODS = { marble: { name: 'Carrara marble', cat: 'stores', base: 80, depth: 26, from: ['tyrrhene', 'lions'], icon: 'chest' }, silver: { name: 'Bosnian silver', cat: 'silver', base: 150, depth: 16, from: ['adriatic'], icon: 'coin', lvl: 6 } };
 
 export const SEEKS = [
   { id: 'snowman', find: 'carrara', field: 'relics', title: 'Snow in August', giver: 'A stonecutter at St Paul\'s', needs: { study: { relics: 2 } }, reward: { gold: 170, fame: 14, xp: ['adventure', 80] },

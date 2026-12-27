@@ -198,14 +198,14 @@ const FISHING = [
   { id: 'snoek', name: 'The Cold Water Off the Table', lon: 17.7, lat: -33.1, radius: 80, good: 'herring', rate: 1.7 },
 ];
 const GOODS = {
-  maleguetta: { name: 'Grains of paradise', cat: 'luxury', base: 120, depth: 34, from: ['grain'], icon: 'sack' },
-  gumarabic: { name: 'Gum arabic', cat: 'stuffs', base: 66, depth: 44, from: ['desert', 'verde'], icon: 'jar' },
-  golddust: { name: 'Gold dust', cat: 'luxury', base: 340, depth: 9, from: ['guinea'], icon: 'gem', lvl: 8 },
-  tailpepper: { name: 'Benin pepper', cat: 'luxury', base: 150, depth: 26, from: ['guinea'], icon: 'sack', lvl: 4 },
+  maleguetta: { name: 'Grains of paradise', cat: 'spice', base: 120, depth: 34, from: ['grain'], icon: 'sack' },
+  gumarabic: { name: 'Gum arabic', cat: 'scent', base: 66, depth: 44, from: ['desert', 'verde'], icon: 'jar' },
+  golddust: { name: 'Gold dust', cat: 'silver', base: 340, depth: 9, from: ['guinea'], icon: 'gem', lvl: 8 },
+  tailpepper: { name: 'Benin pepper', cat: 'spice', base: 150, depth: 26, from: ['guinea'], icon: 'sack', lvl: 4 },
   benincloth: { name: 'Benin cloth', cat: 'cloth', base: 84, depth: 40, from: ['guinea'], icon: 'cloth' },
   raffia: { name: 'Kongo velvet', cat: 'cloth', base: 135, depth: 24, from: ['kongo'], icon: 'cloth', lvl: 3 },
-  oxhide: { name: 'Long-horn hides', cat: 'stuffs', base: 34, depth: 60, from: ['storms', 'desert'], icon: 'hide' },
-  palmoil: { name: 'Palm oil', cat: 'provisions', base: 40, depth: 60, from: ['guinea', 'kongo', 'grain'], icon: 'jar' },
+  oxhide: { name: 'Long-horn hides', cat: 'fibre', base: 34, depth: 60, from: ['storms', 'desert'], icon: 'hide' },
+  palmoil: { name: 'Palm oil', cat: 'seasoning', base: 40, depth: 60, from: ['guinea', 'kongo', 'grain'], icon: 'jar' },
 };
 const WANTS = { linen: ['verde', 'guinea', 'kongo', 'grain'], copper: ['guinea', 'grain', 'kongo', 'storms'], knives: ['grain', 'verde', 'kongo'], pewter: ['grain', 'guinea', 'verde'], broadcloth: ['verde', 'guinea', 'desert'], wine: ['verde', 'guinea', 'oceansea'], salt: ['guinea', 'kongo', 'grain'], tin: ['guinea'] };
 

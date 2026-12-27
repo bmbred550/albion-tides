@@ -87,17 +87,23 @@ export const TUNE = {
     most: 12, close: 7, forget: 4,              // how many people can notice an English ship, when it becomes official, and days for one of them to forget
     paper: 40, gift: 60, fine: 40,              // days that the lieutenant's paper holds; crowns
     dc: { story: 13, licence: 14, guard: 13, run: 12, register: 14 },
-    restock: 12, limes: 8, fame: 18,            // days until the market has new goods; days that limes keep; for bringing Antón away
+    limes: 8, fame: 18,                         // days that limes keep; for bringing Antón away
   },
   amsterdam: {
     pile: 0.12, dc: { piles: 14, stones: 13 },  // harbour money for each cask that she can hold; counting the piles, and reading the gravestones
     page: 0.3, far: 0.6, shame: 0.67, xp: 8,    // what the chart shop gives for a copy, as a share of the Library's price; for a page of the New World; after a betrayal
     sheet: 60, title: 25, sight: 0.1,           // crowns if there is nothing left to show, fame, and how much further the pilot-book lets you see
     lesson: 20, organ: 5, yard: 0.85,           // crowns; days until the organist plays again; the shipyard's price beside London's
-    restock: 45, plates: 60, cloak: 90, fame: 14,
+    plates: 60, cloak: 90, fame: 14,
     call: 8,                                    // pages found before anybody in London mentions the place
   },
-  town: { fee: 0.1, restock: 45, foreign: 0.72, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; days until the market has new goods; what a town pays for goods that are not English, next to English ones; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
+  market: {
+    drift: 9, swing: 0.13,                                     // days in which a price wanders from one value to the next, and how far
+    news: { every: 24, often: 0.62, least: 9, more: 9 },       // something may happen in a town every so many days, how often it does, and how long it is felt
+    least: 0.5, most: 1.8,                                     // what the time of year and the news can do to a price between them
+    guest: 0.3, deal: 10, stubborn: 0.05,                      // the store of a good that is only passing through; days for which a bargain holds, and until news may be asked for again
+  },
+  town: { fee: 0.1, room: 0.9, round: 10, listen: 5, box: 5, lesson: 20, yard: 0.9, dc: 13 },  // every town of data/towns: harbour money for each cask she can hold; an inn for each hand; a round; days between concerts; the poor box; an hour of the language; the yard's price beside London's; reading old stones
   patrons: {
     step: 5, offers: 3, stale: 60,              // chapter of the story from which anybody pays for anything; ventures on the table; days until there are others
     wait: 10, again: 20, dc: 15,                // days after a bad first talk with a noble, with a merchant; the first talk without a name

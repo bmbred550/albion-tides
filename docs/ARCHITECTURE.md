@@ -494,6 +494,15 @@ Drawn larger than life: the moon and the sun. Left out: refraction, eclipses of 
 - `G.openOcean()` at a gate to an unknown world shows `G.landEdge`, and starts nothing. A crossing back to Europe is never shut.
 - `G.settleLands()` runs after loading and after Rowen is set up. A save from before 1.30 (no `lands`) keeps every continent whose journal was open, and all that was on the charts of the far maps where she had been.
 
+## Markets (version 1.33)
+
+- **Files.** `js/game/market.js` (all sums), `js/game/data/market.js` (the markets, the year, the news, the tastes), `js/ui/market.js` (the one sheet), `TUNE.market`. Kinds of goods: `CATS` in `data/goods.js`.
+- **A new town** needs only `market` in its own file, see `data/towns/index.js`. London, Amsterdam and Santiago stand in `data/market.js`. A house opens it with `G.openMarket(id)`.
+- **Game API.** `marketList(id)`, `marketQuote(good, n, side, id)`, `marketSell(good, n, id)`, `marketBuy(good, n, id)`, `marketInfo(id)`, `marketHaggle(id, way)`, `marketAsk(id)`. Without an id they mean London.
+- **Nothing but trade is stored** (`state.market`). Drift, news and guests are reckoned from the day and `seed`, so every town has its price on any day, visited or not.
+- **Room for tariffs, war and a black market.** `G.marketRules.push({ id, apply({ G, s, market, good, id, side, role }) })` returns null, or `{ k }` (a factor), `{ ban }` (a text: the good is refused).
+  A tariff is one rule that reads its own state; a war is a rule with factors and bans; a black market is one more entry in `MARKETS` with an id of its own and `port`, for which the rule does not ban. None of them is in the game yet.
+
 ## Achievements (version 1.21)
 
 - **Files.** `js/game/data/honours.js` (the list; an entry is all that a new one takes), `js/game/honours.js` (facts and rules), `js/ui/honours.js` (the sheet, the card in the journal), `TUNE.honours`.

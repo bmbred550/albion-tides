@@ -164,16 +164,16 @@ const FISHING = [
 ];
 const GOODS = {
   saltcod: { name: 'Salt cod', cat: 'fish', base: 20, depth: 90, from: ['newfoundsea', 'saintlawrence', 'norumbegasea'], icon: 'fish' },
-  beaver: { name: 'Beaver pelts', cat: 'luxury', base: 170, depth: 34, from: ['saintlawrence', 'norumbegasea', 'newfoundsea'], icon: 'hide' },
-  walrusivory: { name: 'Walrus ivory', cat: 'luxury', base: 240, depth: 14, from: ['saintlawrence', 'newfoundsea'], icon: 'knife', lvl: 4 },
-  maplesugar: { name: 'Sugar of a tree', cat: 'provisions', base: 64, depth: 30, from: ['saintlawrence'], icon: 'jar' },
-  sassafras: { name: 'Sassafras root', cat: 'provisions', base: 88, depth: 40, from: ['virginiasea', 'norumbegasea', 'floridastrand'], icon: 'leaf' },
-  deerskins: { name: 'Deerskins', cat: 'stuffs', base: 42, depth: 56, from: ['virginiasea', 'floridastrand', 'norumbegasea', 'newspaingulf'], icon: 'hide' },
-  maize: { name: 'Maize', cat: 'provisions', base: 14, depth: 90, from: ['virginiasea', 'newspaingulf', 'cozumelsea', 'acapulcosea'], icon: 'sack' },
-  cochineal: { name: 'Cochineal red', cat: 'luxury', base: 330, depth: 16, from: ['newspaingulf', 'acapulcosea'], icon: 'cloth', lvl: 5 },
-  vanilla: { name: 'Vanilla', cat: 'luxury', base: 260, depth: 16, from: ['newspaingulf'], icon: 'leaf', lvl: 4 },
-  honey: { name: 'Honey of small bees', cat: 'provisions', base: 46, depth: 40, from: ['cozumelsea', 'newspaingulf'], icon: 'jar' },
-  mexsilver: { name: 'Silver of New Spain', cat: 'luxury', base: 320, depth: 22, from: ['newspaingulf', 'acapulcosea'], icon: 'gem', lvl: 6 },
+  beaver: { name: 'Beaver pelts', cat: 'fibre', base: 170, depth: 34, from: ['saintlawrence', 'norumbegasea', 'newfoundsea'], icon: 'hide' },
+  walrusivory: { name: 'Walrus ivory', cat: 'jewel', base: 240, depth: 14, from: ['saintlawrence', 'newfoundsea'], icon: 'knife', lvl: 4 },
+  maplesugar: { name: 'Sugar of a tree', cat: 'seasoning', base: 64, depth: 30, from: ['saintlawrence'], icon: 'jar' },
+  sassafras: { name: 'Sassafras root', cat: 'medicine', base: 88, depth: 40, from: ['virginiasea', 'norumbegasea', 'floridastrand'], icon: 'leaf' },
+  deerskins: { name: 'Deerskins', cat: 'fibre', base: 42, depth: 56, from: ['virginiasea', 'floridastrand', 'norumbegasea', 'newspaingulf'], icon: 'hide' },
+  maize: { name: 'Maize', cat: 'food', base: 14, depth: 90, from: ['virginiasea', 'newspaingulf', 'cozumelsea', 'acapulcosea'], icon: 'sack' },
+  cochineal: { name: 'Cochineal red', cat: 'dye', base: 330, depth: 16, from: ['newspaingulf', 'acapulcosea'], icon: 'cloth', lvl: 5 },
+  vanilla: { name: 'Vanilla', cat: 'spice', base: 260, depth: 16, from: ['newspaingulf'], icon: 'leaf', lvl: 4 },
+  honey: { name: 'Honey of small bees', cat: 'seasoning', base: 46, depth: 40, from: ['cozumelsea', 'newspaingulf'], icon: 'jar' },
+  mexsilver: { name: 'Silver of New Spain', cat: 'silver', base: 320, depth: 22, from: ['newspaingulf', 'acapulcosea'], icon: 'gem', lvl: 6 },
 };
 const WANTS = { broadcloth: ['newfoundsea', 'saintlawrence', 'newspaingulf', 'virginiasea'], knives: ['saintlawrence', 'virginiasea', 'norumbegasea'], copper: ['saintlawrence', 'virginiasea', 'norumbegasea'], wine: ['newfoundsea', 'newspaingulf', 'acapulcosea'], salt: ['newfoundsea', 'saintlawrence'], oil: ['newspaingulf', 'acapulcosea', 'newfoundsea'], linen: ['newspaingulf', 'acapulcosea'], silk: ['acapulcosea', 'newspaingulf'], porcelain: ['acapulcosea', 'newspaingulf'], tin: ['newspaingulf', 'saintlawrence'], pewter: ['virginiasea', 'newfoundsea'], aqua: ['newfoundsea', 'saintlawrence'], cinnamon: ['newspaingulf', 'acapulcosea'] };
 

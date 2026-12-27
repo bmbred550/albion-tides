@@ -257,11 +257,11 @@ const FISHING = [
 ];
 const GOODS = {
   saltfish: { name: 'Salted snapper', cat: 'fish', base: 24, depth: 60, from: ['jamaica', 'caribbees', 'honduras'], icon: 'fish' },
-  cassava: { name: 'Cassava bread', cat: 'provisions', base: 16, depth: 80, from: ['caribbees', 'domingo', 'windward'], icon: 'sack' },
-  cacao: { name: 'Cacao', cat: 'luxury', base: 170, depth: 20, from: ['main', 'honduras'], icon: 'sack', lvl: 6 },
-  logwood: { name: 'Logwood', cat: 'stores', base: 84, depth: 40, from: ['honduras', 'main'], icon: 'timber' },
-  indigo: { name: 'Indigo', cat: 'stuffs', base: 150, depth: 24, from: ['honduras', 'main', 'domingo'], icon: 'jar' },
-  pearls: { name: 'Pearls of Margarita', cat: 'luxury', base: 320, depth: 10, from: ['main'], icon: 'gem', lvl: 9 },
+  cassava: { name: 'Cassava bread', cat: 'food', base: 16, depth: 80, from: ['caribbees', 'domingo', 'windward'], icon: 'sack' },
+  cacao: { name: 'Cacao', cat: 'leaf', base: 170, depth: 20, from: ['main', 'honduras'], icon: 'sack', lvl: 6 },
+  logwood: { name: 'Logwood', cat: 'dye', base: 84, depth: 40, from: ['honduras', 'main'], icon: 'timber' },
+  indigo: { name: 'Indigo', cat: 'dye', base: 150, depth: 24, from: ['honduras', 'main', 'domingo'], icon: 'jar' },
+  pearls: { name: 'Pearls of Margarita', cat: 'jewel', base: 320, depth: 10, from: ['main'], icon: 'gem', lvl: 9 },
 };
 const ALSO = { isugar: ['domingo', 'jamaica'], cuero: ['domingo', 'jamaica'], tobacco: ['caribbees', 'bahama'] };
 const WANTS = { broadcloth: ['bahama', 'domingo', 'main', 'windward'], knives: ['caribbees', 'domingo', 'main'], pewter: ['bahama', 'main'], tin: ['main'], wine: ['bahama', 'domingo', 'main', 'jamaica'], oil: ['domingo', 'main', 'bahama'], linen: ['bahama', 'main'], books: ['domingo'] };

@@ -8,7 +8,7 @@ import { workshop, fieldRows, languageRows } from './learning.js';
 import { letterCard } from './quest.js';
 import { pagePlate } from './plates.js';
 import { hostOf } from '../game/data/people.js';
-import { CATS } from '../game/data/goods.js';
+import { marketSheet } from './market.js';
 import { CAREERS, xpForLevel, PERKS, MAX_LEVEL } from '../game/data/careers.js';
 import { PRICE } from '../game/city.js';
 import { SEA_WORD } from '../game/data/ships.js';
@@ -16,7 +16,7 @@ import { plural } from '../game/util.js';
 
 export const PLACE = { harbour: 'The Harbour', market: 'Leadenhall Market', shipyard: 'Ketteridge\'s Yard', tavern: 'The Mermaid\'s Elbow', adventurers: 'Adventurers\' Guild', merchants: 'Merchants\' Guild', admiralty: 'The Admiralty', bank: 'Crale & Company', church: 'St Paul\'s', library: 'The Library', palace: 'Whitehall Palace', tailor: 'Marchand, Tailor' };
 const SAY = {
-  harbour: '"Water first, then bread, then bravery."', market: '"Look at the board, love, then look at your hold."', shipyard: '"What does she need? What do you need her for?"', tavern: '"Sit, drink, hire somebody."', adventurers: '"There are holes in the map, Captain. Pick one."', merchants: '"Everybody wants something. Here is a list."', admiralty: '"Names, ships and what we pay for them."', bank: '"Money, Captain, is like the tide. I own the beach."', church: '"Come in out of the weather, whatever sort it is."', library: '"Your notes, please. Dry, if possible."', palace: '"Her Majesty\'s time is short. So is mine."', tailor: '"We can do something. We must do something."' };
+  harbour: '"Water first, then bread, then bravery."', shipyard: '"What does she need? What do you need her for?"', tavern: '"Sit, drink, hire somebody."', adventurers: '"There are holes in the map, Captain. Pick one."', merchants: '"Everybody wants something. Here is a list."', admiralty: '"Names, ships and what we pay for them."', bank: '"Money, Captain, is like the tide. I own the beach."', church: '"Come in out of the weather, whatever sort it is."', library: '"Your notes, please. Dry, if possible."', palace: '"Her Majesty\'s time is short. So is mine."', tailor: '"We can do something. We must do something."' };
 export const chips = (list) => h('div.chips', null, list.filter(Boolean).map(([ic, t, cls]) => h('span.tag', { class: cls || '' }, icon(ic), t)));
 const act = (ui, refresh) => (r, good) => { if (r?.ok) { if (good) ui.toast(good, 'good'); } else if (r?.msg) ui.toast(r.msg, 'bad'); refresh(); };
 
@@ -68,19 +68,6 @@ const B = {
       chips([['barrel', `Goods ${goods}`, 'k-g'], ['food', `Food ${Math.ceil(sh.food)}`, 'k-f'], ['water', `Water ${Math.ceil(sh.water)}`, 'k-w']]),
       row('water', 'Water', PRICE.water), row('food', 'Food', PRICE.food), h('p.note', null, `${sh.crew} hands use ${use.toFixed(1)} of each a day.`)];
     return { body: [tabBar(st, refresh, [['sail', 'Cast off'], ['stores', 'Stores']], tab), tab === 'sail' ? sail : stores], foot: departFoot(ui, st, refresh, { days: tab === 'stores' ? 0 : want }) };
-  },
-  market(ui, { refresh, st }) {
-    const { game } = ui, list = game.marketList(), tab = st.tab || (list.some((m) => m.have) ? 'sell' : 'buy'), free = game.cargoFree(), done = act(ui, refresh);
-    const mine = list.filter((m) => m.have), buy = list.filter((m) => m.buy);
-    const tb = (id, t) => h('button', { role: 'tab', 'aria-selected': String(tab === id), data: { k: `t-${id}` }, onClick: () => { st.tab = id; st.open = null; refresh(); } }, t);
-    const trend = (m) => (m.trend > 0 ? h('span.badge.up', null, 'Dear') : m.trend < 0 ? h('span.badge.down', null, 'Cheap') : m.glut ? h('span.badge.down', null, 'Glut') : null);
-    if (tab === 'sell' && mine.length === 1) st.open ??= mine[0].id;
-    const quick = game.settlePlan().filter((l) => l.id.startsWith('sell:')), sum = quick.reduce((n, l) => n + l.gold, 0);
-    const all = quick.length ? h('button.btn.primary.wide.sellall', { data: { k: 'all' }, onClick: () => { const r = game.settle(quick.map((l) => l.id)); st.open = null; ui.audio.play('coin'); done({ ok: true }, `Sold for ${fmt(r.gold)} crowns`); } }, `Sell ${quick.length === 1 ? quick[0].label.replace(/^Sell /, '') : 'everything worth selling'}`, money(sum)) : null;
-    const sell = mine.length ? [all, h('ul.goods', null, mine.map((m) => goodRow(st, m.id, { name: m.name, ic: m.icon, meta: `${m.have} aboard, ${m.cost ? `cost ${Math.round(m.cost)} each` : 'cost you nothing'}`, price: money(m.sell), badge: trend(m), body: () => trader({ max: m.have, start: m.have, key: `s-${m.id}`, action: 'Sell', quote: (n) => { const q = game.marketQuote(m.id, n, 'sell').total, pr = q - m.cost * n; return { total: q, note: n ? `${fmt(Math.abs(pr))} ${pr >= 0 ? 'profit' : 'loss'}, ${fmt(q / n)} each` : '', cls: pr >= 0 ? 'up' : 'down' }; }, onGo: (n) => { const r = game.marketSell(m.id, n); st.open = null; done(r, r.ok ? `Sold for ${fmt(r.gold)} crowns, ${fmt(Math.abs(r.profit))} ${r.profit >= 0 ? 'profit' : 'loss'}` : null); } }) }, refresh)))] : h('p.empty', null, 'You have nothing to sell.');
-    const buyL = [h('p.note', null, `English goods sell well to foreign ships. Room for ${free}.`), h('ul.goods', null, buy.map((m) => goodRow(st, m.id, { name: m.name, ic: m.icon, meta: `${m.have ? `${m.have} aboard. ` : ''}Wanted in ${m.wants.slice(0, 2).map((r) => ({ estuary: 'the estuary', dover: 'the Narrow Seas', northsea: 'the German Ocean', channel: 'the Channel', west: 'the West', bristol: 'the Severn Sea', irish: 'the Irish Sea', north: 'the North' }[r])).join(' and ')}`, price: money(m.buy), badge: trend(m), body: () => { let max = Math.min(free, 60); while (max > 0 && game.marketQuote(m.id, max, 'buy').total > game.state.player.gold) max--; return max ? trader({ max, start: Math.min(max, 5), key: `b-${m.id}`, action: 'Buy', quote: (n) => { const q = game.marketQuote(m.id, n, 'buy').total; return { total: q, note: n ? `${fmt(q / n)} each` : '' }; }, onGo: (n) => { st.open = null; done(game.marketBuy(m.id, n), 'Loaded aboard'); } }) : h('p.note', null, free < 1 ? 'Your hold is full.' : 'You cannot afford even one.'); } }, refresh)))];
-    const prices = h('table.prices', null, h('thead', null, h('tr', null, h('th', null, 'Good'), h('th', null, 'London pays'), h('th', null, 'Found in'))), h('tbody', null, list.filter((m) => !m.english).map((m) => h('tr', null, h('td', null, icon(m.icon), m.name), h('td', null, fmt(m.sell), ' ', trend(m)), h('td', null, h('small', null, CATS[m.cat]), ' ', game.goods[m.id].from.map((r) => ({ estuary: 'Estuary', dover: 'Narrow Seas', northsea: 'German Ocean', channel: 'Channel', west: 'West', bristol: 'Severn Sea', irish: 'Irish Sea', north: 'North' }[r])).join(', '))))));
-    return { body: [h('p.news', null, icon('quest'), h('span', null, game.marketNews())), h('div.tabs', { role: 'tablist' }, tb('sell', `Sell${mine.length ? ` (${mine.length})` : ''}`), tb('buy', 'Buy'), tb('board', 'Price board')), tab === 'sell' ? sell : tab === 'buy' ? buyL : prices] };
   },
   shipyard(ui, { refresh, st }) {
     const { game } = ui, s = game.state, stat = game.shipStats(), done = act(ui, refresh), tab = st.tab || 'mend', cost = game.repairCost();
@@ -195,6 +182,7 @@ export function avatarForm(a, refresh) {
 }
 
 export function buildingSheet(ui, id, tab) {
+  if (id === 'market') return marketSheet(ui, 'london');
   if (!B[id]) return null;
   const st = { tab }, host = hostOf[id];
   return { kind: 'place', cls: `building b-${id}`, icon: id, kicker: host.name, title: PLACE[id], purse: true,

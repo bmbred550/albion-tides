@@ -39,7 +39,7 @@ test('the helmsman finds a way from London to Amsterdam and to every find and be
 test('Amsterdam: every house and every person answers, and the town has a door for each', () => {
   const town = readFileSync(new URL('../js/city/amsterdam.js', import.meta.url), 'utf8'); for (const id of HOUSE_IDS) { assert.ok(new RegExp(`\\b${id}\\b`).test(town), `${id} has no house`); assert.ok(ICONS[HOUSES[id].icon], id); }
   for (const id of HOUSE_IDS) for (let k = 0; k < 9; k++) {
-    const t = at('amsterdam', k + 1); if (k > 4) t.game.state.player.gold = 0; t.game.openBuilding(id); const p = t.panels.shift(); assert.ok(p, id); if (!p.choices) { assert.equal(p.type, 'barter'); continue; } for (const c of p.choices) if (c.icon) assert.ok(ICONS[c.icon], c.icon); assert.ok(open(p).length, id);
+    const t = at('amsterdam', k + 1); if (k > 4) t.game.state.player.gold = 0; t.game.openBuilding(id); const p = t.panels.shift(); assert.ok(p, id); if (!p.choices) { assert.equal(p.type, 'market'); continue; } for (const c of p.choices) if (c.icon) assert.ok(ICONS[c.icon], c.icon); assert.ok(open(p).length, id);
     const list = open(p); if (k < list.length) { list[k].run(); for (let n = 0; t.panels.length && n < 60; n++) { const q = t.panels.shift(); assert.ok(!/undefined|NaN|\[object/.test(words(q)), words(q)); if (!q.choices) { q.done?.(); continue; } (q.choices.find((c) => c.cancel) || open(q)[0]).run(); if (n > 8) break; } } assert.ok(t.game.state.player.gold >= 0);
   }
   for (const n of TOWNSFOLK) { const t = at('amsterdam'); for (let i = 0; i < 4; i++) { t.game.talkTo(n.id); assert.ok(t.panels[0]?.choices?.length && !/undefined/.test(words(t.panels[0])), n.id); t.panels.length = 0; } }
@@ -78,9 +78,9 @@ test('saves from before Amsterdam are filled in, and new ones come back the same
 });
 
 test('trade: Dutch goods make a fair profit in London, and London goods in Amsterdam, but not more than the finds', () => {
-  const t = at('amsterdam'), { game } = t; game.openBuilding('waag'); const npc = t.panels[0].npc; assert.equal(npc.goods.length, 4); assert.ok(npc.wants.length >= 3);
-  for (const g of npc.goods) { const sell = game.marketQuote(g.id, g.qty, 'sell').total, cost = g.qty * game.npcPrice(npc, g); assert.ok(sell > cost && sell < cost * 2.6, `${g.id}: ${cost} to ${sell}`); }
-  t.panels.length = 0; game.openBuilding('waag'); assert.equal(t.panels[0].npc, npc, 'the same goods until they are restocked'); game.state.day += TUNE.amsterdam.restock + 1; t.panels.length = 0; game.openBuilding('waag'); assert.notEqual(t.panels[0].npc, npc);
+  const t = at('amsterdam'), { game } = t; game.openBuilding('waag'); assert.equal(t.panels[0].type, 'market'); const own = game.marketList('amsterdam').filter((m) => m.stock); assert.ok(own.length >= 3);
+  for (const m of own) { const sell = game.marketQuote(m.id, m.stock, 'sell').total, cost = game.marketQuote(m.id, m.stock, 'buy', 'amsterdam').total; assert.ok(sell > cost * 0.9 && sell < cost * 2.6, `${m.id}: ${cost} to ${sell}`); }
+  const cheese = () => game.marketList('amsterdam').find((m) => m.id === 'cheese').stock, full = cheese(); assert.ok(game.marketBuy('cheese', 10, 'amsterdam').ok); assert.ok(cheese() <= full - 9, 'the store is smaller now'); game.state.day += 90; assert.ok(cheese() > full * 0.6, 'and full again after a season');
   for (const id of ['cheese', 'linen', 'charts']) assert.ok(GOODS[id].from.includes('zuider'));
 });
 

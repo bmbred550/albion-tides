@@ -258,9 +258,9 @@ const FISHING = [
   { id: 'stromming', name: 'The Strömming Ground', lon: 19.35, lat: 59.05, radius: 70, good: 'herring', rate: 1.6 },
 ];
 const GOODS = {
-  rye: { name: 'Danzig rye', cat: 'provisions', base: 20, depth: 90, from: ['prussia', 'wendish', 'livonia'], icon: 'sack' },
-  wax: { name: 'Livonian wax', cat: 'stuffs', base: 72, depth: 42, from: ['livonia', 'finland', 'prussia'], icon: 'jar' },
-  oxhide: { name: 'Jutland hides', cat: 'stuffs', base: 32, depth: 60, from: ['kattegat', 'belts', 'sound'], icon: 'hide' },
+  rye: { name: 'Danzig rye', cat: 'food', base: 20, depth: 90, from: ['prussia', 'wendish', 'livonia'], icon: 'sack' },
+  wax: { name: 'Livonian wax', cat: 'stores', base: 72, depth: 42, from: ['livonia', 'finland', 'prussia'], icon: 'jar' },
+  oxhide: { name: 'Jutland hides', cat: 'fibre', base: 32, depth: 60, from: ['kattegat', 'belts', 'sound'], icon: 'hide' },
   falun: { name: 'Falun copper', cat: 'metal', base: 58, depth: 45, from: ['aland'], icon: 'ingot' },
   iron: { name: 'Swedish iron', cat: 'metal', base: 44, depth: 60, from: ['aland', 'gotland'], icon: 'ingot' },
 };

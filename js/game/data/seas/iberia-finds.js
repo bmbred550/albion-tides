@@ -157,11 +157,11 @@ export const FISHING = [
 ];
 /** Where they come from: regions of ./iberia.js. */
 export const GOODS = {
-  sherry: { name: 'Sherry sack', cat: 'provisions', base: 74, depth: 36, from: ['algarve'], icon: 'barrel' },
+  sherry: { name: 'Sherry sack', cat: 'drink', base: 74, depth: 36, from: ['algarve'], icon: 'barrel' },
   cork: { name: 'Portuguese cork', cat: 'stores', base: 38, depth: 50, from: ['portugal', 'algarve'], icon: 'sack' },
-  tiles: { name: 'Painted tiles', cat: 'luxury', base: 128, depth: 20, from: ['portugal', 'algarve'], icon: 'chest', lvl: 4 },
-  cinnamon: { name: 'Cinnamon', cat: 'luxury', base: 190, depth: 16, from: ['portugal'], icon: 'jar', lvl: 7 },
-  gloves: { name: 'Paris gloves', cat: 'luxury', base: 150, depth: 18, from: ['seine'], icon: 'cloth', lvl: 5 },
+  tiles: { name: 'Painted tiles', cat: 'craft', base: 128, depth: 20, from: ['portugal', 'algarve'], icon: 'chest', lvl: 4 },
+  cinnamon: { name: 'Cinnamon', cat: 'spice', base: 190, depth: 16, from: ['portugal'], icon: 'jar', lvl: 7 },
+  gloves: { name: 'Paris gloves', cat: 'cloth', base: 150, depth: 18, from: ['seine'], icon: 'cloth', lvl: 5 },
 };
 export const SEEKS = [
   { id: 'butterwall', find: 'gaillard', field: 'folk', title: 'Walls of Butter', giver: 'An alderman of Norwich, in the wool trade', needs: { study: { folk: 2 } }, reward: { gold: 190, fame: 16, xp: ['adventure', 90] },

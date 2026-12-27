@@ -168,17 +168,17 @@ const FISHING = [
   { id: 'mulletstrait', name: 'The Mullet of the Strait', lon: 119.5, lat: 23.0, radius: 80, good: 'herring', rate: 1.8 },
 ];
 const GOODS = {
-  iwamisilver: { name: 'Silver of Iwami', cat: 'luxury', base: 340, depth: 22, from: ['whalesea', 'tsushima', 'inlandsea'], icon: 'gem', lvl: 5 },
-  tea: { name: 'Tea of Fujian', cat: 'stuffs', base: 120, depth: 40, from: ['formosastrait', 'cantonsea', 'easternsea'], icon: 'leaf' },
-  ginseng: { name: 'Ginseng of Korea', cat: 'luxury', base: 410, depth: 8, from: ['tsushima', 'yellowsea'], icon: 'leaf', lvl: 8 },
-  lacquer: { name: 'Lacquer boxes', cat: 'luxury', base: 230, depth: 20, from: ['inlandsea', 'ryukyusea', 'blackstream'], icon: 'chest', lvl: 4 },
-  katana: { name: 'Swords of Japan', cat: 'stores', base: 260, depth: 14, from: ['inlandsea', 'blackstream'], icon: 'swords', lvl: 5 },
-  sulphur: { name: 'Sulphur of the Lequios', cat: 'stores', base: 48, depth: 60, from: ['ryukyusea'], icon: 'barrel' },
-  mulberrypaper: { name: 'Mulberry paper', cat: 'stuffs', base: 74, depth: 44, from: ['tsushima', 'yellowsea', 'inlandsea'], icon: 'quill' },
-  seacabbage: { name: 'Dried sea cabbage', cat: 'provisions', base: 18, depth: 80, from: ['whalesea', 'tsushima', 'blackstream', 'yellowsea', 'bohaisea'], icon: 'sack' },
-  noodles: { name: 'Dried noodles', cat: 'provisions', base: 17, depth: 90, from: ['cantonsea', 'formosastrait', 'easternsea', 'bohaisea'], icon: 'sack' },
-  fans: { name: 'Folding fans', cat: 'stuffs', base: 46, depth: 48, from: ['cantonsea', 'formosastrait', 'inlandsea', 'blackstream'], icon: 'leaf' },
-  awamori: { name: 'Awamori in jars', cat: 'provisions', base: 62, depth: 40, from: ['ryukyusea'], icon: 'jar' },
+  iwamisilver: { name: 'Silver of Iwami', cat: 'silver', base: 340, depth: 22, from: ['whalesea', 'tsushima', 'inlandsea'], icon: 'gem', lvl: 5 },
+  tea: { name: 'Tea of Fujian', cat: 'leaf', base: 120, depth: 40, from: ['formosastrait', 'cantonsea', 'easternsea'], icon: 'leaf' },
+  ginseng: { name: 'Ginseng of Korea', cat: 'medicine', base: 410, depth: 8, from: ['tsushima', 'yellowsea'], icon: 'leaf', lvl: 8 },
+  lacquer: { name: 'Lacquer boxes', cat: 'craft', base: 230, depth: 20, from: ['inlandsea', 'ryukyusea', 'blackstream'], icon: 'chest', lvl: 4 },
+  katana: { name: 'Swords of Japan', cat: 'arms', base: 260, depth: 14, from: ['inlandsea', 'blackstream'], icon: 'swords', lvl: 5 },
+  sulphur: { name: 'Sulphur of the Lequios', cat: 'arms', base: 48, depth: 60, from: ['ryukyusea'], icon: 'barrel' },
+  mulberrypaper: { name: 'Mulberry paper', cat: 'paper', base: 74, depth: 44, from: ['tsushima', 'yellowsea', 'inlandsea'], icon: 'quill' },
+  seacabbage: { name: 'Dried sea cabbage', cat: 'food', base: 18, depth: 80, from: ['whalesea', 'tsushima', 'blackstream', 'yellowsea', 'bohaisea'], icon: 'sack' },
+  noodles: { name: 'Dried noodles', cat: 'food', base: 17, depth: 90, from: ['cantonsea', 'formosastrait', 'easternsea', 'bohaisea'], icon: 'sack' },
+  fans: { name: 'Folding fans', cat: 'craft', base: 46, depth: 48, from: ['cantonsea', 'formosastrait', 'inlandsea', 'blackstream'], icon: 'leaf' },
+  awamori: { name: 'Awamori in jars', cat: 'drink', base: 62, depth: 40, from: ['ryukyusea'], icon: 'jar' },
 };
 const WANTS = { pepper: ['cantonsea', 'formosastrait', 'tsushima', 'ryukyusea'], silk: ['tsushima', 'inlandsea', 'whalesea'], sandalwood: ['cantonsea', 'formosastrait'], sappan: ['ryukyusea', 'tsushima', 'inlandsea'], cloves: ['inlandsea', 'cantonsea'], incense: ['inlandsea', 'cantonsea'], wine: ['tsushima', 'cantonsea'], saltpetre: ['inlandsea', 'tsushima'], porcelain: ['inlandsea', 'tsushima'], rattan: ['formosastrait'], calico: ['inlandsea', 'ryukyusea'], tin: ['cantonsea', 'formosastrait', 'tsushima'], birdnests: ['formosastrait', 'cantonsea'], broadcloth: ['tsushima', 'bohaisea'] };
 

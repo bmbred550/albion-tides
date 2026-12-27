@@ -156,18 +156,18 @@ const FISHING = [
   { id: 'pearlisles', name: 'The Pearl Isles of Panama', lon: -79.15, lat: 8.2, radius: 60, good: 'pearls', rate: 0.35 },
 ];
 const GOODS = {
-  perusilver: { name: 'Silver of Potosí', cat: 'luxury', base: 330, depth: 24, from: ['perusea', 'panamabight'], icon: 'gem', lvl: 6 },
-  vicuna: { name: 'Vicuña cloth', cat: 'luxury', base: 210, depth: 20, from: ['perusea', 'chilesea'], icon: 'cloth', lvl: 3 },
-  coca: { name: 'Coca leaf', cat: 'provisions', base: 60, depth: 40, from: ['perusea'], icon: 'leaf' },
-  frozenpapa: { name: 'Potatoes, frozen by night', cat: 'provisions', base: 16, depth: 90, from: ['perusea', 'chilesea'], icon: 'sack' },
-  pisco: { name: 'Wine of Ica', cat: 'provisions', base: 48, depth: 40, from: ['perusea', 'chilesea'], icon: 'jar' },
-  emeralds: { name: 'Emeralds', cat: 'luxury', base: 420, depth: 10, from: ['panamabight'], icon: 'gem', lvl: 7 },
-  brazilwood: { name: 'Brazilwood', cat: 'stuffs', base: 68, depth: 60, from: ['brazilsea', 'parrotsea'], icon: 'timber' },
-  bsugar: { name: 'Sugar of Brazil', cat: 'luxury', base: 100, depth: 44, from: ['brazilsea', 'parrotsea'], icon: 'sack' },
-  manioc: { name: 'Manioc flour', cat: 'provisions', base: 12, depth: 90, from: ['brazilsea', 'parrotsea', 'sweetsea'], icon: 'sack' },
-  hammocks: { name: 'Hammocks', cat: 'stuffs', base: 34, depth: 50, from: ['brazilsea', 'parrotsea', 'sweetsea'], icon: 'cloth' },
-  yerba: { name: 'Leaf of the Guaraní', cat: 'provisions', base: 40, depth: 44, from: ['riversilver', 'brazilsea'], icon: 'leaf' },
-  platehides: { name: 'Hides of wild cattle', cat: 'stuffs', base: 26, depth: 80, from: ['riversilver', 'patagonsea'], icon: 'hide' },
+  perusilver: { name: 'Silver of Potosí', cat: 'silver', base: 330, depth: 24, from: ['perusea', 'panamabight'], icon: 'gem', lvl: 6 },
+  vicuna: { name: 'Vicuña cloth', cat: 'cloth', base: 210, depth: 20, from: ['perusea', 'chilesea'], icon: 'cloth', lvl: 3 },
+  coca: { name: 'Coca leaf', cat: 'leaf', base: 60, depth: 40, from: ['perusea'], icon: 'leaf' },
+  frozenpapa: { name: 'Potatoes, frozen by night', cat: 'food', base: 16, depth: 90, from: ['perusea', 'chilesea'], icon: 'sack' },
+  pisco: { name: 'Wine of Ica', cat: 'drink', base: 48, depth: 40, from: ['perusea', 'chilesea'], icon: 'jar' },
+  emeralds: { name: 'Emeralds', cat: 'jewel', base: 420, depth: 10, from: ['panamabight'], icon: 'gem', lvl: 7 },
+  brazilwood: { name: 'Brazilwood', cat: 'dye', base: 68, depth: 60, from: ['brazilsea', 'parrotsea'], icon: 'timber' },
+  bsugar: { name: 'Sugar of Brazil', cat: 'seasoning', base: 100, depth: 44, from: ['brazilsea', 'parrotsea'], icon: 'sack' },
+  manioc: { name: 'Manioc flour', cat: 'food', base: 12, depth: 90, from: ['brazilsea', 'parrotsea', 'sweetsea'], icon: 'sack' },
+  hammocks: { name: 'Hammocks', cat: 'cloth', base: 34, depth: 50, from: ['brazilsea', 'parrotsea', 'sweetsea'], icon: 'cloth' },
+  yerba: { name: 'Leaf of the Guaraní', cat: 'leaf', base: 40, depth: 44, from: ['riversilver', 'brazilsea'], icon: 'leaf' },
+  platehides: { name: 'Hides of wild cattle', cat: 'fibre', base: 26, depth: 80, from: ['riversilver', 'patagonsea'], icon: 'hide' },
 };
 const WANTS = { broadcloth: ['perusea', 'chilesea', 'panamabight', 'riversilver'], linen: ['perusea', 'brazilsea', 'panamabight'], knives: ['brazilsea', 'riversilver', 'chilesea', 'sweetsea'], wine: ['brazilsea', 'panamabight', 'riversilver', 'parrotsea'], oil: ['brazilsea', 'perusea', 'parrotsea'], salt: ['riversilver', 'brazilsea'], copper: ['brazilsea', 'riversilver', 'parrotsea'], tin: ['brazilsea', 'riversilver'], silk: ['perusea', 'panamabight'], porcelain: ['perusea'], cinnamon: ['perusea', 'panamabight', 'brazilsea'], pewter: ['riversilver', 'chilesea', 'brazilsea'], pepper: ['perusea', 'riversilver'] };
 

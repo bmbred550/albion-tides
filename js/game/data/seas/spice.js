@@ -169,18 +169,18 @@ const FISHING = [
   { id: 'bandafish', name: 'The Silver Shoals of the Moluccas', lon: 128.2, lat: -3.9, radius: 80, good: 'stockfish', rate: 1.8 },
 ];
 const GOODS = {
-  cloves: { name: 'Cloves of Ternate', cat: 'luxury', base: 260, depth: 22, from: ['moluccasea'], icon: 'leaf', lvl: 6 },
-  nutmeg: { name: 'Nutmeg and mace of Banda', cat: 'luxury', base: 320, depth: 14, from: ['moluccasea'], icon: 'gem', lvl: 8 },
-  sandalwood: { name: 'Sandalwood of Timor', cat: 'luxury', base: 170, depth: 26, from: ['moluccasea', 'southshore'], icon: 'wood', lvl: 3 },
-  camphor: { name: 'Camphor of Borneo', cat: 'stuffs', base: 190, depth: 14, from: ['champasea', 'sulusea', 'celebessea'], icon: 'barrel', lvl: 4 },
-  porcelain: { name: 'Blue and white porcelain', cat: 'luxury', base: 210, depth: 30, from: ['champasea', 'luzonsea'], icon: 'gem', lvl: 4 },
+  cloves: { name: 'Cloves of Ternate', cat: 'spice', base: 260, depth: 22, from: ['moluccasea'], icon: 'leaf', lvl: 6 },
+  nutmeg: { name: 'Nutmeg and mace of Banda', cat: 'spice', base: 320, depth: 14, from: ['moluccasea'], icon: 'gem', lvl: 8 },
+  sandalwood: { name: 'Sandalwood of Timor', cat: 'scent', base: 170, depth: 26, from: ['moluccasea', 'southshore'], icon: 'wood', lvl: 3 },
+  camphor: { name: 'Camphor of Borneo', cat: 'medicine', base: 190, depth: 14, from: ['champasea', 'sulusea', 'celebessea'], icon: 'barrel', lvl: 4 },
+  porcelain: { name: 'Blue and white porcelain', cat: 'craft', base: 210, depth: 30, from: ['champasea', 'luzonsea'], icon: 'gem', lvl: 4 },
   silk: { name: 'Chinese silk', cat: 'cloth', base: 290, depth: 22, from: ['luzonsea', 'champasea'], icon: 'cloth', lvl: 6 },
-  rice: { name: 'Rice of Siam', cat: 'provisions', base: 16, depth: 90, from: ['siamsea', 'javasea', 'champasea'], icon: 'sack' },
-  sago: { name: 'Sago bread', cat: 'provisions', base: 14, depth: 80, from: ['moluccasea', 'celebessea'], icon: 'sack' },
+  rice: { name: 'Rice of Siam', cat: 'food', base: 16, depth: 90, from: ['siamsea', 'javasea', 'champasea'], icon: 'sack' },
+  sago: { name: 'Sago bread', cat: 'food', base: 14, depth: 80, from: ['moluccasea', 'celebessea'], icon: 'sack' },
   rattan: { name: 'Rattan canes', cat: 'stores', base: 34, depth: 66, from: ['straitsea', 'celebessea', 'moluccasea', 'sulusea', 'southshore'], icon: 'rope' },
-  beeswax: { name: 'Wax of the Philippines', cat: 'stuffs', base: 64, depth: 44, from: ['luzonsea', 'sulusea'], icon: 'jar' },
-  sappan: { name: 'Sappan wood of Siam', cat: 'stuffs', base: 58, depth: 52, from: ['siamsea', 'champasea'], icon: 'wood' },
-  birdnests: { name: 'Swallows\' nests', cat: 'luxury', base: 380, depth: 7, from: ['sulusea', 'siamsea'], icon: 'sack', lvl: 9 },
+  beeswax: { name: 'Wax of the Philippines', cat: 'stores', base: 64, depth: 44, from: ['luzonsea', 'sulusea'], icon: 'jar' },
+  sappan: { name: 'Sappan wood of Siam', cat: 'dye', base: 58, depth: 52, from: ['siamsea', 'champasea'], icon: 'wood' },
+  birdnests: { name: 'Swallows\' nests', cat: 'medicine', base: 380, depth: 7, from: ['sulusea', 'siamsea'], icon: 'sack', lvl: 9 },
 };
 const WANTS = { calico: ['straitsea', 'javasea', 'moluccasea', 'siamsea', 'celebessea'], chintz: ['moluccasea', 'straitsea', 'siamsea'], pepper: ['champasea', 'luzonsea'], wine: ['luzonsea', 'straitsea'], incense: ['siamsea', 'andamansea', 'champasea'], copper: ['siamsea', 'andamansea', 'javasea'], knives: ['moluccasea', 'sulusea', 'celebessea'], saltpetre: ['siamsea', 'andamansea'], broadcloth: ['luzonsea'] };
 

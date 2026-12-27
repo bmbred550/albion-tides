@@ -32,6 +32,8 @@ export const POINTS = [
     tries: ['A basking shark feeds here in early summer. Find it with the spyglass.', 'Everything that it takes is there, so the page is complete at once.'] },
   { id: 'whale', title: 'A whale beside the new ship', tests: 'The lifelike minke whale and the first ship, both made in Blender', at: 'sea', pos: [-0.22, 54.66], date: [1589, 9, 4, 11], study: { nature: 8 }, skills: { eyes: 6 }, ship: 'balinger', days: 24, pages: [{ stars: 1 }, 'puffin', 'porpoise'], without: ['minke'],
     tries: ['Drag to look round your ship, and pinch to come closer: planks, rope, barrels and crew are new.', 'Tap the spyglass. It goes close to the minke whales, and then their page opens.', 'Sail home, and the same ship lies at the quay in London.'] },
+  { id: 'market', title: 'A full hold and a purse', tests: 'The market, the same in every town', at: 'city', open: 'market', date: [1590, 3, 6, 10], levels: 7, skills: 4, study: 4, ship: 'barque', upgrades: 1, gold: 4000, speech: { spanish: 13, flemish: 13, french: 13 }, pages: [{ stars: 1 }], cargo: { cheese: 6, wine: 5, tin: 8, pepper: 2, stockfish: 8, porcelain: 2 },
+    tries: ['Sell what is in the hold, one kind at a time or all at once. Haggle first, once, and ask for news.', 'Under "Change", "Go to" brings him to any other town. The market there works in the same way, and buys everything.', 'Change the season under "Change", and look at the price board again: bread, coal and wool do not cost the same in March and in September.'] },
   { id: 'lands', title: 'Only Europe on the chart', tests: 'Other continents have to be heard of first', at: 'sea', pos: [-5.7, 35.92], date: [1589, 5, 10, 11], levels: 6, skills: 4, study: 5, ship: 'barque', upgrades: 1, days: 24, gold: 2000, pages: [{ stars: 1 }], without: ['gibraltar', 'landsend', 'sagres', 'belem', 'horn'], cargo: { stockfish: 4, pewter: 5 },
     tries: ['Sail to the edge of the chart, west of the Pillars, and look beyond it.', 'Or ask about in the inns of Lisbon and Seville. Rowen has a few things in the hold that somebody there would like.', 'Draw the Rock of Gibraltar, or the Land\'s End.', 'Under "Change", "Continents heard of" does the same on any other map.'] },
   { id: 'dolphin', title: 'Dolphins at the bow', tests: 'The lifelike dolphin, by day and close by', at: 'sea', pos: [-4.1299, 49.8667], date: [1589, 3, 10, 11], study: { nature: 6 }, skills: { eyes: 6, craft: 6 }, ship: 'pinnace', days: 24, pages: [{ stars: 1 }, 'porpoise'], without: ['dolphin'],
@@ -121,10 +123,11 @@ export const POINTS = [
 
 /** What the list shows, by sea: one or two famous towns for each, since the others can be sailed to. Keep it short. A point that is not here still opens with ?rowen=<id>. */
 export const SHOWN = [
+  { title: 'New: one market for every town', points: ['market'] },
   { title: 'New: other continents have to be heard of', points: ['lands'] },
   { title: 'New: the party, and who comes after', points: ['party', 'heirs'] },
   { title: 'New: London and Amsterdam, and lifelike people', points: ['ready', 'amsterdam'] },
-  { title: 'New: lifelike models', points: ['whale', 'dolphin'] },
+  { title: 'New: lifelike models', points: ['dolphin'] },
   { title: 'New: tavern girls and family', points: ['tavern', 'family'] },
   { title: 'The Baltic', points: ['copenhagen'] },
   { title: 'France, Spain and Portugal', points: ['paris'] },

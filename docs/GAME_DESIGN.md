@@ -238,13 +238,16 @@ fill the Rutter, finish the sets, earn titles, hunt Black Sorley. Data: `js/game
 
 - Merchants at sea sell at 60-76% of the London base price and pay 125-150% for English goods.
   Each region sells different goods. One haggle for each merchant.
-- London prices drift by 0.8-1.25, react to news (one event at a time), and sag as you sell: `depth` units cost
-  half of the price (floor 40%). The sag heals by 12% a day.
+- One market for every town since 1.33: it buys everything, sells its own goods, and can be haggled with and asked for news (once for each bargain of 10 days).
+  London pays the London price for all goods. Another town asks 0.56 for its own goods, pays 1.5 for English goods that it wants (0.72 of that for others it wants), and for the rest
+  0.62 if they are at home in its part of the world and 0.85 if they come from another, times the taste of the country.
+- All prices drift by up to 13%, follow the year (food is dear before the harvest, coal in winter, fish in Lent, spices until the ships come home from India; six months later south of the line)
+  and the news of the town. Year and news together stay between 0.5 and 1.8. A price sags as you sell: `depth` units cost half of it (floor 40%). London heals by 12% a day, other towns by 2.5%.
 - Sinks: wages 0.5 a hand a day, food 2, water 1, repairs, upgrades, ships, insurance (5% of ship value).
-- Nothing can be bought and sold for profit inside London; a test trades from bed for 40 days to prove it.
+- Nothing can be bought and sold again for profit in a town on the same day, with any skill; tests/market.test.mjs proves it for all of them, and another trades from bed in London for 40 days.
 
-**Trade between foreign towns.** A town pays 1.5 times the London price for English wares, and 0.72 of that for anything else. Its stores fill up again after 45 days.
-Without these two a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what any other trade did.
+**Trade between foreign towns.** A store fills up again in 45 days, and a glut takes as long to go. Without that a shuttle between Copenhagen and Lübeck, six minutes long, earned four times what
+any other trade did. Measured in 1.33 with 70 casks: 23 crowns a day there, 82 between London and Amsterdam, 86 between London and Lisbon.
 
 **Stores.** The food and water that the quay suggests cover the way there and back, or the way out if the goal is in another sea. The length of a way comes from
 `js/game/roads.js`, which was held against the helmsman's own ways for 3,600 trips (version 1.9.1): nine in ten are between 8% short and 21% long.

@@ -1,13 +1,12 @@
 /**
  * Every town that is only data: js/game/data/towns/<id>.js says who lives there and what they say, this file knows how a quay, a market,
  * an inn, a church, a yard and a teacher work. The form of a town is explained in data/towns/index.js.
- * state.towns[<id>]: ashore (visits), left (day), stall, played, read, and whatever the town's own code keeps there.
+ * state.towns[<id>]: ashore (visits), left (day), played, read, and whatever the town's own code keeps there.
  */
 import { harbourById, chartOf, toWorld } from '../core/geo.js';
 import { TOWNS, townOf } from './data/towns/index.js';
 import { WORLD_SIGHTS } from './data/sights.js';
 import { all, merged, packOf } from './data/packs.js';
-import { GOODS } from './data/goods.js';
 import { SPEECH } from './data/speech.js';
 import { FIELDS } from './data/fields.js';
 import { TUNE } from './data/tuning.js';
@@ -16,12 +15,12 @@ import { num, pick } from './util.js';
 
 const TOLD = merged('told');
 export function repairTowns(s) {
-  for (const id of Object.keys(s.towns)) { const w = s.towns[id]; if (!townOf[id] || !w || typeof w !== 'object') { delete s.towns[id]; continue; } w.ashore = Math.max(0, Math.round(num(w.ashore))); w.left = num(w.left); if (!Array.isArray(w.stall?.goods) || !Array.isArray(w.stall?.wants)) w.stall = null; }
+  for (const id of Object.keys(s.towns)) { const w = s.towns[id]; if (!townOf[id] || !w || typeof w !== 'object') { delete s.towns[id]; continue; } w.ashore = Math.max(0, Math.round(num(w.ashore))); w.left = num(w.left); delete w.stall; }
 }
 
 export function installTowns(G) {
   G.public.push('townIn');
-  const S = () => G.state, N = TUNE.town, fresh = () => ({ ashore: 0, left: 0, stall: null, played: -99, read: 0 });
+  const S = () => G.state, N = TUNE.town, fresh = () => ({ ashore: 0, left: 0, played: -99, read: 0 });
   const rec = (id) => (S().towns[id] ||= fresh());
   /** The town that the ship lies in, if it is one of these, else null. */
   G.townIn = () => (S().mode === 'city' && townOf[G.port()]) || null;
@@ -94,9 +93,9 @@ export function installTowns(G) {
         ...(mend > 2 ? [{ label: 'Mend hull and sails', icon: 'repair', hint: `${mend} crowns`, disabled: poor(1), run() { const was = s.player.gold; G.repair(); T.back(id, 'Mended', word(h, 'mend', 'Four men, one pot of tar, and a good deal of advice.'), [`Hull ${Math.round(s.ship.hull / st.maxHull * 100)}%`, `-${was - s.player.gold} crowns`]); } }] : []),
         ...(want > 0 ? [{ label: `Hire ${want} hands`, icon: 'crew', hint: `${want * 6} crowns${h.hands ? `. ${h.hands}` : ''}`, disabled: poor(6), run() { const was = s.ship.crew; G.hire(want); T.back(id, 'New hands', word(h, 'hire', 'They come aboard with one bag each, and look for the dry end.'), [`Crew +${s.ship.crew - was}`]); } }] : [])], text);
     },
-    /** Trade as in the weigh house of Amsterdam. town.market: { sells: { good: how much }, guests: [...], wants: [...], cheap, dear, greet }. */
+    /** The market that all towns share, see market.js. town.market: { sells: { good: how much }, guests: [...], wants: [...], cheap, dear, greet }. */
     market(T, id, h, own, text) {
-      const w = T.w; if (!w.stall || S().day - w.stall.day > N.restock) w.stall = stall(T.town); w.stall.heard = false; const trade = () => { G.meetSpeaker(w.stall); G.panel({ type: 'barter', npc: w.stall }); };
+      const trade = () => G.openMarket(T.town.id);
       if (!own.length) return trade(); T.house(id, [{ label: 'See what there is to buy and sell', icon: 'merchants', run: trade }, ...own], text);
     },
     /** Three nights, and a round for the house. h.nights: what is told of them. */
@@ -127,15 +126,6 @@ export function installTowns(G) {
         !tongue && { label: h.words.label, icon: 'speech', hint: !ready ? 'Tomorrow' : `${N.lesson} crowns, for ${SPEECH[T.town.speech].name}`, disabled: !ready || poor(N.lesson), run() { pay(N.lesson); s.day += TUNE.speech.lesson.days; s.flags.lesson = s.day; G.practise(T.town.speech, TUNE.speech.lesson.points); T.back(id, h.words.title, h.words.text, [`-${N.lesson} crowns`, `Your ${SPEECH[T.town.speech].name} is better`]); } }].filter(Boolean), text);
     },
   };
-
-  // ---- goods ----------------------------------------------------------------------------------------------
-  function stall(town) {
-    const M = town.market, s = S(), rng = G.rng, lvl = s.player.lvl.trade, may = (g) => !GOODS[g].lvl || lvl >= GOODS[g].lvl, n = (g, k) => Math.max(2, Math.round(GOODS[g].depth * k * (1 + 0.08 * (lvl - 1)) * (0.85 + rng() * 0.3))), at = (g, k) => Math.max(2, Math.round(GOODS[g].base * k * (0.93 + rng() * 0.14)));
-    const guest = pick(rng, (M.guests || []).filter((g) => may(g) && !M.sells[g])), sells = Object.entries({ ...M.sells, ...(guest ? { [guest]: 0.3 } : {}) }).filter(([g]) => may(g));
-    const id = Object.keys(town.houses).find((k) => town.houses[k].kind === 'market');
-    return { id, shore: true, day: s.day, kind: 'merchant', cls: 'hoy', name: town.houses[id].name, flag: M.flag, goods: sells.map(([g, k]) => ({ id: g, qty: n(g, k), price: at(g, M.cheap || 0.56) })), wants: M.wants.filter(may).map((g) => ({ id: g, qty: n(g, 0.35), price: at(g, (M.dear || 1.5) * (GOODS[g].english ? 1 : N.foreign)) })) };
-  }
-  G.townGreet = () => G.townIn()?.market?.greet || null;
 
   // ---- goals and stories --------------------------------------------------------------------------------------
   /** The door of the harbour office of the town that she lies in. */

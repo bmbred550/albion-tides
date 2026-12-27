@@ -4,14 +4,14 @@
  */
 import { SANTIAGO, toWorld } from '../core/geo.js';
 import { HOUSES, SAY, NIGHTS, TOLD, ANTON, neighbourById } from './data/santiago.js';
-import { FAR_SIGHTS, INDIES_REGIONS } from './data/indies.js';
+import { FAR_SIGHTS } from './data/indies.js';
 import { GOODS } from './data/goods.js';
 import { TUNE } from './data/tuning.js';
 import { clamp, pick } from './util.js';
 
 export function installSantiago(G) {
   G.public.push('arrivePort', 'departPort');
-  const S = () => G.state, west = () => S().west, T = TUNE.santiago, ISLES = Object.keys(INDIES_REGIONS);
+  const S = () => G.state, west = () => S().west, T = TUNE.santiago;
   const here = () => G.chart().id === 'indies';                                // the other harbours over there belong to town.js
   const berth = () => { const p = toWorld(SANTIAGO.lon, SANTIAGO.lat); return { x: p.x, z: p.z, heading: Math.PI }; };
   const sworn = () => !!G.inService?.('spain'), papers = () => west().paper > S().day || sworn();   // the King's own people need no licence
@@ -68,8 +68,8 @@ export function installSantiago(G) {
         ...(want > 0 ? [{ label: `Hire ${want} hands`, icon: 'crew', hint: `${want * 6} crowns. Free men, and good sailors`, disabled: poor(6), run() { const was = s.ship.crew; G.hire(want); back('muelle', 'New hands', 'Fishermen, a cook, and a man who says that he once fell off a ship belonging to Drake. All of them know which end of a rope is which.', [`Crew +${s.ship.crew - was}`]); } }] : [])], `${SAY.muelle}\n\n${words()}`);
     },
     mercado() {
-      const w = west(), s = S(); if (!w.stall || s.day - w.stall.day > T.restock) w.stall = newStall();
-      w.stall.heard = false; G.meetSpeaker(w.stall); G.panel({ type: 'barter', npc: w.stall }); if (!papers() && w.traded !== Math.floor(s.day)) { w.traded = Math.floor(s.day); notice(1); }
+      const w = west(), s = S();
+      G.openMarket('santiago'); if (!papers() && w.traded !== Math.floor(s.day)) { w.traded = Math.floor(s.day); notice(1); }
     },
     taberna() {
       const s = S(), room = Math.ceil(s.ship.crew * 0.8 + 6), fruit = Math.ceil(s.ship.crew * 0.5 + 2), drink = 12;
@@ -105,12 +105,6 @@ export function installSantiago(G) {
   };
   const w0 = () => west().ashore || 0;
   const paper = () => { west().paper = S().day + T.paper; west().watch = 0; };
-  function newStall() {
-    const s = S(), rng = G.rng, lvl = s.player.lvl.trade, n = (g, k) => Math.max(2, Math.round(GOODS[g].depth * k * (1 + 0.08 * (lvl - 1)) * (0.85 + rng() * 0.3))), at = (g, k) => Math.max(2, Math.round(GOODS[g].base * k * (0.93 + rng() * 0.14)));
-    return { id: 'stall', shore: true, day: s.day, kind: 'merchant', cls: 'hoy', name: HOUSES.mercado.name, flag: 'spain', hull: 1, maxHull: 1, crew: 3, gold: 200, hostile: false, mood: 'calm', stubborn: 0.05, region: 'windward',
-      goods: [{ id: 'cuero', qty: n('cuero', 0.6), price: at('cuero', 0.4) }, { id: 'isugar', qty: n('isugar', 0.5), price: at('isugar', 0.44) }, { id: 'tobacco', qty: n('tobacco', 0.4), price: at('tobacco', 0.46) }],
-      wants: Object.keys(GOODS).filter((g) => GOODS[g].english && GOODS[g].wants?.some((r) => ISLES.includes(r))).map((g) => ({ id: g, qty: n(g, 0.35), price: at(g, 1.75) })) };
-  }
   /** When too many have noticed: Don Gaspar's four soldiers, and their one good hat. */
   function guard(id) {
     const s = S(), w = west(), fine = Math.min(s.player.gold, Math.round(T.fine + s.player.gold * 0.08)), then = () => open[id]();

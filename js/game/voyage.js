@@ -277,13 +277,6 @@ export function installVoyage(G) {
   G.arrivalPanel = (a) => ({ ...a, news: G.marketNews(), done() { S().pending = (S().pending || []).filter((x) => x.type !== 'arrival'); G.openNext(); } });
   /** Goods promised to a commission are not sold by the quick buttons. */
   G.reserved = (id) => S().quests.active.reduce((n, q) => n + (q.type === 'deliver' && q.good === id ? q.qty : 0), 0);
-  /** How many to sell in one go: stops when the price has sagged below cost or below half. */
-  G.sellAdvice = (id) => {
-    const c = S().ship.cargo.find((x) => x.id === id); if (!c || GOODS[id].english) return 0;
-    const max = Math.max(0, c.qty - G.reserved(id)), one = G.marketQuote(id, 1, 'sell').total; let n = 0, last = 0;
-    while (n < max) { const t = G.marketQuote(id, n + 1, 'sell').total; if (t - last < Math.max(c.cost * 0.85, one * 0.4)) break; last = t; n++; }
-    return n;
-  };
   /** The most days of food and water that fit the hold and the purse, up to `want`. */
   G.provision = (want, gold = S().player.gold, room = G.cargoFree()) => {
     const full = G.supplyPlan(want), short = full.casks > room ? 'room' : full.cost > gold ? 'gold' : null;
@@ -309,7 +302,7 @@ export function installVoyage(G) {
   G.loadAdvice = (region) => {
     const out = []; let purse = S().player.gold * 0.45, room = G.cargoFree() * 0.35;
     for (const m of G.marketList().filter((x) => x.buy && x.wants.includes(region) && !x.have).sort((a, b) => a.trend - b.trend || a.buy - b.buy).slice(0, 2)) {
-      let n = Math.min(8, Math.floor(room)); while (n > 0 && G.marketQuote(m.id, n, 'buy').total > purse) n--;
+      let n = Math.min(8, Math.floor(room), m.stock); while (n > 0 && G.marketQuote(m.id, n, 'buy').total > purse) n--;
       if (n < 2) continue; const cost = G.marketQuote(m.id, n, 'buy').total; purse -= cost; room -= n; out.push({ id: m.id, n, cost, name: m.name });
     }
     return out;

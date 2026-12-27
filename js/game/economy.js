@@ -1,78 +1,14 @@
-/** London market, merchants at sea, bank. Prices are in crowns. */
+/** Merchants at sea, haggling, bank. The markets of the towns are in market.js. Prices are in crowns. */
 import { TUNE } from './data/tuning.js';
-import { GOODS, MARKET_EVENTS } from './data/goods.js';
+import { GOODS } from './data/goods.js';
 import { STORY } from './data/story.js';
-import { clamp, pick, rand, randInt } from './util.js';
+import { rand, randInt } from './util.js';
 
-export const SAT_MAX = 0.6;
 export function installEconomy(G) {
-  G.public.push('marketList', 'marketQuote', 'marketSell', 'marketBuy', 'npcBuy', 'npcSell', 'haggle', 'bankInfo', 'deposit', 'withdraw', 'borrow', 'repay', 'payDebt', 'buyInsurance', 'cargoUsed', 'cargoFree', 'cargoValue', 'dumpCargo');
-  const M = () => G.state.market, S = () => G.state;
-  const slot = (id) => (M().goods[id] ||= { drift: 1, sat: 0 });
+  G.public.push('npcBuy', 'npcSell', 'haggle', 'bankInfo', 'deposit', 'withdraw', 'borrow', 'repay', 'payDebt', 'buyInsurance', 'cargoUsed', 'cargoFree', 'cargoValue', 'dumpCargo');
+  const S = () => G.state;
+  G.public.push('advanceFor');
 
-  /** Advances prices to today. full = fresh start. */
-  G.refreshMarket = (full) => {
-    const s = G.state, m = s.market;
-    if (full || !m.goods) { m.goods = {}; m.day = s.day; m.event = null; for (const id in GOODS) m.goods[id] = { drift: rand(G.rng, 0.9, 1.1), sat: 0 }; }
-    const days = Math.max(0, s.day - (m.day ?? s.day));
-    m.day = s.day;
-    for (const id in GOODS) {
-      const g = slot(id);
-      g.sat *= Math.exp(-0.12 * days);
-      if (Math.abs(g.sat) < 0.01) g.sat = 0;
-      if (days > 0.5) g.drift = clamp(1 + (g.drift - 1) * 0.7 + rand(G.rng, -0.12, 0.12), 0.8, 1.25);
-    }
-    if (m.event && m.eventUntil < s.day) m.event = null;
-    if (!m.event && (days > 1) && G.rng() < 0.6) {
-      const ev = pick(G.rng, MARKET_EVENTS);
-      m.event = ev.id; m.eventUntil = s.day + rand(G.rng, 8, 16);
-    }
-  };
-  const eventDef = () => MARKET_EVENTS.find((e) => e.id === M().event);
-  const londonPrice = (id) => GOODS[id].base * slot(id).drift * (eventDef()?.goods[id] || 1);
-  const satStep = (id) => 0.5 / (GOODS[id].depth * (1 + G.fx('depth')));
-
-  /** Gold for selling or cost of buying n units at once, with the price moving as you go. */
-  G.marketQuote = (id, n, side) => {
-    let sat = slot(id).sat, total = 0;
-    const p = londonPrice(id), step = satStep(id);
-    for (let i = 0; i < n; i++) {
-      if (side === 'sell') { total += p * (1 - sat) * (1 + G.fx('sell')) * (GOODS[id].english ? 0.6 : 1); sat = Math.min(SAT_MAX, sat + step); }
-      else { total += p * (1 - sat) * 1.05; sat = Math.max(-0.5, sat - step); }
-    }
-    return { total: side === 'sell' ? Math.floor(total) : Math.ceil(total), sat };
-  };
-  G.marketList = () => Object.keys(GOODS).map((id) => {
-    const g = GOODS[id], have = G.have(id), f = londonPrice(id) / g.base;
-    return { id, name: g.name, cat: g.cat, icon: g.icon, english: !!g.english, have, cost: G.state.ship.cargo.find((c) => c.id === id)?.cost || 0,
-      sell: Math.max(1, G.marketQuote(id, 1, 'sell').total), buy: g.english && (!g.lvl || G.state.player.lvl.trade >= g.lvl) ? G.marketQuote(id, 1, 'buy').total : null,
-      trend: f > 1.12 ? 1 : f < 0.88 ? -1 : 0, glut: slot(id).sat > 0.15, wants: g.wants };
-  });
-  G.marketNews = () => eventDef()?.text || 'No great news. Prices are behaving, which makes the traders uneasy.';
-  G.public.push('marketNews', 'advanceFor');
-  G.marketSell = (id, n) => {
-    n = Math.min(G.have(id), Math.floor(n));
-    if (!(n > 0)) return { ok: false };
-    const q = G.marketQuote(id, n, 'sell'), cost = (G.state.ship.cargo.find((c) => c.id === id)?.cost || 0) * n;
-    G.takeCargo(id, n); slot(id).sat = q.sat;
-    G.addGold(q.total);
-    const profit = q.total - cost;
-    if (!GOODS[id].english) {
-      G.state.flags.seaSales += q.total;
-      G.addXp('trade', Math.max(q.total / 50, profit / 6));
-    }
-    G.state.flags.profit = (G.state.flags.profit || 0) + profit;
-    G.storyEvent('sold', { id, n, gold: q.total });
-    return { ok: true, gold: q.total, profit: Math.round(profit) };
-  };
-  G.marketBuy = (id, n) => {
-    n = Math.min(Math.floor(n), G.cargoFree());
-    if (!GOODS[id].english || !(n > 0)) return { ok: false, msg: 'There is no room in the hold.' };
-    const q = G.marketQuote(id, n, 'buy');
-    if (q.total > G.state.player.gold) return { ok: false, msg: 'You cannot afford that.' };
-    G.addGold(-q.total); G.sfx('coin'); slot(id).sat = q.sat; G.addCargo(id, n, q.total / n);
-    return { ok: true, gold: q.total };
-  };
   /** Rough London worth of everything in the hold. */
   G.cargoValue = () => G.state.ship.cargo.reduce((v, c) => v + G.marketQuote(c.id, c.qty, 'sell').total, 0);
   G.dumpCargo = (id, n) => { const t = G.takeCargo(id, n); if (t) G.sfx('splash'); return t; };
@@ -173,24 +109,24 @@ export function installEconomy(G) {
 
 export const HAGGLES = {
   firm: { label: 'Stand firm', hint: 'Bigger cut, riskier', p: 0.42, cut: 0.17, skill: 'nerve' },
-  flatter: { label: 'Praise the ship', hint: 'Smaller cut, safer', p: 0.66, cut: 0.09, skill: 'tongue' },
+  flatter: { label: 'Praise the ship', ashore: 'Praise the goods', hint: 'Smaller cut, safer', p: 0.66, cut: 0.09, skill: 'tongue' },
   drink: { label: 'Share a cup', hint: 'Uses 1 cask of drink', p: 0.84, cut: 0.12, skill: 'tongue', needs: ['beer', 'wine', 'aqua'] },
 };
 function installHaggle(G) {
-  const check = (npc, h) => ({ skill: h.skill, speech: G.shipSpeech(npc), p: h.p, mods: [{ label: 'Practice', n: Math.round(G.fx('haggle') * 20) }, { label: 'Stubborn master', n: -Math.round((npc.stubborn || 0) * 20) }] });
-  G.haggleOptions = (npc) => Object.entries(HAGGLES).map(([id, h]) => ({ id, label: h.label, hint: h.hint, cut: h.cut, check: G.odds(check(npc, h)), odds: G.odds(check(npc, h)).p, ok: !npc.haggled && (!h.needs || h.needs.some((g) => G.have(g))) }));
+  const check = (npc, h) => ({ skill: h.skill, speech: npc.shore ? npc.speech : G.shipSpeech(npc), p: h.p, mods: [{ label: 'Practice', n: Math.round(G.fx('haggle') * 20) }, { label: 'Stubborn master', n: -Math.round((npc.stubborn || 0) * 20) }] });
+  G.haggleOptions = (npc) => Object.entries(HAGGLES).map(([id, h]) => ({ id, label: (npc.shore && h.ashore) || h.label, hint: h.hint, cut: h.cut, check: G.odds(check(npc, h)), odds: G.odds(check(npc, h)).p, ok: !npc.haggled && (!h.needs || h.needs.some((g) => G.have(g))) }));
   /** One try for each merchant. */
   G.haggle = (npc, id) => {
     const o = G.haggleOptions(npc).find((x) => x.id === id);
-    if (!o?.ok) return { ok: false, text: 'The master has heard enough bargaining for one day.' };
+    if (!o?.ok) return { ok: false, text: npc.shore ? 'You have had your bargain. Come back in a week or two.' : 'The master has heard enough bargaining for one day.' };
     npc.haggled = true;
     if (id === 'drink') G.takeCargo(HAGGLES.drink.needs.find((g) => G.have(g)), 1);
     const roll = G.throwDie(check(npc, HAGGLES[id])), won = roll.ok; G.sfx('dice'); G.state.captain.rolls++;
     npc.deal = won ? 1 - o.cut : id === 'firm' ? 1.07 : 1.02;
     if (won) G.addXp('trade', 4); if (roll.speech) G.practise(roll.speech, won ? TUNE.speech.win : TUNE.speech.use);
     return { ok: true, won, roll, text: won
-      ? { firm: '"You drive a nail like a carpenter. Very well!"', flatter: '"She is handsome, is she not? For you, a friend\'s price."', drink: '"Your health! And, hic, a fair discount."' }[id]
-      : { firm: '"I have been insulted by better captains than you." The price goes up.', flatter: '"That is the bilge you are praising." The price goes up a little.', drink: '"This tastes of rope." The price goes up a little.' }[id] };
+      ? { firm: '"You drive a nail like a carpenter. Very well!"', flatter: npc.shore ? '"You have an eye, Captain. For you, a friend\'s price."' : '"She is handsome, is she not? For you, a friend\'s price."', drink: '"Your health! And, hic, a fair discount."' }[id]
+      : { firm: '"I have been insulted by better captains than you." The price goes up.', flatter: npc.shore ? '"That is the sack you are praising." The price goes up a little.' : '"That is the bilge you are praising." The price goes up a little.', drink: '"This tastes of rope." The price goes up a little.' }[id] };
   };
   G.public.push('haggleOptions');
 }

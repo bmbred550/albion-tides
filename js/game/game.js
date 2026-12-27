@@ -19,6 +19,7 @@ import { PEOPLE, DEFAULT_LOOK } from './data/people.js';
 import { REGIONS, VILLAINS } from './data/seas.js';
 import { PERKS, CAREERS, MAX_LEVEL, xpForLevel, TITLES } from './data/careers.js';
 import { installEconomy } from './economy.js';
+import { installMarket, repairMarket } from './market.js';
 import { installQuests } from './quests.js';
 import { installVoyage } from './voyage.js';
 import { installBattle } from './battle.js';
@@ -123,7 +124,7 @@ export function repairState(raw) {
   if (s.discoveries.whales != null) s.wild.minke ??= num(s.discoveries.whales); // whales were once a fixed sight
   for (const id of Object.keys(s.wild)) if (!wildById[id] || !Number.isFinite(s.wild[id])) delete s.wild[id];
   for (const id of Object.keys(s.discoveries)) if (entryById[id]?.kind !== 'sight') delete s.discoveries[id];
-  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service); repairHonours(s, !raw.honours); repairParty(s); repairHearts(s); repairLine(s); repairRivers(s); repairLands(s, !raw.lands);
+  repairCaptain(s.captain, s.player.lvl, !raw.captain); repairMarket(s); repairStudies(s); repairSpeech(s.captain, !raw.captain?.speech); repairLife(s, !raw.life); repairWest(s); repairLow(s); repairTowns(s); repairPatrons(s); repairService(s, !raw.service); repairHonours(s, !raw.honours); repairParty(s); repairHearts(s); repairLine(s); repairRivers(s); repairLands(s, !raw.lands);
   for (const [id, x] of Object.entries(s.secrets)) if (!['secret', 'relic'].includes(entryById[id]?.kind) || !x || typeof x !== 'object') delete s.secrets[id]; else x.clues = clamp(Math.round(num(x.clues)), 0, 3);
   const okQuest = (q) => q && typeof q === 'object' && q.id && q.title && Number.isFinite(q.reward?.gold) && Array.isArray(q.reward.xp) && ({ find: () => SIGHTS.some((x) => x.id === q.sight), deliver: () => GOODS[q.good] && q.qty > 0, survey: () => Array.isArray(q.points) && q.points.every((p) => p && Number.isFinite(p.x)), rescue: () => Number.isFinite(q.point?.x), seek: () => okSeek(q), fish: () => q.count > 0, hunt: () => q.villain ? VILLAINS[q.villain] : REGIONS[q.region] && Number.isFinite(q.target?.lon) }[q.type]?.());
   s.quests.active = s.quests.active.filter(okQuest);
@@ -238,6 +239,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installSpeech(G);
   installDiscoveries(G);
   installEconomy(G);
+  installMarket(G);
   installExplore(G);
   installNature(G);
   installDice(G);
@@ -301,7 +303,7 @@ export function createGame({ bus, rng, storage } = {}) {
       if (!s) return false;
       G.state = s; G.playing = true;
       G.rt = { battle: null, lastEvent: s.day, warned: {}, spawned: {} };
-      if (!s.market.goods) G.refreshMarket(true);
+      G.refreshMarket();
       if (!s.quests.board.adventurers) G.refreshBoards(true);
       G.newSeeks(true); if (!s.west.voyage) G.openCoast(); G.settleLands();
       try { Object.assign(s.settings, JSON.parse(store.getItem(SETTINGS_KEY) || '{}')); } catch { /* keep */ }

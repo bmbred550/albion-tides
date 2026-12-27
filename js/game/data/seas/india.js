@@ -163,10 +163,10 @@ const FISHING = [
 const GOODS = {
   calico: { name: 'Cambay calico', cat: 'cloth', base: 78, depth: 60, from: ['cambaysea', 'konkansea'], icon: 'cloth' },
   chintz: { name: 'Painted cloth', cat: 'cloth', base: 150, depth: 32, from: ['coromandel', 'orixa'], icon: 'cloth', lvl: 3 },
-  cinnamon: { name: 'Ceylon cinnamon', cat: 'luxury', base: 230, depth: 20, from: ['mannarsea', 'ceylonsea'], icon: 'leaf', lvl: 6 },
-  ginger: { name: 'Malabar ginger', cat: 'luxury', base: 90, depth: 44, from: ['malabarsea', 'konkansea'], icon: 'sack' },
-  pearls: { name: 'Pearls of Mannar', cat: 'luxury', base: 420, depth: 7, from: ['mannarsea'], icon: 'shell', lvl: 9 },
-  saltpetre: { name: 'Bengal saltpetre', cat: 'stuffs', base: 62, depth: 48, from: ['orixa', 'coromandel'], icon: 'barrel' },
+  cinnamon: { name: 'Ceylon cinnamon', cat: 'spice', base: 230, depth: 20, from: ['mannarsea', 'ceylonsea'], icon: 'leaf', lvl: 6 },
+  ginger: { name: 'Malabar ginger', cat: 'spice', base: 90, depth: 44, from: ['malabarsea', 'konkansea'], icon: 'sack' },
+  pearls: { name: 'Pearls of Mannar', cat: 'jewel', base: 420, depth: 7, from: ['mannarsea'], icon: 'shell', lvl: 9 },
+  saltpetre: { name: 'Bengal saltpetre', cat: 'arms', base: 62, depth: 48, from: ['orixa', 'coromandel'], icon: 'barrel' },
 };
 const WANTS = { copper: ['malabarsea', 'cambaysea', 'konkansea', 'coromandel'], tin: ['malabarsea', 'coromandel'], broadcloth: ['konkansea', 'cambaysea'], coffee: ['cambaysea', 'konkansea'], dates: ['cambaysea', 'malabarsea'], incense: ['malabarsea', 'coromandel', 'orixa', 'mannarsea'], ambergris: ['cambaysea', 'konkansea'], wine: ['konkansea', 'mannarsea', 'ceylonsea'] };
 

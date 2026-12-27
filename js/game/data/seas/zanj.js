@@ -158,12 +158,12 @@ const FISHING = [
   { id: 'omanfish', name: 'The Sardine Water of Oman', lon: 59.8, lat: 21.6, radius: 80, good: 'herring', rate: 1.7 },
 ];
 const GOODS = {
-  copal: { name: 'Zanj copal', cat: 'stuffs', base: 72, depth: 42, from: ['zanjsea', 'channel2'], icon: 'jar' },
-  ambergris: { name: 'Ambergris', cat: 'luxury', base: 380, depth: 7, from: ['zanjsea', 'dodoseas'], icon: 'shell', lvl: 8 },
-  incense: { name: 'Frankincense', cat: 'luxury', base: 160, depth: 26, from: ['incense', 'oman'], icon: 'flame', lvl: 3 },
-  dates: { name: 'Dates of Oman', cat: 'provisions', base: 38, depth: 70, from: ['oman', 'redsea', 'incense'], icon: 'sack' },
-  coffee: { name: 'Mocha coffee', cat: 'luxury', base: 145, depth: 26, from: ['redsea', 'oman'], icon: 'cup', lvl: 4 },
-  coir: { name: 'Coconut rope', cat: 'stuffs', base: 30, depth: 70, from: ['zanjsea', 'malabarsea', 'mannarsea'], icon: 'rope' },
+  copal: { name: 'Zanj copal', cat: 'scent', base: 72, depth: 42, from: ['zanjsea', 'channel2'], icon: 'jar' },
+  ambergris: { name: 'Ambergris', cat: 'scent', base: 380, depth: 7, from: ['zanjsea', 'dodoseas'], icon: 'shell', lvl: 8 },
+  incense: { name: 'Frankincense', cat: 'scent', base: 160, depth: 26, from: ['incense', 'oman'], icon: 'flame', lvl: 3 },
+  dates: { name: 'Dates of Oman', cat: 'food', base: 38, depth: 70, from: ['oman', 'redsea', 'incense'], icon: 'sack' },
+  coffee: { name: 'Mocha coffee', cat: 'leaf', base: 145, depth: 26, from: ['redsea', 'oman'], icon: 'cup', lvl: 4 },
+  coir: { name: 'Coconut rope', cat: 'stores', base: 30, depth: 70, from: ['zanjsea', 'malabarsea', 'mannarsea'], icon: 'rope' },
 };
 const WANTS = { calico: ['zanjsea', 'channel2', 'oman', 'incense', 'redsea'], knives: ['natal', 'channel2', 'dodoseas'], copper: ['natal', 'channel2', 'zanjsea'], tin: ['oman', 'redsea'], broadcloth: ['oman', 'redsea', 'zanjsea'], pepper: ['oman', 'redsea'], pewter: ['channel2', 'dodoseas'] };
 

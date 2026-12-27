@@ -1,7 +1,7 @@
 /**
  * The New World, Africa and India: getting ready, crossing the ocean, and coming home. The words and the numbers of the legs are in data/west.js, data/south.js and data/east.js.
  * There is one voyage at a time, in state.west.voyage. state.south = { open, crossings, returns, tries, pages, seen } is the journal of the way to Africa, and state.monsoon that of the way to India (monsoon.js).
- * state.west = { open: day the chapter opened, voyage, crossings, returns, tries, pages: of the journal [{ text, title, day }], seen: legs that have been sailed, stall, watch }
+ * state.west = { open: day the chapter opened, voyage, crossings, returns, tries, pages: of the journal [{ text, title, day }], seen: legs that have been sailed, watch }
  * state.pacific is that of the ways over the Pacific (pacific.js), with ways: [routes that have been sailed], and state.antarctic that of the Drake Passage, in the same form. GUIDED names these two.
  * voyage = { route, leg, told: the days of this leg have passed, at: 'leg' | 'scene' | 'stop' | 'play' | 'land' | 'council' | 'next', scene, play: the little game of a leg (pacific.js), played: the leg whose game is over, left: scenes to come on this leg, used: [ids], tries, from: day }
  * The crossing is one saved step at a time: every panel comes from state.west.voyage, so a reload opens the same page again.
@@ -20,7 +20,7 @@ import { monthOf, MONTHS } from './calendar.js';
 import { clamp, num, pick, plural } from './util.js';
 import { entryById } from './discoveries.js';
 
-export const freshWest = () => ({ open: null, voyage: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [], stall: null, watch: 0, news: 0 });
+export const freshWest = () => ({ open: null, voyage: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [], watch: 0, news: 0 });
 export const freshIsthmus = () => ({ open: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [] });
 export const freshSouth = () => ({ open: null, crossings: 0, returns: 0, tries: 0, pages: [], seen: [] });
 /** Throws away what a damaged save says about a crossing; the ship is then still where it began. */
@@ -33,7 +33,7 @@ export function repairWest(s) {
     o.seen = Array.isArray(o.seen) ? o.seen.filter((x) => { const [r, id] = String(x).split(':'); return sideOfRoute(r) === side && ROUTES[r]?.legs.some((l) => l.id === id); }) : [];
   }
   if (v && !(ROUTES[v.route]?.legs[v.leg] && Array.isArray(v.used) && ['leg', 'scene', 'stop', 'land', 'council', 'next', 'play'].includes(v.at) && (v.at !== 'scene' || sceneById[v.scene]) && (!v.play && v.at !== 'play' || sanePlay(v.play, ROUTES[v.route].legs[v.leg])))) w.voyage = null;
-  if (w.stall && !(Array.isArray(w.stall.goods) && Array.isArray(w.stall.wants))) w.stall = null;
+  delete w.stall;
 }
 
 export function installWest(G) {

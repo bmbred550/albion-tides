@@ -5,16 +5,15 @@
  */
 import { AMSTERDAM, portNear, toWorld } from '../core/geo.js';
 import { HOUSES, SAY, NIGHTS, ORGAN, RUNGS, COPIED, PLATES, townById } from './data/amsterdam.js';
-import { LOW_SIGHTS, LOW_IDS, LOW_TOLD } from './data/holland.js';
-import { GOODS } from './data/goods.js';
+import { LOW_SIGHTS, LOW_TOLD } from './data/holland.js';
 import { TUNE } from './data/tuning.js';
 import { ENTRIES, entryById } from './discoveries.js';
 import { num, pick } from './util.js';
 
-export const freshLow = () => ({ ashore: 0, left: 0, sold: {}, rung: 0, toll: 0, plates: null, stall: null, played: -99, read: 0, told: 0, asked: 0 });
+export const freshLow = () => ({ ashore: 0, left: 0, sold: {}, rung: 0, toll: 0, plates: null, played: -99, read: 0, told: 0, asked: 0 });
 export function repairLow(s) {
   const w = s.low; for (const id of Object.keys(w.sold)) if (entryById[id]?.kind !== 'sight') delete w.sold[id];
-  w.rung = Math.min(RUNGS.length, Math.max(0, Math.round(num(w.rung)))); if (!['shop', 'buy', 'tell'].includes(w.plates)) w.plates = null; if (!Array.isArray(w.stall?.goods) || !Array.isArray(w.stall?.wants)) w.stall = null;
+  w.rung = Math.min(RUNGS.length, Math.max(0, Math.round(num(w.rung)))); if (!['shop', 'buy', 'tell'].includes(w.plates)) w.plates = null; delete w.stall;
 }
 
 export function installAmsterdam(G) {
@@ -77,7 +76,7 @@ export function installAmsterdam(G) {
         ...(mend > 2 ? [{ label: 'Mend hull and sails', icon: 'repair', hint: `${mend} crowns`, disabled: poor(1), run() { const was = s.player.gold; G.repair(); back('kade', 'Mended', 'Four men come with a pot of tar and a bill. The bill is longer than the job. Both are very neat.', [`Hull ${Math.round(s.ship.hull / st.maxHull * 100)}%`, `-${was - s.player.gold} crowns`]); } }] : []),
         ...(want > 0 ? [{ label: `Hire ${want} hands`, icon: 'crew', hint: `${want * 6} crowns. Frisians, Danes and a philosopher`, disabled: poor(6), run() { const was = s.ship.crew; G.hire(want); back('kade', 'New hands', 'They bring their own spoons. The philosopher asks whether the ship is moving, or the sea. The bosun gives him a bucket.', [`Crew +${s.ship.crew - was}`]); } }] : [])]);
     },
-    waag() { const w = low(), s = S(); if (!w.stall || s.day - w.stall.day > T.restock) w.stall = newStall(); w.stall.heard = false; G.meetSpeaker(w.stall); G.panel({ type: 'barter', npc: w.stall }); },
+    waag() { G.openMarket('amsterdam'); },
     kaart() {
       const s = S(), w = low(), shop = G.chartShop(), cost = G.lessonCost('globe'), ready = G.canLesson(), tongue = G.language('flemish').level >= TUNE.speech.lesson.upto;
       const next = shop.next ? `You have brought her ${shop.sold} true ${shop.sold === 1 ? 'coast' : 'coasts'}. At ${shop.next.at} she will have something for you.` : 'She has nothing left to teach you about paper.';
@@ -144,15 +143,6 @@ export function installAmsterdam(G) {
       { label: 'Buy the plates from her', icon: 'coin', hint: poor(cost) ? `She needs ${cost} crowns for them` : `${cost} crowns. Every channel of the Scheldt`, disabled: poor(cost), run() { pay(cost); G.learn('globe', 4); end('buy', [`-${cost} crowns`, 'Geography: 4 notes', ...tip(['brill', 'plompe'])]); } },
       { label: 'Find the man in the good cloak', icon: 'spyglass', lean: 'hard', hint: `He would pay ${T.cloak} crowns to know where she sits`, run() { G.lean('hard'); G.addGold(T.cloak); G.addMorale(-6); end('tell', [`+${T.cloak} crowns`, 'Morale -6']); } },
       { label: 'Leave her in peace', quiet: true, cancel: true, run() { G.panel({ type: 'event', icon: 'chart', theme: 'holland', title: PLATES.title, outcome: true, good: true, text: 'You drink up. She does not take her feet off the parcel until you have gone. She will be here another day, or she will not.', choices: [{ label: 'Go on', cancel: true, run: go }] }); } }] });
-  }
-
-  // ---- goods ----------------------------------------------------------------------------------------------
-  function newStall() {
-    const s = S(), rng = G.rng, lvl = s.player.lvl.trade, n = (g, k) => Math.max(2, Math.round(GOODS[g].depth * k * (1 + 0.08 * (lvl - 1)) * (0.85 + rng() * 0.3))), at = (g, k) => Math.max(2, Math.round(GOODS[g].base * k * (0.93 + rng() * 0.14)));
-    const guest = pick(rng, ['stockfish', 'hemp', 'timber', 'furs', 'amber', 'pepper'].filter((g) => !GOODS[g].lvl || lvl >= GOODS[g].lvl));   // everything passes through here sooner or later
-    return { id: 'waag', shore: true, day: s.day, kind: 'merchant', cls: 'hoy', name: HOUSES.waag.name, flag: 'flanders', hull: 1, maxHull: 1, crew: 3, gold: 400, hostile: false, mood: 'calm', stubborn: 0.05, region: 'zuider',
-      goods: [{ id: 'cheese', qty: n('cheese', 0.6), price: at('cheese', 0.52) }, { id: 'linen', qty: n('linen', 0.5), price: at('linen', 0.55) }, { id: 'charts', qty: n('charts', 0.4), price: at('charts', 0.56) }, { id: guest, qty: n(guest, 0.35), price: at(guest, 0.66) }],
-      wants: Object.keys(GOODS).filter((g) => GOODS[g].english && GOODS[g].wants?.some((r) => LOW_IDS.includes(r)) && (!GOODS[g].lvl || lvl >= GOODS[g].lvl)).map((g) => ({ id: g, qty: n(g, 0.35), price: at(g, 1.5) })) };
   }
 
   // ---- stories: in Amsterdam they talk about their own coast first --------------------------------------------

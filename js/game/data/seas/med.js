@@ -324,14 +324,14 @@ const FISHING = [
 const GOODS = {
   tunny: { name: 'Salted tunny', cat: 'fish', base: 30, depth: 60, from: ['sicily', 'tyrrhene', 'pillars'], icon: 'fish' },
   sardines: { name: 'Barrelled sardines', cat: 'fish', base: 22, depth: 70, from: ['adriatic', 'ionian'], icon: 'fish' },
-  sponge: { name: 'Sponges of Symi', cat: 'stuffs', base: 70, depth: 25, from: ['aegean', 'levant'], icon: 'sack' },
-  currants: { name: 'Currants of Zante', cat: 'provisions', base: 46, depth: 60, from: ['ionian'], icon: 'sack' },
-  silk: { name: 'Silk of Bursa', cat: 'luxury', base: 210, depth: 16, from: ['marmara', 'aegean'], icon: 'cloth', lvl: 8 },
-  glass: { name: 'Murano glass', cat: 'luxury', base: 165, depth: 18, from: ['adriatic'], icon: 'jar', lvl: 6 },
-  cotton: { name: 'Cotton of Cyprus', cat: 'stuffs', base: 64, depth: 40, from: ['levant'], icon: 'sack' },
-  coffee: { name: 'Coffee', cat: 'luxury', base: 120, depth: 20, from: ['egypt', 'marmara'], icon: 'sack', lvl: 5 },
-  coral: { name: 'Red coral', cat: 'luxury', base: 140, depth: 16, from: ['barbary', 'sicily', 'tyrrhene'], icon: 'jar', lvl: 6 },
-  carpets: { name: 'Turkey carpets', cat: 'luxury', base: 185, depth: 14, from: ['marmara', 'aegean', 'levant'], icon: 'cloth', lvl: 7 },
+  sponge: { name: 'Sponges of Symi', cat: 'stores', base: 70, depth: 25, from: ['aegean', 'levant'], icon: 'sack' },
+  currants: { name: 'Currants of Zante', cat: 'food', base: 46, depth: 60, from: ['ionian'], icon: 'sack' },
+  silk: { name: 'Silk of Bursa', cat: 'cloth', base: 210, depth: 16, from: ['marmara', 'aegean'], icon: 'cloth', lvl: 8 },
+  glass: { name: 'Murano glass', cat: 'craft', base: 165, depth: 18, from: ['adriatic'], icon: 'jar', lvl: 6 },
+  cotton: { name: 'Cotton of Cyprus', cat: 'fibre', base: 64, depth: 40, from: ['levant'], icon: 'sack' },
+  coffee: { name: 'Coffee', cat: 'leaf', base: 120, depth: 20, from: ['egypt', 'marmara'], icon: 'sack', lvl: 5 },
+  coral: { name: 'Red coral', cat: 'jewel', base: 140, depth: 16, from: ['barbary', 'sicily', 'tyrrhene'], icon: 'jar', lvl: 6 },
+  carpets: { name: 'Turkey carpets', cat: 'cloth', base: 185, depth: 14, from: ['marmara', 'aegean', 'levant'], icon: 'cloth', lvl: 7 },
 };
 /** Common goods that are sold here as well: { good: regions }. English goods that are wanted here. */
 const ALSO = { pepper: ['egypt', 'adriatic', 'levant'], wine: ['ionian', 'aegean', 'tyrrhene', 'lions'], salt: ['lions', 'sicily', 'adriatic'], sugar: ['egypt', 'pillars'] };

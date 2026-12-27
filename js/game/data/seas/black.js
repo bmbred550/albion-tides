@@ -172,10 +172,10 @@ const FISHING = [
   { id: 'azovfish', name: 'The Pike-perch Ground of Azov', lon: 36.3, lat: 45.85, radius: 75, good: 'caviar', rate: 0.5 },
 ];
 const GOODS = {
-  hazelnuts: { name: 'Hazelnuts of Pontus', cat: 'provisions', base: 34, depth: 60, from: ['pontus', 'paphlagon'], icon: 'sack' },
+  hazelnuts: { name: 'Hazelnuts of Pontus', cat: 'food', base: 34, depth: 60, from: ['pontus', 'paphlagon'], icon: 'sack' },
   anchovy: { name: 'Barrelled anchovy', cat: 'fish', base: 22, depth: 70, from: ['pontus', 'paphlagon', 'mouth'], icon: 'fish' },
   caviar: { name: 'Caviar in barrels', cat: 'fish', base: 95, depth: 24, from: ['azov', 'gazaria', 'ister'], icon: 'fish', lvl: 4 },
-  roseoil: { name: 'Bulgarian rose oil', cat: 'luxury', base: 190, depth: 12, from: ['thrace'], icon: 'jar', lvl: 7 },
+  roseoil: { name: 'Bulgarian rose oil', cat: 'scent', base: 190, depth: 12, from: ['thrace'], icon: 'jar', lvl: 7 },
   boxwood: { name: 'Boxwood of Colchis', cat: 'stores', base: 72, depth: 30, from: ['colchis', 'pontus'], icon: 'timber', lvl: 3 },
 };
 const ALSO = { wax: ['thrace', 'gazaria', 'colchis'], hides: ['gazaria', 'azov', 'ister'], salt: ['gazaria', 'azov'], furs: ['azov', 'gazaria'] };

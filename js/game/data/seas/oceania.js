@@ -200,17 +200,17 @@ const FISHING = [
   { id: 'lagoonfish', name: 'The Lagoon Fish of the Low Islands', lon: 212.8, lat: -15.3, radius: 80, good: 'stockfish', rate: 1.6 },
 ];
 const GOODS = {
-  copra: { name: 'Dried coconut', cat: 'provisions', base: 18, depth: 90, from: ['ladronesea', 'marshallsea', 'tongasea', 'tahitisea', 'carolinesea'], icon: 'sack' },
-  yams: { name: 'Yams and taro', cat: 'provisions', base: 13, depth: 90, from: ['tongasea', 'hawaiisea', 'solomonsea', 'tahitisea'], icon: 'sack' },
+  copra: { name: 'Dried coconut', cat: 'food', base: 18, depth: 90, from: ['ladronesea', 'marshallsea', 'tongasea', 'tahitisea', 'carolinesea'], icon: 'sack' },
+  yams: { name: 'Yams and taro', cat: 'food', base: 13, depth: 90, from: ['tongasea', 'hawaiisea', 'solomonsea', 'tahitisea'], icon: 'sack' },
   tapa: { name: 'Bark cloth', cat: 'cloth', base: 62, depth: 48, from: ['tongasea', 'tahitisea', 'hawaiisea'], icon: 'cloth' },
   pandanmats: { name: 'Fine mats', cat: 'cloth', base: 84, depth: 34, from: ['tongasea', 'marshallsea', 'ladronesea'], icon: 'cloth' },
-  shellmoney: { name: 'Strings of red shell', cat: 'luxury', base: 150, depth: 22, from: ['solomonsea', 'papuasea'], icon: 'gem', lvl: 2 },
-  greenstone: { name: 'Greenstone', cat: 'luxury', base: 300, depth: 12, from: ['kiwasea', 'greysea'], icon: 'gem', lvl: 6 },
-  hiripots: { name: 'Pots of the Motu', cat: 'stores', base: 26, depth: 80, from: ['papuasea'], icon: 'jar' },
-  harakeke: { name: 'Flax of Aotearoa', cat: 'stores', base: 46, depth: 60, from: ['kiwasea'], icon: 'rope' },
-  featherwork: { name: 'Red and yellow feathers', cat: 'luxury', base: 340, depth: 8, from: ['hawaiisea', 'tahitisea'], icon: 'leaf', lvl: 8 },
-  trepang: { name: 'Dried sea cucumbers', cat: 'provisions', base: 120, depth: 24, from: ['westshore', 'coralsea'], icon: 'fish', lvl: 2 },
-  blackpearls: { name: 'Black pearls', cat: 'luxury', base: 420, depth: 6, from: ['tahitisea', 'westshore'], icon: 'gem', lvl: 9 },
+  shellmoney: { name: 'Strings of red shell', cat: 'jewel', base: 150, depth: 22, from: ['solomonsea', 'papuasea'], icon: 'gem', lvl: 2 },
+  greenstone: { name: 'Greenstone', cat: 'jewel', base: 300, depth: 12, from: ['kiwasea', 'greysea'], icon: 'gem', lvl: 6 },
+  hiripots: { name: 'Pots of the Motu', cat: 'craft', base: 26, depth: 80, from: ['papuasea'], icon: 'jar' },
+  harakeke: { name: 'Flax of Aotearoa', cat: 'fibre', base: 46, depth: 60, from: ['kiwasea'], icon: 'rope' },
+  featherwork: { name: 'Red and yellow feathers', cat: 'craft', base: 340, depth: 8, from: ['hawaiisea', 'tahitisea'], icon: 'leaf', lvl: 8 },
+  trepang: { name: 'Dried sea cucumbers', cat: 'fish', base: 120, depth: 24, from: ['westshore', 'coralsea'], icon: 'fish', lvl: 2 },
+  blackpearls: { name: 'Black pearls', cat: 'jewel', base: 420, depth: 6, from: ['tahitisea', 'westshore'], icon: 'gem', lvl: 9 },
 };
 const WANTS = { iron: ['ladronesea', 'tongasea', 'tahitisea', 'hawaiisea', 'kiwasea', 'solomonsea'], knives: ['ladronesea', 'tongasea', 'tahitisea', 'hawaiisea', 'kiwasea', 'papuasea', 'solomonsea', 'carolinesea'], broadcloth: ['tahitisea', 'hawaiisea', 'kiwasea'], shellmoney: ['carolinesea', 'papuasea'], pandanmats: ['tongasea', 'hawaiisea'], greenstone: ['tahitisea'], featherwork: ['tongasea', 'solomonsea'] };
 

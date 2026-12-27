@@ -6,7 +6,7 @@
  *     over each of them in town.js, or none for a house that has only the town's own choices. One of them must be the quay, one the market.
  *   folk: people, in the form of PEOPLE (people.js); a line may have `if: (s, T) => ...`
  *   say: { first, again (one text or several, by turns), towed, <house>: the text inside }
- *   fee: 'words with {n}' for harbour money, or none        market: { flag, sells: { good: amount 0..1 }, guests: [good], wants: [good], cheap, dear, greet }
+ *   fee: 'words with {n}' for harbour money, or none        market: { flag, sells: { good: amount 0..1 }, guests: [good], wants: [good], cheap, dear, greet }, see data/market.js
  *   call: { title, hook, way, needs, pay }: the card in "Where next?" that tells of the town (home chart only; needs is asked by G.meets)
  *   tells: [finds] that people talk about, or none for all finds of its chart that have a line in `told`.   idle: [lines] when there is no news
  *   choices: { house: (T) => [choice, ...] }, text: { house: (T) => text or null }, talk: { person: (T) => [choice, ...] }: whatever only this town has.
