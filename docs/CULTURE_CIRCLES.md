@@ -40,5 +40,23 @@ Memory for textures and the frame rate are not measured: the surfaces are not ba
 ## Uncertain
 
 - Danzig's turned balusters and Amsterdam's rows of like houses are tidier than 1588 was.
-- Glazed tiles beside a Seville street door are Cucu's reference, kept small; most were indoors or in courtyards.
+- Glazed tiles beside a Seville street door are kept small, and cannot be seen in the test picture; most were indoors or in courtyards.
 - The skylines are placed for the picture, not surveyed.
+
+## Puffin
+
+Measured from the side photograph; real scale, bill to +Z, origin on the ground between the feet, one atlas each. Body, wings, tail, bill, face and legs are separate objects.
+
+| File | Triangles | Limit | Atlas |
+|---|---|---|---|
+| `wild-puffin-hero.glb` | 13,466 | 15,000 | 2048 px |
+| `wild-puffin-game.glb` | 4,997 | 5,000 | 1024 px |
+| `wild-puffin-far.glb` | 1,478 | 1,500 | 512 px |
+
+Not in the game: the slot `wild-puffin` needs the clips `fly` and `sit`, which these files do not have. The open wings exist only in the pictures so far.
+The plumage in the pictures is about 600,000 single hairs; the .glb files carry it as relief and colour, so they look smoother.
+
+## People
+
+One skeleton (53 bones), one way of cutting clothes, three bodies. Poses are single frames set by hand, not clips.
+Known faults: the faces are still plain close up, hands have no nails or creases of their own, cloth follows the bones and does not swing, there is no light version yet.
