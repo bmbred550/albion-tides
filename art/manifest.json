@@ -478,5 +478,11 @@
   "kit-london": "kit/london.bin",
   "kit-london-light": "kit/london-light.bin",
   "people": "people/people.bin",
+  "person-kit": "people/person-kit.glb",
+  "person-kit-light": "people/person-kit-light.glb",
+  "person-trader": "people/person-trader.glb",
+  "person-trader-light": "people/person-trader-light.glb",
+  "person-labourer": "people/person-labourer.glb",
+  "person-labourer-light": "people/person-labourer-light.glb",
   "people-light": "people/people-light.bin"
 }

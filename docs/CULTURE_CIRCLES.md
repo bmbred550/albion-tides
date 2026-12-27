@@ -1,15 +1,17 @@
 # Culture circles, puffin and people: the Blender tests
 
-The puffin is in the game, and the houses of three city styles are; the pictures and the people are look-development only.
+The puffin, the houses of three city styles and the three people are in the game; the pictures are look-development only.
 
 | Test | Script | Makes |
 |---|---|---|
 | City styles | `tools/blender/culture_circles.py <out> [city] [--count]` | One harbour street in four traditions, as `.png` and `.exr` (HDR) |
 | Puffin | `tools/blender/puffin.py <out> [pose] [--glb]` | Pictures, `puffin.blend`, `wild-puffin-{hero,game,far}.glb` |
 | People | `tools/blender/people_hd.py <MakeHuman data> <out> [sheet]` | Clay, shadow, movement, colour and face sheets of three figures |
+| People for the game | `tools/blender/people_glb.py <MakeHuman data> <out> kit trader labourer` | `person-<name>.glb` and `person-<name>-light.glb` |
 
 `hd.py` holds what the city test uses: geometry collector, surfaces, sky, camera. All surfaces are made in code, so there is nothing to license.
-The human bodies are the MakeHuman base mesh and targets, CC0 (`pip download anny`, folder `anny/data/mpfb2`). Reference photographs are not in the repository.
+The human bodies are the MakeHuman base mesh and targets, CC0 (`pip download anny`, folder `anny/data/mpfb2`). Skin, eyes, brows and lashes start from the MakeHuman pictures
+(`npm pack makehuman-data`, folder `package/public/data`, given with `--assets=`): CC0 since 2020 as well, by the project's licence page; that page does not name the skins. Reference photographs are not in the repository.
 
 ## City styles: what is shared
 
@@ -68,5 +70,15 @@ The plumage in the pictures is about 600,000 single hairs; the .glb files carry 
 
 ## People
 
-One skeleton (53 bones), one way of cutting clothes, three bodies. Poses are single frames set by hand, not clips.
-Known faults: the faces are still plain close up, hands have no nails or creases of their own, cloth follows the bones and does not swing, there is no light version yet.
+One skeleton (53 bones), one way of cutting clothes, three bodies. The picture sheets show single poses; the game files have the clips idle, walk, run and talk, in which the feet are
+placed on the ground and the knees follow (`legs()` in `people_glb.py`).
+`faces.py` makes the faces: shape targets with a little asymmetry, skin colour from the pictures in the tone asked for, lines of age cut into the surface, real eyes, lashes, hairs of the brow.
+
+| | Triangles, computers | Triangles, phones | Map |
+|---|---|---|---|
+| Kit Merriweather | 15,574 | 4,553 | 1024 / 512 |
+| Trader | 15,477 | 4,298 | 1024 / 512 |
+| Labourer | 14,592 | 4,147 | 1024 / 512 |
+
+Known faults: hands have no nails or creases of their own and stay half open, cloth follows the bones and does not swing, Kit's slashed sleeves lose their white puffs on phones.
+Each figure needs about 3 GB of memory while its files are made: three at a time, not six.

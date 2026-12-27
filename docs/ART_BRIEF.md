@@ -137,6 +137,10 @@ models the pieces, `--pack .` writes the files. The texture holds shade and amou
 A new garment is an entry in `LIST` there and a line in `outfit()` of `js/gfx/people.js`. A thin cloth needs a net (`net_apron`, `net_cloak`), or it is torn when it is made light,
 and a box that is wider than its folds.
 
+**Whole people** (`person-<name>`, `person-<name>-light`) are single figures with their own clothes, bones and clips (`idle`, `walk`, `run`, `talk`), in metres, feet at zero.
+`tools/blender/people_glb.py` makes them. A town invites them with `guests` in its `folk`: the id of a named person, `stall` (one stallholder) or `walker` (one passer-by).
+They keep one set of colours, so each stands in a town only once. Limits: 17,000 triangles, 4,600 on phones.
+
 ### Wildlife (lifelike)
 
 **These are the one exception to the painted look.** The aim is an animal close to its true appearance: right proportions,

@@ -24,10 +24,11 @@ function randomLook(r, i) {
 export const GUARD = (coat, trim) => ({ coat, trim, hose: 0x7a1f28, hatStyle: 'helmet', beard: 'short', hair: 0x4a3222, tabard: coat, item: 'halberd', boots: true, build: 'broad' });
 
 /**
- * nodes and ways: walking routes. street: places for named people without a house, at: for one of them. guards, chat: [x, z, yaw]
+ * guests: people with a model of their own, see invite() in folk.js. nodes and ways: walking routes. street: places for named people without a house, at: for one of them. guards, chat: [x, z, yaw]
  * place(walker): the list of barks that fits. pigeons: two flocks. hens, dog: where they live. people: named people, if they are not game.cityFolk.
  */
 export const LONDON_FOLK = {
+  guests: { kit: 'person-kit', stall: 'person-trader', walker: 'person-labourer' },
   nodes: NODES, ways: WAYS, barks: BARKS, look: randomLook, guard: GUARD(0xa8232c, 0xe8b84a),
   street: [[2.6, 47.4], [15.5, 48.2], [-19, 45.6], [24, -34], [9, -34], [-70, 46.5], [33, -8]], at: { pip: [-29.8, 0, 60.5] },
   guards: [[-88.9, 21.6, Math.PI / 2], [-88.9, 28.4, Math.PI / 2], [84.4, 22.6, -Math.PI / 2], [84.4, 27.4, -Math.PI / 2]],

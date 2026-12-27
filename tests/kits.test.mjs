@@ -48,3 +48,13 @@ test('every town can be built, with and without fine detail', async () => {
   assert.ok(plans.length > 40, `${plans.length} towns`);
   for (const f of plans) { const { PLAN } = await import(`../js/city/${f}`); for (const high of [true, false]) { let W; assert.doesNotThrow(() => { ({ W } = PLAN.build(ctx(high ? 'high' : 'low'), high, null)); }, f); assert.ok(Object.keys(W.doors).length, f); } }
 });
+
+for (const [who, slot] of Object.entries(LONDON_FOLK.guests)) test(`${slot}: a whole person with bones and clips, light enough`, () => {
+  if (who !== 'stall' && who !== 'walker') assert.ok(PEOPLE.some((p) => p.id === who), who);
+  for (const [s, most] of [[slot, 17e3], [`${slot}-light`, 4600]]) {
+    const b = fs.readFileSync(`art/${manifest[s]}`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), p = j.meshes[0].primitives, bin = b.subarray(28 + n); assert.equal(j.meshes.length, 1); assert.equal(p.length, 1, 'one draw call');
+    const k = j.accessors[p[0].indices].count / 3; assert.ok(k > 1000 && k <= most, `${s}: ${k} triangles`); assert.deepEqual(j.animations.map((a) => a.name).sort(), ['idle', 'run', 'talk', 'walk']); assert.ok(j.nodes.some((q) => q.name === 'head'));
+    const at = j.accessors[p[0].attributes.POSITION], tall = at.max[1] - at.min[1]; assert.ok(Math.abs(at.min[1]) < 0.03 && tall > 1.6 && tall < 2.15, `${s}: ${at.min[1]} to ${at.max[1]} m`);
+    const w = j.accessors[p[0].attributes.WEIGHTS_0], v = j.bufferViews[w.bufferView]; for (let i = 0; i < w.count; i++) { let sum = 0; for (let c = 0; c < 4; c++) sum += bin[v.byteOffset + i * 4 + c]; assert.equal(sum, 255, `${s}: weights of point ${i}`); }
+  }
+});

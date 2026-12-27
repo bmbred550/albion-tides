@@ -111,6 +111,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     swaps.push(ctx.art.model(id).then((m) => { if (!m) return; const f = fitModel(m, s.w, s.d, s.h, ctx.quality.shadows); f.position.set(s.x, 0, s.z); f.rotation.y = s.ry; f.name = `swap:${id}`; scene.add(f); g.visible = false; }));
   }
   if (ctx.art.has('player')) swaps.push(loadPerson(ctx.art, 'player').then((m) => { if (!m) return; playerGlb = createActor(m, 1.75, ctx.quality.shadows); holder.remove(player.actor.object); player.actor = playerGlb; holder.add(playerGlb.object); }));
+  if (plan.folk.guests && !ctx.art.has('townsfolk')) swaps.push(folk.invite(ctx.art, loadPerson));
   if (ctx.art.has('townsfolk')) swaps.push(loadPerson(ctx.art, 'townsfolk').then((m) => m && folk.useModel(m)));
 
   /* ------------------------------------------------------------ camera */

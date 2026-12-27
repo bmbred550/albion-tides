@@ -20,7 +20,7 @@ function bubble() {
 }
 
 export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player, kit = null }) {
-  const root = new THREE.Group(); root.name = 'folk'; scene.add(root); const r = rng(2024), named = [], walkers = [], still = []; let model = null, made = false, namedKey = '';
+  const root = new THREE.Group(); root.name = 'folk'; scene.add(root); const r = rng(2024), named = [], walkers = [], still = []; const guests = {}; let model = null, made = false, namedKey = '';
   const { nodes: NODES, ways: WAYS, barks: BARKS, look: randomLook } = plan, links = {}; for (const [a, b] of WAYS) { (links[a] ||= []).push(b); (links[b] ||= []).push(a); }
   const bubbles = [bubble(), bubble()].map((q) => { q.s.visible = false; root.add(q.s); return { ...q, who: null, t: 0 }; }); let barkT = 5;
 
@@ -31,7 +31,7 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player, ki
     for (const p of list) {
       const d = p.building && W.doors[p.building]; let spots = d ? d.spots : [[street[si % street.length][0], 0, street[si++ % street.length][1]]]; if (plan.at?.[p.id]) spots = [plan.at[p.id]];
       const ok = (x, z) => !hit.blocked(x, z, 0.5) && !taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 1.6); let s = spots.find((q) => ok(q[0], q[2])); let x, z; if (s) [x, , z] = s; else [x, z] = hit.free(spots[0][0], spots[0][2], 0.5); taken.push([x, z]);
-      const a = createCharacter(p.look, { detail: 1, shadow: shadows, kit }), yaw = d ? d.yaw + (Math.atan2(d.x - x, d.z - z) - d.yaw > 0 ? 0.35 : -0.35) : Math.atan2(-10 - x, 40 - z) * 0.5; a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object);
+      const a = guests[p.id] ? createActor(clone(guests[p.id]), null, shadows) : createCharacter(p.look, { detail: 1, shadow: shadows, kit }), yaw = d ? d.yaw + (Math.atan2(d.x - x, d.z - z) - d.yaw > 0 ? 0.35 : -0.35) : Math.atan2(-10 - x, 40 - z) * 0.5; a.object.position.set(x, 0, z); a.object.rotation.y = yaw; root.add(a.object);
       const tag = nameTag(p.name || p.id, p.role || ''); tag.position.set(x, a.look.build === 'child' ? 1.6 : 2.12, z); tag.visible = false; root.add(tag); named.push({ id: p.id, name: p.name || p.id, role: p.role, actor: a, x, z, yaw, home: yaw, tag, greeted: false, building: p.building });
     }
   }
@@ -61,6 +61,12 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player, ki
   const api = {
     named, walkers, still, populate,
     useModel(m) { model = m; for (const w of walkers) { root.remove(w.actor.object); w.actor = makeActor(null, 1); root.add(w.actor.object); } for (const s of still) if (s.kind !== 'guard') { root.remove(s.actor.object); s.actor = makeActor(null, 1); s.actor.object.position.set(s.x, 0, s.z); s.actor.object.rotation.y = s.yaw; root.add(s.actor.object); } },
+    /** People modelled whole (tools/blender/people_glb.py): plan.guests says who is one: { <id of a named person>, stall, walker: slot }. Each stands in the town once; phones get the light one. */
+    async invite(art, load) {
+      await Promise.all(Object.entries(plan.guests || {}).map(async ([who, slot]) => { const s = high ? slot : `${slot}-light`, m = art.has(s) && await load(art, s); if (m) guests[who] = m; })); if (!Object.keys(guests).length) return;
+      namedKey = ''; if (made) placeNamed(); const swap = (p, m) => { const o = p.actor.object; root.remove(o); p.actor.mesh?.skeleton.dispose(); p.actor = createActor(clone(m), null, shadows); p.actor.object.position.copy(o.position); p.actor.object.rotation.copy(o.rotation); root.add(p.actor.object); };
+      const s = still.find((q) => q.kind === 'stall'), w = walkers.find((q) => !q.child); if (guests.stall && s) swap(s, guests.stall); if (guests.walker && w) swap(w, guests.walker);
+    },
     nearest(x, z, max) { let b = null, bd = max; for (const p of named) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } } near = b; return b && { id: b.id, name: b.name, dist: bd }; },
     greet(id) { const p = named.find((q) => q.id === id); if (p) p.actor.gesture('talk', 4); },
     markers: () => named.map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z })),
