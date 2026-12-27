@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
 import { createWorks, gableRoof, gableRoofZ, hipRoof, lantern, lampPost, door, wall, panel, goods, windowAt, chimney, awning } from './kit.js';
+import { styled } from './styles.js';
 import { sign } from './landmarks.js';
 import { AREA, QUAY, newMill } from './town.js';
 import * as K from './props.js';
@@ -60,7 +61,7 @@ function pand(W, { w, d, floors = 2, c, tile, kind = 'brick', sides = '', shop =
     wall(b, 'b', w, d, () => b.tri('brick', [-w / 2, h, 0], [w / 2, h, 0], [0, h + rh, 0], mul(brick, 0.9))); b.at(0, 0, -0.2, 0, () => gableRoofZ(W, w, d - 0.4, h, rh, { c: roof, over: 0, eave: 0.12, sag: 0, barge: TAR, n: 1, gable: () => {} }));
   }
   for (const s of sides) wall(b, s, w, d, (q) => { for (let f = 0; f < floors; f++) for (const x of [-q * 0.26, q * 0.18]) if (r() < 0.75) windowAt(W, x, (f ? h0 + h1 * (f - 1) : 0.5) + 0.75, 0.85, 1.35, { frame: '#e9dcc0' }); });
-  chimney(W, (r() < 0.5 ? -1 : 1) * w * 0.22, -d * 0.25, h + rh * 0.45, rh * 0.75 + 0.4, { w: 0.6, d: 0.8, c: mul(brick, 1.1), pots: 1, smoke: r() < 0.25 }); if (collide) W.solid(0, 0, w, d, h + 3, 0.5);
+  chimney(W, (r() < 0.5 ? -1 : 1) * w * 0.22, -d * 0.25, h + rh * 0.45, rh * 0.75 + 0.4, { w: 0.6, d: 0.8, c: mul(brick, 1.1), pots: 1, smoke: r() < 0.25 }); if (collide) W.solid(0, 0, w, d, h + 3, 0.5); return { dx, c: brick, roof, shop };
 }
 /** The flag of the Prince's men: orange, white and blue. */
 function prince(W, x, y, z, h, L = 2.8, H = 1.7) {
@@ -82,7 +83,7 @@ function build(ctx, high, pack = null) {
       W.doors[id] = { id, x: t[0], z: t[2], doorX: p[0], doorZ: p[2], yaw: ry, top, spots: [[3, 2.6], [-3, 2.6], [4.2, 3.2], [-4.2, 3.2], [2.2, 4], [-2.2, 4]].map(([a, c]) => W.world(doorX + a, 0, d / 2 + doorZ + c)) };
     }); W.plan.push({ x, z, w, d, rot: ry, id });
   };
-  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => pand(W, o)); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
+  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => (o.kind === 'wood' ? pand(W, o) : styled(W, 'dutch', o, () => pand(W, o)))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
   /** A row of houses from a to b along a street: at = the line of the fronts, side = where they look. */
   const row = (a, e, at, side, { d = 8.5, tall = 0.45, wood = 0.2, shop = 0.2, ends = true } = {}) => {
     const L = Math.abs(e - a), n = Math.max(1, Math.round(L / 6)), dir = Math.sign(e - a), raw = Array.from({ length: n }, () => 0.85 + r() * 0.3), sum = raw.reduce((p, q) => p + q, 0); let p = a;
@@ -241,7 +242,7 @@ const FOLK = {
 
 export const PLAN = {
   id: 'amsterdam', name: 'Amsterdam', SIGNS, prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])),
-  pack: ['street', 'harbour'], build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill, scenery, folk: FOLK,
+  pack: ['street', 'harbour', 'dutch-houses'], build, groundMask, townMap, WALK, SPAWN, STREETS, SHIP_BERTH, TREES: K.TREES, mill: newMill, scenery, folk: FOLK,
   ground: { tint: [1.12, 0.98, 0.9] }, water: { far: 460, deep: [0.030, 0.085, 0.080], shallow: [0.085, 0.165, 0.140], lamps: 0.8, bank: [0.34, 0.27, 0.22] },
   boats: [(b) => { K.rowBoat(b, 13, 63, 1.4, '#a5563c', 0); K.rowBoat(b, 42.6, 68, 0.2, '#4f7a86', 0); }, (b) => { K.rowBoat(b, -36, 63.4, 1.5, '#a87245', 0); K.rowBoat(b, 33.6, 74, 0.1, '#7f8a4c', 0); K.rowBoat(b, -14, 92, 2.9, '#a87245', 0); K.rowBoat(b, 6, 82, 2.2, '#8a3b2c', 0); }],
 };

@@ -5,8 +5,8 @@ import { HOUSES, TOWNSFOLK, BARKS } from '../game/data/towns/luebeck.js';
 const STREETS = [[-66, 53, 66, 53, 13], [0, 52, 0, 2, 8], [-60, 24, 60, 24, 7], [-46, 48, -46, -52, 6.5], [46, 48, 46, -52, 6.5], [-60, -26, 60, -26, 7], [-46, -43, 46, -43, 7]];
 const SQUARE = [-24, -23, 48, 27], BLACK = '#6d5a58', C = '#ecb39c';
 
-function build(ctx, high) {
-  const T = begin(ctx, high, 1143, { styles: ['steps', 'steps', 'niche', 'curve'], stoop: 0.12, shop: 0.18 }), { W, b, r, place, row, wild } = T;
+function build(ctx, high, pack = null) {
+  const T = begin(ctx, high, 1143, { pack, styles: ['steps', 'steps', 'niche', 'curve'], stoop: 0.12, shop: 0.18 }), { W, b, r, place, row, wild } = T;
 
   /* the Holsten Gate: two towers that have sunk towards each other, and the way in between them */
   b.at(0, 0, 38, 0, () => {
@@ -53,7 +53,7 @@ function build(ctx, high) {
 }
 
 export const PLAN = plan({
-  id: 'luebeck', name: 'Lübeck', seed: 1143, land: 'fields', STREETS, squares: [SQUARE], greens: [[22, -84, 16, 24], [-38, -84, 16, 24]], inner: [-66, -58, 132, 118],
+  id: 'luebeck', pack: ['street', 'harbour', 'hanse-houses'], name: 'Lübeck', seed: 1143, land: 'fields', STREETS, squares: [SQUARE], greens: [[22, -84, 16, 24], [-38, -84, 16, 24]], inner: [-66, -58, 132, 118],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64.6, x1: 64.6, z0: -56.6, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 11, z: 52.5, yaw: N * 0.92 }, tint: [1.06, 0.97, 0.92],
   labels: [['T H E   R I V E R', 22, 92, 6, 0, true], ['Square', 0, -9, 3.6], ['Gate', 0, 46.6, 3], ['Storehouses', -44, 49, 3]],

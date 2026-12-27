@@ -11,12 +11,12 @@ const { openPack, readPack } = await import('../js/city/pack.js'), { LONDON_PLAN
 const { openPeople, outfit, tailor } = await import('../js/gfx/people.js'), { LONDON_FOLK } = await import('../js/city/londoners.js'), { PEOPLE, DEFAULT_LOOK } = await import('../js/game/data/people.js');
 const manifest = JSON.parse(fs.readFileSync('art/manifest.json', 'utf8')), unzip = (slot) => { const raw = zlib.gunzipSync(fs.readFileSync(`art/${manifest[slot]}`)); return raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length); };
 const ctx = (quality) => ({ quality: { level: quality }, art: { has: () => false }, signs: { uv: () => [0, 0, 1, 1] } });
-const KITS = Object.keys(manifest).filter((k) => k.startsWith('kit-') && !k.endsWith('-light')).map((k) => k.slice(4)), PLANS = [LONDON_PLAN, AMSTERDAM_PLAN];
+const KITS = Object.keys(manifest).filter((k) => k.startsWith('kit-') && !k.endsWith('-light')).map((k) => k.slice(4)), PLANS = [LONDON_PLAN, AMSTERDAM_PLAN, ...(await Promise.all(['danzig', 'luebeck', 'hamburg', 'seville'].map((t) => import(`../js/city/${t}.js`)))).map((m) => m.PLAN)];
 for (const [light, faces, bytes] of [['', 380e3, 4.6e6], ['-light', 160e3, 1.8e6]]) {
   const heads = Object.fromEntries(KITS.map((k) => [k, readPack(unzip(`kit-${k}${light}`))]));
   test(`kits${light}: whole and light enough`, () => {
-    let sum = 0, size = 0; const seen = new Set(); for (const [kit, head] of Object.entries(heads)) { size += fs.statSync(`art/${manifest[`kit-${kit}${light}`]}`).size; for (const n in head) { assert.ok(!seen.has(n), `${n} is in two kits`); seen.add(n); for (const q of head[n].parts) { sum += q.f; assert.equal(q.I.length, q.f * 3); assert.ok(q.I.every((i) => i < q.n), `${n} ${q.mat}`); } } }
-    assert.ok(sum > 50e3 && sum < faces, `${sum} triangles`); assert.ok(size < bytes, `${size} bytes`);
+    const seen = new Set(), sum = {}, size = {}; for (const [kit, head] of Object.entries(heads)) { sum[kit] = 0; size[kit] = fs.statSync(`art/${manifest[`kit-${kit}${light}`]}`).size; for (const n in head) { assert.ok(!seen.has(n), `${n} is in two kits`); seen.add(n); for (const q of head[n].parts) { sum[kit] += q.f; assert.equal(q.I.length, q.f * 3); assert.ok(q.I.every((i) => i < q.n), `${n} ${q.mat}`); } } }
+    for (const plan of PLANS) { const all = (o) => plan.pack.reduce((n, k) => n + o[k], 0); assert.ok(all(sum) > 10e3 && all(sum) < faces, `${plan.id}: ${all(sum)} triangles`); assert.ok(all(size) < bytes, `${plan.id}: ${all(size)} bytes`); }   // a town loads only its own kits
     for (const k of ['row', 'corner', 'bridge', 'cottage']) assert.ok(Object.values(heads['timber-houses']).some((o) => o.kind === k), k);
   });
   test(`kits${light}: faces look the way their light falls`, () => {
@@ -30,6 +30,7 @@ for (const [light, faces, bytes] of [['', 380e3, 4.6e6], ['-light', 160e3, 1.8e6
     for (const k of plan.pack) assert.ok(heads[k], `no kit ${k}`); const high = !light, q = ctx(high ? 'high' : 'low'), A = plan.build(q, high).W, B = plan.build(q, high, openPack(...plan.pack.map((k) => heads[k]))).W;
     assert.deepEqual(Object.keys(B.doors), Object.keys(A.doors)); for (const k in A.doors) for (const v of ['x', 'z', 'doorX', 'doorZ']) assert.ok(Math.abs(A.doors[k][v] - B.doors[k][v]) < 1e-6, k);
     assert.equal(B.lamps.length, A.lamps.length); const boxes = (W) => W.solids.filter((s) => !s.r && s.h > 3).length; assert.equal(boxes(B), boxes(A));   // crates, gravestones and trees may fall by dice
+    for (const [n, X, Y] of [['lamp', A.lamps, B.lamps], ['wall', A.solids.filter((s) => !s.r && s.h > 3), B.solids]]) for (const p of X) assert.ok(Y.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 7), `${n} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} is lost`);
     assert.ok(B.solids.every((s) => Number.isFinite(s.x + s.z + s.h)));
     const known = new Set(['plaster', 'lime', 'timber', 'beam', 'brick', 'stone', 'roof', 'thatch', 'cobble', 'planks', 'lead', 'dirt', 'grassland', 'flat', 'cloth', 'flag', 'winLit', 'winDark', 'gothic', 'sign', 'glow', 'leaf', 'hedge']);
     for (const b of B.b.bufs.values()) { assert.ok(known.has(b.mat), b.mat); assert.equal(b.p.length, b.count * 3); assert.equal(b.u.length, b.count * 2); assert.ok(b.p.every(Number.isFinite)); }

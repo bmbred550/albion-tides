@@ -10,6 +10,7 @@
  *   square: 'cross' | 'well' | 'pump' | null, jetty: bool, ground: { tint, paved: 0..1, grass: bool, yards: false (green up to the paths) }, water, trees: { list: TREES, town: [[kind, x, z, size], ...], wild: [kinds], n, bushes },
  *   ridges: [[angle0, angle1, distance, height, depth, seed, foot]], hills: [low, middle, high colours], labels: [[text, x, z, size, colour]],
  *   flag: [colour, ...] (stripes) | { ground, cross }, look(r, i), people, barks, guard, at, cannons: n, extras(W, K, help), boats,
+ *   style.model: 'dutch' | 'hanse' | 'spanish' (houses made in Blender, js/city/styles.js; name the kit in `pack` too),
  *   pack: ['street', 'harbour', ...] (kits of models made in Blender, see docs/ART_BRIEF.md),
  *   beach: colour (sand instead of a quay), berth: { x, z } (where the ship lies at anchor), bare: true (no benches, carts, barrels or cranes that the plan would set),
  * }
@@ -20,6 +21,7 @@ import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
 import { createWorks, gableRoof, gableRoofZ, hipRoof, chimney, lantern, lampPost, door, wall, panel, goods, windowAt, awning, battlements } from './kit.js';
+import { styled } from './styles.js';
 import { sign } from './landmarks.js';
 import { AREA, QUAY } from './town.js';
 import * as K from './props.js';
@@ -72,8 +74,10 @@ export function townHouse(W, S, o) {
   const roofs = { mat: S.roofMat || 'roof', c: roof, eave: 0.25, sag: S.mat === 'planks' ? 0.12 : 0.03, barge: S.barge || TAR };
   if (gab) { wall(b, 'b', w, d, () => gableEnd(W, S, w, h, rh, mul(c, 0.9), false)); const e = jet * (floors - 1), in_ = S.gable === 'steps' || S.gable === 'bell' ? 0.36 : 0; b.at(0, 0, e / 2, 0, () => gableRoofZ(W, w, d + e - in_ * 2, h, rh, { ...roofs, over: in_ ? 0 : 0.25, gable: () => {} })); }
   else gableRoof(W, w, d, h, rh, { ...roofs, over: S.gable === 'steps' ? 0 : 0.12, eave: 0.4, gable: (gw, gh, vis) => { if (S.gable === 'steps' && (vis || sides)) gableEnd(W, S, gw, 0, gh, c, false); else b.tri(S.mat, [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], c); } });
-  chimney(W, gab ? (r() < 0.5 ? -1 : 1) * w * 0.22 : (r() < 0.5 ? -1 : 1) * (w / 2 - 0.8), gab ? -d * 0.22 : 0, h + rh * 0.45, rh * 0.7 + 0.5, { w: 0.65, d: 0.8, c: S.stack || '#d8c4b4', mat: S.mat === 'stone' ? 'stone' : 'brick', pots: 1, smoke: r() < 0.3 }); if (collide) W.solid(0, 0, w, d, h + 2.5, 0.5);
+  chimney(W, gab ? (r() < 0.5 ? -1 : 1) * w * 0.22 : (r() < 0.5 ? -1 : 1) * (w / 2 - 0.8), gab ? -d * 0.22 : 0, h + rh * 0.45, rh * 0.7 + 0.5, { w: 0.65, d: 0.8, c: S.stack || '#d8c4b4', mat: S.mat === 'stone' ? 'stone' : 'brick', pots: 1, smoke: r() < 0.3 }); if (collide) W.solid(0, 0, w, d, h + 2.5, 0.5); return { dx, c, roof, floors, shop };
 }
+/** The same house from the kit that the town's style names (`model`), where it is loaded. */
+function modelled(W, S, o) { const floors = o.floors ?? S.floors[0] + ((W.r() * (S.floors[1] - S.floors[0] + 1)) | 0); return styled(W, S.model, { ...o, floors }, () => townHouse(W, S, { ...o, floors })); }
 const lancet = (b, x, y, w, h) => b.quad('gothic', [x - w / 2, y, 0.06], [x + w / 2, y, 0.06], [x + w / 2, y + h, 0.06], [x - w / 2, y + h, 0.06], '#e8eef0', '#fff', [0, 0, 1, 1]);
 
 /** A church, its tower to the front. o: { w, d, h, mat, c, roof, top: 'spire' | 'crown' | 'square' | 'dome' | 'twin' | 'stave', tower, high, lead } */
@@ -145,7 +149,7 @@ export function makeTown(spec) {
       }); W.plan.push({ x, z, w, d: d + doorZ, rot: ry, id });
     };
     const box = (x, z, w, d, ry) => { const t = Math.abs(Math.sin(ry)) > 0.5; return [x - (t ? d : w) / 2, z - (t ? w : d) / 2, x + (t ? d : w) / 2, z + (t ? w : d) / 2]; }, clash = (a, q) => a[0] < q[2] - 0.05 && a[2] > q[0] + 0.05 && a[1] < q[3] - 0.05 && a[3] > q[1] + 0.05;
-    const home = (x, z, ry, o) => { const me = box(x, z, o.w, o.d, ry); if (!o.force && (W.plan.some((p) => clash(me, box(p.x, p.z, p.w + 0.6, p.d + (p.id ? 5.5 : 0.2), p.rot))) || (spec.skip || []).some((q) => clash(me, q)))) return false; b.at(x, 0, z, ry, () => (o.draw ? o.draw(W, S, o) : (S.house || townHouse)(W, S, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); return true; };
+    const home = (x, z, ry, o) => { const me = box(x, z, o.w, o.d, ry); if (!o.force && (W.plan.some((p) => clash(me, box(p.x, p.z, p.w + 0.6, p.d + (p.id ? 5.5 : 0.2), p.rot))) || (spec.skip || []).some((q) => clash(me, q)))) return false; b.at(x, 0, z, ry, () => (o.draw ? o.draw(W, S, o) : S.house ? S.house(W, S, o) : S.model ? modelled(W, S, o) : townHouse(W, S, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); return true; };
     /** A row of houses from a to e along a street: at = the line of the fronts, side = where they look. */
     const row = (a, e, at, side, { d = S.deep || 7.6, w = S.width || 6, gap = S.gap || 0, ...o } = {}) => {
       const L = Math.abs(e - a), n = Math.max(1, Math.round(L / w)), dir = Math.sign(e - a), raw = Array.from({ length: n }, () => 0.85 + r() * 0.3), sum = raw.reduce((p, q) => p + q, 0); let p = a;

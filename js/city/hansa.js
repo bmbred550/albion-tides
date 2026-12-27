@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
 import { createWorks, house, gableRoof, gableRoofZ, hipRoof, lampPost, door, wall, panel, windowAt, chimney, awning, goods, battlements, flagPole } from './kit.js';
+import { styled } from './styles.js';
 import { sign } from './landmarks.js';
 import { AREA, QUAY } from './town.js';
 import * as K from './props.js';
@@ -53,7 +54,12 @@ export function gabled(W, { w, d, floors = 2, c, tile, style = 'steps', sides = 
   });
   wall(b, 'b', w, d, () => b.tri(mat, [-w / 2, h, 0], [w / 2, h, 0], [0, h + rh, 0], mul(face, 0.9))); b.at(0, 0, -0.2, 0, () => gableRoofZ(W, w, d - 0.4, h, rh, { c: roof, over: 0, eave: 0.12, sag: 0, barge: TAR, n: 1, gable: () => {} }));
   for (const s of sides) wall(b, s, w, d, (q) => { for (let f = 0; f < floors; f++) for (const x of [-q * 0.26, q * 0.18]) if (r() < 0.75) windowAt(W, x, (f ? h0 + h1 * (f - 1) : 0.7) + 0.6, 0.85, 1.35, { frame: trim }); });
-  chimney(W, (r() < 0.5 ? -1 : 1) * w * 0.22, -d * 0.25, h + rh * 0.4, rh * 0.75 + 0.5, { w: 0.6, d: 0.8, c: mul(face, 1.1), pots: 1, smoke: r() < 0.25 }); if (collide) W.solid(0, 0, w, d, h + 3, 0.5);
+  chimney(W, (r() < 0.5 ? -1 : 1) * w * 0.22, -d * 0.25, h + rh * 0.4, rh * 0.75 + 0.5, { w: 0.6, d: 0.8, c: mul(face, 1.1), pots: 1, smoke: r() < 0.25 }); if (collide) W.solid(0, 0, w, d, h + 3, 0.5); return { dx, c: face, roof, shop };
+}
+/** A house of a row: where the town has the Hanseatic kit, a model takes the place of stepped and niched gables, and of half the curved ones, in brick red. */
+function brickHouse(W, o) {
+  const [x, , z] = W.world(0, 0, 0), odd = Math.abs(Math.round(x * 7 + z * 13)), model = !o.mat && (o.style === 'steps' || o.style === 'niche' || (o.style === 'curve' && odd % 2)); if (!model) return gabled(W, o);
+  return styled(W, 'hanse', o, () => ({ ...gabled(W, o), ...(W.pack ? { c: RED[odd % RED.length] } : {}) }));
 }
 /** A tower with a cone. mat 'stone' or 'brick'. open: nothing on top. */
 export function tower(W, x, z, R, h, { c = '#efe2c8', mat = 'stone', roof = '#c08c78', tall = 1.7, bands = 1, open = false, square = false, solid = true } = {}) {
@@ -119,7 +125,7 @@ export function begin(ctx, high, seed, { styles = ['steps'], wood = 0, faces = R
       W.doors[id] = { id, x: t[0], z: t[2], doorX: p[0], doorZ: p[2], yaw: ry, top, spots: [[3, 2.6], [-3, 2.6], [4.2, 3.2], [-4.2, 3.2], [2.2, 4], [-2.2, 4]].map(([a, c]) => W.world(doorX + a, 0, d / 2 + doorZ + c)) };
     }); W.plan.push({ x, z, w, d, rot: ry, id });
   };
-  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => (o.wood ? house(W, { w: o.w, d: o.d, floors: o.floors, sides: o.sides, gz: r() < 0.5, shop: o.shop, plaster: o.c, ground: r() < 0.6 ? 'brick' : 'plaster', jetty: 0.3 }) : gabled(W, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
+  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => (o.wood ? house(W, { w: o.w, d: o.d, floors: o.floors, sides: o.sides, gz: r() < 0.5, shop: o.shop, plaster: o.c, ground: r() < 0.6 ? 'brick' : 'plaster', jetty: 0.3 }) : brickHouse(W, o))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
   /** A row of houses from a to e along a street: at = the line of the fronts, side = where they look (n, s, e, w). */
   const row = (a, e, at, side, { d = 8.5, tall = 0.45, ends = true, wide = 6.2, ...o } = {}) => {
     const L = Math.abs(e - a), n = Math.max(1, Math.round(L / wide)), dir = Math.sign(e - a), raw = Array.from({ length: n }, () => 0.85 + r() * 0.3), sum = raw.reduce((p, q) => p + q, 0); let p = a;
@@ -174,7 +180,7 @@ export const looks = ({ bright = [0x8a3b2c, 0x2f5a72, 0x7a6a3a, 0x9a6a2c, 0x5a6f
 /** Everything that createCity needs, out of the few things that differ between two towns. */
 export function plan(o) {
   return {
-    id: o.id, name: o.name, SIGNS: o.SIGNS, prompts: o.prompts, build: o.build, groundMask: mask(o), townMap: map(o), WALK: o.WALK, SPAWN: o.SPAWN, STREETS: o.STREETS, SHIP_BERTH: o.SHIP_BERTH || { x: 22, z: 66.3 }, TREES: K.TREES,
+    id: o.id, name: o.name, SIGNS: o.SIGNS, prompts: o.prompts, build: o.build, pack: o.pack, groundMask: mask(o), townMap: map(o), WALK: o.WALK, SPAWN: o.SPAWN, STREETS: o.STREETS, SHIP_BERTH: o.SHIP_BERTH || { x: 22, z: 66.3 }, TREES: K.TREES,
     mill: o.mill || null, scenery: scenery(o.land || 'fields', o.seed), folk: { hens: [-26, 21], dog: [24, 52], walkers: 30, look: looks(o.dressed), ...o.folk },
     ground: { tint: o.tint || [1.05, 0.99, 0.94] }, water: { far: 460, deep: [0.026, 0.075, 0.090], shallow: [0.075, 0.150, 0.150], lamps: 0.8, bank: [0.34, 0.29, 0.25], ...o.water },
     boats: [(b) => { K.rowBoat(b, 13, 63, 1.4, '#a5563c', 0); K.rowBoat(b, 42.6, 68, 0.2, '#4f7a86', 0); }, (b) => { K.rowBoat(b, -36, 63.4, 1.5, '#a87245', 0); K.rowBoat(b, 33.6, 74, 0.1, '#7f8a4c', 0); K.rowBoat(b, -14, 92, 2.9, '#a87245', 0); K.rowBoat(b, 6, 82, 2.2, '#8a3b2c', 0); }],

@@ -5,7 +5,8 @@ const BRICK = ['#e8c0ac', '#d8a894', '#f0ccb4', '#c89888', '#e4b49c'];
 export const PLAN = makeTown({
   id: 'hamburg', name: 'Hamburg', seed: 1558, houses: T.houses, people: T.folk,
   signs: { kran: ['The Old Crane', '#1f4f6b', 'harbour'], boerse: ['The Exchange', '#8a3b26', 'merchants'], anker: ['Upright Anchor', '#6a4a1f', 'tavern'], nikolai: ['St Nicholas\'', '#5b5344', 'church'], brook: ['The Grasbrook', '#4a5a36', 'shipyard'], schule: ['Johanneum', '#23405a', 'library', 'school'] },
-  style: { mat: 'brick', walls: BRICK, roofs: ['#f0c0a4', '#d8a890', '#e4b498', '#c89c88'], frame: '#f4ead4', gable: 'steps', face: 'gable', floors: [2, 4], shop: 0.25, trim: '#efe2c8', width: 5.8, h1: 2.7, pitch: 0.85, shutters: ['#4a6a58', '#7a3b32', '#3f5a70'], doors: ['#3f5a4a', '#6a2f28', '#2f4a60'] },
+  pack: ['street', 'harbour', 'hanse-houses'],
+  style: { model: 'hanse', mat: 'brick', walls: BRICK, roofs: ['#f0c0a4', '#d8a890', '#e4b498', '#c89c88'], frame: '#f4ead4', gable: 'steps', face: 'gable', floors: [2, 4], shop: 0.25, trim: '#efe2c8', width: 5.8, h1: 2.7, pitch: 0.85, shutters: ['#4a6a58', '#7a3b32', '#3f5a70'], doors: ['#3f5a4a', '#6a2f28', '#2f4a60'] },
   sites: {
     kran: { at: 'quayWest', w: 10, d: 8, floors: 2, more: (W, K, h) => { K.barrel(W, 4, 5); K.barrel(W, 4.8, 5.2); h.flagOn(-4.4, 5, 0, 6); } },
     anker: { at: 'quayEast', w: 13, d: 9, floors: 3, face: 'side', more: (W, K) => { for (const x of [-4.4, 4.4]) W.b.at(x, 0, 6.4, 0, () => K.bench(W, 0, 0, true)); for (let i = 0; i < 4; i++) K.barrel(W, 1.6 + i * 0.75, 5.3); } },

@@ -4,8 +4,8 @@ import { HOUSES, TOWNSFOLK, BARKS } from '../game/data/towns/danzig.js';
 
 const STREETS = [[-66, 53, 66, 53, 13], [13, 50, 13, -24, 21], [-26, 48, -26, -30, 7], [44, 48, 44, -50, 6.5], [-60, 18, 60, 18, 6.5], [-60, -32, 60, -32, 8]], BRICK = '#ecb39c', DARKWOOD = '#5d4636';
 
-function build(ctx, high) {
-  const T = begin(ctx, high, 1444, { styles: ['steps', 'curve', 'curve', 'niche'], stoop: 0.6, shop: 0.12, faces: ['#f2c0a8', '#f3d9a4', '#dfe0c4', '#c9d4d2', '#e8b890', '#f4ead2', '#d6a590'] }), { W, b, r, place, row, wild } = T;
+function build(ctx, high, pack = null) {
+  const T = begin(ctx, high, 1444, { pack, styles: ['steps', 'curve', 'curve', 'niche'], stoop: 0.6, shop: 0.12, faces: ['#f2c0a8', '#f3d9a4', '#dfe0c4', '#c9d4d2', '#e8b890', '#f4ead2', '#d6a590'] }), { W, b, r, place, row, wild } = T;
 
   /* the Crane: two fat towers, and between them a house that leans out over the river */
   place('yard', -9, 43.4, 0, { w: 17, d: 9, doorX: 0, doorZ: 0.2, trigger: 2.2, top: 12, s: { x: 4.2, y: 4.6, z: -1.4, board: false } }, (w, d) => {
@@ -31,7 +31,7 @@ function build(ctx, high) {
 
   row(34, 22, 2.2, 'e', { d: 8, tall: 0.9 }); row(14.4, 7, 2.2, 'e', { d: 8, tall: 0.9, ends: false }); row(-7, -24, 2.2, 'e', { d: 8, tall: 0.9 }); row(36, 22, 24.4, 'w', { d: 8, tall: 0.9 }); row(14.4, 1.2, 24.4, 'w', { d: 8, tall: 0.9 }); row(-7.2, -24, 24.4, 'w', { d: 8, tall: 0.9 }); // the Long Market
   row(36, 22, -22.4, 'w', { d: 8 }); row(14.4, -27, -22.4, 'w', { d: 8 }); row(36, 22, -29.6, 'e', { d: 8 }); row(14.4, -27, -29.6, 'e', { d: 8 }); row(36, 22, 40.6, 'e', { d: 7 }); row(14.4, -27, 40.6, 'e', { d: 7, stoop: 0.2 }); row(38, 22, 47.4, 'w', { d: 8 }); row(14.4, -27, 47.4, 'w', { d: 8 }); row(-54, -30, 45.9, 's', { d: 7, stoop: 0, styles: ['steps'] }); row(47, 60, 45.9, 's', { d: 7, stoop: 0 }); row(24, 60, -36.4, 's', { d: 8, stoop: 0.3 }); row(-20, 3, -36.4, 's', { d: 8, stoop: 0.3 }); row(22, -27, -47, 'w', { d: 8 });
-  dress(T, { stalls: [[9, 27, 0.2], [18, 23, -0.4], [6.6, 2, 1], [19.6, 2, -1.1], [18, -14, -0.4]], crates: [[-32, 50], [-22, 56.6], [6, 56.8], [30, 49.4], [50, 56], [-50, 56]], lamps: [[-20, 49], [2, 49], [32, 49], [6, 32], [20, 32], [6, -6], [20, -10], [-23.4, 20.6], [41.6, 20.6], [-28.6, -8], [41.6, -10], [-20, -30], [28, -30], [-52, -32]], carts: [[-42, 55.4, 1.5, 'sacks', true], [8, -16, 0.3, 'sacks']], benches: [], trees: [[0, -60, -44, 1], [0, -18, -50, 1], [1, 62, 0, 1], [1, -60, 4, 1]] });
+  dress(T, { stalls: [[9, 27, 0.2], [18, 23, -0.4], [6.6, 2, 1], [19.6, 2, -1.1], [18, -14, -0.4]], crates: [[-32, 50], [-22, 56.6], [6, 56.8], [30, 49.4], [50, 56], [-50, 56]], lamps: [[-20, 49], [2, 49], [32, 49], [6, 32], [20, 32], [6, -6], [20, -10], [-23.4, 20.6], [41.6, 20.6], [-27.2, -8], [41.6, -10], [-20, -30], [28, -30], [-52, -32]], carts: [[-42, 55.4, 1.5, 'sacks', true], [8, -16, 0.3, 'sacks']], benches: [], trees: [[0, -60, -44, 1], [0, -18, -50, 1], [1, 62, 0, 1], [1, -60, 4, 1]] });
   K.conduit(W, 13, 12.6); wharf(W, { timber: true, bollards: [-44, -26, 5, 14, 30, 54] }); jetty(W, 38);
   /* Granary Island over the water: grain for half of Europe */
   { const names = ['#ecb39c', '#e2ad98', '#d6a590', '#f2c0a8']; for (let i = 0; i < (high ? 17 : 11); i++) { const w = 8.4, x = -72 + i * (high ? 9 : 14); b.at(x, -1.4, 116 + (i % 3) * 0.8, N, () => { const h = 15 + (i * 5 % 4) * 1.4, c = names[i % 4]; for (const s of 'flr') wall(b, s, w, 14, (q) => { panel(b, i % 4 === 3 ? 'planks' : 'brick', 0, -3, q, h + 3, c, 0.7, 0.95); if (s === 'f') for (let f = 0; f < 5; f++) { b.box('planks', 0, 1 + f * 2.9, 0.05, 1.5, 1.8, 0.1, '#5a3f28', { skip: 'b' }); for (const e of [-1, 1]) b.quad('flat', [e * 2.7 - 0.4, 1.6 + f * 2.9, 0.05], [e * 2.7 + 0.4, 1.6 + f * 2.9, 0.05], [e * 2.7 + 0.4, 2.5 + f * 2.9, 0.05], [e * 2.7 - 0.4, 2.5 + f * 2.9, 0.05], '#2b221b'); } }); gableRoofZ(W, w, 14, h, 7, { c: '#c9a592', over: 0, eave: 0.2, sag: 0, n: 1, barge: TAR, gable: (gw, gh) => b.tri('brick', [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], c) }); }); } b.box('stone', 0, -5, 114, 170, 4.6, 12, '#b7aa90', { skip: 'd' }); }
@@ -43,7 +43,7 @@ function build(ctx, high) {
 const IRON2 = '#2b2723';
 
 export const PLAN = plan({
-  id: 'danzig', name: 'Danzig', seed: 1444, land: 'fields', STREETS, squares: [], greens: [[-62, -58, 8, 26], [52, -58, 14, 100]], inner: [-66, -58, 132, 118], waters: [], bridges: [],
+  id: 'danzig', pack: ['street', 'harbour', 'hanse-houses'], name: 'Danzig', seed: 1444, land: 'fields', STREETS, squares: [], greens: [[-62, -58, 8, 26], [52, -58, 14, 100]], inner: [-66, -58, 132, 118], waters: [], bridges: [],
   SIGNS: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.sign])), prompts: Object.fromEntries(Object.entries(HOUSES).map(([k, v]) => [k, v.prompt])), build,
   WALK: [{ x0: -64, x1: 64, z0: -56, z1: 59.1 }, { x0: 36.4, x1: 39.6, z0: 50, z1: 80.4 }], SPAWN: { x: 9, z: 52.5, yaw: N * 1.05 }, tint: [1.04, 0.98, 0.94], water: { deep: [0.04, 0.075, 0.07], shallow: [0.09, 0.14, 0.12] },
   labels: [['T H E   R I V E R', 4, 92, 6, 0, true], ['Square', 14.4, 8, 3.6, P2], ['Crane', -9, 49.4, 3], ['Granaries', 0, 109, 3.4]],

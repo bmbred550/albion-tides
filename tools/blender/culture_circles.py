@@ -23,6 +23,7 @@ CIRCLES = {
     'danzig':    dict(widths=(6.6, 7.2, 6.2, 7.6), stones=(.3, .32, .07, 'fieldstone', 'ground'), edge='timber', props=('sack', 'sack', 'barrel', 'crate', 'sack'), tree=None),
     'seville':   dict(widths=(9.2, 7.4, 10.4, 8.2), stones=(.13, .16, .04, 'cobble-warm', 'ground-warm'), edge='stone', props=('jar', 'jar', 'basket', 'sack', 'crate'), tree='orange'),
 }
+KIT = {}   # what town_styles.py asks of a house for the game: d depth, floors, terrace, plain (no stall, no granary)
 LIGHT = FAR = False   # LIGHT: the build for phones. FAR: what stands across the water in a picture
 
 
@@ -72,7 +73,7 @@ def ring(g, mat, a, b, top, r, y, w=.2, out=.05, n=13):
 
 def slope(g, kind, mat, o, u, v, L, S):
     if FAR: g.tiles(mat, o, u, v, L, S, FLAT, .45, .4, .03, .02); return
-    if LIGHT: o, u, v = map(np.asarray, (o, u, v)); g.add(mat, [o, o + u * L, o + u * L + v * S, o + v * S], [[0, 1, 2, 3]]); return
+    if LIGHT: o, u, v = map(np.asarray, (o, u, v)); g.add(mat, [o, o + u * L, o + u * L + v * S, o + v * S], [[0, 1, 2, 3]], np.array([[(0, 0), (L, 0), (L, S), (0, S)]], float)); return
     o, u, v = (np.asarray(q, float) for q in (o, u, v)); q = o - np.cross(u, v) * .035; g.add('oak-dark', [q, q + u * L, q + u * L + v * S, q + v * S], [[0, 1, 2, 3]])   # boards under the tiles
     prof, w, e = dict(plain=(PLAIN, .18, .13), pan=(PANTILE, .24, .27), barrel=(BARREL, .25, .32), slate=(FLAT, .24, .15), monk=(BARREL, .23, .34), sheet=(FLAT, .6, 2.2))[kind]; g.tiles(mat, o, u, v, L, S, prof, w, e, .022 if kind != 'sheet' else .01, .02 if kind == 'plain' else .012)
 def roof_deep(g, kind, mat, w, depth, z, rise, y0=0, over=.25):
@@ -146,6 +147,7 @@ def bollard(g, x, y, stone=False):
     a = np.linspace(0, 2 * PI * 5, 14 if LIGHT else 160); r = .16 + .022 * a / PI; g.tube('rope', np.c_[x - .75 + r * np.cos(a), y + .25 + r * np.sin(a), .035 + .01 * np.sin(a * 2.3)], .024, 6)
 def lantern(g, x, y, z):
     """An iron bracket and a horn lantern of a watchman's kind."""
+    if KIT: g.lamp = (x, y - .5, z); return   # the game hangs its own, which can be lit
     g.tube('iron', [(x, y, z + .5), (x, y - .3, z + .56), (x, y - .5, z + .5), (x, y - .5, z + .38)], .014); g.lathe('iron', [(.1, .0), (.1, .02), (.0, .02)], 8, x, y - .5, z); g.lathe('glass-lit', [(.075, .02), (.075, .26)], 8, x, y - .5, z, smooth=False); g.lathe('iron', [(.11, .26), (.04, .36), (0, .38)], 8, x, y - .5, z)
     for i in range(4): a = i * PI / 2 + .4; g.beam('iron', (x + .085 * math.cos(a), y - .5 + .085 * math.sin(a), z), (x + .085 * math.cos(a), y - .5 + .085 * math.sin(a), z + .27), .012, .012)
 def awning(g, x0, x1, z, out=1.9, mat='canvas-red', posts='oak-dark'):
@@ -250,9 +252,9 @@ def stepped(g, mat, cap, w, z, rise, n, y=0, thick=.35, stone=.09):
     t = w / 2; b = z + rise; g.box(mat, t - .42, y, b, t + .42, y + thick, b + .55); g.box(cap, t - .5, y - .07, b + .55, t + .5, y + thick + .07, b + .66, .004); return b + .66
 def house_amsterdam(g, w, i, far=False):
     """Dutch: very narrow plots, dark small brick with pale stone blocks, half the front glass in crossed frames with shutters, a wooden shop front, stepped gable, hoist beam."""
-    d = 11.; H = np.array([3.2, 2.85, 2.55]) * (1, 1.09, .94, 1.04, .9)[i % 5]; H[0] = 3.2; hh = sum(H); br = 'brick-dutch'; S = 'sandstone'; sh = 'paint-red' if i % 3 else 'paint-green'; rise = w * .82; holes = []; W = []; body(g, br, w, d, hh, rise * .92, .02)
+    d = KIT.get('d', 11.); H = np.array([3.2, 2.85, 2.55][:KIT.get('floors', 3)]) * (1, 1.09, .94, 1.04, .9)[i % 5]; H[0] = 3.2; hh = sum(H); br = 'brick-dutch'; S = 'sandstone'; sh = 'paint-red' if i % 3 else 'paint-green'; rise = w * .82; holes = []; W = []; body(g, br, w, d, hh, rise * .92, .02)
     n = 2; a = .42; bw = (w - 2 * a - .5) / n
-    for f in (1, 2):
+    for f in range(1, len(H)):
         z = sum(H[:f]) + .5
         for k in range(n): x = a + k * (bw + .5); W.append((x, z, x + bw, z + H[f] - .72))
     wall(g, br, w, H[0], hh, W)
@@ -264,7 +266,7 @@ def house_amsterdam(g, w, i, far=False):
         for s, hx in ((-1, x), (1, x1)):   # the lower lights have shutters that fold out
             o = bw / 2 - .03
             with g.push(hx, -.03, 0, (-.32 if s < 0 else .32) * (1 + .5 * (op == 1))): p, q = (-o if s < 0 else 0), (0 if s < 0 else o); g.box(sh, p, -.045, z + .02, q, 0, mid - .03, .002, grain=True); [g.box('iron', p + .02, -.055, zz, q - .02, -.045, zz + .04) for zz in (z + .2, mid - .3)]
-    for zz in (H[0] + .02, H[0] + H[1] + .1, hh): g.box(S, -.02, -.045, zz, w + .02, .03, zz + .13, .003)
+    for zz in (H[0] + .02, *([H[0] + H[1] + .1] if len(H) > 2 else []), hh): g.box(S, -.02, -.045, zz, w + .02, .03, zz + .13, .003)
     # shop front of oak and glass under a small roof
     T = 'oak-dark'; dx = .3 if i % 2 else w - 1.35; wall(g, T, w, 0, H[0], [(dx, .3, dx + 1.0, 2.3), (dx, 2.42, dx + 1.0, 3.0), *([(1.55, .95, w - .25, 3.0)] if i % 2 else [(.25, .95, w - 1.6, 3.0)])]); a0, a1 = (1.55, w - .25) if i % 2 else (.25, w - 1.6)
     door(g, dx, dx + 1.0, .3, 2.3, 'paint-green' if i % 2 else 'oak-door', deep=.1); window(g, dx, 2.42, dx + 1., 3., 'glass-square', T, mull=2, deep=.08); window(g, a0, .95, a1, 3., 'glass-square', T, mull=3, transom=.5, deep=.08); g.box(T, a0 - .05, -.38, .84, a1 + .05, .0, .9, .003, grain=True)
@@ -282,10 +284,10 @@ def house_amsterdam(g, w, i, far=False):
 
 def house_danzig(g, w, i, far=False):
     """Hanseatic: tall broad fronts of big red brick, blind pointed bays that run up through the floors into a gable of brick piers; a stone terrace with steps before the door; granaries between."""
-    d = 13.; br = 'brick-hanse'; S = 'stone-grey'; rise = w * 1.02
-    if i % 3 == 2: return granary(g, w, i)
-    H = [4.3, 3.2, 2.8, 2.4][:4 if i % 5 != 3 else 3]; hh = sum(H); body(g, br, w, d, hh, rise * .9, .02); n = 3; pier = .5; bw = (w - pier * (n + 1)) / n; bays = [pier + k * (bw + pier) for k in range(n)]
-    base = .95; dk = 1 if i % 2 else 0; holes = [(bays[dk], base, bays[dk] + bw, base + 2.75)] + [(b, base + .75, b + bw, base + 2.6) for k, b in enumerate(bays) if k != dk]; wall(g, br, w, 0, H[0], holes)
+    d = KIT.get('d', 13.); br = 'brick-hanse'; terrace = KIT.get('terrace', True); S = 'stone-grey'; rise = w * 1.02
+    if i % 3 == 2 and not KIT: return granary(g, w, i)
+    H = [4.3 if terrace else 3.7, 3.2, 2.8, 2.4][:KIT.get('floors', 4 if i % 5 != 3 else 3)]; hh = sum(H); body(g, br, w, d, hh, rise * .9, .02); n = 3; pier = .5; bw = (w - pier * (n + 1)) / n; bays = [pier + k * (bw + pier) for k in range(n)]
+    base = .95 if terrace else .25; dk = 1 if i % 2 else 0; holes = [(bays[dk], base, bays[dk] + bw, base + 2.75)] + [(b, base + .75, b + bw, base + 2.6) for k, b in enumerate(bays) if k != dk]; wall(g, br, w, 0, H[0], holes)
     for a, z, b, z1 in holes[1:]: window(g, a, z, b, z1, 'glass-square', 'oak-dark', mull=2, transom=.6, sill=S); spandrel(g, br, a, b, z1, .28)
     a, _, b, z1 = holes[0]; door(g, a, b, base, z1, 'paint-green' if i % 2 else 'oak-door', deep=.24); spandrel(g, S, a, b, z1, .75, 0, .22, 1)
     for q in (a - .2, b): g.box(S, q, -.12, base, q + .2, .06, z1 + .1, .004)
@@ -313,18 +315,20 @@ def house_danzig(g, w, i, far=False):
         h = top(x) + .75; g.box(br, x - pw / 2, -.1, hh + .1, x + pw / 2, .42, hh + .3 + h); z = hh + .3 + h; g.box('coping', x - pw / 2 - .05, -.15, z, x + pw / 2 + .05, .47, z + .09, .003); s = pw / 2; V = [(x - s, -.1, z + .09), (x + s, -.1, z + .09), (x + s, .42, z + .09), (x - s, .42, z + .09), (x, .16, z + .75)]; g.add('copper' if i % 2 else 'tile-hanse', V, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
         if k == 3: g.tube('iron', [(x, .16, z + .7), (x, .16, z + 1.5)], .02, 6); g.box('gilt', x - .3, .15, z + 1.3, x + .12, .17, z + 1.5)
     roof_deep(g, 'monk', 'tile-hanse', w, d, hh, rise * .88, .4, .12); chimney(g, br, w * .75, 6, hh + rise * .3, rise * .55 + 1, .8, 0)
+    lantern(g, bays[dk] + bw / 2 + (.95 if dk == 0 else -.95), 0, base + 1.9)
+    if not terrace: g.box('coping', a - .35, -.5, -.2, b + .35, 0, base, .006); return
     # Beischlag: the raised terrace
-    D = 2.3; g.box(S, .12, -D, -.3, w - .12, 0, base - .1, .006); g.box('coping', .04, -D - .06, base - .1, w - .04, .02, base, .006); c = (a_ := bays[dk]) + bw / 2
-    for k in range(5): g.box('coping', c - .8, -D - 1.35 + .27 * k, -.2, c + .8, -D, base - .16 * (5 - k) + .0, .008)
+    D = KIT.get('terrace', 2.3); g.box(S, .12, -D, -.3, w - .12, 0, base - .1, .006); g.box('coping', .04, -D - .06, base - .1, w - .04, .02, base, .006); c = (a_ := bays[dk]) + bw / 2
+    for k in range(5): s = .2 if KIT else .27; g.box('coping', c - .8, -D - 5 * s + s * k, -.2, c + .8, -D, base - .16 * (5 - k) + .0, .008)
     for q0, q1 in ((.12, c - .8), (c + .8, w - .12)):
         if q1 - q0 < .5: continue
         g.box(S, q0, -D, base, q1, -D + .16, base + .12); g.box('coping', q0 - .03, -D - .03, base + .78, q1 + .03, -D + .19, base + .9, .004)
+        if KIT: [g.lathe('stone', [(.06, .12), (.09, .34), (.045, .58), (.07, .78)], 5, p, -D + .08, base, smooth=False) for p in np.arange(q0 + .2, q1 - .05, .32)]; [g.box(S, p - .13, -D - .05, base, p + .13, -D + .21, base + 1.02) for p in (q0 + .08, q1 - .08)]; continue
         for p in np.arange(q0 + .14, q1 - .05, .26): g.lathe('stone', [(.045, .12), (.075, .2), (.085, .34), (.05, .5), (.045, .6), (.07, .7), (.07, .78)], 6 if LIGHT else 14, p, -D + .08, base)
         for p in (q0 + .08, q1 - .08): g.box(S, p - .13, -D - .05, base, p + .13, -D + .21, base + 1.02); ball(g, 'stone', p, -D + .08, base + 1.2, .17, n=20)
-    lantern(g, c + .95 if dk == 0 else c - .95, 0, base + 1.9)
 def granary(g, w, i):
     """The Speicher: brick below, a frame filled with brick above, hatches over one another and a hoist."""
-    d = 15.; br = 'brick-hanse'; T = 'tarred'; H = [3.6, 2.6, 2.5, 2.4]; hh = sum(H); rise = w * .95; body(g, br, w, d, hh, rise * .92, .02); c = w / 2; hatch = [(c - .75, .1, c + .75, 2.7)]; z = H[0]
+    d = KIT.get('d', 15.); br = 'brick-hanse'; T = 'tarred'; H = [3.6, 2.6, 2.5, 2.4]; hh = sum(H); rise = w * .95; body(g, br, w, d, hh, rise * .92, .02); c = w / 2; hatch = [(c - .75, .1, c + .75, 2.7)]; z = H[0]
     for h in H[1:]: hatch.append((c - .62, z + .35, c + .62, z + h - .35)); z += h
     side = [(x, z0 + .75, x + .62, z0 + 1.55) for z0 in (0, H[0], H[0] + H[1], sum(H[:3])) for x in (w * .13, w * .87 - .62)]; wall(g, br, w, 0, hh, hatch + side)
     for q in hatch: door(g, q[0], c, q[1], q[3], 'oak-dark', deep=.12); door(g, c, q[2], q[1], q[3], 'oak-dark', deep=.12)
@@ -344,7 +348,7 @@ def granary(g, w, i):
 
 def house_seville(g, w, i, far=False):
     """Iberian: broad, low and closed; thick limewashed walls with an ochre band, few openings, iron cages before the windows, one great door, low roofs of half-round tile with the eaves to the street, a lookout above."""
-    r = g.rng; d = 8.; n = 2 if i % 4 != 2 else 3; H = [3.5, 3.0, 2.7][:n]; hh = sum(H); m = ('limewash', 'plaster-ochre', 'limewash', 'plaster-pale')[i % 4]; tr = 'plaster-ochre' if m != 'plaster-ochre' else 'limewash'; body(g, m, w, d, hh, 0, .02)
+    r = g.rng; d = KIT.get('d', 8.); n = KIT.get('floors', 2 if i % 4 != 2 else 3); H = [3.5, 3.0, 2.7][:n]; hh = sum(H); m = ('limewash', 'plaster-ochre', 'limewash', 'plaster-pale')[i % 4]; tr = 'plaster-ochre' if m != 'plaster-ochre' else 'limewash'; body(g, m, w, d, hh, 0, .02)
     dx = w * (.24, .62, .42, .3)[i % 4]; dw = 1.75; door_ = (dx, 0, dx + dw, 2.75); W0 = [(x, 1.25, x + .85, 2.45) for x in (dx - 1.75, dx + dw + 1.1) if x > .5 and x < w - 1.4]; Wu = []; z = H[0]
     for h in H[1:]: k = max(2, round(w / 3.1)); Wu += [((p := w * (q + .5) / k) - .48, z + .12, p + .48, z + 2.05) for q in range(k)]; z += h
     wall(g, m, w, 0, hh, [door_, *W0, *Wu], deep=.42); door(g, *door_[::2], *door_[1::2], deep=.34); a, _, b, t = door_; spandrel(g, m, a, b, t, .82, 0, .34); ring(g, 'sandstone', a, b, t, .82, 0, .26)
@@ -370,7 +374,7 @@ def house_seville(g, w, i, far=False):
             hs = [(.32 + k * .84, mz + 1.0, .32 + k * .84 + .66, mz + 2.4) for k in range(3)]; wall(g, m, mw, mz - .5, mz + 2.85, hs, deep=.3); [spandrel(g, m, p, q, z1, .33, 0, .3) for p, _, q, z1 in hs]; g.box('dark', .3, .9, mz + 1, mw - .3, .95, mz + 2.4)
             for s in (0, mw): g.add(m, [(s, 0, mz - .5), (s, 3, mz - .5), (s, 3, mz + 2.85), (s, 0, mz + 2.85)], [[1, 0, 3, 2]] if s == 0 else [[0, 1, 2, 3]])
             g.box(tr, -.05, -.07, mz + 2.7, mw + .05, 3.05, mz + 2.88); hip(g, mw, 3., mz + 2.88, .85)
-    if i in (0, 2) and not far: awning(g, b + .5, min(w - .2, b + 3.8), 2.95, 1.9, 'canvas-pale', 'oak-grey'); stall(g, min(w - 1.7, b + 2.1), ('orange', 'cabbage', 'orange'))
+    if i in (0, 2) and not far and not KIT: awning(g, b + .5, min(w - .2, b + 3.8), 2.95, 1.9, 'canvas-pale', 'oak-grey'); stall(g, min(w - 1.7, b + 2.1), ('orange', 'cabbage', 'orange'))
     if i == 1: ivy(g, .5, .1, hh * .9, .7)
 def hip(g, w, d, z, rise, over=.3):
     P = np.array([(-over, -over, z), (w + over, -over, z), (w + over, d + over, z), (-over, d + over, z), (w / 2, d / 2, z + rise)])
@@ -467,6 +471,15 @@ def stones(g, sx, sy, jit, mat, y0=-9, y1=66, x0=-.4, x1=QUAY - .55):
         t = np.linspace(-1, 1, k); u, v = np.meshgrid(t, t, indexing='ij'); rr = np.maximum(np.abs(u), np.abs(v)); f = np.where(rr > 0, rr / np.maximum(np.hypot(u, v), 1e-6), 1) ** .62; h = (1 - rr ** 4.6) * (.027 if sx > .12 else .013) - .03 * (rr > .99); an = r.normal(0, min(.35, jit * 4), N); s = r.uniform(.47, .525, (N, 2))
         U, W = u * f * sx, v * f * sy; X = cx[:, None] + (U.ravel() * s[:, :1] * 1.0 * np.cos(an)[:, None] - W.ravel() * s[:, 1:] * np.sin(an)[:, None]) ; Y = cy[:, None] + U.ravel() * s[:, :1] * np.sin(an)[:, None] + W.ravel() * s[:, 1:] * np.cos(an)[:, None]; Z = h.ravel()[None] + r.normal(0, .006, N)[:, None] - .035 + .03 * np.sin(X * .6) * np.sin(Y * .35)
         q = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.stack([q, q + k, q + k + 1, q + 1], 1)[None] + (np.arange(N) * k * k)[:, None, None]; g.add(mat, np.stack([X, Y, Z], -1).reshape(-1, 3), F.reshape(-1, 4), None, np.repeat(r.random(N), k * k), True)
+def flat(g, name, w, i):
+    """A house across the water, for phones: one front, its windows, two slopes of roof."""
+    wallm, roof, h, rise, long = dict(london=(('plaster-london', 'limewash')[i % 2], 'tile-red', 7.4, .62, 0), amsterdam=('brick-dutch', 'tile-dark', 8.6, .92, 0), danzig=('brick-hanse', 'tile-hanse', 12., .95, 0), seville=(('limewash', 'plaster-ochre', 'plaster-pale')[i % 3], 'tile-pale', 6.6, 1.5 / w, 1))[name]
+    d, z, h = 8., rise * w, h * (1, .92, 1.07)[i % 3]; F = [(0, 0, 0), (w, 0, 0), (w, 0, h), (0, 0, h)]; g.add(wallm, F, [[0, 1, 2, 3]])
+    if long: g.add(roof, [(0, -.3, h), (w, -.3, h), (w, d / 2, h + z), (0, d / 2, h + z)], [[0, 1, 2, 3]]); [g.add(wallm, [(x, 0, 0), (x, d, 0), (x, d, h), (x, d / 2, h + z), (x, 0, h)], [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) for x in (0, w)]
+    else: g.add(wallm, [(0, 0, h), (w, 0, h), (w / 2, 0, h + z)], [[0, 1, 2]]); [g.add(roof, [(x, 0, h), (x, d, h), (w / 2, d, h + z), (w / 2, 0, h + z)], [[0, 1, 2, 3]]) for x in (0, w)]
+    n, m = 3 if w > 5.5 else 2, round(h / 2.8)
+    for k in range(m):
+        for j in range(n): x = w * (j + .5) / n; g.add('glass-square', [(x - .5, -.03, k * 2.8 + 1), (x + .5, -.03, k * 2.8 + 1), (x + .5, -.03, k * 2.8 + 2.4), (x - .5, -.03, k * 2.8 + 2.4)], [[0, 1, 2, 3]])
 def plane(g, mat, x0, y0, x1, y1, z, n=1): 
     X, Y = np.meshgrid(np.linspace(x0, x1, n + 1), np.linspace(y0, y1, n + 1), indexing='ij'); q = (np.arange(n)[:, None] * (n + 1) + np.arange(n)).ravel(); g.add(mat, np.stack([X, Y, np.full_like(X, z)], -1).reshape(-1, 3), np.stack([q, q + n + 1, q + n + 2, q + 1], 1))
 def scene(name):
@@ -491,12 +504,12 @@ def scene(name):
     g.box('stone-grey', -200, 112.6, -3, 400, 114, .1); plane(g, gr, -200, 113, 400, 420, 0); x, k = -34., 0
     while x < 120:
         w = C['widths'][(k * 3 + 1) % 4]
-        with g.push(x, 118 + 3 * math.sin(k), 0): HOUSE[name](g, w - .04, (k * 5 + 3) % 11 + 5, True)
+        with g.push(x, 118 + 3 * math.sin(k), 0): flat(g, name, w - .04, k) if keep else HOUSE[name](g, w - .04, (k * 5 + 3) % 11 + 5, True)
         x += w; k += 1
     x, k = -34., 0
     while x < 120:   # and a second row behind it, higher up
         w = C['widths'][(k + 2) % 4] * 1.05
-        with g.push(x, 140 + 4 * math.sin(k * 1.7), 2.6): HOUSE[name](g, w, (k * 7 + 1) % 11 + 5, True)
+        with g.push(x, 140 + 4 * math.sin(k * 1.7), 2.6): flat(g, name, w, k + 5) if keep else HOUSE[name](g, w, (k * 7 + 1) % 11 + 5, True)
         x += w; k += 1
     MARK[name](g); LIGHT, FAR = keep, False
     # things on the quay stand in the same places everywhere; the circle says what they are

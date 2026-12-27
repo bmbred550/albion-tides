@@ -110,6 +110,9 @@ in the game's own light: a face that points inwards gives no error and only look
 | `stone-bridge` | an arch with its pier, a house across the road, the gate | any wide river |
 | `timber-houses` | nine houses for a row, five for a corner, two for a bridge, a cottage | the north of Europe |
 | `london` | London's own sights | London |
+| `dutch-houses` | seven stepped-gable houses with a wooden shop front, 2 and 3 floors | Dutch and Flemish towns |
+| `hanse-houses` | eight brick houses with a gable of piers, 3 and 4 floors, three with a stone terrace | Hanseatic towns |
+| `spanish-houses` | six limewashed houses with iron cages, balconies and a lookout, 2 and 3 floors | Spain and its colonies |
 
 Each is `art/kit/<kit>.bin`, with `<kit>-light.bin` for phones, both listed in `art/manifest.json` as `kit-<kit>` and `kit-<kit>-light`.
 All share the surfaces in `art/kit/surfaces/`, each with its slopes in `<name>-n.webp`. From the repository:
@@ -118,6 +121,11 @@ All share the surfaces in `art/kit/surfaces/`, each with its slopes in `<name>-n
    So a change to a piece in `kit.js`, `landmarks.js`, `props.js` or `works.js` reaches Blender by itself.
 2. `python tools/blender/town_kits.py work/kits.json . [kit ...]` builds each piece again in detail, lets Blender work out the shade, and packs the kit.
 3. `python tools/blender/surfaces.py . [name ...]` paints the surfaces.
+
+The three kits of city styles come from another script, because their houses are grown from a grammar and not noted from the game:
+`python tools/blender/town_styles.py . [kit ...]` (about 30 s each). A town of `plan.js` takes them with `model: 'dutch' | 'hanse' | 'spanish'` in its `style`,
+others through `styled()` in `js/city/styles.js`; both also need the kit in `pack`. The town's own colours go onto the walls and roofs.
+Keep a whole town under 120,000 triangles in its light form.
 
 A new kit, for example for Oceania: write its pieces in code as ever, add `start('<kit>')` and a `rec(...)` line for each piece to `record.mjs`,
 two lines to the manifest, and wrap the pieces in `modelled()` (`js/city/pack.js`), which takes the model wherever there is one.

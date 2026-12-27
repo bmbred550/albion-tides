@@ -16,8 +16,8 @@ export const ROOF = ['#fff4ea', '#dcc9ba', '#e6d6b8', '#bfb0a6', '#cdbfae', '#f0
 export function createWorks(b, r, high, pack = null) {
   const W = {
     b, r, high, pack, solids: [], feet: [], lamps: [], smokes: [], doors: {}, folkSpots: [],
-    world(x, y, z) { P.set(x, y, z).applyMatrix4(b.m); return [P.x, P.y, P.z]; },
-    yaw() { const e = b.m.elements; return Math.atan2(e[8], e[10]); },
+    world(x, y, z) { P.set(x, y, z).applyMatrix4(W.b.m); return [P.x, P.y, P.z]; },
+    yaw() { const e = W.b.m.elements; return Math.atan2(e[8], e[10]); },
     /** Solid box in local coordinates. over: extra width higher up that only the camera avoids. */
     solid(x, z, w, d, h = 10, over = 0, foot = true) {
       const [wx, , wz] = W.world(x, 0, z), s = { x: wx, z: wz, hw: w / 2, hd: d / 2, rot: W.yaw(), h, over };

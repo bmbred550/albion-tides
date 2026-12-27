@@ -41,7 +41,8 @@ const edge = (W, w, d) => { for (const s of 'f') wall(W.b, s, w, d, () => { W.b.
 export const PLAN = makeTown({
   id: 'seville', name: 'Seville', seed: 1503, houses: T.houses, people: T.folk,
   signs: { arenal: ['Tower of Gold', '#1f4f6b', 'harbour'], exchange: ['The Steps', '#8a3b26', 'market'], inn: ['Moor\'s Daughter', '#b8641f', 'tavern'], casa: ['House of Trade', '#6a2430', 'palace', 'office'], garden: ['Doctor\'s Garden', '#3f6a3f', 'mortar'], giralda: ['The Giralda', '#5b5344', 'church'] },
-  style: { mat: 'lime', walls: LIME, roofs: TILES, frame: '#fbe3a8', shutters: ['#2f6a4a', '#3f7a5a', '#7a3f2c'], gable: 'plain', face: 'side', floors: [2, 3], h1: 3, trim: '#f0c45c', shop: 0.25, width: 7, arch: true, doors: ['#2f6a4a', '#7a3b2c', '#5a4030'], pitch: 0.42, stack: '#fff6e6' },
+  pack: ['street', 'harbour', 'spanish-houses'],
+  style: { model: 'spanish', mat: 'lime', walls: LIME, roofs: TILES, frame: '#fbe3a8', shutters: ['#2f6a4a', '#3f7a5a', '#7a3f2c'], gable: 'plain', face: 'side', floors: [2, 3], h1: 3, trim: '#f0c45c', shop: 0.25, width: 7, arch: true, doors: ['#2f6a4a', '#7a3b2c', '#5a4030'], pitch: 0.42, stack: '#fff6e6' },
   sites: {
     arenal: { at: [-52, 37, 0], w: 12, d: 12, trigger: 2.2, draw: gold, doorX: 0, s: { x: 3, y: 3.4 } },
     inn: { at: 'squareEast', w: 13, d: 10, floors: 3, c: LIME[0], more: (W, K) => { edge(W, 13, 10); const { b, r } = W; for (let i = 0; i < 9; i++) b.blob('flat', -4 + i, 5.4 + (i % 3) * 0.3, 5.2, 0.5, 0.36, 0.3, '#7a2f5a', ['#d8488a', '#e86aa0', '#c23a7a'][i % 3], r, 0.2, 7, 4); for (const x of [-4.8]) b.at(x, 0, 7, 0, () => K.bench(W, 0, 0, true)); } },

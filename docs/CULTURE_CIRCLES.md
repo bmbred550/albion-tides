@@ -1,6 +1,6 @@
 # Culture circles, puffin and people: the Blender tests
 
-Look-development only, except the puffin, which is in the game. Bee judges the pictures first.
+The puffin is in the game, and the houses of three city styles are; the pictures and the people are look-development only.
 
 | Test | Script | Makes |
 |---|---|---|
@@ -29,13 +29,21 @@ Counted with `--count`, in triangles. Limits in the brief: 3,000 a house, 8,000 
 
 | | House, average | House, largest | Whole scene |
 |---|---|---|---|
-| London | 2,436 | 3,820 | 195,137 |
-| Amsterdam | 2,265 | 2,265 | 219,862 |
-| Danzig | 3,856 | 4,591 | 237,850 |
-| Seville | 2,430 | 4,174 | 125,090 |
+| London | 2,436 | 3,820 | 64,860 |
+| Amsterdam | 2,265 | 2,265 | 68,494 |
+| Danzig | 3,856 | 4,591 | 70,624 |
+| Seville | 2,430 | 4,174 | 59,642 |
 
-Too heavy still: all four scenes, and Danzig's houses. Most of a scene is the far bank, which uses full houses; in the game it has to be flat fronts.
-Memory for textures and the frame rate are not measured: the surfaces are not baked to files yet.
+The far bank is flat fronts. In the game the houses are lighter still, since `town_styles.py` throws away every face that nobody can see:
+
+| Kit | A house on a phone | In high quality | Whole towns on a phone |
+|---|---|---|---|
+| `dutch-houses` | 830 on average | 2,340 | Amsterdam 119,000 |
+| `hanse-houses` | 1,160 on average | 3,100 | Danzig 110,000, Lübeck 104,000, Hamburg 82,000 |
+| `spanish-houses` | 670 on average | 2,280 | Seville 64,000 |
+
+London keeps its own kit (`timber-houses`); its whole town is 337,000. The surfaces are the game's shared ones, so there are no new textures.
+Not in the game yet: the granary, the landmarks of the pictures (each town has its own already), and the Spanish houses in the colonies.
 
 ## Uncertain
 
