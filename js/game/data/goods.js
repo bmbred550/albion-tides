@@ -47,7 +47,7 @@ export const GOODS = {
 /* Goods that are sold or wanted in the seas of the packs as well: trade: { from: { good: [regions] }, wants: { good: [regions] } }. */
 for (const p of PACKS) for (const k of ['from', 'wants']) for (const [id, list] of Object.entries(p.trade?.[k] || {})) GOODS[id][k] = [...(GOODS[id][k] || []), ...list];
 /** The kinds of goods, in the order in which the market shows them. The year, the news and the tastes of a country go by them (data/market.js). */
-export const CATS = { food: 'Food', fish: 'Fish', seasoning: 'Seasonings', spice: 'Spices', drink: 'Beer, wine and spirits', leaf: 'Tea, tobacco and cacao', medicine: 'Medicines', scent: 'Perfumes and resins', dye: 'Dyes', fibre: 'Fibres and skins', cloth: 'Cloth', craft: 'Fine wares', paper: 'Books and paper', metal: 'Metals and metal wares', arms: 'Arms', silver: 'Gold and silver', jewel: 'Jewels and ivory', stores: 'Timber and ship stores' };
+export const CATS = { food: 'Food', fish: 'Fish', seasoning: 'Seasoning', spice: 'Spice', drink: 'Drink', leaf: 'Luxury', medicine: 'Medicine', scent: 'Perfume', dye: 'Dye', fibre: 'Raw goods', cloth: 'Cloth', craft: 'Fine ware', paper: 'Paper', metal: 'Metal', arms: 'Arms', silver: 'Precious', jewel: 'Jewel', stores: 'Stores' };
 /** London news that moves a price for a while. months: when it can happen (0 is January), or always. */
 export const MARKET_EVENTS = [
   { id: 'frost', months: [11, 0, 1], text: 'A hard frost: London burns coal by the cartload.', goods: { coal: 1.7, aqua: 1.2 } },
