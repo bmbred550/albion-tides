@@ -104,7 +104,7 @@ function nextSheet(ui, p) {
   const settle = () => { if (!pick) return true; const r = game.takeNext(pick); if (!r.ok) ui.toast(r.msg || 'That work has gone.', 'bad'); return r.ok; };
   const stow = () => { if (settle() === false) return false; const c = crew(); if (c) game.hire(c.n); st.nohands = true; for (const l of ware()) game.marketBuy(l.id, l.n); st.noload = true; };
   const choose = (c, refresh) => () => { pick = pick === c ? null : c; refresh(); }, radio = (c, i, k) => ({ role: 'radio', 'aria-checked': String(pick === c), data: { k: `${k}-${i}` } });
-  const facts = (c) => (c.seek ? h('span.w-facts', null, money(c.pay), h('span', null, 'Nobody can say how far')) : h('span.w-facts', null, money(c.pay), h('span', null, `${c.days} days, about ${c.minutes} min`), h('span', { class: `risk r${c.risk}` }, c.riskText)));
+  const facts = (c) => (c.seek ? h('span.w-facts', null, money(c.pay), h('span', null, 'Nobody can say how far')) : h('span.w-facts', null, money(c.pay), h('span', null, `${c.days} days (${c.minutes} min of play)`), h('span', { class: `risk r${c.risk}` }, c.riskText)));
   const tick = (key, on, label, note, cost, refresh) => h('button.ware', { role: 'checkbox', 'aria-checked': String(on), data: { k: key }, onClick: () => { st[key === 'ware' ? 'noload' : 'nohands'] = on; refresh(); } }, h('span.tick', null, on ? icon('check') : null), h('span', null, h('b', null, label), h('small', null, note)), money(cost));
   return { kind: 'event', cls: 'nextsheet', icon: 'chart', kicker: 'The chart is out', title: () => (st.work ? 'Work on the boards' : 'Where next?'), purse: true, cancel: () => { settle(); leave(); },
     build({ refresh }) {
