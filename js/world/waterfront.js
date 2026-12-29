@@ -62,13 +62,13 @@ async function models(packId) {
 }
 
 // Capture the shore-following frame while the rest of the town is still being built.
-export function frontage(k, index, scale, width, depth, fallback) {
-  const { x, z, cs, sn } = k, y = Math.max(1.45, k.y);
+export function frontage(k, index, scale, width, depth, fallback, { ground = false } = {}) {
+  const { x, z, cs, sn } = k, y = ground ? k.y : Math.max(1.45, k.y);
   const simple = k.frontages ??= { kit:new Kit(), plots:[] };
   const angle = Math.atan2(sn,cs);
   simple.plots.push({x,y,z,angle,index,scale});
   fallback(simple.kit.at(x,y,z,angle));
-  k.at(x,y,z,angle).box(0,-4,0,width,4,depth,'#746354');
+  k.at(x,y,z,angle).box(0,ground ? -1.4 : -4,0,width,ground ? 1.4 : 4,depth,'#746354');
 }
 
 export function finishTown(k, material, port) {

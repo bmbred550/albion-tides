@@ -91,6 +91,7 @@ const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, {
 const shores = [
   ['venice','Venice',-22,-143,0,6],
   ['sakai','Sakai',-3,4,.72,4],
+  ['nagasaki','Nagasaki',-30,-10,1.15,5.5],
   ['matavai','Matavai',0,-5,2.81,4],
   ['amsterdam','Amsterdam',19,-12,Math.PI,6],
 ];

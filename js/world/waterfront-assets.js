@@ -27,6 +27,8 @@ export const WATERFRONT_CITIES = Object.freeze({
   venice: WATERFRONT_PACKS.venice.assetIds,
   amsterdam: WATERFRONT_PACKS.amsterdam.assetIds,
   sakai: WATERFRONT_PACKS.sakai.assetIds,
+  // A deliberately smaller 1588 study frontage; no additional binary.
+  nagasaki: Object.freeze(['v4-japanese-03', 'v4-japanese-01', 'v4-japanese-04']),
   matavai: WATERFRONT_PACKS.matavai.assetIds,
 });
 

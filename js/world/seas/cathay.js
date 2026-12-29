@@ -171,7 +171,24 @@ export const TOWNS = {
   naha: townView({ ...BASE, seed: 1458, quayLength: 14, stone: '#d9ceb0', boats: [[-17, 6, 1.4]],
     extras(k, o, r) { const set = setter(k, o); set(2, 32, 12); k.rock(0, -7, 0, 19, LEAF, 5, 0.62, 2); const Y = 5; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = 12 + Math.sin(i * 1.4) * 1.6; k.box(Math.cos(a) * q, Y - 6, Math.sin(a) * q * 0.7, 4, 9.4 + Math.sin(i) * 0.5, 2.6, i % 2 ? '#e2d6b8' : '#cfc3a4', 0.94); } k.box(0, Y, -1, 13, 4.6, 7, RED); for (let i = 0; i < 6; i++) k.box(-5.5 + i * 2.2, Y, 2.8, 0.4, 4.6, 0.4, RED2); bent(k, 0, Y + 4.4, -1, 15.4, 2.2, 9.6, '#a8432f', GOLD); k.box(0, Y + 6.2, -1, 8, 2.6, 4, RED); bent(k, 0, Y + 8.6, -1, 10.4, 2.8, 6.6, '#a8432f', GOLD); k.box(0, 0, 11, 5, 5, 2.4, RED2); bent(k, 0, 5, 11, 7.4, 1.8, 4, '#a8432f', GOLD); strew(k, o, r, 62, 46, 6, 44, 2.8, (i) => { k.box(0, -1.4, 0, 3.8, 3.4, 3.2, i % 3 ? '#8a6a4c' : '#e2d6b8'); k.roof(0, 2, 0, 5, 1.7, 4.4, i % 3 ? '#b5543a' : STRAW, '#c9a888', 0.4); for (const e of [-1, 1]) k.box(e * 2.7, -1, 1.4, 0.4, 2, 3.4, '#d9ceb0'); if (i % 3) k.rock(0, 3.9, 1.6, 0.34, '#d9744a', i, 1, 0); }); strew(k, o, r, 50, 52, 4, 50, 1.4, (i) => palm(k, 0, 0, 0, 6 + r() * 4, i)); trees(k, o, r, 40); junks(k, o, [[12, 11, 1.1, '#c98a2c'], [29, 9, 0.6, '#a8452f']]); } }),
   nagasaki: townView({ ...BASE, seed: 1571, quayLength: 20, boats: [[-20, 6, 1.5], [15, 6, 1.4, 0]],
-    extras(k, o, r) { const set = setter(k, o); set(0, 21, 9); k.box(0, -1, 0, 11, 6, 9, WHITE); for (const x of [-3, 0, 3]) k.box(x, 0.4, 4.6, 1.3, 3, 0.1, WOOD); bent(k, 0, 5, 0, 13.4, 2.4, 11, TILE, WHITE); k.box(0, 7, 0, 7, 2.4, 5, WHITE); bent(k, 0, 9.4, 0, 9, 3, 7, TILE, WHITE); k.box(0, 12.2, 0, 0.3, 3, 0.3, GOLD); k.box(0, 13.8, 0, 1.7, 0.3, 0.3, GOLD); set(-23, 24, 8); pagoda(k, 0, 0, 0, 6.4, 3, 3.4, { c: RED2, roof: TILE }); set(24, 9, 6); torii(k, 0, 0, 0, 7); roofs(k, o, r, 88, 'japan', 52); pines(k, o, r, 60); trees(k, o, r, 40); { const p = o.at(4, -15); carrack(k, p.x, p.z, 1.2); } boats(k, o, [[-32, 8, 0.8, WHITE], [30, 9, 1.3, WHITE]], (q, x, y, z, a, c) => square(q, x, y, z, a, c)); } }),
+    extras(k, o, r) { const set = setter(k, o); set(0, 21, 9); k.box(0, -1, 0, 11, 6, 9, WHITE); for (const x of [-3, 0, 3]) k.box(x, 0.4, 4.6, 1.3, 3, 0.1, WOOD); bent(k, 0, 5, 0, 13.4, 2.4, 11, TILE, WHITE); k.box(0, 7, 0, 7, 2.4, 5, WHITE); bent(k, 0, 9.4, 0, 9, 3, 7, TILE, WHITE); k.box(0, 12.2, 0, 0.3, 3, 0.3, GOLD); k.box(0, 13.8, 0, 1.7, 0.3, 0.3, GOLD); set(-23, 24, 8); pagoda(k, 0, 0, 0, 6.4, 3, 3.4, { c: RED2, roof: TILE }); set(24, 9, 6); torii(k, 0, 0, 0, 7); // Replace only existing near-shore house placements; keep the seeded layout, landmarks and RNG sequence.
+      const houses = [];
+      strew(k, o, r, 88, 52, 6, 46, 2.8, i => {
+        const { x, y, z, cs, sn } = k, d = o.depth(x, z);
+        const heights = [[-2,-2],[-2,2],[2,-2],[2,2]].map(([dx,dz]) => o.ground(x+dx,z+dz));
+        houses.push({ i,x,y,z,angle:Math.atan2(sn,cs), suitable:d <= -5 && d >= -22 && Math.max(...heights,y)-Math.min(...heights,y) <= 1.25 });
+      });
+      // Upgrade the six suitable plots nearest the berth, not a cloned Sakai street.
+      const distance = h => Math.hypot(h.x-o.H.x,h.z-o.H.z);
+      const chosen = new Set(houses.filter(h => h.suitable).sort((a,b) => distance(a)-distance(b)).slice(0,6));
+      let converted = 0;
+      for (const h of houses) {
+        const { i,x,y,z,angle } = h;
+        k.at(x,y,z,chosen.has(h) ? o.sea(x,z) : angle);
+        if (chosen.has(h)) frontage(k,converted++%3,.46,3.7,4.15,q => abode(q,i,'japan'),{ ground:true });
+        else abode(k,i,'japan');
+      }
+      pines(k, o, r, 60); trees(k, o, r, 40); { const p = o.at(4, -15); carrack(k, p.x, p.z, 1.2); } boats(k, o, [[-32, 8, 0.8, WHITE], [30, 9, 1.3, WHITE]], (q, x, y, z, a, c) => square(q, x, y, z, a, c)); } }),
   sakai: townView({ ...BASE, seed: 1469, quayLength: 24, boats: [[-20, 6, 1.4, 0], [30, 6, 1.3, 0]],
     extras(k, o, r) { const set = setter(k, o); for (let i = 0; i < 9; i++) { const u = -30 + i * 7.4; set(u, 6, 3); frontage(k, i%4, .9, 6, 6.3, q => { q.box(0, -1, 0, 5.4, 5, 5, WHITE); q.box(0, -1, 2.56, 5.44, 2.6, 0.1, '#3a3a40'); q.roof(0, 4, 0, 6.2, 2.4, 6, TILE, WHITE, 0.3); }); } set(-15, 25, 8); pagoda(k, 0, 0, 0, 6.6, 5, 2.9, { c: '#8a5a3a', roof: TILE }); set(14, 24, 8); k.box(0, -1, 0, 12, 5, 8, '#6f5744'); bent(k, 0, 4, 0, 15, 4.4, 11, TILE, WHITE); { const p = o.at(4, 46); heap(k, p.x, p.z, 22, 14, 9, HILL, -1, 26, 0.7); k.at(0, 0, 0); } roofs(k, o, r, 90, 'japan', 52, 12); pines(k, o, r, 90, 56, 3); boats(k, o, [[-9, 9, 1, WHITE], [8, 11, 1.4, WHITE], [21, 9, 0.8, WHITE]], (q, x, y, z, a, c) => square(q, x, y, z, a, c)); } }),
   busan: townView({ ...BASE, seed: 1407, quay: 'wood', quayLength: 12, boats: [[-18, 6, 1.4], [14, 6, 1.3, 0]],
