@@ -53,11 +53,14 @@ The narrowest useful project-specific agent playbooks are below. They are instru
 From repo root, run:
 ```sh
 node --test tests/society.test.mjs tests/building-layers.test.mjs tests/market.test.mjs tests/life.test.mjs tests/heirs.test.mjs tests/modules.test.mjs
+node --test tests/layers-integration.test.mjs tests/kits.test.mjs tests/models.test.mjs tests/waterfront.test.mjs
 node tools/benchmark-society.mjs
 npm test
 npm start
 ```
 
+The focused test groups passed (88 tests, including three real-geometry cases at two detail levels). The packed London and Dutch houses and procedural fallback preserve geometry, normals, UVs, indices, collision, lights and smoke anchors while changing eligible vertex colours. The additional seed runs were: seed 7, London 36–47 / Amsterdam 33–49; seed 99, 34–46 / 32–49; seed 2048, 37–47 / 31–48. Local browser execution was unavailable, so the visual gate remains open.
+
 Open the game in review mode with a temporary captain. Check London and Amsterdam at dawn, midday, evening and after lodging/time skips; approach a walker to see the resident dialogue; open both inns for news. Confirm existing story/market interactions and save isolation. Compare weathered vs baseline house rows at the same close and far camera positions, with/without kit assets, low and high quality. Record actual mobile p95 frame time, draw count and triangles using [performance budget](../PERFORMANCE_BUDGET.md). Do not infer phone FPS from CPU timing.
 
-Next: verify runtime render and phone controls with a complete repo checkout, add stable plot registry and job capacity, bind simulated ownership to signs/material wear, define economic trade coupling with the player, test multiple demographic/economic policies and physical routes, and add only historically verified additional cities. Do not merge until reviewed.
+Next: verify runtime render and phone controls in a browser, add stable plot registry and job capacity, bind simulated ownership to signs/material wear, define economic trade coupling with the player, test multiple demographic/economic policies and physical routes, and add only historically verified additional cities. Do not merge until reviewed.
