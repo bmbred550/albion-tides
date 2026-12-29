@@ -89,7 +89,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     player.actor = createCharacter({ boots: true, ...ctx.state?.player?.avatar, captain: true }, { detail: 1, shadow: ctx.quality.people, kit }); holder.add(player.actor.object);
   }
   dress();
-  const folk = createFolk({ ctx, scene, plan: plan.folk, W, hit, high, shadows: ctx.quality.people, player, kit });
+  const folk = createFolk({ ctx, scene, plan: plan.folk, townId: plan.id, W, hit, high, shadows: ctx.quality.people, player, kit });
   const trail = createTrail(scene, hit), blobTex = T.glow;
 
   /* soft contact shadows, one draw call */
@@ -200,7 +200,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     scene, camera,
     enter({ from } = {}) {
       inTitle = false; scene.userData.active = true; holder.visible = true;
-      dress(); folk.populate(); moorShip();
+      dress(); folk.populate(); folk.resetResidents(); moorShip();
       const day = ctx.state?.day ?? 0.38; clock = ((day % 1) + 1) % 1; light(day);
       const door = from === 'load' && lastDoor && W.doors[lastDoor]; trail.prepare(); trail.reset();
       if (door) putPlayer(door.x, door.z, door.yaw); else if (from === 'sea' && !plan.GATE) putPlayer(SHIP_BERTH.x + 2, 52.6, Math.PI * 1.06); else putPlayer(SPAWN.x, SPAWN.z, SPAWN.yaw);   // a town with a wall is entered in front of its gate

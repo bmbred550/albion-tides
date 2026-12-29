@@ -91,6 +91,7 @@ export function installAmsterdam(G) {
       const s = S(), w = low(), room = Math.ceil(s.ship.crew * 0.9 + 6), drink = 10;
       if (!w.plates && w.asked !== w.ashore && (Object.keys(w.sold).length || w.ashore > 1)) return meetMayken(() => open.herberg());
       const guest = G.strangerAt(); house('herberg', [...G.girlChoice('herberg'), ...(guest ? [guest] : []),
+        { label: 'Neighbourhood news', icon: 'book', run: () => G.openSocietyNews('amsterdam', open.herberg) },
         { label: 'Three nights in a cupboard', icon: 'crew', hint: `${room} crowns for everybody. Heals, and calms`, disabled: poor(room), run() { pay(room); for (let i = 0; i < 3 && !s.life.dying; i++) { s.day += 1; s.flags.freshDay = s.day; G.live({ nursed: true, quiet: true }); } G.calm(3); G.addMorale(12); if (s.captain.fortune < TUNE.dice.fortune) s.captain.fortune = TUNE.dice.fortune; const i = G.lifeInfo(); back('herberg', 'Three nights', NIGHTS[(w.ashore + Math.floor(s.day)) % NIGHTS.length], ['Morale +12', `Health ${i.hp} of ${i.max ?? G.maxHealth()}`, `-${room} crowns`]); G.flushEdge(); } },
         { label: 'Buy a round, and listen', icon: 'spyglass', hint: `${drink} crowns`, disabled: poor(drink), run() { pay(drink); G.practise('flemish'); back('herberg', 'What they say in the Dry Herring', G.rumour(), [`-${drink} crowns`]); } }]);
     },

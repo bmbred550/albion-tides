@@ -48,6 +48,7 @@ import { installLands, freshLands, repairLands } from './lands.js';
 import { installRivers, repairRivers } from './rivers.js';
 import { installHearts, freshHearts, repairHearts } from './hearts.js';
 import { installFamily } from './family.js';
+import { freshSociety, repairSociety, installSociety } from './society.js';
 import { installPatrons, freshPatrons, repairPatrons } from './patrons.js';
 
 export const SAVE_KEY = 'albion-tides-save';
@@ -79,7 +80,7 @@ function safeStorage(given) {
 export function freshState({ name, avatar, shipName } = {}) {
   const p = toWorld(LONDON.lon, LONDON.lat), T = TUNE.start;
   return {
-    v: SAVE_VERSION, geo: 4, day: T.hour, mode: 'city',
+    v: SAVE_VERSION, geo: 4, day: T.hour, mode: 'city', society: freshSociety(T.hour),
     player: { name: String(name || 'Robin Thorne').trim().slice(0, 24) || 'Robin Thorne', avatar: { ...DEFAULT_LOOK, ...(avatar || {}) }, gold: T.gold, fame: 0,
       xp: { adventure: 0, trade: 0, battle: 0 }, lvl: { adventure: 1, trade: 1, battle: 1 }, title: TITLES[0].name, titleIdx: 0 },
     ship: { classId: 'balinger', name: shipName || 'Patient Griselda', hull: 100, sails: 1, crew: T.crew, food: T.food, water: T.water, fatigue: 0, morale: T.morale, cargo: [], upgrades: { sails: 0, hull: 0, guns: 0, hold: 0 } },
@@ -111,6 +112,7 @@ export function repairState(raw) {
   };
   const s = merge(base, raw);
   s.v = SAVE_VERSION;
+  s.society = repairSociety(raw.society, s.day);
   if (num(raw.geo) < 2) { fromOld(s.pos); if (Number.isFinite(s.course?.x)) fromOld(s.course); }   // until 1.6 every sea lay on a chart of its own
   const move = (f) => { f(s.pos); if (Number.isFinite(s.course?.x)) f(s.course); for (const q of s.quests.active) for (const p of [q?.point, ...(Array.isArray(q?.points) ? q.points : [])]) if (Number.isFinite(p?.x)) f(p); };
   if (num(raw.geo) < 3) move(fromNarrow);
@@ -264,6 +266,7 @@ export function createGame({ bus, rng, storage } = {}) {
   installHeirs(G);      // after the party: they are the heirs
   installHearts(G);     // after the party: a wife is one of them
   installFamily(G);
+  installSociety(G);
   installHonours(G);    // last: it looks at all the others whenever the game saves itself
 
   let trouble = null; // 'old' | 'unreadable'
@@ -310,7 +313,7 @@ export function createGame({ bus, rng, storage } = {}) {
       s.ship.hull = clamp(s.ship.hull, 1, G.shipStats().maxHull);
       return true;
     },
-    save() { if (G.state && !erased) { try { G.beforeSave?.(); } catch (e) { console.warn('Achievements could not be checked:', e); /* the voyage is kept all the same */ } try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
+    save() { if (G.state && !erased) { try { G.syncSociety(); G.beforeSave?.(); } catch (e) { console.warn('Achievements could not be checked:', e); /* the voyage is kept all the same */ } try { return store.setItem(SAVE_KEY, JSON.stringify(G.state)); } catch { /* cannot be written */ } } return false; },
     /** The last pages of the captains who came before, newest first. */
     pastLives() { try { const l = JSON.parse(store.getItem(LIVES_KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => x?.name && Array.isArray(x.stats) && Array.isArray(x.years)) : []; } catch { return []; } },
     /** Takes one past captain off that list by id, or all of them without one. What they achieved is kept elsewhere and stays. */
