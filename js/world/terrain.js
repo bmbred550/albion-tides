@@ -1,7 +1,8 @@
 /** Streams the land around the camera in chunks with three levels of detail, plus woods, rocks and villages. */
 import * as THREE from 'three';
-import { toGeo, toWorld, climateOf, pacific, worldAt } from '../core/geo.js';
+import { toGeo, toWorld, climateOf, pacific, worldAt, harbourById } from '../core/geo.js';
 import { seaMaterial, sceneryMaterial } from './shade.js';
+import { plantGeometry } from '../gfx/vegetation.js';
 import { forestAt } from '../core/rivers.js';
 import { shoreDist, seaward } from './coast.js';
 import { region, cliffAt, groundHeight } from './land.js';
@@ -211,12 +212,25 @@ export function createTerrain(scene, { quality, keepClear = [] }) {
   const south = toWorld(0, 33.6).z, low = quality.level === 'low', scenery = sceneryMaterial();   // south of it grow palms, and roofs are flat
   /** Four lands: mild, dry, tropic and ice. Each has its ground and its trees, made when a ship first comes there. */
   const lands = {};
-  const landOf = (cx, cz) => { const g = toGeo((cx + 0.5) * SIZE, (cz + 0.5) * SIZE), kind = climateOf(g.lon, g.lat); return (lands[kind] ||= makeLand(kind)); };
-  function makeLand(kind) {
+  // Local pilot zones only; broader ecology remains unchanged until reviewed.
+  const pilots = ['london','matavai'].map(id => ({ id, ...toWorld(harbourById[id].lon, harbourById[id].lat) }));
+  const landOf = (cx, cz) => {
+    const x = (cx + .5) * SIZE, z = (cz + .5) * SIZE, g = toGeo(x,z), kind = climateOf(g.lon,g.lat);
+    const pilot = pilots.find(p => Math.hypot(x-p.x,z-p.z)<460)?.id;
+    const profile = pilot==='london'&&kind==='mild'?'oak':pilot==='matavai'&&kind==='tropic'?'coconut-palm':null, key=profile?kind+':'+profile:kind;
+    return (lands[key] ||= makeLand(kind,profile));
+  };
+  function makeLand(kind, profile) {
     const tropic = kind === 'tropic', dry = kind === 'dry', ice = kind === 'ice', mat = terrainMaterial(tropic, dry, low, ice), trees = [low ? 1 : 2, low ? 0 : 1].map((level) => treeGeometries(tropic, dry, level)), base = mat.onBeforeCompile;
     // `vInRock` lets the lighting use some of the flat facets on rock; `vRelief` is the relief of beds, gullies and treetops
     mat.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vec3 gN;', 'vec3 gN; float vInRock = 0.0;').replace('#include <normal_fragment_maps>', `normal = normalize(mix(normal, (viewMatrix * vec4(gN, 0.0)).xyz, vInRock * 0.28));
 normal = normalize(normal - (viewMatrix * vec4(vRelief, 0.0)).xyz);`); };
+    if (profile) {
+      const slot = profile==='oak'?'oak':'pine';
+      // Terrain scales normalized meshes up by 2–3.7; use only the very
+      // distant recipe for repeated forest, preserving the original count.
+      for (const level of trees) { level[slot].dispose(); level[slot] = plantGeometry(profile, 3, 19, profile==='oak'?1.9:2.55); }
+    }
     return { tropic, dry, ice, mat, trees };
   }
   const chunks = new Map(), LODS = low ? [[430, 10], [1000, 20], [2300, 40]] : [[470, 5], [950, 10], [2500, 20]];

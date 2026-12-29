@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ball, blend, hull, limb } from '../beasts.js';
 import { Kit } from '../kit.js';
+import { drawPlant } from '../../gfx/vegetation.js';
 import { rng } from '../noise.js';
 import { townView } from '../harbour.js';
 import { waveHeight } from '../water.js';
@@ -80,7 +81,7 @@ export const LIVE = {
     const b = new Kit(); for (const e of [-1, 1]) b.tri([0, 0, 0.2], [e * 0.6, 0.2, -0.1], [0, 0, -0.2], '#2a2624'); const G = b.geometry(), fl = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(G, material); g.add(m); return m; }); return { object: g, update(dt, t) { fl.forEach((m, i) => { const q = (t * 0.07 + i / 26) % 1, a = i * 2.4; m.position.set(Math.sin(a) * q * 11, 3 + q * 9 + Math.sin(t * 3 + i) * 0.4, -1 + q * 9); m.rotation.y = Math.sin(a); m.scale.set(1, 1 + Math.sin(t * 16 + i), 1); }); } };
   },
   clovetree: still(1770, (k, r) => { // a small tree with a fence, on the slope of the fire mountain
-    heap(k, 0, -12, 30, 12, 9, GREENS, -1, 28, 0.3); strand(k, 0, 2, 26, 6, BLACKSAND, 0.6); wood(k, 60, () => [-28 + r() * 56, 6 + r() * 3, -15 + r() * 6], r, 2.1); k.rock(0, 0, -1, 5.4, FERN, 4, 0.34, 2); k.cyl(0, 1.4, -1, 0.42, 0.24, 4, '#8f7a62', 8); for (let j = 0; j < 6; j++) for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + j, q = 2.2 * (1 - j / 6.4); k.rock(Math.cos(a) * q, 3.6 + j * 0.95, -1 + Math.sin(a) * q, 0.95 - j * 0.08, i % 4 === 0 ? '#e89a86' : [LUSH, LEAF, DEEP][(i + j) % 3], i + j, 0.9, 0); } for (let i = 0; i < 34; i++) { const a = i * 2.4, j = i % 6, q = 2.9 * (1 - j / 6.6); k.rock(Math.cos(a) * q, 3.8 + j * 0.95, -1 + Math.sin(a) * q, 0.16, i % 2 ? '#d9443a' : '#f2d08a', i, 1, 0); } for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; if (i === 3 || i === 4) continue; k.box(Math.cos(a) * 4.6, 1, -1 + Math.sin(a) * 3.6, 0.16, 1.7, 0.16, '#c9a862'); } local(k, 1.6, 1.2, 3, ORANGE, 0.8);
+    heap(k, 0, -12, 30, 12, 9, GREENS, -1, 28, 0.3); strand(k, 0, 2, 26, 6, BLACKSAND, 0.6); wood(k, 60, () => [-28 + r() * 56, 6 + r() * 3, -15 + r() * 6], r, 2.1); k.rock(0, 0, -1, 5.4, FERN, 4, 0.34, 2); k.at(0,1.35,-1,0,8.5); drawPlant(k,'clove',0,19); k.at(0,0,0); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; if (i === 3 || i === 4) continue; k.box(Math.cos(a) * 4.6, 1, -1 + Math.sin(a) * 3.6, 0.16, 1.7, 0.16, '#c9a862'); } local(k, 1.6, 1.2, 3, ORANGE, 0.8);
     k.box(-9, 1, 3, 5, 0.16, 3.4, '#c9a862'); for (let i = 0; i < 50; i++) k.rock(-11 + r() * 4.2, 1.2, 1.7 + r() * 2.7, 0.14, i % 3 ? '#6b3a26' : '#a85a3a', i, 0.6, 0); for (let i = 0; i < 2; i++) { k.at(9 + i * 6, 1.4, 0, -0.3); stilt(k, i); } k.at(0, 0, 0); for (let i = 0; i < 12; i++) palm(k, -25 + i * 4.6, 0.8, -3 - (i % 2) * 2, 7 + r() * 4, i); foam(k, 0, 9, 24, 1, 24, r, 0.4); person(k, -4.6, 1.2, 3.4, SKY, WHITE);
   }),
 };

@@ -23,3 +23,7 @@ npm test
 The [packer](tools/pack-waterfronts.mjs) requests levels 0 and 2 and rebuilds all four binaries. Resolve generator warnings and review every changed output under `art/waterfronts/`. Check the shared `surfaces.webp` against the [loader](js/world/waterfront.js).
 
 For a new port, check its harbour ID, placement in the world, [review route](js/ui/review.js) and expected pair count in [tests](tests/waterfront.test.mjs). Run `npm start`, open the local review menu and sail past the asset. Record [mobile measurements](PERFORMANCE_BUDGET.md) and inspect the fallback with the asset unavailable.
+
+## Vegetation
+
+For trees and cultivated plants use [the vegetation pilot guide](docs/VEGETATION.md) and the localized `reference-to-3d-vegetation` skill. Reuse a species recipe across city, sailing and close Rutter views; research plausible distribution and cultivation in the game's period before changing placement. Validate a single specimen and its LODs before expanding; the native pilot requires no added GLB or textures.

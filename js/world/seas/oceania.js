@@ -5,6 +5,7 @@ import { frontage } from '../waterfront.js';
 import * as THREE from 'three';
 import { ball, blade, blend, flippers, flukes, hull, limb } from '../beasts.js';
 import { Kit } from '../kit.js';
+import { drawPlant } from '../../gfx/vegetation.js';
 import { rng } from '../noise.js';
 import { townView } from '../harbour.js';
 import { DRAW } from './africa.js';
@@ -176,7 +177,15 @@ export const WILD_WATER = { kangaroo: 7, humpback: 26, coconutcrab: 8, kiwi: 7, 
 // ----- the towns
 const afloat = (k, o, list, draw) => { for (const [u, v, a] of list) { const p = o.at(u, -v); draw(p.x, p.z, a); } k.at(0, 0, 0); };
 const village = (o, extras) => townView({ ...BASE, houses: 0, reach: 6, walls: [THATCH], roofs: [THATCH], shape: 'side', cranes: [], quay: 'wood', quayLength: -1, boats: [], ...o, extras });
-const greens = (k, o, r, n = 90, palms = 50) => { strew(k, o, r, n, 60, 13, 50, 1.8, (i) => k.rock(0, 2 + r() * 1.6, 0, 2.6 + r() * 1.2, JUNGLE[i & 3], i, 0.85, 1)); strew(k, o, r, palms, 54, 4, 40, 1.3, (i) => palm(k, 0, 0, 0, 5.5 + r() * 4, i)); };
+const greens = (k, o, r, n = 90, palms = 50, detailed = false) => {
+  strew(k, o, r, n, 60, 13, 50, 1.8, (i) => k.rock(0, 2 + r() * 1.6, 0, 2.6 + r() * 1.2, JUNGLE[i & 3], i, 0.85, 1));
+  strew(k, o, r, palms, 54, 4, 40, 1.3, (i) => {
+    const h=5.5+r()*4;
+    if (!detailed) { palm(k,0,0,0,h,i); return; }
+    k.at(k.x,k.y,k.z,Math.atan2(k.sn,k.cs),h*1.12);
+    drawPlant(k,'coconut-palm',i%5===0?2:3,19+i%2*4);
+  });
+};
 export const TOWNS = {
   humatak: village({ seed: 1521 }, (k, o, r) => { // houses on white stone mushrooms, and sails like wings
     const p = o.at(-10, 44); k.at(p.x, 0, p.z, o.sea(p.x, p.z)); PEAK(k, 0, 0, 34, 10, 19, 4, ['#7f9a4c', '#94a85a', '#5a8a3c']); const set = setter(k, o); [[-22, 13], [-11, 11], [1, 13], [13, 11], [24, 14], [-5, 23], [9, 24]].forEach(([u, v], i) => { set(u, v, 6); for (const e of [-1, 1]) for (let j = 0; j < 4; j++) { k.box(-3 + j * 2, -1, e * 1.5, 0.7, 3, 0.6, CORAL, 0.7); k.cyl(-3 + j * 2, 2, e * 1.5, 0.35, 0.75, 0.6, '#f6ecd2', 9); } fale(k, 0, 2.8, 0, 8, 4.4, 1.2, i % 2 ? THATCH : THATCH2); }); greens(k, o, r, 70, 60); afloat(k, o, [[-18, 11, 0.8], [6, 14, 1.4], [20, 10, 0.4]], (x, z, a) => vaka(k, x, z, a, 9, '#f0e0b0'));
@@ -188,7 +197,7 @@ export const TOWNS = {
     const p = o.at(0, 48); k.at(p.x, 0, p.z, o.sea(p.x, p.z)); PEAK(k, -24, 2, 22, 11, 26, 3); PEAK(k, 6, -4, 26, 12, 40, 7); PEAK(k, 34, 2, 20, 11, 28, 5); k.glow = 0.2; for (const [x, h] of [[-9, 18], [20, 15]]) sheet(k, [x - 0.5, 2, 11], [x + 0.5, 2, 11], [x + 0.3, h, 6], [x - 0.3, h, 6], '#eef8fc'); k.glow = 0; const set = setter(k, o); for (const [i,u] of [-13,0,13].entries()) {
       set(u, i===1?9:7, i===1?7:5);
       frontage(k,i,1.22,i===1?11.2:7,i===1?6.6:4.7, q => fale(q,0,.1,0,i===1?12:7,5,2));
-    } strew(k, o, r, 26, 46, 9, 34, 3, (i) => fale(k, 0, 0.4, 0, 6, 3.8, 1.6, i % 2 ? THATCH : THATCH2)); greens(k, o, r, 90, 70); afloat(k, o, [[-20, 9, 0.4], [-9, 12, 0.7], [8, 10, 1.2], [21, 13, 0.3]], (x, z, a) => { vaka(k, x, z, a, 13, null, true); k.at(x, 0.2, z, a); for (const X of [0, 1.9]) limb(k, [[X, 0.8, -6, 0.2], [X, 2.4, -7.2, 0.16], [X, 4.6, -7.4, 0.12]], '#8a5636', { seg: 6 }); k.at(0, 0, 0); });
+    } strew(k, o, r, 26, 46, 9, 34, 3, (i) => fale(k, 0, 0.4, 0, 6, 3.8, 1.6, i % 2 ? THATCH : THATCH2)); greens(k, o, r, 90, 70, true); afloat(k, o, [[-20, 9, 0.4], [-9, 12, 0.7], [8, 10, 1.2], [21, 13, 0.3]], (x, z, a) => { vaka(k, x, z, a, 13, null, true); k.at(x, 0.2, z, a); for (const X of [0, 1.9]) limb(k, [[X, 0.8, -6, 0.2], [X, 2.4, -7.2, 0.16], [X, 4.6, -7.4, 0.12]], '#8a5636', { seg: 6 }); k.at(0, 0, 0); });
   }),
   mua: village({ seed: 1200 }, (k, o, r) => { // quite flat, and in the wood stairs that nobody is allowed to climb
     const set = setter(k, o); for (const [u, v, s] of [[-13, 17, 1], [11, 20, 0.8]]) { set(u, v, 10 * s); for (let i = 0; i < 4; i++) k.box(0, -0.6 + i * 1.4 * s, 0, (17 - i * 3) * s, 1.45 * s, (12 - i * 2.4) * s, i % 2 ? STONE : '#c4bcaa', 0.985); k.rock(0, 5.2 * s, 0, 2.4 * s, '#7f9a4c', 2, 0.4, 1); } { const p = o.at(0, -4); k.at(p.x, 0, p.z, o.sea(p.x, p.z)); for (let i = 0; i < 7; i++) k.box(-4 + i * 0.1, -2, 4 - i * 2.2, 3, 3.2, 2.3, i % 2 ? CORAL : '#d4c8a8', 0.96); } set(0, 10, 7); fale(k, 0, 0.6, 0, 11, 6, 2.4); strew(k, o, r, 22, 46, 8, 34, 3, (i) => fale(k, 0, 0.4, 0, 6, 4, 1.4, i % 2 ? THATCH : THATCH2)); greens(k, o, r, 80, 90); afloat(k, o, [[-22, 10, 0.8], [14, 12, 1.3]], (x, z, a) => vaka(k, x, z, a, 14, '#e8d4a0', true));

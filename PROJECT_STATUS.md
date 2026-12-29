@@ -16,3 +16,7 @@ Four V4 exteriors are integrated into regular sailing. Open a preview and select
 | [Amsterdam](https://bmbred550.github.io/albion-tides/?review=shore-amsterdam) | 4 |
 
 [Waterfront tests](tests/waterfront.test.mjs) check packed data. Phone frame times and matching before-and-after views remain to be recorded here. See the [roadmap](ROADMAP.md) for proposed follow-up.
+
+## Vegetation pilot (29 December 2026)
+
+[Shared vegetation workflow](docs/VEGETATION.md): English oak in London, coconut palm at Matavai, and the existing Ternate clove-tree Rutter discovery. Native geometry is shared across scales with two deterministic city variants and level-of-detail budgets. The targeted vegetation, Spice Islands, Oceania and waterfront tests passed (20/20); in-game visual acceptance and phone frame-time recording remain pending (local Chromium binary unavailable). The review links in the guide use isolated test captains.

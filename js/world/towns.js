@@ -4,6 +4,7 @@ import { toWorld, LONDON } from '../core/geo.js';
 import { shoreDist, seaward, snapToShore } from './coast.js';
 import { groundHeight } from './land.js';
 import { Kit, WALLS, ROOFS } from './kit.js';
+import { drawPlant } from '../gfx/vegetation.js';
 import { rng, hashStr } from './noise.js';
 
 export const PORTS = [
@@ -127,6 +128,15 @@ export function buildLondon(material) {
   for (let x = 1006; x < 1088; x += 6) { const z = bank(x, -1); k.at(x + 3, 0, z - 2.4); k.box(0, -3, 0, 6.4, 3.8, 5.4, '#857a68'); for (let q = 0; q < 6; q++) k.box(-2.6 + q * 1.05, 0.8, 0, 0.95, 0.3, 5.5, q % 2 ? '#a08a68' : '#937d5c'); for (const q of [-2.9, 2.9]) k.box(q, 0.9, 2.5, 0.35, 1, 0.35, '#5a4632'); if ((x | 0) % 3 === 0) { k.box(1, 1.1, 0, 0.9, 0.8, 0.9, '#7a5a3a'); k.cyl(-1, 1.1, 0.8, 0.45, 0.4, 0.9, '#8a6238', 7); } }
   crane(k, 1041, 1.1, bank(1041, -1) - 2.4, 0.1); crane(k, 1060, 1.1, bank(1060, -1) - 2.4, -0.2);
   for (const [x, s, o, m] of [[1015, -1, 5, 1], [1034, -1, 4.5, 1], [1052, -1, 4.5, 0], [1067, -1, 5, 1], [1077, 1, 5, 1], [1022, 1, 5, 0], [1060, 1, 6, 1], [1005, 1, 6, 1], [975, 1, 4, 0], [968, -1, 4, 0]]) boat(k, x, 0.1, bank(x, s) - s * o, 1.4 + r() * 0.4, m ? 1.5 : 1, !!m);
+  // Sparse oaks beyond the house rows on the Thames approach. Draw with
+  // a separate seed, so the existing skyline/boat layout is unchanged.
+  const trees = rng(691);
+  for (const x of [911, 916, 1110, 1116]) for (const side of [-1, 1]) {
+    const z = bank(x, side) + side * (11 + trees() * 8);
+    if (shoreDist(x, z) > -7 || !free(x,z,3)) continue;
+    k.at(x, groundHeight(x,z), z, trees()*6.28, 5.5+trees()*1.8);
+    drawPlant(k, 'oak', side === -1 ? 2 : 3, x % 2 ? 19 : 23);
+  }
   const m = new THREE.Mesh(k.geometry(), material); m.name = 'london';
   return { mesh: m, clear: [{ x: 1010, z: 1080, r: 92 }, { x: 1010, z: 1140, r: 60 }], center: c, bridgeX: bx };
 }

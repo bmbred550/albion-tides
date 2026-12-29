@@ -16,6 +16,7 @@ import { dayOf } from '../game/calendar.js';
 import { placeWord } from '../game/data/places.js';
 import { loadPack } from './pack.js';
 import { TREES } from './props.js';
+import { cityPlant, cityPlantLevel, plantGeometry } from '../gfx/vegetation.js';
 import { loadPeople } from '../gfx/people.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
@@ -40,6 +41,26 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   /* trees */
   plan.TREES.forEach((paint, kind) => {
     const list = W.trees.filter((q) => q[0] === kind); if (!list.length) return;
+    const species = cityPlant(plan.id, kind);
+    if (species) {
+      // Preserve the plan's positions, yaw, scale and collider; two variants
+      // per level, grouped once following the existing instancing pattern.
+      const groups = new Map(), r = rng(7 + kind);
+      list.forEach(([, x, z, s, a], i) => {
+        const lod = cityPlantLevel(plan.id, x, z, high), variant = i % 2, key = lod * 2 + variant;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push([x, z, s, a, .92 + r() * .2, .88 + r() * .12]);
+      });
+      const height = species === 'oak' ? 7.1 : 7.4, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0,1,0), c = new THREE.Color();
+      for (const [key, items] of groups) {
+        const lod = key >> 1, g = plantGeometry(species, lod, key % 2 ? 23 : 19, height);
+        const im = new THREE.InstancedMesh(g, M.flat, items.length);
+        im.name = `vegetation:${species}:L${lod}`;
+        items.forEach(([x,z,s,a,y,t],i) => { m.compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(up,a),new THREE.Vector3(s,s*y,s)); im.setMatrixAt(i,m); im.setColorAt(i,c.setRGB(t,t,t*.97)); });
+        im.castShadow = !!ctx.quality.shadows && lod <= 2; im.receiveShadow = !!ctx.quality.shadows; im.computeBoundingSphere(); scene.add(im);
+      }
+      return;
+    }
     const tb = new Batch(0), g = new THREE.Group(); const model = `tree-${TREES.indexOf(paint)}`; if (pack?.has(model)) pack.put(tb, model); else paint(tb, rng(100 + kind), high); tb.build(M, g);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), r = rng(7 + kind);
     const parts = [...g.children].map((src) => new THREE.InstancedMesh(src.geometry, src.material, list.length)); // solid wood, and leaves seen from both sides

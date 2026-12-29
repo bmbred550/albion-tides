@@ -89,6 +89,7 @@ const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, {
 // A still lookout in the real sea scene. Offsets are relative to the berth.
 // The ship starts behind the camera so the player can take the helm immediately.
 const shores = [
+  ['london','London',55,0,-0.65,5],
   ['venice','Venice',-22,-143,0,6],
   ['sakai','Sakai',-3,4,.72,4],
   ['matavai','Matavai',0,-5,2.81,4],
@@ -357,11 +358,18 @@ function half(s) { know(s, ['dover', 'tilbury', 'beachy', 'reculver', 'gull', 'p
 
 const link = (id) => `?review${id ? `=${id}` : ''}`;
 export function startReview(ctx, id, way) {
-  const { ui, game, bus } = ctx, G = game.G, shore = shores.find(([key]) => id === 'shore-'+key), stop = shore ? {at:'sea'} : STOPS.find((x) => x.id === id);
+  const { ui, game, bus } = ctx, G = game.G, shore = shores.find(([key]) => id === 'shore-'+key);
+  const plantTown = ['london','matavai'].find(key => id === 'vegetation-'+key);
+  const stop = shore ? {at:'sea'} : plantTown ? {at:'city',pos:[harbourById[plantTown].lon,harbourById[plantTown].lat]} : STOPS.find((x) => x.id === id);
   if (!stop) return ui.open({ kind: 'menu', cls: 'review', icon: 'book', kicker: 'For looking, not for playing', title: 'Gameplay review', closable: false, cancel() {},
     build: () => ({ body: [h('p.note', null, 'Each button opens one part of the game at once, with a made-up captain. Your own saved voyage is not touched.'), h('ul.stops', null, STOPS.map((x) => h('li', null, h('a.btn.wide', { href: link(x.id), data: { k: `rv-${x.id}` } }, icon(x.icon), h('b', null, x.title)))))], foot: h('a.btn.wide', { href: './' }, 'Go to the real game') }) });
   const s = game.newGame({ name: 'Robin Thorne', past: 'fisher' }); s.story.step = 5; s.player.gold = 2000; s.captain.rolls = 1; s.day = 150.5; s.life.day = 150; s.mode = stop.at; Object.assign(s.flags, { letterRead: true, voyages: 3 }); s.settings.hints = false; s.ship.food = s.ship.water = 12; know(s, ['tilbury', 'beachy', 'reculver']); s.pending = [];
   if (stop.pos) Object.assign(s.pos, toWorld(...stop.pos));
+  if (plantTown) {
+    ui.sandbox = true;
+    bus.emit('game:start', {resume:true});
+    return;
+  }
   if (shore) {
     ui.sandbox = true;
     lookout(ctx,s,shore);
