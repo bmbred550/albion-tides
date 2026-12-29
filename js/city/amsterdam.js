@@ -8,6 +8,7 @@ import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture } from '../gfx/textures.js';
 import { createWorks, gableRoof, gableRoofZ, hipRoof, lantern, lampPost, door, wall, panel, goods, windowAt, chimney, awning } from './kit.js';
 import { styled } from './styles.js';
+import { buildingLayers, withBuildingLayers } from './building-layers.js';
 import { sign } from './landmarks.js';
 import { AREA, QUAY, newMill } from './town.js';
 import * as K from './props.js';
@@ -83,7 +84,7 @@ function build(ctx, high, pack = null) {
       W.doors[id] = { id, x: t[0], z: t[2], doorX: p[0], doorZ: p[2], yaw: ry, top, spots: [[3, 2.6], [-3, 2.6], [4.2, 3.2], [-4.2, 3.2], [2.2, 4], [-2.2, 4]].map(([a, c]) => W.world(doorX + a, 0, d / 2 + doorZ + c)) };
     }); W.plan.push({ x, z, w, d, rot: ry, id });
   };
-  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => (o.kind === 'wood' ? pand(W, o) : styled(W, 'dutch', o, () => pand(W, o)))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
+  const home = (x, z, ry, o) => { b.at(x, 0, z, ry, () => withBuildingLayers(b, buildingLayers({ culture: 'dutch', town: 'amsterdam', x, z, functionId: o.shop ? 'shop-house' : 'dwelling' }), () => (o.kind === 'wood' ? pand(W, o) : styled(W, 'dutch', o, () => pand(W, o))))); W.plan.push({ x, z, w: o.w, d: o.d, rot: ry, kind: 'house' }); };
   /** A row of houses from a to b along a street: at = the line of the fronts, side = where they look. */
   const row = (a, e, at, side, { d = 8.5, tall = 0.45, wood = 0.2, shop = 0.2, ends = true } = {}) => {
     const L = Math.abs(e - a), n = Math.max(1, Math.round(L / 6)), dir = Math.sign(e - a), raw = Array.from({ length: n }, () => 0.85 + r() * 0.3), sum = raw.reduce((p, q) => p + q, 0); let p = a;

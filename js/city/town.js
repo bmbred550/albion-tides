@@ -6,6 +6,7 @@ import { Batch, mul } from '../gfx/batch.js';
 import { rng, canvas, toTexture, SIGNS } from '../gfx/textures.js';
 import { createWorks, house, gableRoof, lampPost, lantern, battlements, flagPole, door, wall, panel, windowAt, framed, chimney, hipRoof, ivy } from './kit.js';
 import { quietly } from './pack.js';
+import { buildingLayers, withBuildingLayers } from './building-layers.js';
 import { townWall as wallRun, drum, townGate, quayWall, bridgeSpan, overHouse, bridgeGate, slipway, SPAN } from './works.js';
 import { gull } from './dressing.js';
 import { BUILDINGS, sign, stPauls, palace, towerOfLondon, playhouse } from './landmarks.js';
@@ -76,7 +77,7 @@ export function buildTown(ctx, high, pack = null) {
       const w = k / sum * L, mid = a + w / 2, d = depth - r() * 0.5; a += w;
       let sides = ''; if (i === 0 && open.includes('s')) sides += startIsL ? 'l' : 'r'; if (i === n - 1 && open.includes('e')) sides += startIsL ? 'r' : 'l';
       const sgn = ry === 0 || ry === P2 ? -1 : 1, c = F + sgn * d / 2, x = alongX ? mid : c, z = alongX ? c : mid;
-      b.at(x, 0, z, ry, () => (pack ? modelHouse(w - 0.06, d, sides) : house(W, { w: w - 0.06, d, sides, ...o })));
+      b.at(x, 0, z, ry, () => withBuildingLayers(b, buildingLayers({ culture: 'english', town: 'london', x, z }), () => (pack ? modelHouse(w - 0.06, d, sides) : house(W, { w: w - 0.06, d, sides, ...o }))));
       W.plan.push({ x, z, w, d, rot: ry, kind: 'house' });
     });
   }

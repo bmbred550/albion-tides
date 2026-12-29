@@ -23,3 +23,8 @@ npm test
 The [packer](tools/pack-waterfronts.mjs) requests levels 0 and 2 and rebuilds all four binaries. Resolve generator warnings and review every changed output under `art/waterfronts/`. Check the shared `surfaces.webp` against the [loader](js/world/waterfront.js).
 
 For a new port, check its harbour ID, placement in the world, [review route](js/ui/review.js) and expected pair count in [tests](tests/waterfront.test.mjs). Run `npm start`, open the local review menu and sail past the asset. Record [mobile measurements](PERFORMANCE_BUDGET.md) and inspect the fallback with the asset unavailable.
+
+
+## V5 pilot layer
+
+The [living cities pilot](docs/LIVING_CITIES_PILOT.md) adds a seeded placement weathering layer to existing packed and procedural common houses in London and Amsterdam. It reuses the existing surface textures, geometry and batching. It is not a replacement for the V4 external generator or an upgrade of the four sailing binaries. Keep visible construction, roof and openings as separate authoring concerns; use dated evidence before extending geometry into new periods. Test one representative placement, then compare high/low quality and missing-pack fallback.
