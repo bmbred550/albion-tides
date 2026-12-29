@@ -4,7 +4,7 @@ Choose the runtime path first. Standard models and images follow the [art brief]
 
 ## Reuse before generation
 
-For buildings, waterfronts and new ports, follow [city architecture (MCAS V1)](CITY_ARCHITECTURE.md). Audit reusable assets/recipes and identify actual gaps first. Keep the V4 source manifests and design specifications, record stable IDs and compatibility, and do not create duplicate city-specific source models. The shared cross-port registry is a planned migration; the existing per-port packing workflow below remains supported until its replacement is tested.
+For buildings, waterfronts and new ports, follow [city architecture (MCAS V1)](CITY_ARCHITECTURE.md). Audit reusable assets/recipes and identify actual gaps first. Keep the V4 source manifests and design specifications, record stable IDs and compatibility, and do not create duplicate city-specific source models. Use the [V4 stable-ID registry and inventory](docs/WATERFRONT_ASSET_INVENTORY.md) to select existing packed assets for compatible frontage slots. The broader cross-city migration is phased; the existing packing workflow below remains supported.
 
 ## Generate one sample
 

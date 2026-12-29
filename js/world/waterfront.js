@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { seaMaterial } from './shade.js';
+import { waterfrontAssets, loadWaterfrontAssets } from './waterfront-assets.js';
 
 const root = new URL('../../art/waterfronts/', import.meta.url);
 let shared;
@@ -25,8 +26,8 @@ async function surface() {
   });
 }
 
-async function models(port) {
-  const response = await fetch(new URL(port + '.bin', root));
+async function models(packId) {
+  const response = await fetch(new URL(packId + '.bin', root));
   if (!response.ok) throw Error(response.statusText);
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   let offset = 0;
@@ -61,13 +62,13 @@ async function models(port) {
 }
 
 // Capture the shore-following frame while the rest of the town is still being built.
-export function frontage(k, index, scale, width, depth, fallback) {
-  const { x, z, cs, sn } = k, y = Math.max(1.45, k.y);
+export function frontage(k, index, scale, width, depth, fallback, { ground = false } = {}) {
+  const { x, z, cs, sn } = k, y = ground ? k.y : Math.max(1.45, k.y);
   const simple = k.frontages ??= { kit:new Kit(), plots:[] };
   const angle = Math.atan2(sn,cs);
   simple.plots.push({x,y,z,angle,index,scale});
   fallback(simple.kit.at(x,y,z,angle));
-  k.at(x,y,z,angle).box(0,-4,0,width,4,depth,'#746354');
+  k.at(x,y,z,angle).box(0,ground ? -1.4 : -4,0,width,ground ? 1.4 : 4,depth,'#746354');
 }
 
 export function finishTown(k, material, port) {
@@ -79,7 +80,8 @@ export function finishTown(k, material, port) {
   mesh.add(fallback);
   if (typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return { mesh };
   shared ??= surface().catch(e => { shared = null; throw e; });
-  Promise.all([shared,models(port)]).then(([mat, designs]) => {
+  Promise.all([shared, Promise.resolve().then(() => loadWaterfrontAssets(waterfrontAssets(port), models))]).then(([mat, designs]) => {
+    if (plots.some(p => !Number.isInteger(p.index) || p.index < 0 || p.index >= designs.length)) throw Error('Invalid frontage index');
     const row = new THREE.Group();
     row.name = 'waterfront-' + port;
     for (const p of plots) {

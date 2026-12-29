@@ -9,7 +9,7 @@ It works on phones and computers, needs no installation, and keeps your voyage i
 
 ## Play
 
-**Waterfront previews** · [Venice](https://bmbred550.github.io/albion-tides/?review=shore-venice) · [Sakai](https://bmbred550.github.io/albion-tides/?review=shore-sakai) · [Matavai](https://bmbred550.github.io/albion-tides/?review=shore-matavai) · [Amsterdam](https://bmbred550.github.io/albion-tides/?review=shore-amsterdam)
+**Waterfront previews** · [Venice](https://bmbred550.github.io/albion-tides/?review=shore-venice) · [Sakai](https://bmbred550.github.io/albion-tides/?review=shore-sakai) · [Nagasaki](https://bmbred550.github.io/albion-tides/?review=shore-nagasaki) · [Matavai](https://bmbred550.github.io/albion-tides/?review=shore-matavai) · [Amsterdam](https://bmbred550.github.io/albion-tides/?review=shore-amsterdam)
 
 Choose a port to look ashore, then select **Sail** to take the helm with a temporary captain. Open the regular game to return to your saved voyage. The new exteriors are visible from the sea in regular play too. These are artistic interpretations based on the V4 studies around 1650, adapted to the game's 1588 setting.
 

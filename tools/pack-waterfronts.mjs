@@ -4,10 +4,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { WATERFRONT_PACKS } from '../js/world/waterfront-assets.js';
 const [kit, samples] = process.argv.slice(2);
 const { building } = await import(pathToFileURL(resolve(kit, 'building.js')));
-for (const [port, city] of Object.entries({ venice:'Venice', amsterdam:'Amsterdam', sakai:'Japan', matavai:'Tahiti' })) {
+for (const [port, { sourceStudy: city, assetIds }] of Object.entries(WATERFRONT_PACKS)) {
   const { assets } = JSON.parse(readFileSync(resolve(samples, city, 'manifest.json')));
+  if (Object.keys(assets).length !== assetIds.length) throw Error('Unexpected design count for ' + port);
   const chunks = [];
   for (const { spec } of Object.values(assets)) {
     const { lods, warnings } = building(spec, [0, 2]);
