@@ -17,6 +17,7 @@ import { placeWord } from '../game/data/places.js';
 import { loadPack } from './pack.js';
 import { TREES } from './props.js';
 import { cityPlant, cityPlantLevel, plantGeometry } from '../gfx/vegetation.js';
+import { oakLayers } from '../gfx/oak.js';
 import { loadPeople } from '../gfx/people.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
@@ -53,11 +54,18 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       });
       const height = species === 'oak' ? 7.1 : 7.4, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0,1,0), c = new THREE.Color();
       for (const [key, items] of groups) {
-        const lod = key >> 1, g = plantGeometry(species, lod, key % 2 ? 23 : 19, height);
-        const im = new THREE.InstancedMesh(g, M.flat, items.length);
-        im.name = `vegetation:${species}:L${lod}`;
-        items.forEach(([x,z,s,a,y,t],i) => { m.compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(up,a),new THREE.Vector3(s,s*y,s)); im.setMatrixAt(i,m); im.setColorAt(i,c.setRGB(t,t,t*.97)); });
-        im.castShadow = !!ctx.quality.shadows && lod <= 2; im.receiveShadow = !!ctx.quality.shadows; im.computeBoundingSphere(); scene.add(im);
+        const lod = key >> 1, seed = key % 2 ? 23 : 19;
+        // The oak uses the already-loaded pack's cutout atlas and timber.
+        // Keep the all-geometry recipe for browsers without the material pack.
+        const layers = species === 'oak' && M.leaf && pack
+          ? oakLayers(lod, seed, height)
+          : [{material:'flat', geometry:plantGeometry(species, lod, seed, height)}];
+        for (const {geometry, material} of layers) {
+          const im = new THREE.InstancedMesh(geometry, M[material], items.length);
+          im.name = `vegetation:${species}:L${lod}:${material}`;
+          items.forEach(([x,z,s,a,y,t],i) => { m.compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(up,a),new THREE.Vector3(s,s*y,s)); im.setMatrixAt(i,m); im.setColorAt(i,c.setRGB(t,t,t*.97)); });
+          im.castShadow = !!ctx.quality.shadows && lod <= 2; im.receiveShadow = !!ctx.quality.shadows; im.computeBoundingSphere(); scene.add(im);
+        }
       }
       return;
     }
