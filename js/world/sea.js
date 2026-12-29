@@ -526,7 +526,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     fx.update(dt, time, ballHits);
     wild.update(dt, time, fx, U.uNight.value); secrets.update(dt, time, fx);
     for (const s of sights) if (s.built?.update && s.mesh?.visible && Math.hypot(s.x - pl.x, s.z - pl.z) < 700) s.built.update(dt, time, fx);
-    ambience(dt); moveCamera(dt);
+    ambience(dt); if (!ctx.shoreView) moveCamera(dt);
     terrain.update(pl.x, pl.z, false);
     water.update(pl.x, pl.z, { x: pl.x, z: pl.z, heading: pl.heading, speed01: clamp(pl.speed / fast / 22, 0, 1), half: me.half, beam: me.beam }, lights());
   }
@@ -565,6 +565,7 @@ export async function createSea(ctx, world = WORLDS.europe) {
     },
     exit() { active = false; pilot = null; fun.clear(); wild.clear(); secrets.clear(); if (game.G) game.G.rt.reveal = null; ctx.renderer.toneMappingExposure = oldExposure; fleet.clear(); fx.clear(); ctx.ui?.setPrompt(null); },
     update(dt) {
+      if (ctx.shoreView) { ctx.shoreView(camera); frame(dt, false); return; }
       dt = Math.min(dt, 0.1); blow(dt); sail(spy.sight && spy.t ? dt * 0.3 : dt); pl.reload[0] -= dt; pl.reload[1] -= dt;
       if (input.pressed('fire')) broadside(); shootQueue(dt); spyglass(dt);
       frame(dt, true);

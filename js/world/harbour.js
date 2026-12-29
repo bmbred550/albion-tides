@@ -1,3 +1,4 @@
+import { finishTown } from './waterfront.js';
 /**
  * A town as it looks from the sea, from a short description, on whatever coast it stands: the houses follow the shore and look at the water.
  * townView({ seed, reach, houses, deep, high, walls, roofs, shape: 'gable' | 'side' | 'steps' | 'flat', size: [width, depth, height], churches: [[along, inland, stone, roof, spire, size]],
@@ -28,7 +29,9 @@ export const townView = (o) => (material, harbour) => {
   let look = o.look ?? 0, near = Infinity; if (o.look == null) for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; for (let d = 4; d < 130; d += 2) if (depth(H.x + Math.sin(a) * d, H.z - Math.cos(a) * d) < -5) { if (d < near) { near = d; look = a; } break; } }
   const fx = Math.sin(look), fz = -Math.cos(look), rx = -fz, rz = fx;
   /** From (along, inland) to the world: walks in from the water to the shore, then on. */
-  const at = (u, v) => { let d = 0; while (depth(H.x + rx * u + fx * d, H.z + rz * u + fz * d) > 0 && d < 140) d += 0.5; return { x: H.x + rx * u + fx * (d + v), z: H.z + rz * u + fz * (d + v), ok: d < 140 }; };
+  // The Venice berth lies across the lagoon. Start beyond the sandbars.
+  const [start, limit] = o.shoreRange ?? [0, 140];
+  const at = (u, v) => { let d = start; while (depth(H.x + rx * u + fx * d, H.z + rz * u + fz * d) > 0 && d < limit) d += 0.5; return { x: H.x + rx * u + fx * (d + v), z: H.z + rz * u + fz * (d + v), ok: d < limit }; };
   const sea = (x, z) => { const e = 3, gx = depth(x + e, z) - depth(x - e, z), gz = depth(x, z + e) - depth(x, z - e); return Math.hypot(gx, gz) < 0.2 ? Math.atan2(-fx, -fz) : Math.atan2(gx, gz); }, put = (p, ry = sea(p.x, p.z), s = 1) => k.at(p.x, ground(p.x, p.z), p.z, ry, s);
 
   if (o.castle) { const [u, v, c, s = 1] = o.castle, p = at(u, v); put(p, 0.2, s); castle(k, c, r); take(p.x, p.z, 13 * s); }
@@ -41,5 +44,5 @@ export const townView = (o) => (material, harbour) => {
   for (let u = -(o.quayLength || 34); u <= (o.quayLength || 34); u += 4) { const p = at(u, 0.6); if (!p.ok) continue; const ry = sea(p.x, p.z); k.at(p.x, 0, p.z, ry); if (o.quay === 'wood') { k.box(0, 1, 0.4, 4.3, 0.4, 3.4, '#8f744f', 1, true); for (const e of [-1.6, 1.6]) k.box(e, -4, 1.8, 0.35, 6.2, 0.35, WOOD); } else { k.box(0, -4, 0, 4.3, 5.5, 2.2, o.stone || '#8a8474'); k.box(0, 0, 1.2, 0.3, 2.4, 0.3, WOOD); } }
   for (const u of o.cranes || [-14, 15]) { const p = at(u, 0.4); if (p.ok) crane(k, p.x, 1.4, p.z, sea(p.x, p.z)); }
   for (const [u, off, s = 1.4, mast = 1] of o.boats || [[-26, 5], [-19, 6, 1.1, 0], [21, 5, 1.6], [28, 6, 1.1, 0], [36, 5]]) { const p = at(u, -off); if (p.ok && depth(p.x, p.z) > 2) boat(k, p.x, 0.1, p.z, sea(p.x, p.z) + 1.4 + r() * 0.4, s, !!mast); }
-  const mesh = new THREE.Mesh(k.geometry(), material); mesh.name = harbour.id; return { mesh };
+  return finishTown(k, material, harbour.id);
 };

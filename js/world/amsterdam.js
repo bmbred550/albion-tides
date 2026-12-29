@@ -1,3 +1,4 @@
+import { frontage, finishTown } from './waterfront.js';
 /** Amsterdam as it looks from the IJ: two rows of piles with a gate, the mouth of the Damrak, stepped gables along the quay, and the Old Church over them. */
 import * as THREE from 'three';
 import { toWorld, AMSTERDAM } from '../core/geo.js';
@@ -35,6 +36,13 @@ export function buildAmsterdam(material) {
   for (const [x, o] of [[-30, 30], [52, 24]]) { const z = shore(x) + o; put(x, z, 1.4, 0.9); k.church('#a5705a', SLATE, true, 1); taken.push([x, z, 6]); }
   { const z = shore(38) + 2; put(38, z); k.cyl(0, -3, 0, 2.7, 2.5, 9.5, '#97735c', 12); k.spire(0, 6.5, 0, 3, 5, SLATE, 12); taken.push([38, z, 4]); }   // the round tower at the corner of the wall
 
+  // Merchant fronts flank the Damrak. Leave the gate and cranes clear.
+  for (const [i,x] of [-27,-21,-15,-9,9,15,21,27].entries()) {
+    const z = shore(x)+5.5;
+    put(x,z,north);
+    frontage(k,i%4,.79,5.5,7.9, q => canalHouse(q,5,7,7.5,WALLS[i%6],TILES[i%4]));
+    taken.push([x,z,4.1]);
+  }
   // gables along the quay, and streets behind
   for (let row = 0; row < 7; row++) for (let x = -74; x < 78;) {
     const w = 2.1 + r() * 0.9; x += w + 0.1; if (r() < 0.05 + row * 0.03) { x += 1.5; continue; } const z = shore(x) + 6 + row * 7.2 + r() * 0.8; if (depth(x, z) > -3.5 || !free(x, z, 1.7) || Math.abs(x) > 76 - row * 5) continue;
@@ -49,5 +57,5 @@ export function buildAmsterdam(material) {
 
   // the piles: two rows across the harbour, with a gap for ships on both sides of the berth. They stand clear of the way in
   for (let x = -58; x <= 58; x += 1.9) { if (Math.abs(x) < 24) continue; const z = shore(x) - 11; for (const o of [0, -3]) if (depth(x, z + o) > 4) { k.at(H.x + x, 0, H.z + z + o); k.cyl(0, -5, 0, 0.26, 0.2, 7 + r() * 0.7, WOOD, 5); } if (depth(x, z) > 4) { k.at(H.x + x, 0, H.z + z); k.box(0, 1.2, 0, 2, 0.2, 0.2, '#6b4e32', 1, true); } }
-  const mesh = new THREE.Mesh(k.geometry(), material); mesh.name = 'amsterdam'; return { mesh };
+  return finishTown(k, material, 'amsterdam');
 }

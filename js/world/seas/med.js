@@ -1,3 +1,4 @@
+import { frontage } from '../waterfront.js';
 /**
  * The finds of the Middle Sea as they look from the water, in the same form as ../lowsights.js.
  * The small things (heap, hut, boat ...) are exported for the seas next door.
@@ -331,9 +332,13 @@ const turret = (k, x, z, h, s = 1) => { k.cyl(x, -3, z, 0.95 * s, 0.75 * s, h * 
 export const mosque = (k, r, wall, lead, towers) => { k.box(0, -3, 0, r * 2.5, r * 1.15 + 3, r * 2.5, wall); for (const e of [-1, 1]) { cupola(k, 0, r * 1.15, e * r * 0.95, r * 0.72, lead, wall); for (const f of [-1, 1]) cupola(k, e * r * 0.98, r * 1.15, f * r * 0.98, r * 0.3, lead, wall, 8); k.box(e * r * 1.3, -3, 0, r * 0.3, r * 1.2 + 3, r * 0.5, wall); } k.box(0, r * 1.1, 0, r * 1.7, r * 0.5, r * 1.7, wall); cupola(k, 0, r * 1.75, 0, r, lead, wall, 18); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) k.window(-r + i * r * 0.4, r * 0.35, e * r * 1.26, r * 0.12, r * 0.3, e < 0 ? Math.PI : 0); for (const [x, z] of towers) turret(k, x * r, z * r, r * 3.4, r / 7); };
 const PALE = ['#fbf6ea', '#f3ead6', '#f7f0de', '#e9dfc6'], TERRA = ['#b5673f', '#a85c3a', '#bf7448'], BEIGE = ['#e6d5ae', '#d9c496', '#efe2c4'];
 export const TOWNS = {
-  venice: townView({ seed: 1587, houses: 130, reach: 72, walls: ['#c9836a', '#d8b48a', '#b8604a', '#e2cda8', '#c79a76'], roofs: TERRA, shape: 'side', size: [2.9, 4, 5.2], churches: [[-44, 26, '#b56a52', TERRA[1], true, 0.8], [46, 22, '#c08066', TERRA[0], true, 0.75]], stone: '#d9d2c0', cranes: [], boats: [[-34, 5], [-24, 6, 1, 0], [-12, 5, 0.9, 0], [10, 6, 0.9, 0], [22, 5, 1.6], [32, 7, 1, 0], [44, 5, 1.5]],
+  venice: townView({ seed: 1587, shoreRange: [150, 225], houses: 130, reach: 72, walls: ['#c9836a', '#d8b48a', '#b8604a', '#e2cda8', '#c79a76'], roofs: TERRA, shape: 'side', size: [2.9, 4, 5.2], churches: [[-44, 26, '#b56a52', TERRA[1], true, 0.8], [46, 22, '#c08066', TERRA[0], true, 0.75]], stone: '#d9d2c0', cranes: [], boats: [[-34, 5], [-24, 6, 1, 0], [-12, 5, 0.9, 0], [10, 6, 0.9, 0], [22, 5, 1.6], [32, 7, 1, 0], [44, 5, 1.5]],
     extras(k, { at, take, ground, sea }) { // the Doge's Palace, the domes of Saint Mark, the bell tower, and two pillars on the quay
       const set = (u, v, q) => { const p = at(u, v), y = ground(p.x, p.z); take(p.x, p.z, q); k.at(p.x, y, p.z, sea(p.x, p.z)); };
+      for (const [i,u] of [-32,-22,-12].entries()) {
+        set(u,5.2,5);
+        frontage(k,i,.73,i===1?10:7.3,7.3,q => hut(q,0,0,0,7,7,7,'#dda578',TERRA[0]));
+      }
       set(9, 8, 8); k.box(0, -3, 0, 13, 5.4, 8, '#e6dcca'); for (let i = 0; i < 9; i++) k.box(-5.6 + i * 1.4, 0, 4.05, 0.8, 1.7, 0.1, '#4a4038'); k.box(0, 2.4, 0, 13.3, 4.4, 8.3, '#e3bfa6'); for (let i = 0; i < 6; i++) k.box(-5 + i * 2, 3.4, 4.2, 0.9, 2, 0.1, '#54443a'); k.battlement(0, 6.8, 0, 13.3, 8.3, '#f1e9da', 9);
       set(8, 24, 8); k.box(0, -3, 0, 11, 7.5, 9, '#d8cbb0'); for (const [x, z, r] of [[0, 0, 2.5], [-3.6, 0, 1.8], [3.6, 0, 1.8], [0, 3.2, 1.9], [0, -3.2, 1.8]]) cupola(k, x, 5.4, z, r, '#8c979c', '#d8cbb0', 12);
       set(-5, 19, 4); k.box(0, -3, 0, 3.4, 20, 3.4, '#b5604a', 0.97); k.box(0, 17, 0, 3.7, 3, 3.7, '#efe7d6'); for (const e of [-0.8, 0.8]) k.box(e, 17.5, 1.86, 0.8, 1.9, 0.05, '#4a4038'); k.box(0, 20, 0, 3, 1.8, 3, '#b5604a'); k.spire(0, 21.8, 0, 2.2, 5.6, '#6fa39a'); k.rock(0, 27.6, 0, 0.35, '#e0b860', 3, 1, 0);

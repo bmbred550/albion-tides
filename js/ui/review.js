@@ -86,6 +86,34 @@ const honoured = (s) => { s.honours = { ...freshHonours(), won: { scourge: 600, 
 /** At the seat of a government, or in the guild: with professions, trust and an office as Rowen's points write them. */
 const serve = (o, then) => (x) => { const { G, s } = x; reborn(s, G); ranks(s, { nature: 5, folk: 5, globe: 6, tongues: 4, relics: 5 }); s.service = freshService(); for (const b of ['adventure', 'trade', 'battle']) s.player.lvl[b] = 10; const v = s.service; for (const id of o.mastered || []) v.mastered[id] = 1; Object.assign(v.trust, o.trust); v.job = o.job || null; then(x); };
 
+// A still lookout in the real sea scene. Offsets are relative to the berth.
+// The ship starts behind the camera so the player can take the helm immediately.
+const shores = [
+  ['venice','Venice',-22,-143,0,6],
+  ['sakai','Sakai',-3,4,.72,4],
+  ['matavai','Matavai',0,-5,2.81,4],
+  ['amsterdam','Amsterdam',19,-12,Math.PI,6],
+];
+function lookout(ctx, s, shore) {
+  const [id, , dx, dz, heading, height] = shore;
+  const {lon,lat} = harbourById[id], p = toWorld(lon,lat);
+  Object.assign(s.pos, {x:p.x+dx,z:p.z+dz,heading});
+  const hud = document.getElementById('ui');
+  const bar = h('nav.shore-bar', null, ...shores.map(([key,name]) =>
+    h('a', {href:'?review=shore-'+key, class:key===id?'active':''}, name)),
+    h('button', {onClick:()=>{ctx.shoreView=null; hud.style.visibility=''; bar.remove(); ctx.input.clear(); }}, 'Sail'));
+  hud.style.visibility='hidden';
+  document.body.append(bar);
+  ctx.shoreView = camera => {
+    const x=Math.sin(heading), z=-Math.cos(heading);
+    camera.position.set(s.pos.x+x*9, height, s.pos.z+z*9);
+    camera.lookAt(s.pos.x+x*30, height-.6, s.pos.z+z*30);
+    camera.fov = camera.aspect<1 ? 65 : 42;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+}
+
 export const STOPS = [
   { id: 'heir', icon: 'ship', title: 'Pass on the ship', at: 'sea', pos: [1.36, 51.1],
     ways: [{ label: 'The last page, with three aboard', note: 'Choose who goes on', run: ({ game, s, G }) => { sailing(s, ['yusuf', 'ingrid', 'griet']); reborn(s, G); game.die('storm'); } }] },
@@ -329,11 +357,17 @@ function half(s) { know(s, ['dover', 'tilbury', 'beachy', 'reculver', 'gull', 'p
 
 const link = (id) => `?review${id ? `=${id}` : ''}`;
 export function startReview(ctx, id, way) {
-  const { ui, game, bus } = ctx, G = game.G, stop = STOPS.find((x) => x.id === id);
+  const { ui, game, bus } = ctx, G = game.G, shore = shores.find(([key]) => id === 'shore-'+key), stop = shore ? {at:'sea'} : STOPS.find((x) => x.id === id);
   if (!stop) return ui.open({ kind: 'menu', cls: 'review', icon: 'book', kicker: 'For looking, not for playing', title: 'Gameplay review', closable: false, cancel() {},
     build: () => ({ body: [h('p.note', null, 'Each button opens one part of the game at once, with a made-up captain. Your own saved voyage is not touched.'), h('ul.stops', null, STOPS.map((x) => h('li', null, h('a.btn.wide', { href: link(x.id), data: { k: `rv-${x.id}` } }, icon(x.icon), h('b', null, x.title)))))], foot: h('a.btn.wide', { href: './' }, 'Go to the real game') }) });
   const s = game.newGame({ name: 'Robin Thorne', past: 'fisher' }); s.story.step = 5; s.player.gold = 2000; s.captain.rolls = 1; s.day = 150.5; s.life.day = 150; s.mode = stop.at; Object.assign(s.flags, { letterRead: true, voyages: 3 }); s.settings.hints = false; s.ship.food = s.ship.water = 12; know(s, ['tilbury', 'beachy', 'reculver']); s.pending = [];
   if (stop.pos) Object.assign(s.pos, toWorld(...stop.pos));
+  if (shore) {
+    ui.sandbox = true;
+    lookout(ctx,s,shore);
+    bus.emit('game:start', {resume:true});
+    return;
+  }
   ui.sandbox = true; ui.erase = () => { (ui.rebirth || (() => reborn(s, G)))(); ui.rebirth = null; ui.closeAll(); }; // the last page leads back to the list, not to a new game
   let open = false, wait = null, next = null, free = false, t = 0;
   const pick = (i) => {
