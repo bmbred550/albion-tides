@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { seaMaterial } from './shade.js';
+import { waterfrontAssets, loadWaterfrontAssets } from './waterfront-assets.js';
 
 const root = new URL('../../art/waterfronts/', import.meta.url);
 let shared;
@@ -25,8 +26,8 @@ async function surface() {
   });
 }
 
-async function models(port) {
-  const response = await fetch(new URL(port + '.bin', root));
+async function models(packId) {
+  const response = await fetch(new URL(packId + '.bin', root));
   if (!response.ok) throw Error(response.statusText);
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   let offset = 0;
@@ -79,7 +80,8 @@ export function finishTown(k, material, port) {
   mesh.add(fallback);
   if (typeof document === 'undefined' || typeof DecompressionStream === 'undefined') return { mesh };
   shared ??= surface().catch(e => { shared = null; throw e; });
-  Promise.all([shared,models(port)]).then(([mat, designs]) => {
+  Promise.all([shared, Promise.resolve().then(() => loadWaterfrontAssets(waterfrontAssets(port), models))]).then(([mat, designs]) => {
+    if (plots.some(p => !Number.isInteger(p.index) || p.index < 0 || p.index >= designs.length)) throw Error('Invalid frontage index');
     const row = new THREE.Group();
     row.name = 'waterfront-' + port;
     for (const p of plots) {
