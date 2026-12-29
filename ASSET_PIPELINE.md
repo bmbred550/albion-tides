@@ -2,6 +2,10 @@
 
 Choose the runtime path first. Standard models and images follow the [art brief](docs/ART_BRIEF.md), including its prompt examples, manifest keys and export conventions. The four V4 waterfronts use a separate packer.
 
+## Reuse before generation
+
+For buildings, waterfronts and new ports, follow [city architecture (MCAS V1)](CITY_ARCHITECTURE.md). Audit reusable assets/recipes and identify actual gaps first. Keep the V4 source manifests and design specifications, record stable IDs and compatibility, and do not create duplicate city-specific source models. The shared cross-port registry is a planned migration; the existing per-port packing workflow below remains supported until its replacement is tested.
+
 ## Generate one sample
 
 Give the generation tool a dated reference, location, intended camera distance and [visual constraints](ART_DIRECTION.md). Save the source, tool version, settings and reuse rights alongside the working files. Inspect the sample at phone scale before expanding the set.
