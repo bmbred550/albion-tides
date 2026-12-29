@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { Batch } from '../gfx/batch.js';
+import { weatherTint } from './building-layers.js';
 
 const SURFACES = ['plaster', 'timber', 'brick', 'stone', 'roof', 'cobble', 'planks', 'thatch', 'lead'], BOLD = ['brick', 'stone', 'roof'], PLAIN = ['dirt', 'grass', 'win', 'win-glow', 'leaf'];
 
@@ -35,7 +36,8 @@ export function openPack(...heads) {
           const x = P[k] * X, y = P[n + k] * Y, z = P[2 * n + k] * Z, u = N[k] * mx, v = N[n + k], w = N[2 * n + k];
           o.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
           const a = e[0] * u + e[4] * v + e[8] * w, c = e[1] * u + e[5] * v + e[9] * w, d = e[2] * u + e[6] * v + e[10] * w, l = 1 / (Math.hypot(a, c, d) || 1); o.n.push(a * l, c * l, d * l);
-          o.c.push(LIN[C[k]] * t[0], LIN[C[n + k]] * t[1], LIN[C[2 * n + k]] * t[2]); o.u.push(U[k] / 512, U[n + k] / 512);
+          const j = o.p.length - 3, wear = b.buildingWear ? weatherTint(b.buildingWear, q.mat, o.p[j], o.p[j + 1], o.p[j + 2], c * l) : 1;
+          o.c.push(LIN[C[k]] * t[0] * wear, LIN[C[n + k]] * t[1] * wear, LIN[C[2 * n + k]] * t[2] * wear); o.u.push(U[k] / 512, U[n + k] / 512);
         }
         for (let k = 0; k < I.length; k += 3) o.i.push(from + I[k], from + I[k + (mirror ? 2 : 1)], from + I[k + (mirror ? 1 : 2)]);
         o.count += n; b.tris += q.f;

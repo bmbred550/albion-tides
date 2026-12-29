@@ -2,6 +2,7 @@
  * A town's cohort is a playable sample, NOT its historical population. All units are
  * abstract; food and wages are deliberately separate from the existing player market.
  */
+import { dateOf, MONTHS } from './calendar.js';
 const VERSION = 1, DAYS = 365, NEWS_LIMIT = 24;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const JOBS = ['baker', 'fishmonger', 'dockhand', 'weaver', 'carpenter', 'merchant', 'labourer'];
@@ -167,11 +168,11 @@ export function installSociety(G) {
   const life = G.live; G.live = (o = {}) => { sync(); return life(o); };
   G.public.push('societyResidents','societyNews','openSocietyNews');
   G.societyResidents = (id = G.port()) => {
-    sync(); const t = G.state.society.towns[id], def = PILOT_TOWNS[id];
-    return t ? t.citizens.map(p => ({ id: p.id, name: p.name, household: p.household, sex: p.sex, age: age(p, G.state.day), job: p.job, ...residentRoutine(p, G.state.day, def) })) : [];
+    sync(); const t = G.state.society.towns[id], def = PILOT_TOWNS[id], day = Math.min(G.state.society.day, Math.floor(G.state.day)) + ((G.state.day % 1) + 1) % 1;
+    return t && def ? t.citizens.map(p => ({ id: p.id, name: p.name, household: p.household, sex: p.sex, age: age(p, day), job: p.job, ...residentRoutine(p, day, def) })) : [];
   };
   G.societyNews = (id = G.port()) => {
-    sync(); const t = G.state.society.towns[id]; return t ? { name: PILOT_TOWNS[id].name, residents: t.citizens.length, price: t.price, shortage: t.shortage, events: t.news.slice(0, 6).map(x => ({ ...x })) } : null;
+    sync(); const t = G.state.society.towns[id]; return t && PILOT_TOWNS[id] ? { name: PILOT_TOWNS[id].name, residents: t.citizens.length, price: t.price, shortage: t.shortage, pendingDays: Math.max(0, Math.floor(G.state.day) - G.state.society.day), events: t.news.slice(0, 6).map(x => ({ ...x })) } : null;
   };
   const talk = G.talkTo;
   G.talkTo = (id) => {
@@ -182,6 +183,8 @@ export function installSociety(G) {
   };
   G.openSocietyNews = (id = G.port(), back = null) => {
     const n = G.societyNews(id); if (!n) return;
-    G.panel({ type: 'event', icon: 'book', title: 'News from ' + n.name, text: n.events.length ? n.events.map(x => x.text).join(' ') : 'The neighbours have no fresh news yet.', rewards: [n.residents + ' tracked residents', n.shortage ? 'Food is scarce' : 'Food supplies are steady'], choices: [{ label: back ? 'Back to the inn' : 'Good day', cancel: true, run: () => back?.() }] });
+    const words = n.events.map(x => { const d = dateOf(x.day); return d.d + ' ' + MONTHS[d.month] + ' ' + d.year + ': ' + x.text; }).join(' ');
+    const backlog = n.pendingDays ? ' News is still catching up after a long time skip.' : '';
+    G.panel({ type: 'event', icon: 'book', title: 'News from ' + n.name, text: (words || 'The neighbours have no fresh news yet.') + backlog, rewards: [n.residents + ' tracked residents', n.shortage ? 'Food is scarce' : 'Food supplies are steady'], choices: [{ label: back ? 'Back to the inn' : 'Good day', cancel: true, run: () => back?.() }] });
   };
 }

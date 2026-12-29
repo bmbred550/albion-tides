@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { TILE } from './textures.js';
 import { skinOf } from './skin.js';
+import { weatherTint } from '../city/building-layers.js';
 
 const cache = new Map();
 /** CSS colour -> linear [r,g,b]. */
@@ -45,7 +46,8 @@ export class Batch {
     v.set(x, y, z).applyMatrix4(this.m); b.p.push(v.x, v.y, v.z);
     const e = this.m.elements;
     n.set(e[0] * nx + e[4] * ny + e[8] * nz, e[1] * nx + e[5] * ny + e[9] * nz, e[2] * nx + e[6] * ny + e[10] * nz).normalize();
-    b.n.push(n.x, n.y, n.z); b.c.push(c[0], c[1], c[2]); b.u.push(u, w);
+    const wear = this.buildingWear ? weatherTint(this.buildingWear, b.mat, v.x, v.y, v.z, n.y) : 1;
+    b.n.push(n.x, n.y, n.z); b.c.push(c[0] * wear, c[1] * wear, c[2] * wear); b.u.push(u, w);
     return b.count++;
   }
   /** Counter-clockwise a,b,c,d as [x,y,z]. cb = colour of a,b; ct = colour of c,d. uv in metres unless given. */
