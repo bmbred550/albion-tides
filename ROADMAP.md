@@ -1,0 +1,15 @@
+# Development roadmap
+
+These are proposed priorities. The [status page](PROJECT_STATUS.md) tracks shipped work.
+
+## 1. Check the four waterfronts on phones
+
+Run the [measurement procedure](PERFORMANCE_BUDGET.md) at each preview. Record the slowest approach and capture any visible model switches. Verify that returning to the regular game preserves the saved captain and location.
+
+## 2. Make London recognizable from the helm
+
+Capture the existing Thames approach first. Compare the skyline, wharves and rooflines with the [art direction](ART_DIRECTION.md). Prototype the most visible change at the same camera distance. Accept when the difference reads on a phone and the route to the dock remains clear.
+
+## 3. Review the starting ship
+
+Identify the default vessel in a fresh test voyage. Compare its hull, sails and rigging under the normal sailing camera. Check turning, waterline and deck clearance in motion. Keep the comparison and performance results with the change before extending it to other ships.

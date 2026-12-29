@@ -1,0 +1,18 @@
+# Albion Tides project status
+
+Baseline reviewed 28 December 2026 at [546cb1c](https://github.com/bmbred550/albion-tides/commit/546cb1c5f0875b855d51d547b8ed62d863c3861d).
+
+The [browser game](https://bmbred550.github.io/albion-tides/) starts in 1588. Players can explore London on foot, sail between regions, trade and fight. See the [README](README.md) for controls and the wider voyage.
+
+## Latest waterfront release
+
+Four V4 exteriors are integrated into regular sailing. Open a preview and select **Sail** to test the approach with a temporary captain.
+
+| Port | Packed building pairs |
+| --- | ---: |
+| [Venice](https://bmbred550.github.io/albion-tides/?review=shore-venice) | 3 |
+| [Sakai](https://bmbred550.github.io/albion-tides/?review=shore-sakai) | 4 |
+| [Matavai](https://bmbred550.github.io/albion-tides/?review=shore-matavai) | 3 |
+| [Amsterdam](https://bmbred550.github.io/albion-tides/?review=shore-amsterdam) | 4 |
+
+[Waterfront tests](tests/waterfront.test.mjs) check packed data. Phone frame times and matching before-and-after views remain to be recorded here. See the [roadmap](ROADMAP.md) for proposed follow-up.
