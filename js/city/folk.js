@@ -9,9 +9,9 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 function textSprite(w, h, px) { const [c, g] = canvas(w, h), t = toTexture(c, { repeat: false }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(px * w / h, px, 1); s.renderOrder = 20; return { s, g, t, c }; }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function nameTag(name, role) {
-  const q = textSprite(512, 128, 0.62), g = q.g; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(28,16,8,.85)';
-  let fs = 50; do { g.font = `bold ${fs}px Georgia, serif`; fs -= 2; } while (g.measureText(name).width > 480); g.lineWidth = 10; g.strokeText(name, 256, 44); g.fillStyle = '#ffeec2'; g.fillText(name, 256, 44);
-  if (role) { fs = 32; do { g.font = `italic ${fs}px Georgia, serif`; fs -= 2; } while (g.measureText(role).width > 490); g.lineWidth = 7; g.strokeText(role, 256, 96); g.fillStyle = '#e8d6ad'; g.fillText(role, 256, 96); } q.t.needsUpdate = true; return q.s;
+  const W = 640, H = 160, q = textSprite(W, H, 0.62), g = q.g; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(28,16,8,.92)';
+  const line = (text, y, size, style, edge, col) => { let fs = size; do { g.font = `${style} ${fs}px Georgia, serif`; fs -= 2; } while (g.measureText(text).width > W - 30); g.lineWidth = edge; g.strokeText(text, W / 2, y); g.fillStyle = col; g.fillText(text, W / 2, y); };
+  line(name, 50, 52, 'bold', 11, '#ffeec2'); if (role) line(role, 114, 44, 'bold', 10, '#ffe0a0'); q.t.needsUpdate = true; return q.s;
 }
 function bubble() {
   const q = textSprite(512, 160, 0.95);
@@ -87,7 +87,7 @@ export function createFolk({ ctx, scene, plan, W, hit, high, shadows, player, ki
       for (const p of named) {
         const o = p.actor.object, d = Math.hypot(px - p.x, pz - p.z); o.visible = (p.x - cx) ** 2 + (p.z - cz) ** 2 < seeAt * seeAt; p.tag.visible = d < 10; cast(p, (p.x - cx) ** 2 + (p.z - cz) ** 2); if (!o.visible) continue;
         const face = d < 5 ? Math.atan2(px - p.x, pz - p.z) : p.home; p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * Math.min(1, dt * 3.5); o.rotation.y = p.yaw; if (d < 5.5 && !p.greeted) { p.greeted = true; p.actor.gesture('wave', 1.8); } else if (d > 16) p.greeted = false;
-        p.actor.update(dt, { speed: 0, t, headTo: null }); if (p.tag.visible) { const cd = Math.hypot(cx - p.x, cz - p.z), s = THREE.MathUtils.clamp(cd * 0.075, 0.38, 0.8) * (p === near ? 1.12 : 1); p.tag.scale.set(4 * s, s, 1); p.tag.material.opacity = THREE.MathUtils.clamp((10 - d) / 2.5, 0, 1); }
+        p.actor.update(dt, { speed: 0, t, headTo: null }); if (p.tag.visible) { const cd = Math.hypot(cx - p.x, cz - p.z), s = THREE.MathUtils.clamp(cd * 0.075, 0.38, 0.8) * (p === near ? 1.12 : 1); p.tag.scale.set(5 * s, 1.25 * s, 1); p.tag.material.opacity = THREE.MathUtils.clamp((10 - d) / 2.5, 0, 1); }
       }
       /* chatter */
       if (!focus && (barkT -= dt) < 0) { const b = bubbles.find((q) => !q.who); const c = [...walkers, ...still.filter((s) => s.kind !== 'guard')].filter((w) => Math.hypot(w.x - px, w.z - pz) < 11 && w.actor.object.visible && !bubbles.some((q) => q.who === w)); if (b && c.length) { const w = c[(Math.random() * c.length) | 0], set = night > 0.6 && Math.random() < 0.6 ? BARKS.night : BARKS[plan.place(w)]; b.who = w; b.t = 3.8; b.say(set[(Math.random() * set.length) | 0]); w.actor.gesture('talk', 2.4); } barkT = 5 + Math.random() * 7; }

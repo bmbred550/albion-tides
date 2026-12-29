@@ -118,7 +118,7 @@ export const BUILDINGS = {
     cupola(W, 0, 10.5, 0, 1.05, { c: '#f3f6f2', roofC: '#a9d1cf' }); flagPole(W, 0, 14.6, 0, 3, '#f7f0e0', '#b3272d', { len: 2.2, tall: 1.3 });
     anchorProp(W, 7.3, d / 2 + 2, 0.5); barrel(W, -7.7, d / 2 + 1.5); barrel(W, -6.9, d / 2 + 1.7); barrel(W, -7.3, d / 2 + 1.55, 0.93); crate(W, -5.8, d / 2 + 1.5, 0.9, 0, 0.2); crate(W, -5.75, d / 2 + 1.5, 0.6, 0.9, 0.5); ropeCoil(W, -5, d / 2 + 2);
     b.at(0, 0, d / 2, 0, () => { ivy(W, -8, 0, 1.2, 6.6, 22); ivy(W, 8, 0, 1, 5, 14); }); dressHarbour(W, d);
-  }, sign: { x: -8.2, y: 4.1, z: 0.6, bz: 0.05, bx: 0, by: 2.88 } },
+  }, sign: { x: -2.2, y: 4.1, z: 0.6, board: false } },
 
   tavern: { w: 15, d: 12, h: 13, build(W) {
     const { b } = W, w = 15, d = 12, pl = '#f4bf6b', tm = '#67412a';
