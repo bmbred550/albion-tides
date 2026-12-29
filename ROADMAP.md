@@ -13,3 +13,7 @@ Capture the existing Thames approach first. Compare the skyline, wharves and roo
 ## 3. Review the starting ship
 
 Identify the default vessel in a fresh test voyage. Compare its hull, sails and rigging under the normal sailing camera. Check turning, waterline and deck clearance in motion. Keep the comparison and performance results with the change before extending it to other ships.
+
+## 4. Prepare reusable city kits for map expansion
+
+Follow [city architecture (MCAS V1)](CITY_ARCHITECTURE.md). Audit the shipped V4 waterfronts, source manifests and procedural town geometry. Establish a versioned shared asset registry and a config-driven pilot port in an existing culture before mass-producing new city assets. Keep existing waterfronts operational; compare London, Amsterdam, Danzig and Seville at phone size and test Sakai/Matavai for structural-family coverage. Measure reuse and runtime performance before expanding the pilot. No wholesale rebuild of existing city assets.
