@@ -5,7 +5,7 @@ import { shoreDist, seaward, snapToShore } from './coast.js';
 import { groundHeight } from './land.js';
 import { Kit, WALLS, ROOFS } from './kit.js';
 import { drawPlant } from '../gfx/vegetation.js';
-import { tudorExterior } from './london-exteriors.js';
+import { tudorExterior, bridgeArch } from './london-exteriors.js';
 import { rng, hashStr } from './noise.js';
 
 export const PORTS = [
@@ -59,16 +59,7 @@ export function buildLondon(material) {
   for (let i = 0; i <= n; i++) { const z = -len / 2 + i * len / n; k.box(0, -4, z, 5.4, 6.2, 1.25, stone); k.box(0, -4, z, 7.6, 4.4, 1.9, '#8f8672', 0.8); }
   // Segmental masonry arches and a continuous intrados close the visible
   // underside; retain the old bridge deck, span positions and navigation.
-  for(let i=0;i<n;i++){
-    const center=-len/2+(i+.5)*len/n, half=len/n/2-.54;
-    const arc=t=>[center+half*Math.cos(t),.45+1.68*Math.sin(t)];
-    for(let j=0;j<8;j++){
-      const [a,y]=arc(Math.PI*j/8),[b,v]=arc(Math.PI*(j+1)/8);
-      k.quad([2.6,y,a],[2.6,v,b],[2.6,2.6,b],[2.6,2.6,a],stone);
-      k.quad([-2.6,v,b],[-2.6,y,a],[-2.6,2.6,a],[-2.6,2.6,b],stone);
-      k.quad([-2.6,y,a],[2.6,y,a],[2.6,v,b],[-2.6,v,b],'#8c8170');
-    }
-  }
+  for(let i=0;i<n;i++)bridgeArch(k,-len/2+(i+.5)*len/n,len/n/2-.54,stone);
   k.box(0, 2.2, 0, 5.6, 0.8, len, stone);
   for (let i = 0; i < 11; i++) { const z = mid - len / 2 + 2.4 + i * (len - 4.8) / 10; if (i === 5) continue; for (const e of [-1, 1]) { k.at(bx + e * 1.7, 3, z, e > 0 ? 1.571 : -1.571); londonHouse((len - 4.8) / 10 * 0.96, 3.4 + r() * 1.8, 2.3, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], true, true, (i+(e>0?1:0))%4!==0); } }
   k.at(bx, 3, mid + 0.2); k.box(0, 0, 0, 5, 6, 3, '#c0b59c'); k.battlement(0, 6, 0, 5, 3, '#c0b59c', 3);

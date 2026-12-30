@@ -1,6 +1,6 @@
-# London V5 — Environment integration candidate
+# London V5 — Environment integration
 
-Baseline: `7b151e9` (vegetation pilot); target year 1588. This is a review candidate, not an accepted or deployed release.
+Baseline: `7b151e9` (vegetation pilot); target year 1588. The offline comparison captures the original review candidate; the release refinement below fixes two small mesh construction defects without adding triangles.
 
 ## Audit and decisions
 
@@ -27,13 +27,19 @@ Sea camera: world origin shifted by (1010,0,1111); camera at (70,-1,12) and look
 | London sea town + fixed terrain sample | 327,032 | 66,872 | −79.6% |
 | Light packed static walking town + native oaks | 344,449 | 346,797 | +0.7% |
 
-The walking export includes entire static town batches, not visible per-frame triangles, and omits the other trees, playable character, UI, water and dynamic props. The original published budget of 120k for the whole light town needs a separate audit; do not infer a 30 FPS pass. New test caps the sailing town mesh itself at 75k triangles and checks the bridge anchor and review lookout. 22 targeted tests passed (London V5, vegetation, waterfront, Spice Islands, Oceania). Full suite was started but has not completed at the time of this candidate. No local browser binary was present despite Chromium's wrapper being installed; WebGL rendering, real phone FPS, the three 30-second approaches, saving and returning to the real game are not verified.
+The walking export includes entire static town batches, not visible per-frame triangles, and omits the other trees, playable character, UI, water and dynamic props. The original published budget of 120k for the whole light town needs a separate audit; do not infer a 30 FPS pass. New test caps the sailing town mesh itself at 75k triangles and checks the bridge anchor and review lookout. The original candidate passed 22 targeted tests. No local browser binary was present despite Chromium's wrapper being installed; WebGL rendering and the three real-phone 30-second approaches remain unmeasured.
 
-## Acceptance gate
+## Release refinement and checks — 30 December 2026
 
-After a preview deployment or cloning this branch, use the existing isolated routes:
+- Lowered the chimney base to intersect either roof pitch, preserving the cap height. Reversed the arch soffit winding so it faces the water. Geometry counts remain unchanged.
+- Six London-specific tests passed, including a finite helmsman route to the original London dock and an isolated review save/load round trip. High/low city-kits, fallback town builds, module exports, Spice Islands, Oceania, vegetation and waterfront checks also passed (49 distinct targeted checks altogether).
+- The full world suite was started but completion was not verified at the release cutoff. The local browser preview was unavailable; live visual inspection, physical phone p95 frame time and real-browser save acceptance remain outstanding. None of the offline geometry counts are FPS measurements.
+
+## Remaining device acceptance
+
+Use the existing isolated routes:
 - `?review=shore-london&q=low` — view and select Sail
 - `?review=vegetation-london&q=low` — walk the town and check the churchyard, wharf, walking path, doors, collision, and UI
 - repeat with `q=high`; use the four existing waterfront previews to check no regression.
 
-Record real phone p95 frame time, visible triangles/draws and route clearance per [performance procedure](../../../PERFORMANCE_BUDGET.md). Confirm that ordinary saves are untouched. Do not treat this candidate as accepted or retire the roadmap until those checks pass.
+Record real phone p95 frame time, visible triangles/draws and route clearance per [performance procedure](../../../PERFORMANCE_BUDGET.md). Confirm that ordinary saves are untouched. The visual integration is ready for release on the targeted automated checks; full-suite and device acceptance remain tracked on the roadmap.

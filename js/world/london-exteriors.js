@@ -15,7 +15,9 @@ export function tudorExterior(k, w, h, d, wall, roof, jetty, detailed, gableFron
     k.tri([-a,h,D/2],[a,h,D/2],[0,t,D/2],wall);
     k.tri([a,h,-D/2],[-a,h,-D/2],[0,t,-D/2],wall);
   }else k.roof(0,h,0,W,rise,D,roof,wall);
-  k.box(W*.28,h+rise*.55,-D*.12,.42,rise*.55+.6,.43,brick);
+  // The stack penetrates either roof pitch, even on narrow gable fronts.
+  const chimneyBase=h+rise*.18, chimneyTop=h+rise*1.10+.60;
+  k.box(W*.28,chimneyBase,-D*.12,.42,chimneyTop-chimneyBase,.43,brick);
   if(!detailed)return;
   // Flat front-facing strips preserve timber silhouette without dozens of boxes.
   const strip=(x0,y0,x1,y1,z,wd)=>{
@@ -42,5 +44,16 @@ export function tudorExterior(k, w, h, d, wall, roof, jetty, detailed, gableFron
     if(gableFront){const z=s*(D/2+.018);strip(-W*.49,h,0,h+rise,z,.10);strip(0,h+rise,W*.49,h,z,.10);strip(0,h,0,h+rise,z,.09);k.window(0,h+.25,z,W*.22,rise*.3,s===1?0:1);}
   }
   if(jetty)k.box(0,floor-.09,0,W+.10,.12,D+.10,beam);
-  k.box(W*.28,h+rise*1.10+.59,-D*.12,.54,.12,.55,'#ac8c75');
+  k.box(W*.28,chimneyTop-.01,-D*.12,.54,.12,.55,'#ac8c75');
+}
+
+/** One outward-facing arch with a downward-facing soffit. */
+export function bridgeArch(k,center,half,stone){
+  const arc=t=>[center+half*Math.cos(t),.45+1.68*Math.sin(t)];
+  for(let j=0;j<8;j++){
+    const [a,y]=arc(Math.PI*j/8),[b,v]=arc(Math.PI*(j+1)/8);
+    k.quad([2.6,y,a],[2.6,v,b],[2.6,2.6,b],[2.6,2.6,a],stone);
+    k.quad([-2.6,v,b],[-2.6,y,a],[-2.6,2.6,a],[-2.6,2.6,b],stone);
+    k.quad([-2.6,v,b],[2.6,v,b],[2.6,y,a],[-2.6,y,a],'#8c8170');
+  }
 }
