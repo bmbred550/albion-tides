@@ -1,0 +1,157 @@
+{
+  "version": 4,
+  "units": "metres",
+  "front": "+Z",
+  "up": "+Y",
+  "assets": {
+    "tudorShop-0-0": {
+      "spec": {
+        "age": 1,
+        "footprint": {
+          "w": 6,
+          "d": 5
+        },
+        "frame": "brace",
+        "wallColor": "#ecd2a0",
+        "floors": [
+          {
+            "h": 2.42,
+            "front": "S:1.9 D:1 .:0.35",
+            "sides": ". .",
+            "back": "D W"
+          },
+          {
+            "h": 1.95,
+            "jetty": 0.35,
+            "front": [
+              {
+                "t": "W",
+                "at": 1.5,
+                "w": 1.15,
+                "h": 0.95,
+                "sill": 0.75,
+                "lights": 2
+              },
+              {
+                "t": "W",
+                "at": 4.4,
+                "w": 1.15,
+                "h": 0.95,
+                "sill": 0.75,
+                "lights": 2
+              }
+            ],
+            "sides": ". W",
+            "back": "W W"
+          },
+          {
+            "h": 1.35,
+            "jetty": 0.35,
+            "front": ". W2 .",
+            "sides": ". ."
+          }
+        ],
+        "window": {
+          "h": 0.72,
+          "sill": 0.42,
+          "lights": 2
+        },
+        "roof": {
+          "type": "gable",
+          "ridge": "x",
+          "pitch": 46,
+          "surface": "tile"
+        },
+        "chimneys": [
+          {
+            "at": [
+              -2.6,
+              -0.6
+            ]
+          }
+        ],
+        "wings": [
+          {
+            "at": [
+              0,
+              1.82
+            ],
+            "footprint": {
+              "w": 3.4,
+              "d": 3.4
+            },
+            "floors": [],
+            "y": 5.72,
+            "plinth": 0,
+            "roof": {
+              "type": "gable",
+              "ridge": "z",
+              "pitch": 46,
+              "surface": "tile",
+              "gable": "W2",
+              "frame": "brace"
+            }
+          }
+        ],
+        "vary": {
+          "wallColor": [
+            "#ecd2a0",
+            "#e6d8b8",
+            "#dfc08c",
+            "#efe2c8"
+          ],
+          "frame": [
+            "brace",
+            "close",
+            "cross"
+          ]
+        },
+        "name": "tudorShop",
+        "seed": 1588
+      },
+      "bounds": [
+        [
+          -3.2435836791992188,
+          0,
+          -2.9528887271881104
+        ],
+        [
+          3.2746479511260986,
+          9.97595500946045,
+          3.7844629287719727
+        ]
+      ],
+      "height": 9.97595500946045,
+      "lods": [
+        {
+          "file": "tudorShop-0-0-L0.glb",
+          "triangles": 4666,
+          "bytes": 2409620
+        },
+        {
+          "file": "tudorShop-0-0-L1.glb",
+          "triangles": 1938,
+          "bytes": 2125852
+        },
+        {
+          "file": "tudorShop-0-0-L2.glb",
+          "triangles": 228,
+          "bytes": 25884
+        },
+        {
+          "file": "tudorShop-0-0-L3.glb",
+          "triangles": 10,
+          "bytes": 2144
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "cycle": [
+        "tudorShop-0-0"
+      ],
+      "instances": 1
+    }
+  ]
+}

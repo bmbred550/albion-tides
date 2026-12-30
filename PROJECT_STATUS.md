@@ -20,3 +20,7 @@ Four V4 exteriors are integrated into regular sailing. Open a preview and select
 ## Vegetation pilot (29 December 2026)
 
 [Shared vegetation workflow](docs/VEGETATION.md): English oak in London, coconut palm at Matavai, and the existing Ternate clove-tree Rutter discovery. Native geometry is shared across scales with two deterministic city variants and level-of-detail budgets. The targeted vegetation, Spice Islands, Oceania and waterfront tests passed (20/20); in-game visual acceptance and phone frame-time recording remain pending (local Chromium binary unavailable). The review links in the guide use isolated test captains.
+
+## London V5 candidate (30 December 2026)
+
+[Review evidence and acceptance gate](docs/reviews/london-v5/README.md). Sea-scale Tudor frontage, more varied period skyline, quayside fenders and shared oak refinement. Targeted regression checks passed; live browser/phone acceptance and full-suite completion are pending. This branch is a review candidate, not a new live release.
