@@ -6,9 +6,9 @@ These are proposed priorities. The [status page](PROJECT_STATUS.md) tracks shipp
 
 Run the [measurement procedure](PERFORMANCE_BUDGET.md) at each preview. Record the slowest approach and capture any visible model switches. Verify that returning to the regular game preserves the saved captain and location.
 
-## 2. Make London recognizable from the helm
+## 2. Validate London V5 on devices
 
-Capture the existing Thames approach first. Compare the skyline, wharves and rooflines with the [art direction](ART_DIRECTION.md). Prototype the most visible change at the same camera distance. Accept when the difference reads on a phone and the route to the dock remains clear.
+The Thames visual integration and automated dock-route check are complete. Compare the [matched offline views](docs/reviews/london-v5/README.md) with the live low/high-quality sailing and walking previews. Record real phone frame times and route clearance, check the normal captain save after preview, and complete the full world regression before closing this item.
 
 ## 3. Review the starting ship
 

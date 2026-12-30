@@ -5,6 +5,7 @@ import { shoreDist, seaward, snapToShore } from './coast.js';
 import { groundHeight } from './land.js';
 import { Kit, WALLS, ROOFS } from './kit.js';
 import { drawPlant } from '../gfx/vegetation.js';
+import { tudorExterior, bridgeArch } from './london-exteriors.js';
 import { rng, hashStr } from './noise.js';
 
 export const PORTS = [
@@ -48,51 +49,26 @@ export function buildLondon(material) {
   const k = new Kit(), r = rng(1588), c = toWorld(LONDON.lon, LONDON.lat), g = { x: 0, z: 0 };
   const place = []; const free = (x, z, q) => place.every((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 > (p[2] + q) ** 2);
   const bank = (x, side) => { let z = 1111; const step = side * 0.5; while (shoreDist(x, z) > 0) z += step; return z; };
-  // London-specific half-timbered construction: overhanging upper storeys,
-  // exposed oak framing, leaded window divisions and brick chimney stacks.
-  const londonHouse = (w, h, d, wall, roof, jetty = false) => {
-    k.house(w, h, d, wall, roof, jetty);
-    const beam = '#49352a', trim = '#6b4935', front = d / 2 + 0.075, back = -d / 2 - 0.075;
-    for (const z of [front, back]) {
-      for (const y of [0.08, h * 0.52, h * 0.96]) k.box(0, y, z, w * 1.04, 0.13, 0.13, beam);
-      for (const x of [-w * 0.46, 0, w * 0.46]) k.box(x, -1.1, z, 0.13, h + 1.25, 0.14, beam);
-      for (const x of [-w * 0.27, w * 0.27]) {
-        const wy = h * 0.6, ww = w * 0.17, wh = h * 0.22;
-        k.box(x - ww * 0.57, wy - 0.06, z, 0.10, wh + 0.12, 0.12, trim);
-        k.box(x + ww * 0.57, wy - 0.06, z, 0.10, wh + 0.12, 0.12, trim);
-        k.box(x, wy - 0.06, z, ww + 0.12, 0.09, 0.13, trim);
-        k.box(x, wy + wh + 0.03, z, ww + 0.12, 0.09, 0.13, trim);
-        k.box(x, wy, z + (z > 0 ? 0.075 : -0.075), 0.045, wh, 0.055, '#4a4034');
-      }
-    }
-    // A heavy jetty plate and projecting floor joists make the overhang legible.
-    if (jetty) {
-      k.box(0, h * 0.49, 0, w * 1.12, 0.18, d * 1.12, trim);
-      for (let x = -w * 0.42; x <= w * 0.43; x += w * 0.28) k.box(x, h * 0.43, 0, 0.12, 0.42, d * 1.08, beam);
-    }
-    // Tall, uneven brick stacks and pale stone chimney caps break up the roofline.
-    for (const x of [-w * 0.31, w * 0.31]) {
-      const ch = 0.85 + (x > 0 ? 0.28 : 0);
-      k.box(x, h + d * 0.22, -d * 0.18, 0.34, ch, 0.38, '#875747');
-      k.box(x, h + d * 0.22 + ch, -d * 0.18, 0.44, 0.12, 0.48, '#b7a58c');
-    }
-    // Ridge cap and subtle raised seams suggest individually laid roof courses.
-    k.box(0, h + d * 0.32, 0, w * 0.92, 0.10, 0.13, '#665448');
-  };
+  // Keep the existing layout and use a tiered timber-frame grammar. Only the
+  // waterfront/bridge receive full facade strips; inland rows retain silhouettes.
+  const londonHouse = (w,h,d,wall,roof,jetty=false,detailed=true,gableFront=true) =>
+    tudorExterior(k,w,h,d,wall,roof,jetty,detailed,gableFront);
   // London Bridge, crowded with houses
   const bx = 996, zn = bank(bx, -1), zs = bank(bx, 1), len = zs - zn + 8, mid = (zn + zs) / 2, n = 9, stone = '#b3a992';
   k.at(bx, 0, mid);
   for (let i = 0; i <= n; i++) { const z = -len / 2 + i * len / n; k.box(0, -4, z, 5.4, 6.2, 1.25, stone); k.box(0, -4, z, 7.6, 4.4, 1.9, '#8f8672', 0.8); }
-  for (let i = 0; i < n; i++) { const z = -len / 2 + (i + 0.5) * len / n, h = len / n / 2; for (const x of [-2.6, 2.6]) for (const e of [1, -1]) k.quad([x, 1, z - h * e], [x, 2.2, z], [x, 2.6, z], [x, 2.6, z - h * e], stone), k.quad([x, 2.6, z - h * e], [x, 2.6, z], [x, 2.2, z], [x, 1, z - h * e], stone); }
+  // Segmental masonry arches and a continuous intrados close the visible
+  // underside; retain the old bridge deck, span positions and navigation.
+  for(let i=0;i<n;i++)bridgeArch(k,-len/2+(i+.5)*len/n,len/n/2-.54,stone);
   k.box(0, 2.2, 0, 5.6, 0.8, len, stone);
-  for (let i = 0; i < 11; i++) { const z = mid - len / 2 + 2.4 + i * (len - 4.8) / 10; if (i === 5) continue; for (const e of [-1, 1]) { k.at(bx + e * 1.7, 3, z, e > 0 ? 1.571 : -1.571); londonHouse((len - 4.8) / 10 * 0.96, 3.4 + r() * 1.8, 2.3, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], true); } }
+  for (let i = 0; i < 11; i++) { const z = mid - len / 2 + 2.4 + i * (len - 4.8) / 10; if (i === 5) continue; for (const e of [-1, 1]) { k.at(bx + e * 1.7, 3, z, e > 0 ? 1.571 : -1.571); londonHouse((len - 4.8) / 10 * 0.96, 3.4 + r() * 1.8, 2.3, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], true, true, (i+(e>0?1:0))%4!==0); } }
   k.at(bx, 3, mid + 0.2); k.box(0, 0, 0, 5, 6, 3, '#c0b59c'); k.battlement(0, 6, 0, 5, 3, '#c0b59c', 3);
   // The Tower
   const tx = 1026, tz = bank(tx, -1) - 14; k.at(tx, groundHeight(tx, tz), tz, 0.1, 1.05); castle(k, '#d8d0bc', r); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { k.cyl(a * 2.5, 10.4, b * 2.5, 0.9, 0, 1.8, '#5b6670', 8, false); } place.push([tx, tz, 15]);
   // Old St Paul's
   const px = 962, pz = bank(px, -1) - 27, py = groundHeight(px, pz), L = '#c9bfa8'; k.at(px, py, pz, 1.72, 1);
   k.box(0, -3, 0, 5.6, 11, 27, L); { const y = 8, w = 3, l = 13.6, t = 11; k.quad([w, y, l], [w, y, -l], [0, t, -l], [0, t, l], '#69747d'); k.quad([-w, y, -l], [-w, y, l], [0, t, l], [0, t, -l], '#626d76'); k.tri([-w, y, l], [w, y, l], [0, t, l], L); k.tri([w, y, -l], [-w, y, -l], [0, t, -l], L); }
-  k.box(0, -3, 0, 17, 10.6, 5, L); k.roof(0, 7.6, 0, 17, 2.8, 5, '#69747d', L); k.box(0, 0, 0, 5.4, 17.5, 5.4, L, 0.95); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.spire(a * 2.4, 17.5, b * 2.4, 0.6, 3, '#a99f8a', 4); k.spire(0, 17.5, 0, 2.7, 23, '#77838d', 8);
+  k.box(0, -3, 0, 17, 10.6, 5, L); k.roof(0, 7.6, 0, 17, 2.8, 5, '#69747d', L); k.box(0, 0, 0, 5.4, 17.5, 5.4, L, 0.95); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.spire(a * 2.4, 17.5, b * 2.4, 0.6, 3, '#a99f8a', 4); k.battlement(0, 17.5, 0, 5.4, 5.4, L, 4); k.roof(0, 17.7, 0, 4.8, 1.2, 4.8, '#77838d', L, 0); // spire lost in 1561
   for (let i = -6; i <= 6; i++) if (Math.abs(i) > 1) { k.window(2.8, 2, i * 2, 0.8, 4, 2); k.window(-2.8, 2, i * 2, 0.8, 4, 3); k.box(3, -3, i * 2 + 1, 0.8, 8, 0.4, L); k.box(-3, -3, i * 2 + 1, 0.8, 8, 0.4, L); }
   // Gothic buttresses and roof-line details give the great church a less block-like silhouette.
   for (const z of [-11, -5.5, 5.5, 11]) for (const x of [-3.25, 3.25]) {
@@ -108,24 +84,32 @@ export function buildLondon(material) {
   // A much denser urban mass: continuous rows of tall, tightly packed houses.
   for (let side = -1; side <= 1; side += 2) for (let row = 0; row < (side < 0 ? 12 : 7); row++) for (let x = 920; x < 1105 - row * 3; x += 3.7 + r() * 0.9) {
     const z = bank(x, side) + side * (6 + row * 5.2 + r() * 1.2 + Math.sin(x * 0.12) * 1.2); if (shoreDist(x, z) > -5 || !free(x, z, 2.15) || r() < (row > 8 ? 0.3 : 0.045) || Math.abs(x - bx) < 4 && row < 2) continue;
-    seaward(x, z, g, 14); k.at(x, groundHeight(x, z), z, Math.atan2(g.x, g.z) + (r() < 0.25 ? 1.571 : 0) + (r() - 0.5) * 0.2, 0.95 + r() * 0.2); londonHouse(3.2 + r() * 1.6, 3.5 + r() * 2.2, 2.9, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], r() < 0.8);
+    seaward(x, z, g, 14); k.at(x, groundHeight(x, z), z, Math.atan2(g.x, g.z) + (r() < 0.25 ? 1.571 : 0) + (r() - 0.5) * 0.2, 0.95 + r() * 0.2); londonHouse(3.2 + r() * 1.6, 3.5 + r() * 2.2, 2.9, WALLS[r() * 5 | 0], ROOFS.tile[r() * 3 | 0], r() < 0.8, row < 2, (Math.floor(x/4)+row)%4!==0);
   }
   // Landmark skyline: tall parish towers and steeples deliberately rise above the roof sea.
-  for (const [x, offset, towerH, spireH, width] of [
+  for (const [x, offset, originalHeight, spireH, width] of [
     [928, -32, 18, 31, 3.8], [948, 22, 16, 27, 3.4], [974, -48, 21, 34, 4.2],
     [1000, 34, 17, 29, 3.6], [1042, -42, 20, 32, 4.0], [1072, 24, 15, 26, 3.3],
     [1085, -30, 18, 30, 3.6]
   ]) {
-    const z = bank(x, Math.sign(offset)) + offset, y = groundHeight(x, z);
+    const z = bank(x, Math.sign(offset)) + offset, y = groundHeight(x, z), towerH=originalHeight*.72;
     k.at(x, y, z, (r() - 0.5) * 0.18);
     k.box(0, -2, 0, width, towerH, width, '#bdb29b');
     k.box(0, towerH - 2, 0, width * 1.28, 1.0, width * 1.28, '#a99f8a');
     k.battlement(0, towerH - 1, 0, width * 1.25, width * 1.25, '#bdb29b', 4);
     k.box(0, towerH, 0, width * 0.78, 2.4, width * 0.78, '#8d887c');
-    k.spire(0, towerH + 2, 0, width * 0.72, spireH, '#69747d', 6);
+    // Parish towers vary; avoid making every spire taller than St Paul's.
+    if (x % 3 === 0) k.battlement(0, towerH + 2.4, 0, width*.83, width*.83, '#bdb29b', 3);
+    else k.spire(0, towerH + 2, 0, width * 0.63, spireH*.24, '#69747d', 6);
   }
   // quays, cranes, moored boats
   for (let x = 1006; x < 1088; x += 6) { const z = bank(x, -1); k.at(x + 3, 0, z - 2.4); k.box(0, -3, 0, 6.4, 3.8, 5.4, '#857a68'); for (let q = 0; q < 6; q++) k.box(-2.6 + q * 1.05, 0.8, 0, 0.95, 0.3, 5.5, q % 2 ? '#a08a68' : '#937d5c'); for (const q of [-2.9, 2.9]) k.box(q, 0.9, 2.5, 0.35, 1, 0.35, '#5a4632'); if ((x | 0) % 3 === 0) { k.box(1, 1.1, 0, 0.9, 0.8, 0.9, '#7a5a3a'); k.cyl(-1, 1.1, 0.8, 0.45, 0.4, 0.9, '#8a6238', 7); } }
+  // Piles/fenders under the existing quay, not across the navigable channel.
+  for(let x=1008;x<1088;x+=3){
+    const z=bank(x,-1);k.at(x,0,z-.2);
+    k.box(0,-2.8,0,.26,3.8,.29,'#564539');
+    if(x%2===0)k.box(.36,.25,-.28,.82,.16,.28,'#8e7759');
+  }
   crane(k, 1041, 1.1, bank(1041, -1) - 2.4, 0.1); crane(k, 1060, 1.1, bank(1060, -1) - 2.4, -0.2);
   for (const [x, s, o, m] of [[1015, -1, 5, 1], [1034, -1, 4.5, 1], [1052, -1, 4.5, 0], [1067, -1, 5, 1], [1077, 1, 5, 1], [1022, 1, 5, 0], [1060, 1, 6, 1], [1005, 1, 6, 1], [975, 1, 4, 0], [968, -1, 4, 0]]) boat(k, x, 0.1, bank(x, s) - s * o, 1.4 + r() * 0.4, m ? 1.5 : 1, !!m);
   // Sparse oaks beyond the house rows on the Thames approach. Draw with
