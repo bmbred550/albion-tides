@@ -32,8 +32,8 @@ The walking export includes entire static town batches, not visible per-frame tr
 ## Release refinement and checks — 30 December 2026
 
 - Lowered the chimney base to intersect either roof pitch, preserving the cap height. Reversed the arch soffit winding so it faces the water. Geometry counts remain unchanged.
-- Six London-specific tests passed, including a finite helmsman route to the original London dock and an isolated review save/load round trip. High/low city-kits, fallback town builds, module exports, Spice Islands, Oceania, vegetation and waterfront checks also passed (49 distinct targeted checks altogether).
-- The full world suite was started but completion was not verified at the release cutoff. The local browser preview was unavailable; live visual inspection, physical phone p95 frame time and real-browser save acceptance remain outstanding. None of the offline geometry counts are FPS measurements.
+- Six London-specific tests passed, including a finite helmsman route to the original London dock and an isolated review save/load round trip. High/low city-kits, fallback town builds, module exports, Spice Islands, Oceania, vegetation and waterfront checks also passed (321 distinct targeted checks altogether).
+- The eight-file targeted suite finished 319/319; the final six London checks include two additional tests, giving 321 distinct passes. The full world suite was started but completion was not verified at the release cutoff. The local browser preview was unavailable; live visual inspection, physical phone p95 frame time and real-browser save acceptance remain outstanding. None of the offline geometry counts are FPS measurements.
 
 ## Remaining device acceptance
 
