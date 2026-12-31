@@ -1,4 +1,25 @@
-# Vegetation pilot — 29 December 2026
+# Vegetation
+
+## Grown trees (js/gfx/flora.js), since the oak of 31 December 2026: under review
+
+A species is a recipe of about ten lines (js/gfx/oak.js) and two pairs of pictures (art/flora). `flora.js` does the rest: skeleton, four levels of detail, materials, stands. Works for broadleaved trees and shrubs. Palms, vines, grasses and field crops need their own growth step; they can share the pictures, materials and stands.
+
+1. **Look first.** One photograph of the species bare or seen from below, one of a tree standing alone in leaf, one of bark, one of a twig with leaves. Write down: width to height, height of the lowest leaves, where the trunk divides, angle of low and of high limbs, how the leaves sit on the shoot. Check that it grew there in 1588 (range and date of introduction, from a botanical source).
+2. **Leaves.** Add the species to `SPECIES` in tools/flora/bake_leaves.py: half the outline of one leaf, how many crowd at a shoot's tip, colours. `python3 tools/flora/bake_leaves.py oak /tmp/bake` (3 minutes, needs `pip install bpy`). Look at the atlas: is one leaf enough to name the species?
+3. **Bark.** The same in tools/flora/bake_bark.py.
+4. **Recipe.** Copy js/gfx/oak.js. Get the bare tree right before any leaf: `node tools/flora/shoot.mjs /tmp/shots bare='show=new&bare=1'` beside the photograph. Then crown, then colour.
+5. **Judge** on tools/flora/stage.html (the game's own light): side, close, foot, canopy, under, back, far; every level; both variants; then in the town at `q=high` and `q=low`.
+6. **Bind it with tests** like tests/oak.test.mjs: same seed same tree, sound geometry, limits for each level, worst place to stand.
+
+What made the difference for the oak: the right leaf outline; great limbs laid out first and only the rest grown; hundreds of small shoots instead of a few large cards; darkness inside the crown worked out from the leaves above.
+
+Photographs used, for study only (nothing of them is in the game), Wikimedia Commons: [winter skeleton, Vosswinkel](https://commons.wikimedia.org/wiki/File:Stieleiche_bei_Vosswinkel.jpg), [crown in leaf, Uetersen](https://commons.wikimedia.org/wiki/File:Uetersen_Stieleiche_Sportplatz_02.jpg), [bark](https://commons.wikimedia.org/wiki/File:Quercus_robur_bark.jpg), [twig and leaves](https://commons.wikimedia.org/wiki/File:Quercus_robur.jpg). Method: Runions, Lane and Prusinkiewicz, Modeling Trees with a Space Colonization Algorithm, 2007.
+
+Looked at and not used: [EZ-Tree](https://github.com/dgreenheck/ez-tree) (MIT; its settings have no crown outline to steer, and it is a new runtime), [vegetation-artist](https://github.com/arjun988/blender-skills) (MIT; a checklist, no generator).
+
+Measurements and pictures: [reviews/oak-v3](reviews/oak-v3/README.md).
+
+## Vegetation pilot — 29 December 2026
 
 **One species recipe, several scales, historically appropriate placement.** This pilot extends the reuse-first asset policy to plants. Models are original procedural geometry in `js/gfx/vegetation.js`, adapted from the workflow in the localized `reference-to-3d-vegetation` skill. Blender 4.3.2 was used to generate and benchmark the skill's GLB studies; the shipped game uses its existing Kit/three.js pipeline, not the experimental GLBs. No new texture dependency, model pack, external runtime or third-party artwork is shipped.
 

@@ -17,6 +17,8 @@ import { placeWord } from '../game/data/places.js';
 import { loadPack } from './pack.js';
 import { TREES } from './props.js';
 import { cityPlant, cityPlantLevel, plantGeometry } from '../gfx/vegetation.js';
+import { createStand, floraMaterials, floraTextures } from '../gfx/flora.js';
+import { OAK, oak } from '../gfx/oak.js';
 import { loadPeople } from '../gfx/people.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
@@ -39,9 +41,14 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const map = plan.townMap(W);
 
   /* trees */
+  const stands = [], oakPictures = pack && plan.TREES.some((_, kind) => cityPlant(plan.id, kind) === 'oak') ? await floraTextures('oak', high).catch((e) => { console.warn('[art] no pictures for the oak', e); return null; }) : null;
   plan.TREES.forEach((paint, kind) => {
     const list = W.trees.filter((q) => q[0] === kind); if (!list.length) return;
     const species = cityPlant(plan.id, kind);
+    if (species === 'oak' && oakPictures) { // grown trees; each has as much detail as its distance from the camera asks for
+      const r = rng(7 + kind), items = list.map(([, x, z, s, a], i) => ({ x, z, turn: a, size: s, tall: .94 + r() * .12, light: .90 + r() * .12, variant: i % 2 }));
+      stands.push(createStand(scene, [oak(19), oak(23)], items, floraMaterials(oakPictures, { time: U.time, smoothEdges: high }), { height: OAK.height, reach: high ? [12, 30, 75] : [0, 10, 28], most: high ? [2, 5] : [0, 2], shadows: !!ctx.quality.shadows, shadeTo: high ? 2 : 3, name: 'vegetation:oak' })); return;
+    }
     if (species) {
       // Preserve the plan's positions, yaw, scale and collider; two variants
       // per level, grouped once following the existing instancing pattern.
@@ -173,7 +180,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   }
   let pxScale = 500, farT = -9; // farT: when the hand last reached for nothing
   function common(dt, t) {
-    U.time.value = t % 3600; lendLight(sky); for (const [i, q] of shipping.entries()) { q.pose.night = sky.cur.n; q.s.update(dt, t, q.pose); q.s.object.position.y = WATER_Y + Math.sin(t * 0.7 + i * 1.7) * 0.07; q.s.object.rotation.x = Math.sin(t * 0.5 + i) * 0.01; } moored?.update(dt, t, { sail: 0, windRel: 0.35, windSpeed: 0.5, night: sky.cur.n }); if (mill) mill.rotation.z = -t * 0.45;
+    U.time.value = t % 3600; lendLight(sky); for (const q of stands) q.update(camera); for (const [i, q] of shipping.entries()) { q.pose.night = sky.cur.n; q.s.update(dt, t, q.pose); q.s.object.position.y = WATER_Y + Math.sin(t * 0.7 + i * 1.7) * 0.07; q.s.object.rotation.x = Math.sin(t * 0.5 + i) * 0.01; } moored?.update(dt, t, { sail: 0, windRel: 0.35, windSpeed: 0.5, night: sky.cur.n }); if (mill) mill.rotation.z = -t * 0.45;
     boats.forEach((g, i) => { g.position.y = WATER_Y + Math.sin(t * 1.1 + i * 2) * 0.05; }); if (berth) { berth.position.y = WATER_Y + Math.sin(t * 0.8) * 0.06; moored.object.rotation.x = Math.sin(t * 0.55) * 0.012; berth.userData.quay.position.y = -berth.position.y; }
   }
   function drawBlobs() {
@@ -267,7 +274,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     resize(w, h) { portrait = h > w; camera.aspect = w / h; camera.fov = portrait ? 68 : 55; camera.updateProjectionMatrix(); pxScale = h * ctx.renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale; },
     hudInfo() { return { town: plan.name, x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers(), way }; },
     debug: {
-      W, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
+      W, stands, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
       teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { ctx.state.day = Math.floor(ctx.state.day) + f; clock = f; light(ctx.state.day); }, get prompt() { return prompt; }, get clock() { return clock; },
       gotoDoor(id) { const d = W.doors[id]; putPlayer(d.x, d.z, d.yaw + Math.PI); }, moorShip,
     },

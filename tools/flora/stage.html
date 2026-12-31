@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Flora review stage</title>
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- Trees under the game's own light. ?show=original,v1,v2,live,new &seed=19 &level=0 &view=side|low|close|foot|top|far|back|canopy &turn=degrees &day=.46 &q=low &w= &h= &bare=1
+     Open through `npm start`: http://localhost:8080/tools/flora/stage.html -->
+<base href="../../">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { useGrade } from '/js/gfx/style.js';
+import { makeSky, makeMaterials, U } from '/js/city/env.js';
+import { heavens } from '/js/world/heavens.js';
+import { loadPack } from '/js/city/pack.js';
+import { loadArt } from '/js/gfx/art.js';
+import { Batch } from '/js/gfx/batch.js';
+import { signAtlas } from '/js/gfx/textures.js';
+import { LONDON_PLAN } from '/js/city/town.js';
+import { plantGeometry as liveOak } from '/js/gfx/vegetation.js';
+import { plantGeometry as v1Oak } from '/tools/flora/past/oak-v1.js';
+import { oakLayers as v2Oak } from '/tools/flora/past/oak-v2.js';
+import { build, floraMaterials, floraTextures } from '/js/gfx/flora.js';
+import { oak } from '/js/gfx/oak.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, high = q.get('q') !== 'low', W = num('w', 1200), H = num('h', 900), view = q.get('view') || 'side', L = num('level', 0), seed = num('seed', 19);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: high, preserveDrawingBuffer: true }); renderer.setPixelRatio(num('dpr', 1)); renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; useGrade(renderer);
+const ctx = { renderer, quality: { level: high ? 'high' : 'low', shadows: true }, art: await loadArt(), signs: signAtlas(LONDON_PLAN.SIGNS) };
+const pack = await loadPack(ctx, LONDON_PLAN.pack, high), M = makeMaterials(ctx, high, pack), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(num('fov', 40), W / H, .1, 1600), sky = makeSky(scene, high, true);
+const F = floraMaterials(await floraTextures('oak', high), { time: U.time, smoothEdges: high });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: pack.tex.grass, color: 0xb8b8a0 })); { const uv = ground.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 110, uv.getY(i) * 110); } ground.receiveShadow = true; scene.add(ground);
+const make = { original() { const b = new Batch(0), g = new THREE.Group(); pack.put(b, 'tree-0'); b.build(M, g); return [...g.children].map((m) => [m.geometry, m.material]); }, v1: () => [[v1Oak('oak', min3(L), seed, 7.1), M.flat]], v2: () => v2Oak(min3(L), seed, 7.1).map((p) => [p.geometry, M[p.material]]), live: () => [[liveOak('oak', min3(L), seed, 7.1), M.flat]], new() { const g = build(oak(seed), L, 7.1); return q.has('bare') ? [[g.wood, F.wood]] : [[g.wood, F.wood], [g.leaf, F.leaf]]; } };
+function min3(l) { return Math.min(3, l); }
+const show = (q.get('show') || 'new').split(','), gap = num('gap', 11), report = {};
+show.forEach((k, i) => { const g = new THREE.Group(), box = new THREE.Box3(); let tris = 0; for (const [geo, mat] of make[k]()) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; tris += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3; g.add(m); } box.setFromObject(g); g.scale.setScalar(7.1 / box.max.y); g.rotation.y = num('turn', 0) * Math.PI / 180; g.position.x = (i - (show.length - 1) / 2) * gap; scene.add(g); report[k] = tris; });
+const span = Math.max(9.5, show.length * gap), reach = span / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect;
+const [p, t] = { side: [[0, 2.6, Math.max(reach, 12.5)], [0, 3.5, 0]], low: [[1, 1.65, 9.5], [0, 3.9, 0]], close: [[1.4, 1.65, 5.6], [.2, 3.5, 0]], canopy: [[2.6, 3.0, 5.4], [.9, 3.6, 1.2]], foot: [[.9, 1.1, 2.4], [0, .62, 0]], top: [[0, 15, 9], [0, 3.6, 0]], far: [[0, 6, 95], [0, 6, 0]], back: [[0, 1.65, -9.5], [0, 3.9, 0]], under: [[1.5, 1.4, 2.4], [-.3, 4.6, -.6]] }[view];
+cam.position.set(...p); cam.lookAt(...t); const day = 150 + num('day', .42), above = heavens(day, 51.5, -.1); if (q.has('front')) { const s = above.sun, k = num('front', .8), e = num('up', .75); above.sun = [Math.cos(e) * -Math.sin(k), Math.sin(e), Math.cos(e) * Math.cos(k)]; }
+sky.set(above, day); U.time.value = 3; scene.updateMatrixWorld(true); for (let i = 0; i < 26; i++) sky.follow({ x: 0, z: 0 }, cam);
+renderer.render(scene, cam); window.report = report; window.stage = { renderer, scene, cam, sky, THREE }; window.ready = true;
+</script>
