@@ -155,6 +155,13 @@ export function buildTown(ctx, high, pack = null) {
     // river wall, coping stones, stairs, fenders
     for (let x = -140; x < 140; x += 20) quayWall(W, x + 10, QUAY);
     for (const x of [-66, -58, -36.2, -22, -14, 1, 14, 21, 33, 41, 57, 76, 96, 108, 120]) K.bollard(W, x, 58.9);
+    // Timber fenders and damp tidal course: river-facing only, below the
+    // coping. Keep the playable quayside, stair opening and berth unchanged.
+    for(let x=-136;x<137;x+=4){
+      if(x>-53&&x<-36||x>4&&x<13)continue;
+      b.box('timber',x,-3.45,60.18,.19,3.35,.24,'#695843',{skip:'d',grad:.62});
+      b.box('stone',x,-2.98,60.08,3.86,.42,.18,'#8e9074',{skip:'d',grad:.8});
+    }
     // the long jetty
     const j = WALK[2], cx = (j.x0 + j.x1) / 2, w = j.x1 - j.x0 + 0.9; b.at(cx, 0, 70.2, 0, () => { b.box('planks', 0, -0.2, 0, w, 0.24, 20.2, '#c79f6c', { skip: '' }); for (let z = -8; z <= 10; z += 3) for (const s of [-1, 1]) { b.cyl('timber', s * (w / 2 - 0.05), -6, z, 0.19, 0.17, 7, 7, '#836245'); } for (let z = -8; z < 9; z += 3) b.box('timber', 0, -0.5, z, w, 0.3, 0.24, '#836245', { skip: 't' }); });
     K.barrel(W, -31.2, 78.3); K.crate(W, -28.9, 77.9, 0.8, 0, 0.2); lampPost(W, -31.3, 69.5, 2.8);

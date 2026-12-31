@@ -34,6 +34,43 @@ function leaf(k, p, dir, len, width, color, lobed = false) {
   }
 }
 
+// English oak: a low, spreading crown with forked scaffold limbs. Keep the
+// branch topology fixed across LODs; smaller sprays are omitted at distance.
+function oakTree(k,lod,seed) {
+  const p=VEGETATION.oak,r=rng(seed), root=v(0,0,0), fork=v(.015,.34,-.012), top=v(-.035,.85,.025);
+  const bark=(t,pt)=>mix('#76604a','#42372b',.18+.23*(.5+.5*Math.sin(pt[0]*141+pt[2]*97)));
+  rod(k,[root,v(-.012,.12,.012),fork,v(-.018,.57,.022),top],[.054,.043,.031,.018,.0025],bark,lod===3?4:lod===2?6:9,lod===3?3:lod===2?5:12);
+  if(lod<2)for(let i=0;i<5;i++){const a=i*TAU/5+.3;rod(k,[polar(a,.083,0),polar(a,.042,.045),v(0,.15,0)],[.008,.022,.021],bark,5,3)}
+  const limbs=Array.from({length:7},(_,i)=>{
+    const a=i*2.399+(r()-.5)*.8, y=.28+i*.043+(r()-.5)*.045, R=(.40-i*.018)*(.88+r()*.24);
+    const start=v(.006,y,0), elbow=polar(a,R*.43,y+.045), tip=polar(a,R,Math.min(.88,y+.20+r()*.035));
+    return {start,elbow,tip,a}
+  });
+  const puff=(c,rx,ry,rz,i)=>{
+    const q=rng(seed*991+i*131+11);
+    const lo=mix('#2f4d28','#55743a',q()*.65),hi=mix('#648442','#8ca559',q()*.8);
+    k.puff(c.x,c.y,c.z,rx,ry,rz,lo,hi,{seed:seed*20+i,seg:lod===3?6:lod===2?7:lod===1?8:9,rings:lod===3?3:lod===2?3:4,lump:.28,ref:[0,.51,0]});
+    const leaves=lod===0?16:lod===1?6:lod===2?2:0;
+    for(let j=0;j<leaves;j++){
+      const a=q()*TAU, y=(q()-.25)*ry, pos=c.clone().add(v(Math.cos(a)*rx*.92,y,Math.sin(a)*rz*.92));
+      const l=.034*(.7+q()*.6);
+      leaf(k,pos,polar(a,1,(q()-.45)*.9),l,l*.72,mix(lo,hi,.5+q()*.5),lod<=1);
+    }
+  };
+  limbs.forEach(({start,elbow,tip,a},i)=>{
+    if(lod<3||i%3===0)rod(k,[start,elbow,tip],[.024-i*.0015,.014-i*.0008,.002],bark,lod===3?3:lod===2?4:6,lod===3?2:lod===2?3:6);
+    if(lod===3){if(i%2===0)puff(elbow.clone().lerp(tip,.64).add(v(0,.075,0)),.232,.166,.212,i);return;}
+    const q=rng(seed+i*37),side=polar(a+Math.PI/2,.095+q()*.025,.055);
+    const c1=elbow.clone().lerp(tip,.63).add(side),c2=tip.clone().addScaledVector(side,-.7);
+    if(lod<=1)for(const c of [c1,c2])rod(k,[elbow,elbow.clone().lerp(c,.55),c],[.009,.005,.0013],bark,4,3);
+    puff(c1.clone().add(v(0,.055,0)),.132,.112,.12,i*3);
+    puff(c2.clone().add(v(0,.045,0)),.145,.112,.132,i*3+1);
+    if(lod<=1)puff(elbow.clone().add(v(0,.18,0)),.10,.10,.11,i*3+2);
+  });
+  puff(v(-.02,.87,.01),.15,.12,.145,99);
+  if(lod<=1)puff(v(.035,.72,-.01),.13,.14,.13,100);
+}
+
 function broadleaf(k, species, lod, seed) {
   const oak=species==='oak', p=VEGETATION[species], r=rng(seed);
   const root=v(0,0,0), trunk=[root,v(.013,.23,-.01),v(-.014,.49,.012),v(.014,.73,0),v(.02,.92,0)];
@@ -129,7 +166,7 @@ function palm(k,lod,seed) {
  */
 export function drawPlant(k,species,lod=2,seed=19) {
   if(!Object.hasOwn(VEGETATION,species)||!Number.isInteger(lod)||lod<0||lod>3) throw new RangeError('unknown vegetation recipe or LOD');
-  if(species==='coconut-palm') palm(k,lod,seed); else broadleaf(k,species,lod,seed);
+  if(species==='coconut-palm') palm(k,lod,seed); else if(species==='oak') oakTree(k,lod,seed); else broadleaf(k,species,lod,seed);
 }
 export function plantGeometry(species,lod,seed=19,height=VEGETATION[species]?.height) {
   const k=new Kit(); k.at(0,0,0,0,height); drawPlant(k,species,lod,seed); return k.geometry();
@@ -139,6 +176,6 @@ export const cityPlant = (id,kind) => id==='london'&&kind===0?'oak':id==='matava
  * Per-port ceilings bound mobile work in dense groves, rather than one L0 per tree.
  */
 export function cityPlantLevel(id,x,z,high) {
-  const prominent=id==='london'?Math.abs(x)<40&&z>-40:Math.abs(x)<35&&z>10;
+  const prominent=id==='london'?(Math.abs(x)<40&&z>-40 || x>=-108&&x<=-85&&z>=-28&&z<=-12):Math.abs(x)<35&&z>10;
   return prominent?(high?1:2):3;
 }
