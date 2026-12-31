@@ -10,7 +10,7 @@ KEEP = dict(hero=dict(body=5200, wing=1500, tail=500, bill=1100, face=1500, leg=
 
 def relief(q):
     """A little plumage in the surface of the body."""
-    q.col = q.col * (1 + .16 * noise(q.V * [.5, .16, .3], 3) + .10 * noise(q.V / 2.2, 4))[:, None]; g = pf.grad(pf.SOFT, q.V, 4); q.V = q.V + g * (.55 * noise(q.V * [.42, .13, .2], 5) + .35 * noise(q.V / 3., 6))[:, None]
+    low = pf.step(430, 480, q.V[:, 1]); h, edge = pf.scales(q.V); fur = .16 * noise(q.V * [.5, .16, .3], 3) + .10 * noise(q.V / 2.2, 4); q.col = q.col * (1 + fur * (1 - low) - .05 * low * edge)[:, None]; g = pf.grad(pf.SOFT, q.V, 4); q.V = q.V + g * ((.55 * noise(q.V * [.42, .13, .2], 5) + .35 * noise(q.V / 3., 6)) * (1 - low) + .8 * low * h)[:, None]
 
 def outward(q):
     """Turns the faces of a piece outwards. Inside out it gives no error, but the game shows its far side, and the bake takes the shade from there."""
@@ -18,13 +18,18 @@ def outward(q):
     if (a * np.cross(b, c)).sum() < 0: q.F = q.F[:, ::-1]
     return q
 
+def twofold(q):
+    """A feather with two faces: from behind, a single sheet gives a black shade and wrong relief."""
+    t = q.V[q.F]; f = np.cross(t[:, 2] - t[:, 0], t[:, 3] - t[:, 1]); n = np.zeros_like(q.V); [np.add.at(n, q.F[:, i], f) for i in range(4)]; n *= -.4 / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)     # photo axes are left-handed, so outwards is minus
+    return pf.Part('f', np.r_[q.V + n, q.V - n], np.r_[q.F, q.F[:, ::-1] + len(q.V)], np.r_[q.col, q.col], q.mat, np.r_[q.uv, q.uv])
+
 def make(out):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.render.threads_mode = 'AUTO'; parts = pf.bird('stand', hair=0, fine=2.); high = []
     for n, ps in parts.items():
         for q in ps:
             if q.name == 'body': relief(q)
-        ps[:] = [q if q.name == 'f' else outward(q) for q in ps]
-        for m in {p.mat for p in ps}: o = pf.put(pf.join(f'{n}-{m}', [p for p in ps if p.mat == m], m)); o['part'] = n; high.append(o)
+        ps[:] = [q if q.name == 'f' else outward(q) for q in ps]; two = [twofold(q) if q.name == 'f' else q for q in ps]
+        for m in {p.mat for p in two}: o = pf.put(pf.join(f'{n}-{m}', [p for p in two if p.mat == m], m)); o['part'] = n; high.append(o)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(f'{out}/puffin.blend'), compress=True)
     for tier, keep in KEEP.items(): low(out, tier, keep, high, parts)
 

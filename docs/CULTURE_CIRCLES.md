@@ -59,13 +59,14 @@ Measured from the side photograph; real scale, bill to +Z, origin on the ground 
 
 | File | Triangles | Limit | Atlas |
 |---|---|---|---|
-| `wild-puffin-hero.glb` | 13,466 | 15,000 | 2048 px |
-| `wild-puffin-game.glb` | 4,997 | 5,000 | 1024 px |
-| `wild-puffin-far.glb` | 1,478 | 1,500 | 512 px |
+| `wild-puffin-hero.glb` | 13,464 | 15,000 | 2048 px |
+| `wild-puffin-game.glb` | 5,000 | 5,000 | 1024 px |
+| `wild-puffin-far.glb` | 1,481 | 1,500 | 512 px |
 
 In the game (slot `wild-puffin`): `python tools/blender/puffin.py art --rig` (`puffin_rig.py`) makes a fourth file, 4,962 triangles, one mesh on 13 bones,
 with the clips `fly` (0.4 s) and `sit` (7 s, afloat). It carries folded and open wings; each clip shrinks the pair that it does not need to nothing.
-The bill, wings and tail of the three files above were inside out until `outward()` in `puffin_glb.py`; they have not been made again.
+Second pass (January 2027, after Cucu's audit), in all four files: a wider, shorter, matt bill; small flat rosettes; rows of overlapping feathers below the collar in place of clumped hairs
+(`scales()`); shorter toes with an arch and webs nearly to the claws; open wings 30 % narrower from front to back (`CHORD`). Feathers are baked with two faces (`twofold()`), or the wings turn black.
 The plumage in the pictures is about 600,000 single hairs; the .glb files carry it as relief and colour, so they look smoother.
 
 ## People

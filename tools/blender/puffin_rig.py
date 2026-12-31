@@ -9,7 +9,7 @@ from mathutils import Matrix, Quaternion, Vector
 from scipy.spatial import cKDTree
 import puffin as pf
 from common import export, smooth
-from puffin_glb import FACE, atlas, light, outward, relief, sheet
+from puffin_glb import FACE, atlas, light, outward, relief, sheet, twofold
 KEEP = dict(body=1300, wing=300, open=520, tail=120, bill=330, leg=230)
 SHOULDER, WRIST, FPS = 84, 205, 30
 
@@ -17,11 +17,6 @@ def spread(P, s):
     """From the open wing's own axes to the bird in the air."""
     k = np.abs(P[..., 0]) / 420; Q = P * 1.42 + np.stack([0 * k, 26 * k ** 2, 0 * k], -1); return pf.tip(pf.rot(Q, (0, 0, 0), 0, .82) + np.array([s * SHOULDER, 508, 520]))
 def hang(P, s): return pf.tip(pf.rot(P, (0, -58, -8), 0, -1.05) + np.array([s * 66, 850, 440]))
-
-def twofold(q):
-    """A feather with two faces: from behind, a single sheet gives a black shade and wrong relief."""
-    t = q.V[q.F]; f = np.cross(t[:, 2] - t[:, 0], t[:, 3] - t[:, 1]); n = np.zeros_like(q.V); [np.add.at(n, q.F[:, i], f) for i in range(4)]; n *= -.4 / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)     # photo axes are left-handed, so outwards is minus
-    return pf.Part('f', np.r_[q.V + n, q.V - n], np.r_[q.F, q.F[:, ::-1] + len(q.V)], np.r_[q.col, q.col], q.mat, np.r_[q.uv, q.uv])
 
 def make(out):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.render.fps = FPS; parts = pf.bird('stand', hair=0, fine=2.); relief(parts['body'][0]); own = {'body': parts['body'][0].V.copy()}
