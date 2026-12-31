@@ -167,7 +167,7 @@ export const BUILDINGS = {
     b.at(-5.8, 5.6, d / 2 + 0.1, 0, () => { gableRoofZ(W, 4.4, 5.4, 0, 2.5, { c: '#d8cbbf', over: 0.3, eave: 0.3, sag: 0, n: 1, barge: tm, gable: (gw, gh) => { b.tri('planks', [-gw / 2, 0, 0], [gw / 2, 0, 0], [0, gh, 0], '#d5b489'); b.box('flat', 0, 0.2, 0.05, 1.1, 1.1, 0.06, '#2b1d14', { skip: 'bd' }); b.box('timber', 0, 1.5, 0.9, 0.22, 0.22, 2, tm, { skip: '' }); } }); });
     b.rope([-5.8, 7.2, d / 2 + 4], [-5.8, 2, d / 2 + 4], 0, '#8a6f49', 0.03, 1); b.box('flat', -5.8, 1.6, d / 2 + 4, 0.3, 0.42, 0.12, '#2b2421', { skip: '' });
     b.box('timber', -5.8, 6.95, d / 2 + 3.2, 0.22, 0.25, 2, tm, { skip: '' }); dressShipyard(W, d);
-  }, door: 4.4, sign: { x: -8.8, y: 4.9, bx: 4.4, by: 2.75, scale: 1.05 } },
+  }, door: 4.4, sign: { x: 2.2, y: 4.9, z: 0.3, board: false, scale: 1.05 } },
 
   market: { w: 24, d: 12, h: 15, solid: 'posts', build(W) {
     const { b } = W, w = 24, d = 12, tm = '#805639', pl = '#fff0cf';
