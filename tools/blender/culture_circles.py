@@ -3,8 +3,9 @@ Culture circles, proof test: one harbour street, one camera and one light, built
 
     python tools/blender/culture_circles.py <out dir> [london|amsterdam|danzig|seville ...] [--size=1536x1024] [--samples=96] [--count]
 
-The street, the quay, the plots' total length, the props' places and the sky are shared. A circle is one entry of CIRCLES (numbers and
-surfaces) and one house function (its grammar). --count builds the light version for phones instead, and prints its triangles.
+The camera, the street's length and the parts are shared. A circle is one entry of CIRCLES (numbers, surfaces, light), one house function
+(its grammar) and one quay function (what stands and lies on its waterside). --count builds the light version for phones instead and prints
+its triangles, after faces nobody can see are thrown away, as town_styles.py does for the game; --pack writes that scene for culture_measure.mjs.
 """
 import json, math, os, sys
 import numpy as np
@@ -17,12 +18,13 @@ PI = math.pi; QUAY, WATER, ROW = 9., -1.35, (-9., 66.)
 FLAT, PLAIN = [(0, 0), (1, 0)], [(0, 0), (.5, .012), (1, 0)]
 PANTILE = [(t, .035 * math.sin(2 * PI * t) + .02) for t in np.linspace(0, 1, 7)]
 BARREL = [(t, (.075 * math.sin(PI * min(t / .62, 1)) if t < .62 else -.03 * math.sin(PI * (t - .62) / .38))) for t in np.linspace(0, 1, 9)]
-CIRCLES = {
-    'london':    dict(widths=(5.2, 6.4, 4.8, 5.8), stones=(.2, .26, .035, 'cobble', 'ground'), edge='timber', props=('barrel', 'crate', 'sack', 'cart', 'basket'), tree=None),
-    'amsterdam': dict(widths=(4.3, 4.7, 4.1, 5.0), stones=(.105, .2, .008, 'klinker', 'ground'), edge='stone', props=('barrel', 'basket', 'sack', 'crate'), tree='elm'),
-    'danzig':    dict(widths=(6.6, 7.2, 6.2, 7.6), stones=(.3, .32, .07, 'fieldstone', 'ground'), edge='timber', props=('sack', 'sack', 'barrel', 'crate', 'sack'), tree=None),
-    'seville':   dict(widths=(9.2, 7.4, 10.4, 8.2), stones=(.13, .16, .04, 'cobble-warm', 'ground-warm'), edge='stone', props=('jar', 'jar', 'basket', 'sack', 'crate'), tree='orange'),
+CIRCLES = {   # sun: direction, strength, colour; air: colour of the distance
+    'london':    dict(widths=(5.2, 6.4, 4.8, 5.8), stones=(.2, .26, .035, 'cobble', 'ground'), edge='timber', tree=None, sun=((.93, -.12, .33), 6.2, (1, .72, .46)), air=(.70, .64, .57)),
+    'amsterdam': dict(widths=(4.3, 5.1, 4.6, 5.6), stones=(.105, .2, .008, 'klinker', 'ground'), edge='stone', tree='elm', sun=((.9, -.42, .42), 5.8, (1, .8, .6)), air=(.72, .71, .68)),
+    'danzig':    dict(widths=(6.6, 7.2, 6.2, 7.6), stones=(.3, .32, .07, 'fieldstone', 'ground'), edge='timber', tree=None, sun=((.95, .1, .4), 6.6, (1, .78, .56)), air=(.64, .67, .72)),
+    'seville':   dict(widths=(9.2, 7.4, 10.4, 8.2), stones=(.13, .16, .04, 'cobble-warm', 'ground-warm'), edge='bank', tree='orange', sun=((.78, -.34, .78), 7.6, (1, .87, .7)), air=(.84, .75, .62)),
 }
+BANK = 5.9   # where Seville's street ends and the bare river bank, the Arenal, begins to fall
 KIT = {}   # what town_styles.py asks of a house for the game: d depth, floors, terrace, plain (no stall, no granary)
 LIGHT = FAR = False   # LIGHT: the build for phones. FAR: what stands across the water in a picture
 
@@ -138,6 +140,7 @@ def cart(g, x, y, rot, load='sack'):
             g.beam('oak-grey', (s * .5, -2.6, .55), (s * .5, 1.15, .74), .08, .1)
             for z in (.9, 1.07): g.beam('oak-grey', (s * .57, -1.1, z), (s * .6, 1.1, z), .03, .13)
             for p in (-1, -.35, .35, 1): g.beam('oak-dark', (s * .56, p, .76), (s * .62, p, 1.2), .05, .06)
+        if load == 'bale': bale(g, 0, -.45, .82, .05); bale(g, 0, .45, .82, -.04); return
         for p in (-.6, 0, .55): sack(g, g.rng.uniform(-.2, .2), p, .82, True)
         sack(g, 0, -.2, 1.12, True)
 def bollard(g, x, y, stone=False):
@@ -161,7 +164,7 @@ def stall(g, x, fill=('apple', 'cabbage', 'apple')):
         for a in (-.95, .95):
             for b in (-.4, .4): g.beam('oak-grey', (a, b, 0), (a, b, .74 + .1 * (b > 0)), .07, .07)
         for i, f in enumerate(fill):
-            for _ in range(8 if LIGHT else 60): ball(g, f, -.7 + i * .7 + g.rng.uniform(-.29, .29), g.rng.uniform(-.42, .4), .87 + g.rng.uniform(0, .13), .1 if f == 'cabbage' else .048)
+            for _ in range(4 if LIGHT else 60): ball(g, f, -.7 + i * .7 + g.rng.uniform(-.29, .29), g.rng.uniform(-.42, .4), .87 + g.rng.uniform(0, .13), .1 if f == 'cabbage' else .048)
 def tree(g, x, y, kind='elm', s=1.):
     rng = g.rng; ends = []
     def grow(p, d, L, r, n):
@@ -186,22 +189,124 @@ def palm(g, x, y, h):
         a = g.rng.random() * 2 * PI; el = g.rng.uniform(-.5, 1.25); L = g.rng.uniform(2, 2.7); t = np.linspace(0, 1, 5 if LIGHT else 34); r = L * t * math.cos(el) * (1 - .12 * t); z = L * t * math.sin(el) - 1.7 * t ** 2.2; C = np.c_[top[0] + r * math.cos(a), top[1] + r * math.sin(a), top[2] + z]; g.tube('leaf-palm', C, np.linspace(.03, .006, len(t)), 4)
         T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; sd = np.array([-math.sin(a), math.cos(a), 0])
         for q in (-1, 1): l = (.46 * np.sin(PI * (t * .9 + .08)) ** .6)[:, None]; tip = C + (sd * q * .8 + T * .6 - np.array([0, 0, .35])) * l; w = T * (.3 if LIGHT else .024); g.add('leaf-palm', np.stack([C - w, C + w, tip], 1).reshape(-1, 3), np.arange(3 * len(t)).reshape(-1, 3))
-def boat(g, x, y, L=7., rot=0, load=True, mast=False):
-    with g.push(x, y, WATER, rot):
-        n, k = (9, 6) if LIGHT else (40, 17); t = np.linspace(0, 1, n); a = np.linspace(-PI / 2, PI / 2, k); W = 1.05 * np.sin(PI * (t * .985 + .0075)) ** .6; sheer = .62 + .5 * (2 * t - 1) ** 2
+def boat(g, x, y, L=7., rot=0, load=True, mast=False, beam=1.05, z=None, heel=0):
+    c, h = math.cos(heel), math.sin(heel)
+    with g.push(x, y, WATER if z is None else z, rot), g.push(m=np.array([[c, 0, h, 0], [0, 1, 0, 0], [-h, 0, c, 0], [0, 0, 0, 1.]])):
+        n, k = (9, 6) if LIGHT else (40, 17); t = np.linspace(0, 1, n); a = np.linspace(-PI / 2, PI / 2, k); W = beam * np.sin(PI * (t * .985 + .0075)) ** .6; sheer = .62 + .5 * (2 * t - 1) ** 2
         def shell(q, lo): return np.stack([W[:, None] * q * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .6, np.repeat(((t - .5) * L)[:, None], k, 1), -.32 + lo + (sheer[:, None] + .32 - lo) * (1 - np.abs(np.cos(a)) ** .8)], -1)
         i = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.stack([i, i + k, i + k + 1, i + 1], 1); UV = np.stack([np.repeat(((t - .5) * L)[:, None], k, 1), np.repeat((a * 1.3)[None], n, 0)], -1).reshape(-1, 2)
         for q, lo, f in ((1, 0, F[:, ::-1]), (.93, .06, F)): g.add('tarred' if q == 1 else 'oak-grey', shell(q, lo).reshape(-1, 3), f, UV[f], None, True)
         for s in (0, -1):
             P = shell(.965, 0)[:, s]
             for u, v in zip(P[:-1], P[1:]): g.beam('oak-grey', u, v, .12, .06, wob=0, rnd=.4)
-        for p in (-.28, -.05, .2): w = math.sin(PI * ((p + .5) * .985 + .0075)) ** .6; g.box('oak-grey', -w * .92, p * L - .12, .38, w * .92, p * L + .12, .43, .003, grain=True)
+        for p in (-.28, -.05, .2): w = beam / 1.05 * math.sin(PI * ((p + .5) * .985 + .0075)) ** .6; g.box('oak-grey', -w * .92, p * L - .12, .38, w * .92, p * L + .12, .43, .003, grain=True)
         if load:
-            for _ in range(7): sack(g, g.rng.uniform(-.4, .4), g.rng.uniform(-.22, .32) * L, .08 + g.rng.uniform(0, .25), True)
+            for _ in range(7): sack(g, g.rng.uniform(-.38, .38) * beam, g.rng.uniform(-.22, .32) * L, .08 + g.rng.uniform(0, .25), True)
         if mast: g.tube('deal', [(0, .1 * L, 0), (0, .1 * L, 4), (0, .1 * L, 8)], [.09, .075, .04], 10); g.tube('deal', [(0, .12 * L, 5.6), (0, -.15 * L, 7.4)], .05, 8); furled(g, L)
 def furled(g, L):
     t = np.linspace(0, 1, 26); g.tube('canvas-pale', np.c_[.07 * np.sin(t * 30), .12 * L - t * .27 * L, 5.55 + 1.8 * t], .11 + .03 * np.sin(t * 38), 9)
     for s in (-1, 1): g.tube('rope', [(0, .1 * L, 7.6), (s * .95, -.02 * L, .62)], .014, 5)
+
+
+# ---------------------------------------------------------------- props that belong to one or two circles only
+def soft(g, mat, a, b, c, e=.35):
+    """A stuffed block: a ball pulled towards a box."""
+    nu, nv = (8, 5) if LIGHT else (36, 18); u, v = np.meshgrid(np.linspace(0, 2 * PI, nu + 1), np.linspace(-PI / 2, PI / 2, nv), indexing='ij'); S = lambda q: np.sign(q) * np.abs(q) ** e; k = (np.arange(nu)[:, None] * nv + np.arange(nv - 1)).ravel()
+    P = np.stack([a * S(np.cos(v)) * S(np.cos(u)), b * S(np.cos(v)) * S(np.sin(u)), c * (1 + S(np.sin(v)))], -1).reshape(-1, 3); LIGHT or P.__iadd__(.012 * np.sin(P[:, [1, 2, 0]] * 19 + g.rng.random() * 9)); g.add(mat, P, np.stack([k, k + nv, k + nv + 1, k + 1], 1), None, None, True)
+def bale(g, x, y, z=0, rot=0):
+    """English cloth or wool, packed in canvas and roped."""
+    with g.push(x, y, z, rot):
+        soft(g, 'canvas-pale', .52, .33, .27)
+        for p in (-.27, .05, .3): q = lambda c: math.copysign(abs(c) ** .35, c); g.tube('rope', [(p, .336 * q(math.cos(t)), .27 + .276 * q(math.sin(t))) for t in np.linspace(.01, 2 * PI + .01, 9 if LIGHT else 41)], .013, 3 if LIGHT else 6)
+def lying(g, x, y, z, rot, r=.34):
+    """A frame in which what stands along z lies on its side."""
+    c, s = math.cos(rot), math.sin(rot); return g.push(m=np.array([[-s, 0, c, x], [c, 0, s, y], [0, 1, 0, z + r], [0, 0, 0, 1.]]))
+def casks(g, x, y, rot=0, rows=3):
+    """Casks on their sides, piled up."""
+    for k in range(rows):
+        for i in range(rows - k):
+            a = (i - (rows - k - 1) / 2) * .7
+            with lying(g, x - math.sin(rot) * a, y + math.cos(rot) * a, .6 * k, rot): barrel(g, 0, 0)
+def faggots(g, x, y, rot=0, n=7):
+    """Bundles of brushwood, the fuel of London's bakers."""
+    for k in range(n):
+        row = 0 if k < 4 else 1; a = (k - 1.5) * .36 if row == 0 else (k - 5) * .36
+        with g.push(x, y, 0, rot), lying(g, 0, a, .3 * row, 0, .17):
+            if LIGHT: g.lathe('bark', [(0, 0), (.16, 0), (.15, .6), (.17, 1.2), (0, 1.2)], 6); continue
+            for _ in range(34): q, r = g.rng.random() * 6.3, .15 * math.sqrt(g.rng.random()); e = r * 1.25; g.tube('bark', [(r * math.cos(q) * 1.2, r * math.sin(q) * 1.2, g.rng.uniform(-.1, .06)), (r * math.cos(q) * .8, r * math.sin(q) * .8, .6), (e * math.cos(q + .2), e * math.sin(q + .2), g.rng.uniform(1.15, 1.34))], [.016, .013, .006], 5)
+            for z in (.38, .84): g.lathe('rope', [(.135, z), (.165, z + .02), (.135, z + .04)], 14)
+def heap(g, mat, x, y, r, h, lump=.07):
+    """Coal, peat or grain: a low heap, and loose lumps at its foot."""
+    n = 9 if LIGHT else 60; k = 4 if LIGHT else 16; a = np.linspace(0, 2 * PI, n + 1); t = np.linspace(0, 1, k); R = r * t[:, None] * (1 + .1 * np.sin(3 * a) + .06 * np.sin(7 * a)); z = h * (1 - t[:, None] ** 1.3) * np.ones_like(a) - .02; w = g.rng.normal(0, lump * .35, z.shape); w[:, -1] = w[:, 0]; z = z + w * (t[:, None] < 1)
+    i, j = (q.ravel() for q in np.meshgrid(np.arange(k - 1), np.arange(n), indexing='ij')); q = i * (n + 1) + j; g.add(mat, np.stack([x + R * np.cos(a), y + R * np.sin(a), z], -1).reshape(-1, 3), np.stack([q, q + n + 1, q + n + 2, q + 1], 1))
+    for _ in range(6 if LIGHT else 260): b, d = g.rng.random() * 6.3, r * g.rng.random() ** .5 * 1.12; s = lump * g.rng.uniform(.4, 1); g.box(mat, x + d * math.cos(b) - s, y + d * math.sin(b) - s * .8, max(0, h * (1 - min(1, d / r) ** 1.3)) - s * .4, x + d * math.cos(b) + s, y + d * math.sin(b) + s * .8, max(0, h * (1 - min(1, d / r) ** 1.3)) + s, s * .3)
+def deals(g, x, y, L=4., rot=0, rows=5, n=4):
+    """Sawn boards with laths between them, as they left the Baltic."""
+    with g.push(x, y, 0, rot):
+        for k in range(rows):
+            z = .1 + k * .13
+            for p in (-L * .38, 0, L * .38): g.box('oak-grey', -.02, p - .04, z - .05 if k else 0, n * .29, p + .04, z)
+            for i in range(n): e = g.rng.normal(0, .09, 2); g.box('deal', i * .29 + .01, -L / 2 + e[0], z, i * .29 + .275, L / 2 + e[1], z + .075, .004, grain=True)
+def sledge(g, x, y, rot):
+    """Amsterdam moved its goods on sledges: wheels were taxed and shook the houses."""
+    with g.push(x, y, 0, rot):
+        for s in (-.42, .42): g.curve('oak-dark', [(s, -1.35, .34), (s, -1.15, .12), (s, -.85, .05), (s, 1.2, .05)], .08, .1); [g.beam('oak-dark', (s, p, .05), (s, p, .34), .07, .07) for p in (-.6, .25, 1.)]
+        for p in (-.6, .25, 1.): g.beam('oak-grey', (-.55, p, .36), (.55, p, .36), .1, .08)
+        for p in (-.33, 0, .33): g.box('oak-grey', p - .13, -.95, .4, p + .13, 1.2, .44, .003, grain=True)
+        with lying(g, 0, -.75, .44, PI / 2): barrel(g, 0, 0)
+        with lying(g, 0, .22, .44, PI / 2): barrel(g, 0, 0)
+        g.tube('rope', [(-.42, -1.3, .32), (-.1, -1.9, .06), (.25, -2.5, .03)], .018, 5)
+def nets(g, x, y, L=3.4, rot=0):
+    """Herring nets hung up to dry."""
+    with g.push(x, y, 0, rot):
+        for p in (0, L / 2, L): g.beam('oak-grey', (0, p, 0), (0, p, 1.9), .09, .09); g.beam('oak-grey', (-.45, p, 0), (0, p, 1.1), .06, .06)
+        g.tube('deal', [(0, -.2, 1.9), (0, L / 2, 1.88), (0, L + .2, 1.9)], .045, 6); P = lambda u, v: (.05 + .1 * math.sin(u * 9) * v, .1 + u * (L - .2), 1.9 - v * (1.35 + .22 * math.sin(u * 7)))
+        if LIGHT: g.add('net', [P(u, v) for u in np.linspace(0, 1, 6) for v in (0, 1)], [[2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2] for k in range(5)]); return
+        for s in (-1, 1):
+            for k in np.arange(-.6, 1.6, .016): q = [(k + s * v * .36, v) for v in np.linspace(0, 1, 9) if 0 <= k + s * v * .36 <= 1]; len(q) > 1 and g.tube('rope', [P(*c) for c in q], .0032, 3)
+        g.tube('rope', [P(u, 1) for u in np.linspace(0, 1, 24)], .014, 5); [ball(g, 'deal', *P(u, 1), .04) for u in np.linspace(.03, .97, 11)]
+def scales(g, x, y, rot=0):
+    """The weighing beam of the grain trade: a frame, an iron beam and two boards on ropes."""
+    with g.push(x, y, 0, rot):
+        for s in (-1, 1): g.beam('oak-dark', (s * 1.25, -.55, 0), (s * 1.1, 0, 2.75), .13, .13); g.beam('oak-dark', (s * 1.25, .55, 0), (s * 1.1, 0, 2.75), .13, .13); g.beam('oak-dark', (s * 1.2, -.36, .9), (s * 1.2, .36, .9), .09, .09)
+        g.beam('oak-dark', (-1.4, 0, 2.8), (1.4, 0, 2.8), .17, .19); g.beam('iron', (0, 0, 2.75), (0, 0, 2.3), .03, .03); g.curve('iron', [(-.8, 0, 2.2), (0, 0, 2.32), (.8, 0, 2.36)], .05, .07)
+        for s, h in ((-.8, .18), (.8, .36)):
+            g.box('oak-grey', s - .36, -.36, h, s + .36, .36, h + .05, .003, grain=True); [g.tube('rope', [(s + a, b, h + .05), (s, 0, 2.2)], .012, 4) for a in (-.33, .33) for b in (-.33, .33)]
+        sack(g, -.8, -.05, .23); [g.lathe('iron', [(.0, 0), (.1, 0), (.1, .13), (.05, .16), (0, .17)], 10, .8 + a, b, .41) for a, b in ((-.15, .1), (.12, .12), (0, -.14))]
+def botija(g, x, y, z=0, s=1., lie=None):
+    """The Seville olive jar: a plain pale egg with a thick ring for a mouth, made to be stowed in a hold. Oil and wine went to the Indies in them."""
+    P = [(.0, 0), (.07, .015), (.14, .09), (.185, .21), (.19, .32), (.155, .43), (.085, .5), (.055, .52), (.085, .53), (.09, .56), (.08, .585), (.045, .585), (.04, .5)]; f = lambda: g.lathe('biscuit', [(r * s, h * s) for r, h in P], 8 if LIGHT else 26)
+    if lie is None:
+        with g.push(x, y, z - .03): f()
+    else:
+        with lying(g, x, y, z, lie, .185 * s): f()
+def tinaja(g, x, y, s=1.):
+    """The great household jar: wide mouth, flat foot, as tall as a child."""
+    g.lathe('terracotta', [(r * s, h * s) for r, h in ((0, 0), (.2, 0), (.24, .08), (.4, .42), (.46, .72), (.42, .98), (.3, 1.13), (.26, 1.16), (.3, 1.19), (.31, 1.24), (.26, 1.25), (.23, 1.1), (0, 1.))], 10 if LIGHT else 40, x, y); g.box('deal', x - .3 * s, y - .29 * s, 1.25 * s, x + .3 * s, y + .29 * s, 1.28 * s, .004, grain=True)
+def chest(g, x, y, z=0, rot=0, s=1.):
+    with g.push(x, y, z, rot):
+        g.box('oak-door', -.5 * s, -.27 * s, 0, .5 * s, .27 * s, .46 * s, .003, grain=True); g.box('oak-door', -.52 * s, -.29 * s, .46 * s, .52 * s, .29 * s, .54 * s, .003, grain=True)
+        for p in (-.33, 0, .33): g.box('iron', (p - .025) * s, -.3 * s, 0, (p + .025) * s, .3 * s, .55 * s)
+def pentice(g, x0, x1, z, out=1.15):
+    """London's shop roof: lapped boards on brackets, and the shop's lower shutter let down as a counter."""
+    n = 3 if LIGHT else 5
+    for k in range(n): a, b = k / n, (k + 1) / n; q = .03; g.add('oak-grey', [(x0, -out * b - .03, z - .42 * b + q), (x1, -out * b - .03, z - .42 * b + q), (x1, -out * a, z - .42 * a + .0), (x0, -out * a, z - .42 * a + .0)], [[0, 1, 2, 3]]); g.beam('oak-grey', (x0, -out * b - .03, z - .42 * b + q - .02), (x1, -out * b - .03, z - .42 * b + q - .02), .03, .045)
+    for p in np.linspace(x0 + .12, x1 - .12, 3): g.beam('oak-dark', (p, 0, z - .05), (p, -out, z - .47), .07, .09); g.beam('oak-dark', (p, 0, z - .85), (p, -out * .72, z - .36), .07, .08)
+def lattice(g, a, z0, b, z1, out=.3, mat='oak-door'):
+    """A box of crossed laths before a window, a thing Seville kept from Moorish days."""
+    g.box(mat, a - .06, -out, z0 - .1, b + .06, 0, z0 - .03, .002, grain=True); g.box(mat, a - .1, -out - .05, z1, b + .1, 0, z1 + .07, .002, grain=True); g.box('dark', a + .01, -out + .05, z0, b - .01, -out + .06, z1)
+    for x in (a - .02, b + .02): g.beam(mat, (x, -out, z0 - .05), (x, -out, z1), .06, .06); g.box(mat, x - .015, -out, z0, x + .015, 0, z1, 0, grain=True)
+    g.beam(mat, (a, -out, (z0 + z1) / 2), (b, -out, (z0 + z1) / 2), .05, .05); w, h = b - a, z1 - z0; d = .5 if LIGHT else .105
+    for s in (-1, 1):
+        for c in np.arange(d / 2, w + h, d):   # x + s z = c, cut to the frame
+            p = [(c - t, t) for t in (max(0, c - w), min(h, c))]; p = [(w - u if s < 0 else u, v) for u, v in p]
+            if abs(p[0][1] - p[1][1]) > .03: g.beam(mat, (a + p[0][0], -out - .004 * s, z0 + p[0][1]), (a + p[1][0], -out - .004 * s, z0 + p[1][1]), .022, .012, (0, 1, 0), 0)
+def waterstairs(g, y, n=7):
+    """A landing of the Thames watermen: steps down along the quay, with posts."""
+    for k in range(n): g.box('oak-grey', QUAY + .12, y + k * .34, -.1 - .21 * (k + 1), QUAY + 1.35, y + k * .34 + .36, -.02 - .21 * (k + 1), .006, grain=True)
+    g.box('oak-grey', QUAY - .1, y - 1.1, -.07, QUAY + 1.35, y + .02, .03, .005, grain=True); g.beam('oak-dark', (QUAY + 1.3, y, -.15), (QUAY + 1.3, y + n * .34, -.25 - .21 * n), .1, .2)
+    for k, p in enumerate((y - 1.05, y, y + n * .17, y + n * .34)): g.beam('oak-dark', (QUAY + 1.36, p, -3), (QUAY + 1.36, p, .95 - max(0, k - 1) * .68), .15, .15)
+    g.beam('oak-dark', (QUAY + 1.36, y - 1.05, .88), (QUAY + 1.36, y, .88), .07, .09); g.beam('oak-dark', (QUAY + 1.36, y, .88), (QUAY + 1.36, y + n * .34, -.5), .07, .09)
 
 
 # ---------------------------------------------------------------- the grammar of each circle: one house, front at y = 0, street towards -y
@@ -213,18 +318,18 @@ def house_london(g, w, i, far=False):
         with g.push(0, y, z):
             holes = []
             if f == 0:
-                a = .55 if i % 2 else w - 1.6; holes = [(a, 0, a + 1.02, 2.1)]; b0, b1 = (a + 1.5, w - .45) if i % 2 else (.45, a - .5); holes.append((b0, .85, b1, 2.15)); wall(g, pl, w, 0, h, holes); door(g, a, a + 1.02, 0, 2.1); window(g, b0, .85, b1, 2.15, 'glass-diamond', T, mull=max(2, round((b1 - b0) / .55)), transom=.66); g.box('stone-grey', 0, -.06, -.3, a - .08, .1, .42, .008); g.box('stone-grey', a + 1.1, -.06, -.3, w, .1, .42, .008); g.box('stone-grey', a - .1, -.42, -.3, a + 1.12, .05, .1, .008); g.box(T, b0 - .1, -.42, .72, b1 + .1, 0, .79, .004, grain=True)
+                a = .55 if i % 2 else w - 1.6; holes = [(a, 0, a + 1.02, 2.1)]; b0, b1 = (a + 1.5, w - .45) if i % 2 else (.45, a - .5); m0 = (b0 + b1) / 2; b0, b1 = max(b0, m0 - .85), min(b1, m0 + .85); holes.append((b0, .85, b1, 2.15)); wall(g, pl, w, 0, h, holes); door(g, a, a + 1.02, 0, 2.1); window(g, b0, .85, b1, 2.15, 'glass-diamond', T, mull=max(2, round((b1 - b0) / .55)), transom=.66); g.box('stone-grey', 0, -.06, -.3, a - .08, .1, .42, .008); g.box('stone-grey', a + 1.1, -.06, -.3, w, .1, .42, .008); g.box('stone-grey', a - .1, -.42, -.3, a + 1.12, .05, .1, .008); g.box(T, b0 - .1, -.42, .72, b1 + .1, 0, .79, .004, grain=True)
                 for p in (b0, b1): g.beam(T, (p, -.02, .42), (p, -.36, .72), .07, .08)
                 for p in (a - .09, a + 1.11, b0 - .1, b1 + .1): g.beam(T, (p, -.02, .1), (p, -.02, h), .17, .12, (0, 1, 0))
                 lantern(g, a - .25 if a > .6 else a + 1.25, 0, 1.95)
             else:
-                ww = min(2.5, w * .46); c = w / 2 + (.12 * (i % 3 - 1) * w if f == 1 else 0); hw = (c - ww / 2, .72, c + ww / 2, 1.98); wall(g, pl, w, 0, h, [hw]); ori = f == 1 and i % 2 == 0
+                ww = min((1.75, 1.4, 1.95, 1.55)[(i + f) % 4], w * .36); c = w * (.5, .42, .56, .47, .6)[(i * 2 + f) % 5]; hw = (c - ww / 2, .72, c + ww / 2, 1.98); wall(g, pl, w, 0, h, [hw]); ori = f == 1 and i % 2 == 0
                 if ori:   # a window that stands out on brackets
                     with g.push(0, -.42, 0):
-                        window(g, *hw, 'glass-diamond', T, mull=4, transom=.62, deep=.06, bar=.085); g.box(T, hw[0] - .06, -.04, .58, hw[2] + .06, .42, .72, .004, grain=True); g.box(T, hw[0] - .1, -.08, 1.98, hw[2] + .1, .42, 2.08, .004, grain=True)
+                        window(g, *hw, 'glass-diamond', T, mull=3, transom=.62, deep=.06, bar=.085); g.box(T, hw[0] - .06, -.04, .58, hw[2] + .06, .42, .72, .004, grain=True); g.box(T, hw[0] - .1, -.08, 1.98, hw[2] + .1, .42, 2.08, .004, grain=True)
                         for p in (hw[0], hw[2]): g.add('glass-diamond', [(p, .06, .72), (p, .42, .72), (p, .42, 1.98), (p, .06, 1.98)], [[0, 1, 2, 3]])
                     for p in np.linspace(hw[0] + .1, hw[2] - .1, 3): g.curve(T, [(p, -.0, .2), (p, -.18, .3), (p, -.36, .56)], .1, .09, (1, 0, 0))
-                else: window(g, *hw, 'glass-diamond', T, mull=4, transom=.62, sill=T)
+                else: window(g, *hw, 'glass-diamond', T, mull=3 if ww > 1.5 else 2, transom=.62 if (i + f) % 3 else 0, sill=T)
                 sp = .5 if i % 4 == 0 else .92; m = max(3, round(w / sp))
                 for j in range(m + 1):
                     p = .08 + (w - .16) * j / m
@@ -242,7 +347,7 @@ def house_london(g, w, i, far=False):
     for q in (-1, 1): e = np.array([w / 2 + q * (w / 2 + .3), y - .22, z - .3 * rise * 2 / w]); g.beam(T, e, (w / 2, y - .22, z + rise + .03), .07, .26); g.curve(T, [(w / 2 + q * (.1 + .3 * w * k), y - .03, z + rise * (.62 - .56 * k ** 1.7)) for k in np.linspace(0, 1, 7)], .12, .08, (0, 1, 0))
     g.beam(T, (w * .16, y - .03, z + rise * .3), (w * .84, y - .03, z + rise * .3), .1, .15); g.beam(T, (w / 2, y - .03, z), (w / 2, y - .03, z + rise * .92), .14, .1, (0, 1, 0)); aw = .52; window(g, w / 2 - aw, z + rise * .32, w / 2 + aw, z + rise * .32 + .8, 'glass-diamond', T, y - .13, 2, deep=.08)
     roof_deep(g, 'plain', 'tile-red', w, d + jet, z, rise, y - .18, .34); chimney(g, 'brick-london', w * (.16 if i % 2 else .84), 3.4, z + rise * .05, rise * .95 + 1.5, .95, 2 + i % 2)
-    if i == 1: awning(g, .2, w - .2, 2.5); stall(g, w / 2)
+    if i in (1, 6, 9): pentice(g, a + 1.25, w - .1, 2.5) if i % 2 else pentice(g, .1, a - .2, 2.5); i == 1 and stall(g, w / 2 + .8)
     if i in (0, 4): ivy(g, w - .25 if i == 0 else .3, .1, z * .85, .55, -jet * .4 - .2)
 
 
@@ -252,34 +357,68 @@ def stepped(g, mat, cap, w, z, rise, n, y=0, thick=.35, stone=.09):
     t = w / 2; b = z + rise; g.box(mat, t - .42, y, b, t + .42, y + thick, b + .55); g.box(cap, t - .5, y - .07, b + .55, t + .5, y + thick + .07, b + .66, .004); return b + .66
 def house_amsterdam(g, w, i, far=False):
     """Dutch: very narrow plots, dark small brick with pale stone blocks, half the front glass in crossed frames with shutters, a wooden shop front, stepped gable, hoist beam."""
-    d = KIT.get('d', 11.); H = np.array([3.2, 2.85, 2.55][:KIT.get('floors', 3)]) * (1, 1.09, .94, 1.04, .9)[i % 5]; H[0] = 3.2; hh = sum(H); br = 'brick-dutch'; S = 'sandstone'; sh = 'paint-red' if i % 3 else 'paint-green'; rise = w * .82; holes = []; W = []; body(g, br, w, d, hh, rise * .92, .02)
+    if i % 4 == 2 and not KIT: return wooden(g, w, i)
+    PIC = not KIT; d = KIT.get('d', 11.); H = np.array([3.2, 2.85, 2.55][:KIT.get('floors', 2 if i % 7 == 4 else 3)]) * (1, 1.09, .94, 1.04, .9)[i % 5]; H[0] = 3.2; hh = sum(H); br = 'brick-dutch'; S = 'sandstone'; sh = 'paint-red' if i % 3 else 'paint-green'; rise = w * .82; holes = []; W = []; body(g, br, w, d, hh, rise * .92, .02)
     n = 2; a = .42; bw = (w - 2 * a - .5) / n
+    if PIC: a = .55 + .12 * (i % 3); bw = min(1.28, bw - .3); gap = w - 2 * a - 2 * bw
+    else: gap = .5
     for f in range(1, len(H)):
         z = sum(H[:f]) + .5
-        for k in range(n): x = a + k * (bw + .5); W.append((x, z, x + bw, z + H[f] - .72))
+        for k in range(n): x = a + k * (bw + gap); W.append((x, z + .1 * PIC, x + bw, z + H[f] - (.98 if PIC else .72)))
     wall(g, br, w, H[0], hh, W)
     for k, (x, z, x1, z1) in enumerate(W):
         window(g, x, z, x1, z1, 'glass-square', 'deal', mull=2, transom=.52, deep=.1, bar=.085, sill=S); mid = z + (z1 - z) * .52
         g.poly(br, [(x - .08, z1), (x1 + .08, z1), (x1 + .14, z1 + .24), (x - .14, z1 + .24)], .05, -.025)
-        for q in (x - .1, x1 - .08): g.box(S, q, -.03, z1 + .02, q + .18, .02, z1 + .23, .004); g.box(S, q, -.025, mid - .1, q + .18, .02, mid + .1, .004)
+        for q in (x - .1, x1 - .08):
+            if KIT or i % 3 == 0: g.box(S, q, -.03, z1 + .02, q + .18, .02, z1 + .23, .004); g.box(S, q, -.025, mid - .1, q + .18, .02, mid + .1, .004)
         op = (i + k) % 3
+        if PIC and (i * 3 + k * 2) % 5 < 2:   # the lower lights had shutters before they had glass: many stand closed
+            for p, q in ((x + .05, x + bw / 2 - .01), (x + bw / 2 + .01, x1 - .05)): g.box(sh, p, -.0, z + .05, q, .06, mid - .03, .003, grain=True); [g.box('iron', p + .03, -.012, zz, q - .03, 0, zz + .04) for zz in (z + .2, mid - .25)]
+            continue
         for s, hx in ((-1, x), (1, x1)):   # the lower lights have shutters that fold out
             o = bw / 2 - .03
             with g.push(hx, -.03, 0, (-.32 if s < 0 else .32) * (1 + .5 * (op == 1))): p, q = (-o if s < 0 else 0), (0 if s < 0 else o); g.box(sh, p, -.045, z + .02, q, 0, mid - .03, .002, grain=True); [g.box('iron', p + .02, -.055, zz, q - .02, -.045, zz + .04) for zz in (z + .2, mid - .3)]
-    for zz in (H[0] + .02, *([H[0] + H[1] + .1] if len(H) > 2 else []), hh): g.box(S, -.02, -.045, zz, w + .02, .03, zz + .13, .003)
+    for zz in (H[0] + .02, *([H[0] + H[1] + .1] if len(H) > 2 and (KIT or i % 3 == 0) else []), *([hh] if KIT or i % 2 else [])): g.box(S, -.02, -.045, zz, w + .02, .03, zz + .13, .003)
     # shop front of oak and glass under a small roof
-    T = 'oak-dark'; dx = .3 if i % 2 else w - 1.35; wall(g, T, w, 0, H[0], [(dx, .3, dx + 1.0, 2.3), (dx, 2.42, dx + 1.0, 3.0), *([(1.55, .95, w - .25, 3.0)] if i % 2 else [(.25, .95, w - 1.6, 3.0)])]); a0, a1 = (1.55, w - .25) if i % 2 else (.25, w - 1.6)
-    door(g, dx, dx + 1.0, .3, 2.3, 'paint-green' if i % 2 else 'oak-door', deep=.1); window(g, dx, 2.42, dx + 1., 3., 'glass-square', T, mull=2, deep=.08); window(g, a0, .95, a1, 3., 'glass-square', T, mull=3, transom=.5, deep=.08); g.box(T, a0 - .05, -.38, .84, a1 + .05, .0, .9, .003, grain=True)
+    T = 'oak-dark' if KIT or i % 3 else 'oak-grey'; lo = .95 if KIT else 1.5; dx = .3 if i % 2 else w - 1.35; wall(g, T, w, 0, H[0], [(dx, .3, dx + 1.0, 2.3), (dx, 2.42, dx + 1.0, 3.0), *([(1.55, lo, w - .25, 3.0)] if i % 2 else [(.25, lo, w - 1.6, 3.0)])]); a0, a1 = (1.55, w - .25) if i % 2 else (.25, w - 1.6)
+    door(g, dx, dx + 1.0, .3, 2.3, 'paint-green' if i % 2 else 'oak-door', deep=.1); window(g, dx, 2.42, dx + 1., 3., 'glass-square', T, mull=2, deep=.08); window(g, a0, lo, a1, 3., 'glass-square', T, mull=3 if KIT else max(3, round((a1 - a0) / .5)), transom=.5 if KIT else 0, deep=.08); g.box(T, a0 - .05, -.38, .84, a1 + .05, .0, .9, .003, grain=True)
+    if PIC: [g.box(sh, p + .03, -.05, .98, p + .03 + (a1 - a0) / 3 - .06, .0, lo - .06, .003, grain=True) for p in np.linspace(a0, a1, 4)[:-1]]; g.box(T, a0 - .05, -.06, lo - .05, a1 + .05, .03, lo + .04, .003, grain=True)
     for k in range(3): g.box('stone-grey', dx - .18 - .0 * k, -.95 + .28 * k, -.2, dx + 1.18, 0, .1 * (k + 1), .006)
     for p in np.linspace(.08, w - .08, 4): g.beam(T, (p, -.03, 0), (p, -.03, H[0]), .15, .1, (0, 1, 0))
     slope(g, 'slate', 'lead', (-.08, -.62, H[0] - .12), (1, 0, 0), (0, .93, .36), w + .16, .7); g.beam(T, (-.08, -.6, H[0] - .16), (w + .08, -.6, H[0] - .16), .07, .1)
-    top = stepped(g, br, S, w, hh, rise, 6)
+    ns = 6 if KIT else (5, 7, 6, 4, 6)[i % 5]; top = stepped(g, br, S, w, hh, rise, ns)
     c = w / 2; z = hh + .35
     for a, b, zz, zt in ((c - .5, c + .5, z, z + 1.35),): g.box(S, a - .1, -.05, zz - .12, b + .1, .05, zz); [g.box(sh, q, -.05, zz, q + .49, .0, zt, .002, grain=True) for q in (a, c + .01)]; g.box(T, a - .07, -.04, zt, b + .07, .02, zt + .1); g.poly(br, [(a - .08, zt + .1), (b + .08, zt + .1), (b + .14, zt + .32), (a - .14, zt + .32)], .06, -.03)
     g.beam(T, (c, -1.15, z + 2.05), (c, .3, z + 2.05), .15, .18); g.box(S, c - .45, -.03, z + 2.0, c - .2, .02, z + 2.12); g.box(S, c + .2, -.03, z + 2.0, c + .45, .02, z + 2.12); g.lathe('iron', [(.03, -.12), (.09, -.1), (.09, 0), (.03, .02)], 10, c, -1.0, z + 1.85); far or g.tube('rope', [(c, -1., z + 1.75), (c, -1., z - .8), (c, -.98, z - 3.4)], .015, 5)
-    for k in range(5): zz = hh + rise * (k + .5) / 6; x = w / 2 * (k + .5) / 6; [g.box(S, q, -.028, zz, q + .22, .02, zz + .14, .003) for q in (x + .28, w - x - .5)]
+    for k in range(5 if KIT else 0): zz = hh + rise * (k + .5) / 6; x = w / 2 * (k + .5) / 6; [g.box(S, q, -.028, zz, q + .22, .02, zz + .14, .003) for q in (x + .28, w - x - .5)]
     for x in (w * .27, w * .73): [g.beam('iron', (x + s * .12, -.03, hh - .12 - .2), (x - s * .12, -.03, hh - .12 + .2), .02, .03) for s in (-1, 1)]
     roof_deep(g, 'pan', 'tile-dark', w, d, hh, rise * .92, .3, .15); chimney(g, br, w * .5 + (.9 if i % 2 else -.9), 5.5, hh + rise * .3, rise * .75 + 1.1, .7, 1)
+
+def wooden(g, w, i):
+    """The older Amsterdam, still common in 1588: a front all of boards between brick side walls, each floor a hand further out, and a plain pointed gable."""
+    d = 11.; H = [3.1, 2.5, 2.2][:3 if i % 8 == 2 else 2]; m = ('tarred', 'oak-grey', 'paint-green')[i // 4 % 3]; T = 'oak-dark'; rise = w * .78; hh = sum(H); body(g, 'brick-dutch', w, d, hh, rise, .02); z = jet = 0
+    def boards(y, z0, h, holes):
+        wall(g, m, w, z0, z0 + h, holes, y=y, deep=.14)
+        if LIGHT: return
+        for q in np.arange(z0, z0 + h - .05, .24):   # lapped boards, cut where a window or a door is
+            X = [0.] + sorted(c for o in holes if o[1] - .1 < q + .12 < o[3] + .1 for c in (o[0] - .08, o[2] + .08)) + [w]
+            for a, b in zip(X[::2], X[1::2]): b - a > .1 and g.box(m, a, y - .035 + g.rng.normal(0, .004), q, b, y + .01, q + .25, .004, grain=True)
+    dx = .4 if i % 8 == 2 else w - 1.45
+    for f, h in enumerate(H):
+        y = -jet
+        if f == 0:
+            a0, a1 = (1.75, w - .35) if dx < 1 else (.35, w - 1.8); o = [(dx, .15, dx + 1.02, 2.2), (a0, 1.35, a1, 2.35)]; boards(y, 0, h, o); door(g, dx, dx + 1.02, .15, 2.2, 'oak-door', y, .1); window(g, a0, 1.35, a1, 2.35, 'glass-square', T, y, 3, deep=.1); g.box('stone-grey', dx - .15, -.5, -.2, dx + 1.15, 0, .14, .006); g.box(T, a0 - .05, -.5, 1.2, a1 + .05, 0, 1.27, .004, grain=True); [g.beam(T, (p, -.02, .85), (p, -.44, 1.2), .06, .07) for p in (a0 + .1, a1 - .1)]
+        else:
+            o = [(w * q - .5, z + .8, w * q + .5, z + 1.95) for q in (.28, .72)]; boards(y, z, h, o)
+            for k, (a, c, b, e) in enumerate(o): window(g, a, c, b, e, 'glass-square', T, y, 2, .5, .08); (i + k + f) % 2 and g.box('paint-red', a + .04, y - .02, c + .04, b - .04, y + .05, c + .58, .003, grain=True)
+            g.beam(T, (-.02, y - .06, z + .02), (w + .02, y - .06, z + .02), .15, .2); [g.curve(T, [(p, y + .24, z - .6), (p, y + .12, z - .35), (p, y - .02, z - .08)], .1, .1, (1, 0, 0)) for p in (.08, w / 2, w - .08)]
+        for p in (.07, w - .07): g.beam(T, (p, y - .05, z), (p, y - .05, z + h), .15, .12, (0, 1, 0))
+        z += h; jet += .22 if f < len(H) - 1 else 0
+    y = -jet; g.poly(m, [(0, z), (w, z), (w / 2, z + rise)], .12, y); g.beam(T, (0, y - .06, z), (w, y - .06, z), .14, .2)
+    if not LIGHT: [g.box(m, p - .11, y - .04, z + .1, p + .11, y, z + rise * (1 - abs(p - w / 2) / (w / 2)) - .05, .004, grain=True) for p in np.arange(.25, w - .15, .23)]
+    for s in (-1, 1): g.beam(T, (w / 2 + s * (w / 2 + .12), y - .16, z - .18), (w / 2, y - .16, z + rise + .03), .07, .24)
+    c = w / 2; window(g, c - .36, z + rise * .25, c + .36, z + rise * .25 + .8, 'dark', T, y - .14, 2, deep=.08); g.beam(T, (c, y - .16, z + rise - .5), (c, y - .16, z + rise + .7), .1, .1, (0, 1, 0)); g.beam(T, (c, y - 1., z + rise * .72), (c, .3, z + rise * .72), .13, .16)
+    roof_deep(g, 'pan', 'tile-dark', w, d + jet, z, rise, y - .1, .15); chimney(g, 'brick-dutch', w * .5 + .8, 5, z + rise * .3, rise * .7 + .9, .7, 0)
 
 
 def house_danzig(g, w, i, far=False):
@@ -287,7 +426,7 @@ def house_danzig(g, w, i, far=False):
     d = KIT.get('d', 13.); br = 'brick-hanse'; terrace = KIT.get('terrace', True); S = 'stone-grey'; rise = w * 1.02
     if i % 3 == 2 and not KIT: return granary(g, w, i)
     H = [4.3 if terrace else 3.7, 3.2, 2.8, 2.4][:KIT.get('floors', 4 if i % 5 != 3 else 3)]; hh = sum(H); body(g, br, w, d, hh, rise * .9, .02); n = 3; pier = .5; bw = (w - pier * (n + 1)) / n; bays = [pier + k * (bw + pier) for k in range(n)]
-    base = .95 if terrace else .25; dk = 1 if i % 2 else 0; holes = [(bays[dk], base, bays[dk] + bw, base + 2.75)] + [(b, base + .75, b + bw, base + 2.6) for k, b in enumerate(bays) if k != dk]; wall(g, br, w, 0, H[0], holes)
+    PIC = not KIT; base = (.95 if KIT else (.95, .72, 0, .84)[i % 4] or .95) if terrace else .25; kind = (0, 1, 0, 2, 0, 0, 1, 2, 0, 1, 2)[i % 11]; e = .26 * PIC; dk = 1 if i % 2 else 0; holes = [(bays[dk], base, bays[dk] + bw, base + 2.75)] + [(b + e, base + .75 + e * .5, b + bw - e, base + 2.6 - e) for k, b in enumerate(bays) if k != dk]; wall(g, br, w, 0, H[0], holes)
     for a, z, b, z1 in holes[1:]: window(g, a, z, b, z1, 'glass-square', 'oak-dark', mull=2, transom=.6, sill=S); spandrel(g, br, a, b, z1, .28)
     a, _, b, z1 = holes[0]; door(g, a, b, base, z1, 'paint-green' if i % 2 else 'oak-door', deep=.24); spandrel(g, S, a, b, z1, .75, 0, .22, 1)
     for q in (a - .2, b): g.box(S, q, -.12, base, q + .2, .06, z1 + .1, .004)
@@ -296,10 +435,10 @@ def house_danzig(g, w, i, far=False):
     zb, zt = H[0] + .25, hh + .1; wall(g, br, w, H[0], hh, [(b, zb, b + bw, zt - .25) for b in bays], deep=.16)
     for b in bays:
         o = []; z = H[0]
-        for f in range(1, len(H)): o.append((b + .14, z + .62, b + bw - .14, z + H[f] - .42)); z += H[f]
+        for f in range(1, len(H)): o.append((b + .14 + e, z + .62 + e * .7, b + bw - .14 - e, z + H[f] - .42 - e * .8)); z += H[f]
         wall(g, br, b + bw, zb, zt - .25, o, y=.16, x0=b, deep=.14); spandrel(g, br, b, b + bw, zt - .25, .8, 0, .16, 1)
         for k, (p, z0, q, z1) in enumerate(o):
-            if k < 2 or not i % 2: window(g, p, z0, q, z1, 'glass-square', 'oak-dark', .16, 2, .6, .1, sill=S)
+            if k < (1 + (i + round(b)) % 2 if PIC else 2) or not (i % 2 or PIC and k == 2 and round(b) % 2): window(g, p, z0, q, z1, 'glass-square', 'oak-dark', .16, 2, .6, .1, sill=S)
             else: [g.box('oak-dark', p + (q - p) * t, .2, z0, p + (q - p) * (t + .49), .25, z1, .002, grain=True) for t in (0, .505)]
     for z in (H[0] - .05, H[0] + H[1] + H[2] * 0): g.box(br, -.04, -.09, z - .02, w + .04, .02, z + .12); g.box(br, -.02, -.05, z + .12, w + .02, .02, z + .2)
     t = np.arange(0, w, .19)   # a frieze of set-out brick
@@ -318,14 +457,29 @@ def house_danzig(g, w, i, far=False):
     lantern(g, bays[dk] + bw / 2 + (.95 if dk == 0 else -.95), 0, base + 1.9)
     if not terrace: g.box('coping', a - .35, -.5, -.2, b + .35, 0, base, .006); return
     # Beischlag: the raised terrace
-    D = KIT.get('terrace', 2.3); g.box(S, .12, -D, -.3, w - .12, 0, base - .1, .006); g.box('coping', .04, -D - .06, base - .1, w - .04, .02, base, .006); c = (a_ := bays[dk]) + bw / 2
-    for k in range(5): s = .2 if KIT else .27; g.box('coping', c - .8, -D - 5 * s + s * k, -.2, c + .8, -D, base - .16 * (5 - k) + .0, .008)
-    for q0, q1 in ((.12, c - .8), (c + .8, w - .12)):
+    D = KIT.get('terrace', (2.3, 1.75, 2., 2.55)[i % 4]); nz = lambda q=.014: g.rng.normal(0, q) if PIC else 0; g.box(S, .12, -D, -.3, w - .12, 0, base - .1, .006); g.box('coping', .04, -D - .06, base - .1, w - .04, .02, base, .006); c = (a_ := bays[dk]) + bw / 2
+    N = 5 if KIT else round(base / .18); W = .8 if KIT else (.8, .62, .8, .7)[i % 4]
+    for k in range(N): s = .2 if KIT else .27; g.box('coping', c - W + nz(), -D - N * s + s * k + nz(.02), -.2, c + W + nz(), -D, base - .16 * (N - k) + nz(), .008 + .006 * PIC)
+    for side, (q0, q1) in enumerate(((.12, c - W), (c + W, w - .12))):
         if q1 - q0 < .5: continue
+        if PIC and kind == 2:   # only posts and rails of oak
+            for p in np.linspace(q0 + .08, q1 - .08, max(2, round((q1 - q0) / 1.1) + 1)): g.beam('oak-dark', (p, -D + .08, base), (p + nz(.02), -D + .08, base + .95), .12, .12)
+            for zz in (.48, .9): g.beam('oak-dark', (q0, -D + .08, base + zz + nz()), (q1, -D + .08, base + zz + nz()), .07, .09)
+            side or g.box('oak-grey', q0 + .1, -.55, base + .4, min(q1, q0 + 1.7), -.15, base + .46, .004, grain=True); continue
+        if PIC and kind == 0:   # upright slabs, each cut by another hand
+            X = [q0 + .2]
+            while X[-1] < q1 - .5: X.append(X[-1] + g.rng.uniform(.75, 1.15))
+            X[-1] = q1 - .2; g.box(S, q0, -D, base, q1, -D + .18, base + .1, .006)
+            for a_, b_ in zip(X[:-1], X[1:]):
+                g.box('stone', a_ + .02, -D + .02, base + .08, b_ - .02, -D + .14, base + .84 + nz(.02), .007); g.box(S, a_ + .12, -D + .0, base + .2, b_ - .12, -D + .03, base + .7, .004)
+                if b_ - a_ > .6: m_ = (a_ + b_) / 2; g.poly('stone', [(m_ + .17 * math.cos(t), base + .45 + .17 * math.sin(t)) for t in np.linspace(0, 2 * PI, 7 if LIGHT else 17)[:-1]], .03, -D - .025)
+            g.box('coping', q0 - .03, -D - .03, base + .82, q1 + .03, -D + .19, base + .92, .012)
+            for p in (q0 + .08, q1 - .08): g.box(S, p - .12, -D - .05, base, p + .12, -D + .21, base + 1. + nz(.03), .008)
+            side or ball(g, 'stone', q1 - .08, -D + .08, base + 1.14, .15, .9, 20); continue
         g.box(S, q0, -D, base, q1, -D + .16, base + .12); g.box('coping', q0 - .03, -D - .03, base + .78, q1 + .03, -D + .19, base + .9, .004)
         if KIT: [g.lathe('stone', [(.06, .12), (.09, .34), (.045, .58), (.07, .78)], 5, p, -D + .08, base, smooth=False) for p in np.arange(q0 + .2, q1 - .05, .32)]; [g.box(S, p - .13, -D - .05, base, p + .13, -D + .21, base + 1.02) for p in (q0 + .08, q1 - .08)]; continue
-        for p in np.arange(q0 + .14, q1 - .05, .26): g.lathe('stone', [(.045, .12), (.075, .2), (.085, .34), (.05, .5), (.045, .6), (.07, .7), (.07, .78)], 6 if LIGHT else 14, p, -D + .08, base)
-        for p in (q0 + .08, q1 - .08): g.box(S, p - .13, -D - .05, base, p + .13, -D + .21, base + 1.02); ball(g, 'stone', p, -D + .08, base + 1.2, .17, n=20)
+        for p in np.arange(q0 + .16, q1 - .05, .34): t = 1 + g.rng.normal(0, .07); g.lathe('stone', [(.06, .1), (.085 * t, .26), (.09 * t, .36), (.05, .54), (.07, .66), (.075, .78)], 5 if LIGHT else 12, p + nz(.012), -D + .08 + nz(.01), base)
+        for p in (q0 + .08, q1 - .08): g.box(S, p - .13, -D - .05, base, p + .13, -D + .21, base + .96 + nz(.03), .008)
 def granary(g, w, i):
     """The Speicher: brick below, a frame filled with brick above, hatches over one another and a hoist."""
     d = KIT.get('d', 15.); br = 'brick-hanse'; T = 'tarred'; H = [3.6, 2.6, 2.5, 2.4]; hh = sum(H); rise = w * .95; body(g, br, w, d, hh, rise * .92, .02); c = w / 2; hatch = [(c - .75, .1, c + .75, 2.7)]; z = H[0]
@@ -350,20 +504,32 @@ def house_seville(g, w, i, far=False):
     """Iberian: broad, low and closed; thick limewashed walls with an ochre band, few openings, iron cages before the windows, one great door, low roofs of half-round tile with the eaves to the street, a lookout above."""
     r = g.rng; d = KIT.get('d', 8.); n = KIT.get('floors', 2 if i % 4 != 2 else 3); H = [3.5, 3.0, 2.7][:n]; hh = sum(H); m = ('limewash', 'plaster-ochre', 'limewash', 'plaster-pale')[i % 4]; tr = 'plaster-ochre' if m != 'plaster-ochre' else 'limewash'; body(g, m, w, d, hh, 0, .02)
     dx = w * (.24, .62, .42, .3)[i % 4]; dw = 1.75; door_ = (dx, 0, dx + dw, 2.75); W0 = [(x, 1.25, x + .85, 2.45) for x in (dx - 1.75, dx + dw + 1.1) if x > .5 and x < w - 1.4]; Wu = []; z = H[0]
-    for h in H[1:]: k = max(2, round(w / 3.1)); Wu += [((p := w * (q + .5) / k) - .48, z + .12, p + .48, z + 2.05) for q in range(k)]; z += h
+    PIC = not KIT
+    for f, h in enumerate(H[1:]):
+        k = max(2, round(w / (3.4 if PIC else 3.1)))
+        for q in range(k):
+            p = w * (q + .5) / k + (.22 * math.sin(i * 5 + q * 3) if PIC else 0); Wu.append((p - .48, z + .12, p + .48, z + 2.05) if KIT or q % 2 == i % 2 and f == 0 else (p - .36, z + .9, p + .36, z + 1.9))
+        z += h
     wall(g, m, w, 0, hh, [door_, *W0, *Wu], deep=.42); door(g, *door_[::2], *door_[1::2], deep=.34); a, _, b, t = door_; spandrel(g, m, a, b, t, .82, 0, .34); ring(g, 'sandstone', a, b, t, .82, 0, .26)
     for q in (a - .26, b): g.box('sandstone', q, -.05, 0, q + .26, .1, t - .82, .004)
     if m == 'limewash' or i % 4 == 3: g.box('azulejo', a - 1.02 if a > 1.3 else b + .32, -.02, .0, a - .32 if a > 1.3 else b + 1.02, .02, 1.15); g.box('sandstone', -.0, -.03, 0, .3, .02, hh * .0 + .9)
     g.box(tr, 0, -.018, -.2, max(.01, a - .27), .01, .62) if not (m == 'limewash') else None
     for p, z0, q, z1 in W0: iron_cage(g, p, z0, q, z1, .24); g.add('glass-square', [(p, .36, z0), (q, .36, z0), (q, .36, z1), (p, .36, z1)], [[0, 1, 2, 3]]); g.box(tr, p - .14, -.03, z0 - .16, q + .14, .0, z0 - .02); g.box(tr, p - .14, -.03, z1 + .02, q + .14, 0, z1 + .16)
     for k, (p, z0, q, z1) in enumerate(Wu):
-        if k % 2 == i % 2: # a balcony: boards and iron
+        if PIC and z1 - z0 < 1.5:   # small high windows: a box of laths, or an iron cage
+            if (i + k) % 3: lattice(g, p, z0, q, z1)
+            else: iron_cage(g, p, z0, q, z1, .12)
+        elif k % 2 == i % 2 or PIC: # a balcony: boards and iron
             g.box('stone-grey', p - .3, -.62, z0 - .14, q + .3, .0, z0 - .03, .003); rail(g, p - .27, q + .27, z0 - .03, .58)
             for s in (p - .12, q + .12): g.curve('iron', [(s, 0, z0 - .55), (s, -.25, z0 - .42), (s, -.5, z0 - .15)], .03, .03, (1, 0, 0))
             if not far: [pot(g, x, -.5, z0 - .02) for x in (p - .1, q + .08)]
         else: iron_cage(g, p, z0 + .6, q, z1, .12); g.box(m, p, .0, z0, q, .4, z0 + .6)
         g.box('dark', p, .4, z0, q, .42, z1)
         for s, h0 in ((-1, p), (1, q)):
+            if PIC:   # solid leaves of boards; slatted shutters came two centuries later
+                if z1 - z0 < 1.5: continue
+                with g.push(h0, .3, 0, s * (.35 + .7 * r.random())): e0, e1 = (0, .46) if s < 0 else (-.46, 0); [g.box('oak-door' if i % 3 != 1 else 'paint-green', e0 + .155 * u, 0, z0 + .04, e0 + .155 * u + .15, .04, z1 - .05, .002, grain=True) for u in range(3)]; [g.box('iron', e0 + .03, -.012, zz, e1 - .03, 0, zz + .05) for zz in (z0 + .35, z1 - .4)]
+                continue
             with g.push(h0, .3, 0, s * (.5 + .7 * r.random())): e0, e1 = (0, .46) if s < 0 else (-.46, 0); [g.box('paint-green' if i % 3 == 1 else 'oak-door', e0, 0, zz, e1, .035, zz + .055, .001, grain=True) for zz in (np.arange(z0 + .05, z1 - .05, .09) if not LIGHT else (z0,))]
         g.box(tr, p - .12, -.03, z1 + .02, q + .12, 0, z1 + .15)
     for k in range(4): g.box(m, -.02 * 0, -.06 - .07 * k, hh - .36 + .1 * k, w, .02, hh - .27 + .1 * k)
@@ -374,7 +540,7 @@ def house_seville(g, w, i, far=False):
             hs = [(.32 + k * .84, mz + 1.0, .32 + k * .84 + .66, mz + 2.4) for k in range(3)]; wall(g, m, mw, mz - .5, mz + 2.85, hs, deep=.3); [spandrel(g, m, p, q, z1, .33, 0, .3) for p, _, q, z1 in hs]; g.box('dark', .3, .9, mz + 1, mw - .3, .95, mz + 2.4)
             for s in (0, mw): g.add(m, [(s, 0, mz - .5), (s, 3, mz - .5), (s, 3, mz + 2.85), (s, 0, mz + 2.85)], [[1, 0, 3, 2]] if s == 0 else [[0, 1, 2, 3]])
             g.box(tr, -.05, -.07, mz + 2.7, mw + .05, 3.05, mz + 2.88); hip(g, mw, 3., mz + 2.88, .85)
-    if i in (0, 2) and not far and not KIT: awning(g, b + .5, min(w - .2, b + 3.8), 2.95, 1.9, 'canvas-pale', 'oak-grey'); stall(g, min(w - 1.7, b + 2.1), ('orange', 'cabbage', 'orange'))
+    if i in (2, 5) and not far and not KIT: awning(g, b + .5, min(w - .2, b + 3.8), 2.95, 1.9, 'canvas-pale', 'oak-grey'); stall(g, min(w - 1.7, b + 2.1), ('orange', 'cabbage', 'orange'))
     if i == 1: ivy(g, .5, .1, hh * .9, .7)
 def hip(g, w, d, z, rise, over=.3):
     P = np.array([(-over, -over, z), (w + over, -over, z), (w + over, d + over, z), (-over, d + over, z), (w / 2, d / 2, z + rise)])
@@ -398,7 +564,9 @@ HOUSE = dict(london=house_london, amsterdam=house_amsterdam, danzig=house_danzig
 # ---------------------------------------------------------------- landmarks: never shared
 def gothic(g, mat, a, b, z0, z1, y, glass='dark'):
     """A pointed church window: a dark light with a stone rim and bars."""
-    m, h = (a + b) / 2, (b - a) / 2; r = h * 1.5; t = np.linspace(0, 1, 7); L = [(a + h * q, z1 - r + r * math.sin(q * PI / 2) ** .9) for q in t]; P = [(a, z0), (b, z0)] + [(2 * m - x, z) for x, z in L] + L[::-1][1:]; g.poly(glass, P, .02, y - .02)
+    m, h = (a + b) / 2, (b - a) / 2; r = h * 1.5; t = np.linspace(0, 1, 7); L = [(a + h * q, z1 - r + r * math.sin(q * PI / 2) ** .9) for q in (t[::2] if LIGHT and not FAR else t)]; P = [(a, z0), (b, z0)] + [(2 * m - x, z) for x, z in L] + L[::-1][1:]
+    if LIGHT and not FAR: g.add(glass, [(x, y - .04, z) for x, z in P] + [(m, y - .04, (z0 + z1) / 2)], [[k, (k + 1) % len(P), len(P)] for k in range(len(P))]); return   # far off in every scene: no rims
+    g.poly(glass, P, .02, y - .02)
     g.curve(mat, [(x, y - .06, z) for x, z in P + [P[0]]], .16 + .02 * h, .2, (0, 1, 0)); [g.beam(mat, (q, y - .05, z0), (q, y - .05, z1 - r * .35), .1, .14, (0, 1, 0)) for q in ((m,) if h < 1 else (m - h / 3, m + h / 3))]
 def church(g, mat, roof, L, w, h, rise, bays, kind='sheet', aisle=0, trim=None):
     """A long nave across the picture, with buttresses and pointed windows."""
@@ -418,11 +586,23 @@ def pyramid(g, mat, x, y, w, z, h, n=4, r0=None):
     a = np.arange(n) * 2 * PI / n + PI / n; r = r0 or w / 2 / math.cos(PI / n); V = np.r_[np.c_[x + r * np.cos(a), y + r * np.sin(a), np.full(n, z)], [[x, y, z + h]]]; i = np.arange(n); g.add(mat, V, np.c_[i, (i + 1) % n, np.full(n, n)])
 def octa(g, mat, x, y, z, prof, n=8): g.lathe(mat, prof, n, x, y, z, a0=PI / 8, a1=2 * PI + PI / 8, smooth=False)
 def mark_london(g):
-    """Old St Paul's as it stood from 1561: the spire is burnt, the great square tower ends flat."""
-    with g.push(14, 205, 0):
-        church(g, 'stone-grey', 'lead', 92, 13, 25, 9, 14, aisle=8, trim='stone'); tower(g, 'stone-grey', 40, -2, 15, 0, 68, 'stone', 2); [g.box('stone-grey', x, -2.6, 68, x + 1.1, -1.6, 70) for x in np.arange(39.5, 55, 2.1)]; [pyramid(g, 'stone', a, b, 2.4, 69, 7) for a in (40, 55) for b in (-2, 13)]
-        with g.push(41, -22, 0): g.box('stone-grey', 0, 0, 0, 13, 22, 25); g.add('stone-grey', [(0, 0, 25), (13, 0, 25), (6.5, 0, 34)], [[0, 1, 2]]); gothic(g, 'stone', 3.4, 9.6, 8, 24, 0); roof_deep(g, 'sheet', 'lead', 13, 22, 25, 9)
-    for k, (x, y, h) in enumerate(((-6, 170, 26), (78, 168, 30), (116, 180, 24))): tower(g, 'stone-grey', x, y, 5, 0, h, 'stone', 1); pyramid(g, 'lead', x + 2.5, y + 2.5, 5, h, (14, 9, 17)[k], 8 if k else 4)
+    """Old St Paul's as it stood from 1561, drawn after Hollar: very long and low, round-headed Norman nave to the west, pinnacled choir to the east, and the
+    huge tower without its spire, flat on top, held up by flying buttresses that were added to it."""
+    S, T = 'stone-grey', 'stone'
+    with g.push(4, 246, 0):
+        church(g, S, 'lead', 140, 13, 26, 9, 22, aisle=8, trim=T); x0, w, z1 = 62, 16, 78
+        g.box(S, x0, -1.5, 0, x0 + w, 14.5, z1); g.box(T, x0 - .4, -1.9, z1, x0 + w + .4, 14.9, z1 + .7); [g.box(S, x0 + w * (k + .22) / 9, -1.8, z1 + .7, x0 + w * (k + .78) / 9, -1., z1 + 2) for k in range(9)]
+        for a in (x0, x0 + w): g.box(S, a - 1.3, -2.8, 0, a + 1.3, -.2, z1 - 9); g.box(S, a - .9, -2.3, z1 - 9, a + .9, -.4, z1 + 2.6)
+        for z, h in ((38, 15), (57, 17)):   # two storeys of three narrow lights
+            g.box(T, x0 - .2, -1.9, z - 2, x0 + w + .2, -1.4, z - 1.3); [gothic(g, T, x0 + 2.2 + 4.1 * k, x0 + 5. + 4.1 * k, z, z + h, -1.5) for k in range(3)]
+        for s, a in ((-1, x0), (1, x0 + w)):   # the flying buttresses, over the roofs on both sides
+            for o, z in ((7, 46), (13, 40)): g.box(S, a + s * o - .9, -3.4, 0, a + s * o + .9, -1.4, z - 6); g.curve(S, [(a + s * o * (1 - t), -2.4, z - 7 + (14 if o < 9 else 11) * t ** .75) for t in np.linspace(0, 1, 5)], 1.1, 1.5)
+            g.box(S, a + s * 7 - .6, -3., 39, a + s * 7 + .6, -1.8, 45)
+        with g.push(x0 + 1, -24, 0): g.box(S, 0, 0, 0, 14, 24, 26); g.add(S, [(0, 0, 26), (14, 0, 26), (7, 0, 35)], [[0, 1, 2]]); gothic(g, T, 3.6, 10.4, 9, 25, 0); [g.box(S, a - .9, -1.2, 0, a + .9, .2, 30) for a in (0, 14)]; roof_deep(g, 'sheet', 'lead', 14, 24, 26, 9)
+        for k in range(10): pyramid(g, T, 84 + k * 6.2, -8.5, 1.3, 15, 5)   # pinnacles of the choir only
+        g.box(S, -3, -6, 0, 3, 0, 31); g.box(S, -3, 13, 0, 3, 19, 31)
+    for k, (x, y, h, w) in enumerate(((-9, 172, 25, 5.4), (30, 168, 20, 4.6), (93, 170, 24, 5))):   # parish churches: two plain square towers, one with a leaded spire
+        tower(g, S, x, y, w, 0, h, T, 1); k == 2 and pyramid(g, 'lead', x + w / 2, y + w / 2, w, h, 15, 8); k == 2 or g.box(S, x + w - 1.4, y - .3, h, x + w + .4, y + 1.5, h + 3.4)
 def mark_amsterdam(g):
     """The Old Church: low, broad and with many roofs; its tower got the open wooden top in 1565."""
     with g.push(24, 185, 0):
@@ -464,10 +644,12 @@ MARK = dict(london=mark_london, amsterdam=mark_amsterdam, danzig=mark_danzig, se
 
 
 # ---------------------------------------------------------------- the one layout
-def stones(g, sx, sy, jit, mat, y0=-9, y1=66, x0=-.4, x1=QUAY - .55):
+def stones(g, sx, sy, jit, mat, y0=-9, y1=66, x0=-.4, x1=QUAY - .55, ragged=0):
     """Every stone of the street is a small dome of its own near the eye."""
     for a, b, k in ((y0, 22, 5), (22, y1, 3)):
-        i, j = (q.ravel() for q in np.meshgrid(np.arange(round((x1 - x0) / sx)), np.arange(round((b - a) / sy)), indexing='ij')); N = len(i); r = g.rng; cx = x0 + (i + .5 + (j % 2) * .5) * sx + r.normal(0, jit, N); cy = a + (j + .5) * sy + r.normal(0, jit, N)
+        i, j = (q.ravel() for q in np.meshgrid(np.arange(round((x1 - x0) / sx)), np.arange(round((b - a) / sy)), indexing='ij')); r = g.rng
+        if ragged: y = a + j * sy; o = (i + .5) * sx + x0 < x1 - ragged * (.5 + .3 * np.sin(y * .9) + .2 * np.sin(y * 2.7 + 1)) + r.normal(0, .16, len(i)); i, j = i[o], j[o]   # trodden away at the edge
+        N = len(i); cx = x0 + (i + .5 + (j % 2) * .5) * sx + r.normal(0, jit, N); cy = a + (j + .5) * sy + r.normal(0, jit, N)
         t = np.linspace(-1, 1, k); u, v = np.meshgrid(t, t, indexing='ij'); rr = np.maximum(np.abs(u), np.abs(v)); f = np.where(rr > 0, rr / np.maximum(np.hypot(u, v), 1e-6), 1) ** .62; h = (1 - rr ** 4.6) * (.027 if sx > .12 else .013) - .03 * (rr > .99); an = r.normal(0, min(.35, jit * 4), N); s = r.uniform(.47, .525, (N, 2))
         U, W = u * f * sx, v * f * sy; X = cx[:, None] + (U.ravel() * s[:, :1] * 1.0 * np.cos(an)[:, None] - W.ravel() * s[:, 1:] * np.sin(an)[:, None]) ; Y = cy[:, None] + U.ravel() * s[:, :1] * np.sin(an)[:, None] + W.ravel() * s[:, 1:] * np.cos(an)[:, None]; Z = h.ravel()[None] + r.normal(0, .006, N)[:, None] - .035 + .03 * np.sin(X * .6) * np.sin(Y * .35)
         q = (np.arange(k - 1)[:, None] * k + np.arange(k - 1)).ravel(); F = np.stack([q, q + k, q + k + 1, q + 1], 1)[None] + (np.arange(N) * k * k)[:, None, None]; g.add(mat, np.stack([X, Y, Z], -1).reshape(-1, 3), F.reshape(-1, 4), None, np.repeat(r.random(N), k * k), True)
@@ -482,22 +664,86 @@ def flat(g, name, w, i):
         for j in range(n): x = w * (j + .5) / n; g.add('glass-square', [(x - .5, -.03, k * 2.8 + 1), (x + .5, -.03, k * 2.8 + 1), (x + .5, -.03, k * 2.8 + 2.4), (x - .5, -.03, k * 2.8 + 2.4)], [[0, 1, 2, 3]])
 def plane(g, mat, x0, y0, x1, y1, z, n=1): 
     X, Y = np.meshgrid(np.linspace(x0, x1, n + 1), np.linspace(y0, y1, n + 1), indexing='ij'); q = (np.arange(n)[:, None] * (n + 1) + np.arange(n)).ravel(); g.add(mat, np.stack([X, Y, np.full_like(X, z)], -1).reshape(-1, 3), np.stack([q, q + n + 1, q + n + 2, q + 1], 1))
+def unseen(g, k0, y0, w):
+    """Throws away the faces of the last house that can be seen from no place in the street, above the roofs or behind, as town_styles.py does for the game."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    L = [(m, n, *g.d[m][n]) for m in g.d for n in range(k0.get(m, 0), len(g.d[m]))]; V, P = [], []
+    for _, _, v, f, *_ in L: P += (f + len(V)).tolist(); V += v.tolist()
+    T = BVHTree.FromPolygons(V, P); c = y0 + w / 2; E = [Vector(e) for e in [(x, c + s, z) for s in (-14, -5, -1.5, 1.5, 5, 14) for x, z in ((1.4, 1.7), (3.5, 1.7), (7, 2.2), (7, 7), (16, 3), (16, 12), (12, 22))] + [(-x, c + s * q, z) for s in (-1, 1) for q in (9, 18) for x in (-1, 5, 20) for z in (9, 18)]]
+    for m, n, v, f, uv, *rest in L:
+        keep = []
+        for q in f:
+            C = v[q]; mid = C.mean(0); N = np.cross(C[1] - C[0], C[-1] - C[0]); l = np.linalg.norm(N); ok = False
+            if l > 1e-7:
+                N /= l
+                for p in (mid, *(mid * .12 + C * .88)):
+                    for e in E:
+                        side = float(np.dot(np.array(e) - p, N))
+                        if abs(side) < .02: continue
+                        o = Vector(p + N * math.copysign(.004, side)); d = e - o
+                        if T.ray_cast(o, d.normalized(), d.length)[0] is None: ok = True; break
+                    if ok: break
+            keep.append(ok)
+        keep = np.array(keep); g.tris -= int((~keep).sum()) * (f.shape[1] - 2); g.d[m][n] = (v, f[keep], uv[keep], *rest)
+    for m in list(g.d): g.d[m] = [q for q in g.d[m] if len(q[1])]
+def bank(g):
+    """The Arenal: no quay at all, trodden sand that falls to the river."""
+    nx, ny = (7, 14) if LIGHT else (90, 420); X, Y = np.meshgrid(np.linspace(BANK - .1, 15, nx), np.linspace(-30, 66, ny), indexing='ij'); t = (X - BANK) / (15 - BANK); Z = -.045 - 2.5 * np.clip(t, 0, 1) ** 1.15 + (0 if LIGHT else 1) * np.clip(t * 6, 0, 1) * (.05 * np.sin(X * 2.1 + Y * .7) * np.sin(Y * 1.3) + .022 * np.sin(X * 7 + 3 * np.sin(Y * 2)) * np.sin(Y * 5.3) + g.rng.normal(0, .006, X.shape))
+    q = (np.arange(nx - 1)[:, None] * ny + np.arange(ny - 1)).ravel(); g.add('sand', np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([q, q + ny, q + ny + 1, q + 1], 1), None, None, True)
+fall = lambda x: -.045 - 2.5 * max(0, (x - BANK) / (15 - BANK)) ** 1.15
+def quay_london(g):
+    """The Thames: cloth bales out, sea-coal and firewood in, and watermen with their wherries at the stairs."""
+    for x, y, z, a in ((2.5, .7, 0, .1), (2.65, 1.5, 0, -.05), (2.5, 1.1, .54, .2), (3.7, 1.9, 0, 1.2)): bale(g, x, y, z, a)
+    barrel(g, 2.1, 5.6); faggots(g, .55, 11.2); heap(g, 'coal', 7.1, 8.6, 1.15, .62); basket(g, 5.8, 8., 'coal', 1.25); basket(g, 6., 9.5, 'coal', 1.25); cart(g, 5.2, 13.6, .3, 'bale'); deals(g, .9, 19.5, 3.4, .03, 4, 3); barrel(g, 7.6, 18.2); barrel(g, 7.1, 18.9); sack(g, 1.6, 25); crate(g, 7.2, 26, .7); bale(g, 2., 30, 0, .3); bale(g, 2.1, 30.9, 0, -.2)
+    for y in (-1.5, 11.5, 22, 34, 47): bollard(g, 8.35, y)
+    waterstairs(g, 6.); boat(g, 11.6, 10.6, 6.6, .05, False, beam=.72); boat(g, 11.7, 3.2, 6.4, -.1, False, beam=.7); boat(g, 11.6, 17.5, 6.5, .03, False, beam=.72); boat(g, 11.3, 31, 9.5, -.02, True, True, 1.35); boat(g, 24, 46, 6.5, .8, False, beam=.72); boat(g, 31, 72, 11, 1.2, True, True, 1.4)
+def quay_amsterdam(g):
+    """A canal side: a row of elms, herring casks, nets, peat, sledges, and broad bluff boats close by."""
+    casks(g, 2.6, 1.6, .05, 3); sledge(g, 4.5, 8.8, .3); nets(g, 5.5, 4.9, 2.7, -1.35); heap(g, 'peat', 1.55, 8.3, .75, .5, .1); basket(g, 2.7, 8.7, 'peat', 1.2)
+    with g.push(1.3, 14.2): g.box('oak-grey', -.35, -.9, .42, .35, .9, .48, .003, grain=True); [g.beam('oak-grey', (a, b, 0), (a, b, .42), .07, .07) for a in (-.28, .28) for b in (-.75, .75)]; [g.lathe('cheese', [(0, 0), (.15, .01), (.18, .06), (.15, .115), (0, .12)], 8 if LIGHT else 22, a, b, .48 + .12 * k) for a, b, n in ((-.14, -.6, 3), (.16, -.25, 2), (-.12, .12, 3), (.14, .5, 1)) for k in range(n)]
+    barrel(g, 1.5, 20.5); barrel(g, 2.1, 21.1); basket(g, 7.2, 22.4, 'cabbage', 1.3); sledge(g, 4.6, 27, -.2); crate(g, 1.5, 31, .7)
+    for y in (-2, 7.5, 16.5, 28, 40, 53): g.beam('oak-dark', (8.5, y, -.4), (8.55, y, .85), .2, .2)
+    for k, y in enumerate((11.8, 19.6, 27.2, 35, 43, 51)): tree(g, 7.5, y + .3 * math.sin(k * 3), 'elm', .74 + .1 * math.sin(k * 2.1))
+    boat(g, 11.2, 4.6, 8.2, .02, True, False, 1.5); boat(g, 11.3, 15.5, 9.6, -.02, True, True, 1.65); boat(g, 11., 28, 6.5, .03, True, False, 1.25); boat(g, 23, 40, 9.5, .45, True, True, 1.6); boat(g, 33, 72, 9.5, 1., True, True, 1.6)
+def quay_danzig(g):
+    """Grain and timber: the weighing beam, sacks by the heap, stacked deals, tar in casks, and long open river barges."""
+    scales(g, 6.3, 5.2, .25)
+    for x, y, z, l in ((7.1, 8.6, 0, 1), (7.3, 9.3, 0, 1), (7., 10., 0, 1), (7.2, 8.9, .36, 1), (7.1, 9.6, .36, 1), (7.2, 9.2, .7, 1), (6.3, 8.9, 0, 0), (6.35, 9.8, 0, 0)): sack(g, x, y, z, bool(l))
+    for x, y in ((4.9, 2.9), (5.5, 3.3), (5., 3.6)): barrel(g, x, y, .9)
+    deals(g, 5.1, 15.4, 5.2, .06, 6, 5); deals(g, 6.9, 21.5, 4.6, -.03, 4, 4); cart(g, 5.3, 26, .2); sack(g, 7.5, 27.5); sack(g, 7.4, 28.2); barrel(g, 7.4, 33)
+    for y in (1., 12.5, 24, 36, 48): bollard(g, 8.35, y)
+    boat(g, 11.3, 7.5, 12.5, .01, True, False, 1.45); boat(g, 14.6, 10, 12.5, .03, True, False, 1.45); boat(g, 11.2, 23, 11, -.01, True, True, 1.3); boat(g, 22, 44, 12, .5, True, True, 1.5); boat(g, 34, 76, 10, 1.1, False, True)
+def quay_seville(g):
+    """The Arenal: olive jars by the dozen for the Indies fleet, chests, esparto baskets, boats drawn up on the sand."""
+    for k in range(13): a, b = k % 5, k // 5; botija(g, 3. + .4 * a + .06 * math.sin(k * 3), .6 + .42 * b + .05 * math.cos(k * 5), 0, 1.05 + .07 * math.sin(k * 7))
+    botija(g, 2.6, 2.6, 0, 1.1, .5); botija(g, 4.5, 2.5, 0, 1.05, -2.2); tinaja(g, .75, 6.2, .9); tinaja(g, .8, 8.9, .78); chest(g, 2.1, 9.6, 0, 1.5); chest(g, 2.9, 9.9, 0, 1.3, .9); chest(g, 2.2, 9.7, .54, 1.7, .8)
+    basket(g, 4.3, 5.9, 'orange', 1.3); basket(g, 5.05, 6.2, 'olive', 1.2); cart(g, 4.6, 14.6, -.25); [botija(g, 1.1 + .38 * (k % 3), 20.6 + .4 * (k // 3), 0, 1.05) for k in range(9)]; crate(g, 4.6, 22, .8, 'orange'); sack(g, 1.4, 27)
+    for x, y in ((8.6, 1.), (8.9, 12), (8.7, 20.5), (9, 33)): g.beam('oak-dark', (x, y, fall(x) - .5), (x + .05, y, fall(x) + .8), .13, .13)
+    g.tube('deal', [(6.8, 15.5, fall(6.8) + .1), (7., 19, fall(7.) + .12), (7.1, 23, fall(7.1) + .1)], [.13, .12, .07], 9); [tree(g, 4.9, y + .4 * math.sin(k), 'orange', 1.05 + .1 * math.sin(k * 2.1)) for k, y in enumerate((30, 38, 46, 54))]
+    [palm(g, x, y, h) for x, y, h in ((6., 43, 9.5), (-6.5, 31, 13), (21, 128, 14), (47, 131, 12), (66, 127, 15))]
+    boat(g, 8.9, 7.4, 5.8, .32, False, False, .95, fall(8.9) + .3, .3); boat(g, 9.3, 16.5, 6.4, .12, False, False, 1., fall(9.3) + .3, .26); boat(g, 12.6, 11.5, 6.5, -.1, True); boat(g, 14.2, 24, 9, .05, True, True, 1.3); boat(g, 12.4, 36, 7, .1, False); boat(g, 23, 46, 10, .6, True, True, 1.4); boat(g, 32, 74, 10, 1.1, False, True, 1.4)
+QUAYSIDE = dict(london=quay_london, amsterdam=quay_amsterdam, danzig=quay_danzig, seville=quay_seville)
 def scene(name):
     global LIGHT, FAR
-    C = CIRCLES[name]; g = Geo(7); r = g.rng; sx, sy, jit, st, gr = C['stones']; rows = {}
-    plane(g, gr, -30, -30, QUAY - .5, 66, -.045); plane(g, 'water', QUAY - .4, -60, 400, 113, WATER); plane(g, 'water', -200, 66, QUAY, 113, WATER); LIGHT or stones(g, sx, sy, jit, st)
-    y = -30.
-    while y < 66.5: h = r.uniform(.8, 1.5); g.box('coping', QUAY - .62, y + .006, -.4, QUAY + .04, y + h - .006, .07, .008); y += h
+    C = CIRCLES[name]; g = Geo(7); g.raw = raw = []; r = g.rng; sx, sy, jit, st, gr = C['stones']; rows = {}
+    E = BANK if C['edge'] == 'bank' else QUAY - .5; plane(g, gr if E != BANK else 'sand', -30, -30, E, 66, -.045); plane(g, 'water', QUAY - .4, -60, 400, 113, WATER); plane(g, 'water', -200, 66, QUAY, 113, WATER); LIGHT or stones(g, sx, sy, jit, st, x1=E - .05, ragged=.9 * (C['edge'] == 'bank'))
+    if C['edge'] == 'bank': bank(g)
+    else:
+        y = -30.
+        while y < 66.5: h = r.uniform(.8, 1.5); g.box('coping' if C['edge'] == 'stone' else 'oak-grey', QUAY - .62, y + .006, -.4, QUAY + .04, y + h - .006, .07, .008); y += h
     if C['edge'] == 'timber':
         for y in np.arange(-9, 66, .36 if not LIGHT else 2.): g.box('oak-dark', QUAY - .05, y + .01, -3, QUAY + .1, y + .35, -.02, .006, grain=True)
         for y in np.arange(-6, 66, 4.5): g.lathe('oak-dark', [(.19, -3), (.18, .5), (.12, .62), (0, .64)], 9 if LIGHT else 18, QUAY + .28, y)
         g.beam('oak-dark', (QUAY + .16, -9, -.35), (QUAY + .16, 66, -.35), .16, .26)
-    else: g.box('stone-grey', QUAY - .4, -30, -3, QUAY, 66, -.3)
-    g.box('stone-grey', -30, 65.6, -3, QUAY, 66, 0)
+    elif C['edge'] == 'stone': g.box('brick-dutch', QUAY - .4, -30, -3, QUAY, 66, -.3)
+    g.box('stone-grey', -30, 65.6, -3, E + .5, 66, 0)
     y, i, first = ROW[0], 0, None
     while y < ROW[1] - 4:
         w = C['widths'][i % 4]; t0 = g.tris; g.tone = (.5, .15, .8, .35, .65, .95, .25, .7)[i % 8]
+        k0 = {m: len(q) for m, q in g.d.items()}
         with g.push(0, y, 0, PI / 2): HOUSE[name](g, w - .04, i)
+        raw.append(g.tris - t0); LIGHT and unseen(g, k0, y, w)
         rows[f'house {i + 1}'] = g.tris - t0; y += w; i += 1
     # the far bank, seen across the bend, faces us
     keep, LIGHT, FAR = LIGHT, True, not LIGHT
@@ -512,32 +758,31 @@ def scene(name):
         with g.push(x, 140 + 4 * math.sin(k * 1.7), 2.6): flat(g, name, w, k + 5) if keep else HOUSE[name](g, w, (k * 7 + 1) % 11 + 5, True)
         x += w; k += 1
     MARK[name](g); LIGHT, FAR = keep, False
-    # things on the quay stand in the same places everywhere; the circle says what they are
-    P = C['props']; spot = [(2.9, .4), (3.3, 1.2), (2.7, 1.9), (1.7, 7.2), (1.2, 7.9), (2.0, 8.0), (1.3, 13.5), (1.9, 14.1), (1.2, 20.5), (1.8, 21), (7.4, 5.2), (7.0, 6.0), (7.7, 6.5), (7.2, 13.8), (7.7, 14.6), (7.1, 24), (7.7, 24.8), (7.3, 34), (1.4, 30), (2, 30.8)]
-    shift = 2.4 if name == 'danzig' else 0
-    for n, (x, y) in enumerate(spot):
-        p = P[n % len(P)]; x = x + shift if x < 3 else x
-        if p == 'barrel': barrel(g, x, y)
-        elif p == 'jar': jar(g, x, y, r.uniform(.8, 1.15))
-        elif p == 'sack': sack(g, x, y); sack(g, x + .1, y + .55); sack(g, x - .1, y + .3, .52, True)
-        elif p == 'crate': crate(g, x, y, .7, (None, 'apple', 'cabbage', 'orange' if name == 'seville' else 'apple')[(n + (name == 'seville') * 2) % 4] if n % 2 else None)
-        else: basket(g, x, y, 'orange' if name == 'seville' else 'apple', 1.2); basket(g, x + .62, y + .1, 'cabbage', 1.)
-    cart(g, 5.6, 10.5, .35)
-    for y in (2.2, 11, 20, 30, 41, 53): bollard(g, 8.35, y, C['edge'] == 'stone')
-    if C['tree']:
-        for k, y in enumerate((13.5, 23.5, 34, 45, 56) if C['tree'] == 'elm' else (16, 25.5, 37, 49)): tree(g, 7.4 if C['tree'] == 'elm' else 6.8, y + .4 * math.sin(k), C['tree'], .92 + .1 * math.sin(k * 2.1))
-    if name == 'seville': [palm(g, x, y, h) for x, y, h in ((-6.5, 31, 13), (21, 128, 14), (47, 131, 12), (66, 127, 15))]
-    boat(g, 10.8, 5.5, 6.4, .04); boat(g, 11.2, 17, 8.4, -.03, True, True); boat(g, 10.9, 33, 7, .05); boat(g, 21, 41, 9, .5, True, True); boat(g, 30, 74, 9, 1.1, False, True)
+    QUAYSIDE[name](g)
     return g, rows
+
+
+def pack(g, path):
+    """The light scene on the game's own surfaces, for culture_measure.mjs: one mesh for each surface (position, normal, place on the surface, colour)."""
+    T, V = 'timber', dict(brick=2.4, lime=3, plaster=3, timber=1.6, stone=4, roof=3.6, planks=2.4, lead=3, cobble=3.1, dirt=8, win=1)
+    KIND = dict(brick='brick', plaster='plaster', stone='stone', tile='roof', wood=T, glass='win', pebble='cobble', ground='cobble'); M, head, blob = {}, [], b''
+    for mat, L in g.d.items():
+        kind, *c = hd.SURF[mat]; k = {'lead': 'lead', 'sand': 'dirt'}.get(mat) or 'leaf' if mat in ('lead', 'sand') or kind == 'leaf' else 'leaf' if kind == 'leaf' else KIND.get(kind, 'flat'); c = [int(c[0][q:q + 2], 16) for q in (1, 3, 5)] if c and k in ('flat', 'leaf', T) and str(c[0])[0] == '#' else [225, 215, 200]
+        for v, f, uv, *_ in L:
+            for q in range(1, f.shape[1] - 1):
+                P = v[f[:, [0, q, q + 1]]]; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; ax = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1).reshape(-1, 3)
+                M.setdefault(k, []).append(np.c_[ax(P), ax(np.repeat(N[:, None], 3, 1)), uv[:, [0, q, q + 1]].reshape(-1, 2) / V.get(k, 1), np.tile(np.array(c) / 255., (len(P) * 3, 1))])
+    for k, a in M.items(): a = np.concatenate(a).astype('f4'); head.append(dict(surface=k, vertices=len(a), at=len(blob))); blob += a.tobytes()
+    open(path + '.bin', 'wb').write(blob); json.dump(head, open(path + '.pack.json', 'w'))
 
 
 def main():
     global LIGHT
     A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=') if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--')); out = A[0]; os.makedirs(out, exist_ok=True); LIGHT = 'count' in O; rep = {}
     for name in A[1:] or CIRCLES:
-        bpy.ops.wm.read_factory_settings(use_empty=True); g, rows = scene(name); v = list(rows.values()); rep[name] = dict(scene=g.tris, houses=len(v), house_mean=round(np.mean(v)), house_max=max(v), surfaces=len(g.d)); print(name, rep[name], sorted(g.d), flush=True)
-        if LIGHT: continue
-        g.build(); hd.sky(); w, h = map(int, O.get('size', '1536x1024').split('x')); hd.film(f'{out}/{name}.png', (8.2, -9.6, 2.7), (2.6, 30, 7.6), (w, h), 23.5, int(O.get('samples', 96)), float(O.get('ev', 0)), hdr='hdr' in O)
+        bpy.ops.wm.read_factory_settings(use_empty=True); hd.HAZE = CIRCLES[name]['air']; g, rows = scene(name); v = list(rows.values()); rep[name] = dict(scene=g.tris, houses=len(v), house_max_before=max(g.raw), house_mean=round(np.mean(v)), house_max=max(v), surfaces=len(g.d)); print(name, rep[name], sorted(g.d), flush=True)
+        if LIGHT: 'pack' in O and pack(g, f'{out}/{name}'); continue
+        g.build(); hd.sky(*CIRCLES[name]['sun']); w, h = map(int, O.get('size', '1536x1024').split('x')); hd.film(f'{out}/{name}.png', (8.2, -9.6, 2.7), (2.6, 30, 7.6), (w, h), 23.5, int(O.get('samples', 96)), float(O.get('ev', 0)), hdr='hdr' in O)
     json.dump(rep, open(f'{out}/{"light" if LIGHT else "hd"}.json', 'w'), indent=1)
 
 

@@ -111,7 +111,7 @@ SURF = {
     'cobble': ('pebble', '#857a69', '#3e372e'), 'cobble-warm': ('pebble', '#b09a78', '#6f5c44'), 'klinker': ('pebble', '#7c5847', '#46322b'), 'fieldstone': ('pebble', '#9a8a7f', '#524a48'), 'ground': ('ground', '#4d4233', '#2a231b'), 'ground-warm': ('ground', '#8d7452', '#574530'),
     'glass-diamond': ('glass', 'diamond'), 'glass-square': ('glass', 'square'), 'glass-lit': ('glow', '#ff9d42', 7), 'iron': ('metal', '#2c2a29', .55), 'gilt': ('metal', '#c08c34', .3), 'copper': ('tile', '#6d8f7c', '#476455', .3),
     'sack': ('cloth', '#85745a', '#463a2a'), 'canvas-red': ('stripe', '#a2503c', '#d3bf98'), 'canvas-pale': ('cloth', '#d2c19c', '#9c875f'), 'rope': ('cloth', '#93784e', '#574427'), 'terracotta': ('plaster', '#a5623c', '#6e3b22', .5), 'azulejo': ('azulejo',),
-    'bark': ('wood', '#5c5044', '#2b241d', .9), 'leaf-elm': ('leaf', '#5f7a2e', '#2f4a1a'), 'leaf-orange': ('leaf', '#3f6426', '#1d3a16'), 'leaf-palm': ('leaf', '#5f7a3a', '#34491f'), 'leaf-ivy': ('leaf', '#4d6a2b', '#26391a'), 'orange': ('plain', '#d9731c', .5), 'apple': ('plain', '#7d7030', .45), 'cabbage': ('plain', '#6e8a4c', .6), 'water': ('water', '#14211c'), 'dark': ('plain', '#120d09', 1),
+    'bark': ('wood', '#5c5044', '#2b241d', .9), 'leaf-elm': ('leaf', '#5f7a2e', '#2f4a1a'), 'leaf-orange': ('leaf', '#3f6426', '#1d3a16'), 'leaf-palm': ('leaf', '#5f7a3a', '#34491f'), 'leaf-ivy': ('leaf', '#4d6a2b', '#26391a'), 'orange': ('plain', '#c56a08', .62), 'olive': ('plain', '#4a4f1e', .5), 'coal': ('plain', '#1b1a1a', .45), 'peat': ('plain', '#3a281b', 1), 'cheese': ('plain', '#b98a3a', .6), 'biscuit': ('plaster', '#b89a74', '#86684a', .35), 'sand': ('ground', '#a98c62', '#7b6242'), 'net': ('cloth', '#6b5637', '#40311e'), 'apple': ('plain', '#7d7030', .45), 'cabbage': ('plain', '#6e8a4c', .6), 'water': ('water', '#14211c'), 'dark': ('plain', '#120d09', 1),
 }
 
 
@@ -172,13 +172,13 @@ def surface(name):
     sh = N.node('MixShader', {0: N.math('MULTIPLY', air, cam), 1: sh, 2: N.node('Emission', {0: HAZE, 1: .8}).outputs[0]}).outputs[0]; nt.links.new(sh, out); return m
 
 
-def sky(sun=(.93, -.12, .33), strength=.155, power=7.5):
+def sky(sun=(.93, -.12, .33), power=7.5, colour=(1, .66, .36), strength=.155):
     w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N = Nodes(nt); s = np.array(sun) / np.linalg.norm(sun)
     t = N.node('TexSky', sky_type='MULTIPLE_SCATTERING', sun_disc=False, sun_elevation=math.asin(s[2]) * .55, sun_rotation=math.atan2(s[0], s[1]), aerosol_density=1.6).outputs[0]; d = N.node('TexCoord').outputs['Generated']; X = N.sep(d); up = N.math('ADD', N.math('MAXIMUM', X[2], 0), .09)
     p = N.node('CombineXYZ', {0: N.math('DIVIDE', X[0], up), 1: N.math('DIVIDE', X[1], up), 2: 0}).outputs[0]; cl = N.math('MULTIPLY', N.ramp(N.noise(p, .55, 9, .58, (1, .55, 1), .5), .44, .7), N.ramp(X[2], .01, .16)); warm = N.mix(N.ramp(N.noise(p, 1.1, 5), .35, .7), (9., 5.6, 3.4), (3.4, 2.5, 2.2))
     col = N.mix(N.math('MULTIPLY', cl, .8), t, warm); col = N.mix(N.ramp(X[2], -.02, .3, .72, 0), col, tuple(q * p for q, p in zip(HAZE, (8.5, 6.8, 5.2)))); nt.links.new(N.node('Background', {0: col, 1: strength}).outputs[0], N.node('OutputWorld').inputs[0])
     import mathutils
-    l = bpy.data.lights.new('sun', 'SUN'); l.energy, l.angle, l.color = power, .014, (1, .66, .36); o = bpy.data.objects.new('sun', l); o.rotation_euler = mathutils.Vector(s).to_track_quat('Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
+    l = bpy.data.lights.new('sun', 'SUN'); l.energy, l.angle, l.color = power, .014, colour; o = bpy.data.objects.new('sun', l); o.rotation_euler = mathutils.Vector(s).to_track_quat('Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
 
 
 def film(path, cam, look, size, lens=28, samples=96, exposure=0., fstop=None, hdr=False):
