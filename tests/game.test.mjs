@@ -78,7 +78,8 @@ test('the story can be finished from start to end', () => {
       assert.ok(++guard < 80, `stuck at ${STORY[s.story.step].id}`);
       const st = STORY[s.story.step], o = game.objective(); assert.ok(o.text);
       if (st.id === 'trade') { const r = tradeVoyage(t, { met: 3, days: 4 }); if (!r.ok) { game.charity(); G.restNight(); } continue; }
-      if (st.scene) { game.openBuilding(st.building); t.drain(); continue; }
+      assert.equal(o.person || null, st.scene ? st.scene.who : null, `${st.id}: the beacon stands on the person to speak to`);
+      if (st.scene) { const p = game.cityFolk.find((q) => q.id === o.person); if (p && s.story.step % 2 === 0) game.talkTo(p.id); else game.openBuilding(st.building); assert.ok(t.panels.length, st.id); t.drain(); continue; } // in the street or at the door, it is the same talk
       G.repair(); G.stockUp(10); let d = game.departLondon();
       if (!d.ok) { game.charity(); d = game.departLondon(); }
       assert.ok(d.ok, `${st.id}: ${d.reasons}`); s.mode = 'sea';

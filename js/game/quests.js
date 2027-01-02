@@ -243,7 +243,7 @@ export function installQuests(G) {
     const go = G.storyGoal(st); let { text, target } = go, building = st.building || (target ? 'harbour' : null);
     if (st.id === 'trade') { building = hold ? 'market' : 'harbour'; if (sea && hold) { text = 'Bring your goods home to the London market'; target = { lon: 0.05, lat: 51.5 }; } else if (!sea && !hold) text = `Set sail, hail a merchant and buy goods to sell here (${st.progress(s)})`; else if (!sea) text = `Sell your goods at the market (${st.progress(s)})`; }
     else if (home) { text = `Return to London. ${text}`; target = { lon: 0.05, lat: 51.5 }; }
-    return { title: st.title, text, target, building };
+    return { title: st.title, text, target, building, person: !sea && st.scene && building === st.building ? st.scene.who : null }; // somebody who waits outside that house: the beacon stands on him, not on the door
   };
   /** Everything the player knows about, for the chart. */
   G.chartMarks = () => {

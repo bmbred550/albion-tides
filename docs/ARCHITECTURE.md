@@ -102,7 +102,7 @@ game.spawnNpc(rng, { x, z }) -> npc // picks type, flag, name, goods, hull, guns
 game.arriveLondon() / game.departLondon() -> { ok, reasons: [] }  // departure check
 game.openBuilding(id) / game.talkTo(npcId)
 game.cityFolk                       // [{ id, name, role, look, building|null }] story/named people to place in the city
-game.objective() -> { text, target: { lon, lat } | null, building: id | null }  // for HUD and markers
+game.objective() -> { text, target: { lon, lat } | null, building: id | null, person: id | null }  // for HUD and markers; with a person the city's beacon stands on him, not on the door
 ```
 
 npc (sea): `{ id, kind: 'merchant'|'pirate'|'fisher'|'navy', name, flag, hull, maxHull, guns,

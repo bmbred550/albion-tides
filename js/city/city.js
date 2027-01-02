@@ -21,6 +21,12 @@ import { loadPeople } from '../gfx/people.js';
 import { fitModel, createActor, loadPerson } from './swap.js';
 
 const HULL_LENGTH = { balinger: 19, hoy: 19, pinnace: 22, flyboat: 26, barque: 27, race: 32, surveyor: 25, galleon: 34 }; // metres, by class
+/** A golden speech bubble with three dots: what hangs over a person the goal sends you to. */
+function speechMark() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(30, 14); g.lineTo(98, 14); g.quadraticCurveTo(118, 14, 118, 34); g.lineTo(118, 68); g.quadraticCurveTo(118, 88, 98, 88); g.lineTo(78, 88); g.lineTo(64, 118); g.lineTo(50, 88); g.lineTo(30, 88); g.quadraticCurveTo(10, 88, 10, 68); g.lineTo(10, 34); g.quadraticCurveTo(10, 14, 30, 14); g.closePath();
+  g.lineWidth = 12; g.strokeStyle = '#3b2415'; g.stroke(); g.fillStyle = '#ffcf57'; g.fill(); g.fillStyle = '#3b2415'; for (const x of [38, 64, 90]) { g.beginPath(); g.arc(x, 51, 8, 0, 7); g.fill(); } return c;
+}
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 /** plan: see LONDON_PLAN in town.js for every field. */
@@ -121,6 +127,14 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   const beacon = new THREE.Group(); scene.add(beacon); beacon.visible = false;
   const gold = new THREE.MeshBasicMaterial({ color: 0xffcf57, fog: false }), goldDk = new THREE.MeshBasicMaterial({ color: 0xd98f1f, fog: false });
   const arrow = new THREE.Group(); { const a = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.1, 4), gold); a.rotation.x = Math.PI; const c = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.42, 4), goldDk); c.position.y = 0.76; arrow.add(a, c); beacon.add(arrow); }
+  // over a person instead of the arrow: a word with him, not a door to enter
+  const say = new THREE.Sprite(new THREE.SpriteMaterial({ map: toTexture(speechMark(), { repeat: false }), transparent: true, depthWrite: false, fog: false, toneMapped: false })); say.center.set(0.5, 0); say.renderOrder = 21; say.visible = false; beacon.add(say); let sought = null;
+  /** The person of the goal: his name can be read from across the square, and the bubble hangs above it. */
+  function seekMark(t, far) {
+    const tag = sought.tag, cd = Math.hypot(camera.position.x - sought.x, camera.position.z - sought.z), s = THREE.MathUtils.clamp(cd * 0.075, 0.38, 1.4) * (far < 2.3 ? 1.12 : 1), { width, height } = tag.material.map.image, h = height / 128 * s; // as folk.js sizes it, but it goes on growing
+    tag.visible = far < 40; tag.scale.set(h * width / height, h, 1); tag.position.y = sought.tagY + Math.max(0, s - 0.8) * 0.5; tag.material.opacity = THREE.MathUtils.clamp((40 - far) / 4, 0, 1);
+    const k = THREE.MathUtils.clamp(cd / 18, 0.5, 2.6); say.scale.set(k, k, 1); say.position.y = tag.position.y + h * 0.5 + 0.04 + Math.sin(t * 2.4) * 0.06;
+  }
   const beamC = document.createElement('canvas'); beamC.width = 4; beamC.height = 64; { const g = beamC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,214,110,0)'); gr.addColorStop(1, 'rgba(255,214,110,1)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); }
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 26, 20, 1, true).translate(0, 13, 0), new THREE.MeshBasicMaterial({ map: toTexture(beamC, { repeat: false }), transparent: true, opacity: 0.3, depthWrite: false, fog: false })); beam.renderOrder = 8; beacon.add(beam);
   const ringM = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffcf57, transparent: true, opacity: 0.8, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); ringM.position.y = 0.07; beacon.add(ringM);
@@ -184,7 +198,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   function refreshPrompt() {
     let best = null, bd = 1e9;
     for (const d of Object.values(W.doors)) { const q = Math.hypot(d.x - player.x, d.z - player.z); if (q < 2.3 && q < bd) { bd = q; best = { kind: 'door', id: d.id, label: plan.prompts[d.id] || `Enter ${SIGNS[d.id][0]}` }; } }
-    const f = folk.nearest(player.x, player.z, 2.3); if (f && f.dist < bd - 0.1) best = { kind: 'talk', id: f.id, label: `Talk to ${f.name}` };
+    const f = folk.nearest(player.x, player.z, 2.3); if (f && (f.id === sought?.id || f.dist < bd - 0.1)) best = { kind: 'talk', id: f.id, label: `Talk to ${f.name}` };
     const key = best ? best.kind + best.id : ''; if (key !== promptKey) { promptKey = key; prompt = best; ctx.ui?.setPrompt(best ? { label: best.label, kind: best.kind, id: best.id } : null); }
   }
   let goal = null, lastDoor = null, way = null; // way: a house that the captain picked on the town map
@@ -206,6 +220,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
   function refreshObjective() {
     let o = null; try { o = ctx.game.objective?.() || null; } catch { /* not ready */ }
     const id = way || o?.building, who = !way && (o?.person || o?.npc), man = who && folk.named.find((q) => q.id === (who.id || who)), d = man ? { x: man.x, z: man.z, top: 3.4 } : id && W.doors[id];
+    if (sought !== (man || null)) { if (sought) sought.tag.position.y = sought.tagY; sought = man || null; if (man) man.tagY ??= man.tag.position.y; } say.visible = !!man; arrow.visible = !man;
     if (!d) goal = null; else if (!goal || goal.x !== d.x || goal.z !== d.z) goal = { x: d.x, z: d.z }; beacon.visible = !!d && !inTitle; if (d) { beacon.position.set(d.x, 0, d.z); beacon.userData.top = d.top; }
   }
   function putPlayer(x, z, yaw) { [player.x, player.z] = hit.free(x, z, player.r); player.yaw = yaw; player.speed = 0; cam.yaw = yaw + Math.PI; cam.pitch = 0.24; holder.position.set(player.x, 0, player.z); holder.rotation.y = yaw; placeCamera(0, true); promptKey = '?'; refreshPrompt(); }
@@ -253,7 +268,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
       player.actor.update(dt, { speed: Math.min(player.speed, real * 1.05), t }); if (player.actor.step !== player.stepN) { player.stepN = player.actor.step; if (real > 0.6) ctx.bus.emit('sfx', 'step'); }
       placeCamera(dt); folk.update(dt, t, camera, sky.cur.n); refreshPrompt(); sky.follow(player, camera); lamps.update(dt, player, sky.cur.n, t);
       if ((objT -= dt) <= 0) { objT = 0.5; refreshObjective(); }
-      if (beacon.visible) { arrow.position.y = beacon.userData.top + Math.sin(t * 2.4) * 0.28; arrow.rotation.y = t * 1.6; const s = 1 + 0.12 * Math.sin(t * 3); ringM.scale.set(s, 1, s); const far = Math.hypot(player.x - beacon.position.x, player.z - beacon.position.z); arrow.scale.setScalar(THREE.MathUtils.clamp(far / 26, 1, 2.6)); beam.material.opacity = THREE.MathUtils.clamp((far - 4) / 30, 0.05, 0.34); }
+      if (beacon.visible) { arrow.position.y = beacon.userData.top + Math.sin(t * 2.4) * 0.28; arrow.rotation.y = t * 1.6; const s = 1 + 0.12 * Math.sin(t * 3); ringM.scale.set(s, 1, s); const far = Math.hypot(player.x - beacon.position.x, player.z - beacon.position.z); arrow.scale.setScalar(THREE.MathUtils.clamp(far / 26, 1, 2.6)); if (sought) seekMark(t, far); beam.material.opacity = THREE.MathUtils.clamp((far - 4) / 30, 0.05, 0.34) * (sought ? 0.5 : 1); }
       trail.update(dt, t, player, goal); drawBlobs(); if ((gullT -= dt) < 0) { gullT = 14 + Math.random() * 26; if (player.z > 20) ctx.bus.emit('sfx', 'gull'); }
       if (prompt && inp.pressed('interact')) {
         if (prompt.kind === 'door') { lastDoor = prompt.id; if (prompt.id === way) way = null; ctx.game.openBuilding(prompt.id); } else { folk.greet(prompt.id); ctx.game.talkTo(prompt.id); }
@@ -267,7 +282,7 @@ export async function createCity(ctx, plan = LONDON_PLAN) {
     resize(w, h) { portrait = h > w; camera.aspect = w / h; camera.fov = portrait ? 68 : 55; camera.updateProjectionMatrix(); pxScale = h * ctx.renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); smoke.uniforms.uPx.value = lamps.halo.uniforms.uPx.value = pxScale; },
     hudInfo() { return { town: plan.name, x: player.x, z: player.z, heading: ((Math.PI - player.yaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), markers, bounds: map.bounds, mapImage: map.image, mapBounds: map.bounds, streets: STREETS, time: clock, people: folk.markers(), way }; },
     debug: {
-      W, hit, player, cam, folk, trail, get goal() { return goal; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
+      W, hit, player, cam, folk, trail, get goal() { return goal; }, get seeking() { return say.visible ? sought?.id : null; }, sky, doors: W.doors, swaps, buildMs: 0, SPAWN,
       teleport(x, z, yaw = 0) { putPlayer(x, z, yaw); }, setTime(f) { ctx.state.day = Math.floor(ctx.state.day) + f; clock = f; light(ctx.state.day); }, get prompt() { return prompt; }, get clock() { return clock; },
       gotoDoor(id) { const d = W.doors[id]; putPlayer(d.x, d.z, d.yaw + Math.PI); }, moorShip,
     },
